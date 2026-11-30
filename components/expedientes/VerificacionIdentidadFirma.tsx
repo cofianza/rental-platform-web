@@ -84,7 +84,9 @@ export function VerificacionIdentidadFirma({
   const [nota, setNota] = useState('')
   const [guardando, setGuardando] = useState(false)
 
-  const pendiente = verificaciones.some((v) => v.estado === 'pendiente')
+  // Decisión del 30-nov-2026: un cotejo que ya no se pide (sin margen para la firma digital) no cuenta como pendiente:
+  // no se ofrece «Reenviar enlace» (la API respondería que el contrato va a notaría).
+  const pendiente = verificaciones.some((v) => v.estado === 'pendiente' && !v.no_requerida)
   // Adenda 6.1 §3: el cotejo de identidad al firmar (reemplaza la verificación de la Adenda 2 §9).
   const cotejo61 = verificaciones.some((v) => v.regla === 'adenda61')
 
@@ -131,7 +133,7 @@ export function VerificacionIdentidadFirma({
         <p className="flex items-center gap-1.5 text-sm font-semibold text-gray-900">
           <IconShieldCheck size={15} className="text-primary-600" /> {cotejo61 ? 'Cotejo de identidad' : 'Verificación de identidad'}
         </p>
-        {canManage && (pendiente || !hayFirmantes) && (
+        {canManage && (pendiente || (!hayFirmantes && !verificaciones.some((v) => v.no_requerida))) && (
           <button
             onClick={handleEnviar}
             disabled={enviando}
@@ -151,7 +153,13 @@ export function VerificacionIdentidadFirma({
               <p className="font-medium text-gray-900">
                 {v.rol === 'cotitular' ? 'Coarrendatario' : 'Arrendatario'} <span className="font-normal text-gray-500">· {v.nombre}</span>
               </p>
-              {v.estado === 'pendiente' ? (
+              {v.estado === 'pendiente' && v.no_requerida ? (
+                // Decisión del 30-nov-2026: sin margen para la firma digital el cotejo ya no se pide (en notaría la
+                // identidad la verifica el notario). Sin decir quién paga la notaría.
+                <p className="flex items-center gap-1 text-xs text-gray-600">
+                  <IconCheck size={11} /> Ya no hace falta: el contrato se firma con firma autenticada en notaría.
+                </p>
+              ) : v.estado === 'pendiente' ? (
                 <p className="flex items-center gap-1 text-xs text-gray-500">
                   <IconClock size={11} />
                   {v.regla === 'adenda61'

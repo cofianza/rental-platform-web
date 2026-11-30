@@ -3,7 +3,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { avisoNotariaSinMargen, avisoNotariaSinMargenSoloLectura, COTEJO_YA_NO_SE_PIDE, MOTIVO_SIN_MARGEN, pasosNotariaSinMargen } from './notariaSinMargen'
+import { avisoNotariaSinMargen, avisoNotariaSinMargenSoloLectura, MOTIVO_SIN_MARGEN, pasosNotariaSinMargen, textoCotejoYaNoHaceFalta } from './notariaSinMargen'
 
 test('decisión del 30-nov-2026: dice por qué va a notaría, qué hacer y hasta cuándo, en usted', () => {
   const t = avisoNotariaSinMargen('02/12/2026, 11:00 a. m.')
@@ -19,7 +19,7 @@ test('ampliación del 30-nov-2026: el motivo vale con el cotejo aprobado o sin h
 })
 
 test('no repite el motivo del cotejo no completado ni promete quién paga la notaría', () => {
-  const t = `${MOTIVO_SIN_MARGEN} ${pasosNotariaSinMargen('x')} ${COTEJO_YA_NO_SE_PIDE}`
+  const t = `${MOTIVO_SIN_MARGEN} ${pasosNotariaSinMargen('x')} ${textoCotejoYaNoHaceFalta(1)} ${textoCotejoYaNoHaceFalta(2)}`
   assert.doesNotMatch(t, /no completó|a costo|a su costo|paga/i)
 })
 
@@ -29,7 +29,8 @@ test('quien solo consulta no recibe instrucciones de hacer: lo hace la inmobilia
   assert.doesNotMatch(t, /lo descarga|lo registra aquí/)
 })
 
-test('con cotejos pendientes y sin margen: el cotejo ya no se pide (sin WhatsApp)', () => {
-  assert.match(COTEJO_YA_NO_SE_PIDE, /ya no se pide/)
-  assert.doesNotMatch(COTEJO_YA_NO_SE_PIDE, /WhatsApp/)
+test('con cotejos pendientes y sin margen: ya no hace(n) falta, en singular o plural (sin WhatsApp)', () => {
+  assert.match(textoCotejoYaNoHaceFalta(1), /^Ya no hace falta el cotejo de identidad que faltaba/)
+  assert.match(textoCotejoYaNoHaceFalta(2), /^Ya no hacen falta los cotejos de identidad que faltaban/)
+  assert.doesNotMatch(`${textoCotejoYaNoHaceFalta(1)} ${textoCotejoYaNoHaceFalta(2)}`, /WhatsApp/)
 })

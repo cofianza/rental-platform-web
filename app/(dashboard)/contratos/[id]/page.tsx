@@ -589,8 +589,9 @@ export default function ContratoDetallePage() {
             <p className="font-semibold">{textoAvanceCotejo(contrato.cotejo_firma)}</p>
             <p className="mt-0.5">
               El arrendatario hace su cotejo de identidad con el enlace que le llegó por correo. Con el cotejo aprobado, el
-              contrato sale a firma digital; si no lo completa, se firma en notaría. Si al resultado del estudio le quedan menos
-              de tres días antes de que lo termine, el cotejo ya no se pide y el contrato se firma en notaría, sin estudio nuevo.
+              contrato sale a firma digital; si no lo completa, se firma en notaría. Si el arrendatario no lo hace antes de
+              que al resultado del estudio le queden menos de tres días, el cotejo ya no se pide y el contrato se firma en
+              notaría, sin estudio nuevo.
             </p>
           </div>
         </div>

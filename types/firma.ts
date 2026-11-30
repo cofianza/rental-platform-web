@@ -132,6 +132,11 @@ export interface IVerificacionIdentidad {
   intentos?: number
   heredado?: boolean
   consentimiento_4a?: { origen: 'autorizacion' | 'firma' | null; marcada: boolean } | null
+  /**
+   * Decisión de Gerencia del 30-nov-2026: cotejo al firmar pendiente que ya no se pide (al resultado le quedan menos de
+   * tres días: el contrato se firma en notaría). Solo viaja con true; ausente en APIs anteriores.
+   */
+  no_requerida?: boolean
 }
 
 export interface ISolicitudFirma {

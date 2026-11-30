@@ -29,8 +29,11 @@ export function avisoNotariaSinMargenSoloLectura(hasta: string): string {
 }
 
 /**
- * Con cotejos pendientes cuando se acaba el margen: ya no se piden (en notaría la identidad la verifica el notario). Va
- * antes del aviso, en el contrato EN FIRMA.
+ * Con cotejos pendientes cuando se acaba el margen: ya no hacen falta (en notaría la identidad la verifica el notario).
+ * Va antes del aviso, en el contrato EN FIRMA. `pendientes` = cuántas personas no lo habían hecho.
  */
-export const COTEJO_YA_NO_SE_PIDE =
-  'El cotejo de identidad que faltaba ya no se pide: solo sirve para la firma digital.'
+export function textoCotejoYaNoHaceFalta(pendientes: number): string {
+  return pendientes > 1
+    ? 'Ya no hacen falta los cotejos de identidad que faltaban: solo sirven para la firma digital, que ya no alcanza.'
+    : 'Ya no hace falta el cotejo de identidad que faltaba: solo sirve para la firma digital, que ya no alcanza.'
+}

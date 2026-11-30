@@ -31,7 +31,7 @@ import {
 import { etiquetaContrato, formatDate, formatDateTime, tonoContrato } from '@/lib/constants'
 import { abrirEnPestana, cn } from '@/lib/utils'
 import { textoAvanceCotejo } from '@/lib/cotejoFirma'
-import { avisoNotariaSinMargen, avisoNotariaSinMargenSoloLectura, COTEJO_YA_NO_SE_PIDE } from '@/lib/notariaSinMargen'
+import { avisoNotariaSinMargen, avisoNotariaSinMargenSoloLectura, textoCotejoYaNoHaceFalta } from '@/lib/notariaSinMargen'
 import { VerificacionIdentidadFirma } from '@/components/expedientes/VerificacionIdentidadFirma'
 import { CobroTarifaContrato } from '@/components/contratos/CobroTarifaContrato'
 import { contratoService } from '@/services/contratoService'
@@ -462,9 +462,10 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
               <>
                 <p className="font-semibold text-gray-900">{textoAvanceCotejo(e.cotejo)}</p>
                 <p className="mt-1">
-                  Cada persona arrendataria hace su cotejo de identidad con el enlace que le llegó por correo, mientras el
-                  resultado del estudio esté vigente. Cuando todas lo aprueben, el contrato sale a firma digital por WhatsApp; si
-                  alguna no lo completa, se firma en notaría.
+                  Cada persona arrendataria hace su cotejo de identidad con el enlace que le llegó por correo. Cuando todas lo
+                  aprueben, el contrato sale a firma digital por WhatsApp; si alguna no lo completa, se firma en notaría. Si al
+                  resultado del estudio le quedan menos de tres días antes de que todas terminen, el cotejo ya no se pide y el
+                  contrato se firma en notaría, sin estudio nuevo.
                 </p>
               </>
             ) : (
@@ -501,11 +502,12 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
           </Aviso>
         )}
 
-        {enFirma && e.reintento && notariaSinMargen && e.notariaSinMargenHasta && (
+        {enFirma && (e.reintento || cotejoYaNoSePide) && notariaSinMargen && e.notariaSinMargenHasta && (
           <Aviso tono="aviso">
-            {cotejoYaNoSePide && <p className="mb-1 font-semibold text-gray-900">{COTEJO_YA_NO_SE_PIDE}</p>}
+            {cotejoYaNoSePide && <p className="mb-1 font-semibold text-gray-900">{textoCotejoYaNoHaceFalta(e.identidadPendientes)}</p>}
             <p>{editable ? notariaSinMargen : avisoNotariaSinMargenSoloLectura(formatDateTime(e.notariaSinMargenHasta))}</p>
-            {editable && (
+            {/* Sin «Reintentar» habilitado (p. ej. Ruta B sin firma habilitada) se dice igual, sin botón. */}
+            {editable && e.reintento && (
               <div className="mt-2 flex flex-wrap items-center gap-3">
                 <Button variante="primary" tamano="sm" className="min-h-10" onClick={() => setConfirmarReintento(true)} disabled={ocupado}>
                   {accion === 'reintentar' ? <IconLoader size={14} className="animate-spin" /> : <IconFileText size={14} />}

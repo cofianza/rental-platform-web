@@ -541,14 +541,15 @@ test('decisión del 30-nov-2026 (con la API que lo activa): sin margen para la f
   // 23-nov-2026 10:00 en Bogotá; el resultado vence el 25-nov y la API manda firmar_hasta = el fin de la vigencia.
   const ahoraMs = Date.parse('2026-11-23T15:00:00Z')
   const v = vigenciaResultado('contrato', { hasta: '2026-11-25T15:00:00Z', firmarHasta: '2026-11-25T15:00:00Z', notariaSinMargen: true, ahoraMs })
-  assert.equal(v?.texto, 'Vence en 2 días · irá a notaría: envíe a firma antes del 25 de noviembre')
+  // Con la hora y sin contar días («Vence en 3 días» chocaría con «menos de tres días»).
+  assert.equal(v?.texto, 'Irá a notaría · envíe a firma antes del 25 de noviembre, 10:00')
   assert.equal(v?.tono, 'ambar')
-  assert.match(v?.titulo ?? '', /firma autenticada en notaría/)
-  assert.doesNotMatch(`${v?.texto} ${v?.titulo}`, /estudio nuevo|costo|cotejo|ya no alcanza para firmar/)
-  // El último día: «envíe a firma hoy».
+  assert.match(v?.titulo ?? '', /firma autenticada en notaría.*25 de noviembre de 2026 a las 10:00 \(hora de Colombia\)/)
+  assert.doesNotMatch(`${v?.texto} ${v?.titulo}`, /estudio nuevo|costo|cotejo|ya no alcanza para firmar|Vence en/)
+  // El último día: «envíe a firma hoy antes de las…».
   assert.equal(
     vigenciaResultado('contrato', { hasta: '2026-11-23T22:00:00Z', firmarHasta: '2026-11-23T22:00:00Z', notariaSinMargen: true, ahoraMs })?.texto,
-    'Vence hoy · irá a notaría: envíe a firma hoy',
+    'Irá a notaría · envíe a firma hoy antes de las 17:00',
   )
   // Ya vencido: «Vencido», como siempre.
   assert.equal(vigenciaResultado('contrato', { hasta: '2026-11-22T15:00:00Z', notariaSinMargen: true, ahoraMs })?.texto, 'Vencido')
