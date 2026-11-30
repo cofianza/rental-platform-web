@@ -156,7 +156,8 @@ export function DocumentosLegalesInmobiliaria() {
       .then((p) => {
         setPerfil(p)
         setSinMatricula(p.contratos_sin_matricula === true)
-        setPerfilEstado('listo')
+        // Sin poder leer la autorización no se sabe si la matrícula es obligatoria: el mismo aviso que si falla.
+        setPerfilEstado(p.contratos_sin_matricula_no_leida ? 'error' : 'listo')
         setAfTipo(p.afianzadora_tipo ?? '')
         setAfActual(p.afianzadora_actual ?? '')
       })

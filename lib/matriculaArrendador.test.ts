@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   AUTORIZACION_CAMBIO_EN_OTRA_SESION,
+  AUTORIZACION_NO_VERIFICADA,
   FALTA_EXPEDIDA_POR,
   MATRICULA_PENDIENTE,
   NOTA_SIN_MATRICULA,
@@ -74,10 +75,15 @@ test('el estado de la autorización en la gestión de inmobiliarias', () => {
 test('los diálogos dicen las consecuencias y que la inmobiliaria no recibe aviso', () => {
   const quitar = mensajeCambioSinMatricula('Organización Ejemplo', true)
   assert.match(quitar, /^Si Organización Ejemplo no tiene registrada su matrícula de arrendador, no podrá generar ni enviar a firma contratos \(tampoco los que ya tienen vista previa\) ni registrar inmuebles nuevos/)
+  assert.match(quitar, /Los contratos ya enviados a firma desde el asistente y los firmados no cambian; los de la plantilla anterior que esperan la verificación de identidad del arrendatario no saldrán a firma hasta corregirlo\./)
   assert.match(quitar, /La inmobiliaria no recibe aviso automático\.$/)
   const autorizar = mensajeCambioSinMatricula('Organización Ejemplo', false)
   assert.match(autorizar, /Si la inmobiliaria no escribe su número/)
   assert.match(autorizar, /si usa su propio contrato con el Anexo de condiciones, la declaración del arrendador en el Anexo dirá que su matrícula está pendiente y que Cofianza lo conoce y acepta/)
   assert.match(autorizar, /La inmobiliaria no recibe aviso automático\.$/)
   assert.equal(AUTORIZACION_CAMBIO_EN_OTRA_SESION, 'La autorización cambió en otra sesión. Ya se muestra cómo quedó.')
+  assert.equal(
+    AUTORIZACION_NO_VERIFICADA,
+    'No pudimos verificar la autorización de Cofianza para contratar sin matrícula. Recargue para intentarlo de nuevo.',
+  )
 })

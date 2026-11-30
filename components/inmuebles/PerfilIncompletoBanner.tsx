@@ -14,6 +14,7 @@ import { usePathname } from 'next/navigation'
 import { IconAlertTriangle, IconArrowRight } from '@/components/icons'
 import type { IPerfilCompletitud } from '@/services/perfilArrendadorService'
 import { RUTA_DATOS_INMOBILIARIA } from '@/lib/datosArrendador'
+import { AUTORIZACION_NO_VERIFICADA } from '@/lib/matriculaArrendador'
 import { useAuth } from '@/hooks/useAuth'
 
 interface Props {
@@ -47,6 +48,10 @@ export function PerfilIncompletoBanner({ completitud, compact = false }: Props) 
         <p className="text-xs text-amber-800 mt-1">
           Sin estos datos los contratos de arrendamiento que se generen para sus inmuebles van a salir con campos en blanco.
         </p>
+        {/* La matrícula puede aparecer en la lista solo porque no se pudo leer la autorización de Cofianza. */}
+        {completitud.contratos_sin_matricula_no_leida && (
+          <p className="text-xs font-medium text-amber-900 mt-2">{AUTORIZACION_NO_VERIFICADA}</p>
+        )}
         {completitud.faltantes.length > 0 && (
           <div className="mt-2">
             <p className="text-xs font-medium text-amber-900">Le faltan:</p>

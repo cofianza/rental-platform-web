@@ -21,7 +21,7 @@ import {
   type IUpdatePerfilArrendadorInput,
   type TipoDocumentoRepresentante,
 } from '@/services/perfilArrendadorService'
-import { IconLoader, IconCheck, IconUpload, IconTrash, IconInfo } from '@/components/icons'
+import { IconLoader, IconCheck, IconUpload, IconTrash, IconInfo, IconAlertTriangle } from '@/components/icons'
 import { SkeletonDetail } from '@/components/ui/Skeleton'
 import { PhoneInput } from '@/components/ui/PhoneInput'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -29,6 +29,7 @@ import { rutaInterna } from '@/lib/utils'
 import { problemaNit } from '@/lib/nit'
 import { MunicipioCombobox } from '@/components/registro/MunicipioCombobox'
 import {
+  AUTORIZACION_NO_VERIFICADA,
   NOTA_SIN_MATRICULA,
   NOTA_SIN_MATRICULA_LECTURA,
   ayudaMatriculaExpedidaPor,
@@ -72,6 +73,8 @@ export function DatosArrendadorForm() {
   // Cofianza autorizó a la inmobiliaria a contratar sin matrícula de arrendador: la matrícula es opcional. Solo la
   // trae GET /me (guardar devuelve el perfil sin este dato), así que se guarda aparte.
   const [sinMatricula, setSinMatricula] = useState(false)
+  // No se pudo leer la autorización: se avisa y la matrícula no frena el guardado de los demás datos.
+  const [autorizacionNoLeida, setAutorizacionNoLeida] = useState(false)
   const idNotaMatricula = useId()
 
   useEffect(() => {
@@ -82,6 +85,7 @@ export function DatosArrendadorForm() {
       .then((data) => {
         setPerfil(data)
         setSinMatricula(data.contratos_sin_matricula === true)
+        setAutorizacionNoLeida(data.contratos_sin_matricula_no_leida === true)
         setForm({
           razon_social: data.razon_social,
           nit: data.nit,
@@ -141,7 +145,7 @@ export function DatosArrendadorForm() {
         { valor: form.nit, etiqueta: 'NIT' },
         { valor: form.representante_legal, etiqueta: 'Representante legal' },
       )
-      if (!sinMatricula) requeridos.push({ valor: form.matricula_arrendador, etiqueta: 'Matrícula de arrendador' })
+      if (!sinMatricula && !autorizacionNoLeida) requeridos.push({ valor: form.matricula_arrendador, etiqueta: 'Matrícula de arrendador' })
     }
     lista.push(
       ...requeridos.filter((r) => !r.valor || String(r.valor).trim().length === 0).map((r) => r.etiqueta),
@@ -443,6 +447,13 @@ export function DatosArrendadorForm() {
           </p>
         </div>
 
+        {isInmobiliaria && autorizacionNoLeida && (
+          <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
+            <IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />
+            <p id={idNotaMatricula} className="text-sm text-amber-800">{AUTORIZACION_NO_VERIFICADA}</p>
+          </div>
+        )}
+
         {isInmobiliaria && sinMatricula && (
           <div className="flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3">
             <IconInfo size={16} className="mt-0.5 shrink-0 text-blue-600" />
@@ -464,8 +475,8 @@ export function DatosArrendadorForm() {
                 ? 'Número de matrícula expedido por la alcaldía. Para su inmobiliaria es opcional.'
                 : 'Número de matrícula expedido por la alcaldía. Solo aplica a inmobiliarias.'
             }
-            required={!sinMatricula}
-            describedBy={sinMatricula ? idNotaMatricula : undefined}
+            required={!sinMatricula && !autorizacionNoLeida}
+            describedBy={sinMatricula || autorizacionNoLeida ? idNotaMatricula : undefined}
           />
         )}
 

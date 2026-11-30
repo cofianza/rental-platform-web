@@ -47,6 +47,8 @@ export interface IPerfilArrendador {
   cuenta_recaudo_titular_nit: string | null
   /** Cofianza autorizó a la inmobiliaria a generar contratos sin matrícula de arrendador (solo GET /me). */
   contratos_sin_matricula?: boolean
+  /** No se pudo leer esa autorización (no es que falte la matrícula: hay que reintentar). */
+  contratos_sin_matricula_no_leida?: boolean
 }
 
 export interface IUpdatePerfilArrendadorInput {
@@ -81,6 +83,8 @@ export interface IPerfilCompletitud {
   rol: string
   /** Con la autorización de Cofianza la matrícula de arrendador no aparece en `faltantes`. */
   contratos_sin_matricula?: boolean
+  /** No se pudo leer esa autorización: la matrícula aparece en `faltantes`, pero hay que reintentar. */
+  contratos_sin_matricula_no_leida?: boolean
 }
 
 class PerfilArrendadorService {
