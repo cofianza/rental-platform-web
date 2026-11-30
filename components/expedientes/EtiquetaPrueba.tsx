@@ -16,7 +16,8 @@ export function EtiquetaPrueba({ className }: { className?: string }) {
       )}
     >
       {TEXTO_ETIQUETA_PRUEBA}
-      <span className="sr-only">. {AYUDA_ETIQUETA_PRUEBA}</span>
+      {/* Corto: en la lista se lee en cada fila; la explicación completa está en el aviso del detalle. */}
+      <span className="sr-only"> (estudio de prueba)</span>
     </span>
   )
 }

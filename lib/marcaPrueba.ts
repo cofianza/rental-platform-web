@@ -15,12 +15,12 @@ export const puedeMarcarPrueba = (rol: string | null | undefined): boolean => !!
 
 /** La etiqueta de la fila y del detalle. */
 export const TEXTO_ETIQUETA_PRUEBA = 'Prueba'
-/** Lo que la etiqueta significa (para el lector de pantalla y la ayuda). */
-export const AYUDA_ETIQUETA_PRUEBA = 'Estudio de prueba: no cuenta en contadores, listados ni métricas.'
+/** Lo que la etiqueta significa (la ayuda al pasar el ratón y el aviso del detalle). */
+export const AYUDA_ETIQUETA_PRUEBA = 'Estudio de prueba: no cuenta en las cifras ni en las listas de estudios.'
 
 /** El interruptor de la lista de Cofianza y la nota que lo acompaña encendido. */
 export const TEXTO_MOSTRAR_PRUEBA = 'Mostrar estudios de prueba'
-export const NOTA_MOSTRAR_PRUEBA = 'Los estudios de prueba se muestran con la etiqueta «Prueba» y no cuentan en las pestañas.'
+export const NOTA_MOSTRAR_PRUEBA = 'Los estudios de prueba se muestran con la etiqueta «Prueba»; no cuentan en las pestañas ni salen en la exportación.'
 
 /** Máximo del motivo (el de la API). */
 export const MAX_MOTIVO_PRUEBA = 500
@@ -40,7 +40,7 @@ export function textosMarcaPrueba(esPrueba: boolean): TextosMarcaPrueba {
         boton: 'Quitar marca de prueba',
         titulo: '¿Quitar la marca de prueba?',
         mensaje:
-          'El estudio vuelve a contar en los contadores, la tasa de aprobación y las métricas, y vuelve a aparecer en las listas de la inmobiliaria o el propietario.',
+          'El estudio vuelve a contar en las cifras de estudios (pestañas, conteos, tasa de aprobación, reportes y exportación) y a aparecer en la lista de estudios de la inmobiliaria o el propietario.',
         confirmar: 'Quitar la marca',
         exito: 'Se quitó la marca de prueba: el estudio vuelve a contar.',
       }
@@ -48,7 +48,7 @@ export function textosMarcaPrueba(esPrueba: boolean): TextosMarcaPrueba {
         boton: 'Marcar como prueba',
         titulo: '¿Marcar este estudio como prueba?',
         mensaje:
-          'El estudio deja de contar en los contadores, la tasa de aprobación y las métricas, y la inmobiliaria o el propietario no lo ven en sus listas. No se borra nada ni cambia su estado: puede quitar la marca cuando quiera.',
+          'El estudio deja de contar en las cifras de estudios (pestañas, conteos, tasa de aprobación, reportes y exportación) y no aparece en la lista de estudios de la inmobiliaria o el propietario. Su historial, sus visitas y sus pagos siguen registrados. No se borra nada ni cambia su estado: puede quitar la marca cuando quiera.',
         confirmar: 'Marcar como prueba',
         exito: 'El estudio quedó marcado como prueba.',
       }

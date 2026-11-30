@@ -14,7 +14,9 @@ test('solo administrador y operador marcan; Gerencia consulta y los demás roles
 test('los textos dicen qué pasa en cada sentido, en usted y con «estudio»', () => {
   const marcar = textosMarcaPrueba(false)
   assert.equal(marcar.boton, 'Marcar como prueba')
-  assert.match(marcar.mensaje, /deja de contar/)
+  assert.match(marcar.mensaje, /deja de contar en las cifras de estudios/)
+  // No promete lo que la marca no hace: visitas y pagos siguen registrados.
+  assert.match(marcar.mensaje, /sus visitas y sus pagos siguen registrados/)
   assert.match(marcar.mensaje, /No se borra nada ni cambia su estado/)
   assert.match(marcar.mensaje, /puede quitar la marca/)
   const quitar = textosMarcaPrueba(true)
@@ -27,7 +29,7 @@ test('los textos dicen qué pasa en cada sentido, en usted y con «estudio»', (
     }
   }
   assert.equal(TEXTO_ETIQUETA_PRUEBA, 'Prueba')
-  assert.match(NOTA_MOSTRAR_PRUEBA, /no cuentan en las pestañas/)
+  assert.match(NOTA_MOSTRAR_PRUEBA, /no cuentan en las pestañas ni salen en la exportación/)
 })
 
 test('el aviso del detalle: quién, cuándo y el motivo, si los hay', () => {

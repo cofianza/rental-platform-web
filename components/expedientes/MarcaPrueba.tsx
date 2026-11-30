@@ -39,12 +39,10 @@ export function MarcaPruebaBoton({
       </Button>
       <ConfirmDialog
         isOpen={abierto}
-        onClose={() => {
-          setAbierto(false)
-          setMotivo('')
-        }}
+        // El motivo escrito se conserva si falla (o si se cancela): se borra solo cuando el cambio quedó guardado.
+        onClose={() => setAbierto(false)}
         onConfirm={async () => {
-          await cambiar(!esPrueba, motivo)
+          if (await cambiar(!esPrueba, motivo)) setMotivo('')
         }}
         title={textos.titulo}
         isLoading={guardando}
@@ -68,7 +66,7 @@ export function MarcaPruebaBoton({
                 className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-gray-100"
               />
               <p id={ayudaId} className="mt-1 text-xs text-gray-500">
-                Solo lo ve Cofianza: queda en el historial del estudio con su usuario y la fecha.
+                Solo lo ve Cofianza: queda en el historial del estudio con su nombre y la fecha.
               </p>
             </div>
           </div>
@@ -86,7 +84,7 @@ export function MarcaPruebaAviso({ marca }: { marca: IMarcaPrueba }) {
     <div role="note" className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 sm:ml-[52px]">
       <IconInfo size={16} className="mt-0.5 shrink-0" />
       <p className="min-w-0 break-words">
-        <span className="font-semibold">{AYUDA_ETIQUETA_PRUEBA}</span> La inmobiliaria o el propietario no lo ven en sus listas.
+        <span className="font-semibold">{AYUDA_ETIQUETA_PRUEBA}</span> La inmobiliaria o el propietario no lo ven en su lista de estudios.
         {detalle && <span className="block text-amber-800">{detalle}</span>}
       </p>
     </div>
