@@ -44,7 +44,10 @@ test('con la autorización, un número sin entidad se pide al guardar; sin núme
 test('textos en usted y sin prometer lo que la API no hace', () => {
   // «Pendiente» solo si deja el número en blanco (con el número escrito se imprime normal).
   assert.match(NOTA_SIN_MATRICULA, /Si deja el número en blanco, en el contrato saldrá «Pendiente»/)
-  assert.match(NOTA_SIN_MATRICULA, /si lo escribe, escriba también la entidad que la expidió/)
+  assert.match(NOTA_SIN_MATRICULA, /Si lo escribe, escriba también la entidad que la expidió/)
+  // Se le anticipa lo que declara en el Anexo (solo con su propio contrato).
+  assert.match(NOTA_SIN_MATRICULA, /en el Anexo declarará que su matrícula está pendiente y que Cofianza lo conoce y acepta/)
+  assert.match(NOTA_SIN_MATRICULA_LECTURA, /Anexo de Cofianza/)
   // En modo lectura, sin instrucciones de edición.
   assert.doesNotMatch(NOTA_SIN_MATRICULA_LECTURA, /escriba|deja/)
   assert.match(ayudaMatriculaExpedidaPor(true), /Si escribe el número/)
@@ -73,7 +76,8 @@ test('los diálogos dicen las consecuencias y que la inmobiliaria no recibe avis
   assert.match(quitar, /^Si Organización Ejemplo no tiene registrada su matrícula de arrendador, no podrá generar ni enviar a firma contratos \(tampoco los que ya tienen vista previa\) ni registrar inmuebles nuevos/)
   assert.match(quitar, /La inmobiliaria no recibe aviso automático\.$/)
   const autorizar = mensajeCambioSinMatricula('Organización Ejemplo', false)
-  assert.match(autorizar, /en el Anexo la declaración del arrendador dirá que su matrícula está pendiente y que Cofianza lo conoce y acepta/)
+  assert.match(autorizar, /Si la inmobiliaria no escribe su número/)
+  assert.match(autorizar, /si usa su propio contrato con el Anexo de Cofianza, la declaración del arrendador en el Anexo dirá que su matrícula está pendiente y que Cofianza lo conoce y acepta/)
   assert.match(autorizar, /La inmobiliaria no recibe aviso automático\.$/)
   assert.equal(AUTORIZACION_CAMBIO_EN_OTRA_SESION, 'La autorización cambió en otra sesión. Ya se muestra cómo quedó.')
 })

@@ -41,6 +41,7 @@ import { formatCurrency, formatDate } from '@/lib/constants'
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton'
 import {
   AUTORIZACION_CAMBIO_EN_OTRA_SESION,
+  AUTORIZACION_CAMBIO_SIN_RELEER,
   estadoAutorizacionSinMatricula,
   mensajeCambioSinMatricula,
 } from '@/lib/matriculaArrendador'
@@ -120,8 +121,8 @@ function SinMatriculaPanel({
 }: {
   org: InmobiliariaAdmin
   onGuardado: (a: AutorizacionSinMatricula) => void
-  /** Vuelve a leer las inmobiliarias sin esqueletos (el interruptor no se desmonta y conserva el foco). */
-  onRecargar: () => Promise<void>
+  /** Vuelve a leer las inmobiliarias sin esqueletos (el interruptor no se desmonta y conserva el foco); null si falla. */
+  onRecargar: () => Promise<InmobiliariaAdmin[] | null>
 }) {
   const autorizada = org.contratos_sin_matricula === true
   // Sin poder leer la autorización no se ofrece cambiarla (no se sabe cómo está).
@@ -142,8 +143,9 @@ function SinMatriculaPanel({
     } catch (err: unknown) {
       // Otro administrador la cambió entre tanto: se muestra cómo quedó, sin recargar la página con esqueletos.
       if ((err as { code?: string }).code === 'SIN_MATRICULA_CAMBIADA') {
-        toast.error(AUTORIZACION_CAMBIO_EN_OTRA_SESION)
-        await onRecargar()
+        // El aviso dice lo que de verdad se ve: solo «ya se muestra» si la relectura trajo la autorización.
+        const releida = (await onRecargar())?.find((x) => x.id === org.id)
+        toast.error(releida && !releida.contratos_sin_matricula_no_leida ? AUTORIZACION_CAMBIO_EN_OTRA_SESION : AUTORIZACION_CAMBIO_SIN_RELEER)
       } else {
         toast.error((err as { message?: string }).message || 'No se pudo cambiar la autorización')
       }
@@ -159,29 +161,36 @@ function SinMatriculaPanel({
           <p id={`sin-matricula-${org.id}`} className="text-sm font-medium text-gray-900">
             Contratos sin matrícula de arrendador
           </p>
-          <p id={`sin-matricula-estado-${org.id}`} className="mt-0.5 text-xs text-gray-500">
+          <p
+            id={`sin-matricula-estado-${org.id}`}
+            role={noLeida ? 'alert' : undefined}
+            className={`mt-0.5 text-xs ${noLeida ? 'text-red-700' : 'text-gray-500'}`}
+          >
             {estadoAutorizacionSinMatricula(org, formatDate)}
           </p>
         </div>
-        {/* Área de toque de 40 px (p-2 -m-2) alrededor del interruptor de 24 px. */}
-        <button
-          type="button"
-          role="switch"
-          aria-checked={autorizada}
-          aria-labelledby={`sin-matricula-${org.id}`}
-          aria-describedby={`sin-matricula-estado-${org.id}`}
-          disabled={guardando || noLeida}
-          onClick={() => setConfirmar(true)}
-          className="-m-2 flex-shrink-0 rounded-full p-2 disabled:opacity-50"
-        >
-          <span
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${autorizada ? 'bg-primary-600' : 'bg-gray-300'}`}
+        {/* Área de toque de 40 px (p-2 -m-2) alrededor del interruptor de 24 px. Sin poder leer la autorización no
+            se muestra (apagado se confundiría con «No autorizada»). */}
+        {!noLeida && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={autorizada}
+            aria-labelledby={`sin-matricula-${org.id}`}
+            aria-describedby={`sin-matricula-estado-${org.id}`}
+            disabled={guardando}
+            onClick={() => setConfirmar(true)}
+            className="-m-2 flex-shrink-0 rounded-full p-2 disabled:opacity-50"
           >
             <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${autorizada ? 'translate-x-6' : 'translate-x-1'}`}
-            />
-          </span>
-        </button>
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${autorizada ? 'bg-primary-600' : 'bg-gray-300'}`}
+            >
+              <span
+                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${autorizada ? 'translate-x-6' : 'translate-x-1'}`}
+              />
+            </span>
+          </button>
+        )}
       </div>
       <ConfirmDialog
         isOpen={confirmar}
@@ -470,11 +479,14 @@ export default function AdminInmobiliariasPage() {
   }, [cargarOrgs])
 
   // Relectura sin esqueletos (p. ej. tras un 409): los paneles abiertos no se desmontan y el foco se conserva.
-  const recargarOrgs = useCallback(async () => {
+  const recargarOrgs = useCallback(async (): Promise<InmobiliariaAdmin[] | null> => {
     try {
-      setOrgs(await adminListInmobiliarias())
+      const lista = await adminListInmobiliarias()
+      setOrgs(lista)
+      return lista
     } catch {
-      // Sin la relectura queda lo que se ve; el administrador puede recargar la página.
+      // Sin la relectura queda lo que se ve; el aviso le pide recargar la página.
+      return null
     }
   }, [])
 

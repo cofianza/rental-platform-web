@@ -27,6 +27,7 @@ import {
   IconFileCheck,
   IconId,
   IconScrollText,
+  IconRefresh,
 } from '@/components/icons'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useAuth } from '@/hooks/useAuth'
@@ -254,7 +255,7 @@ export function DocumentosLegalesInmobiliaria() {
             }}
             className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50"
           >
-            Reintentar
+            <IconRefresh size={14} /> Reintentar
           </button>
         </div>
       )}
