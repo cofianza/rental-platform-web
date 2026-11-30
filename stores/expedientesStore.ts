@@ -23,6 +23,7 @@ export const DEFAULT_EXPEDIENTE_FILTERS: IExpedienteFilters = {
   analista_id: '',
   miembro_responsable_id: '',
   inmobiliaria_id: '', // Solo Cofianza: '' = todas
+  incluir_prueba: false, // Solo Cofianza: «Mostrar estudios de prueba», apagado por defecto
   inmueble_id: '',
   fecha_desde: '',
   fecha_hasta: '',

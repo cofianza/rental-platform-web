@@ -22,6 +22,7 @@ import {
   IconAlertTriangle,
   IconArrowRight,
   IconCheckCircle,
+  IconInfo,
 } from '@/components/icons'
 import { formatDateTime } from '@/lib/constants'
 import { expedienteService } from '@/services/expedienteService'
@@ -93,6 +94,9 @@ const ESTUDIO_NEGATIVO: ConfigEvento = { icon: IconX, color: 'text-red-600', bgC
 const ESTUDIO_POSITIVO: ConfigEvento = { icon: IconCheck, color: 'text-green-600', bgColor: 'bg-green-100' }
 const ESTUDIO_NEUTRO: ConfigEvento = { icon: IconSearch, color: 'text-amber-600', bgColor: 'bg-amber-100' }
 const ESTUDIO_ATENCION: ConfigEvento = { icon: IconAlertTriangle, color: 'text-orange-700', bgColor: 'bg-orange-100' }
+/** Punto 5 del reporte de la Oficina Virtual: marcar o quitar la marca de prueba no es una evaluación. */
+const MARCA_PRUEBA: ConfigEvento = { icon: IconInfo, color: 'text-amber-700', bgColor: 'bg-amber-100' }
+const esMarcaPrueba = (evento: ITimelineEvento): boolean => evento.detalle?.evento === 'marca_prueba'
 
 /**
  * Eventos que el analista tiene que mirar aunque no sean un resultado: el
@@ -107,6 +111,8 @@ function pideAtencion(evento: ITimelineEvento): boolean {
 /** El ícono de un evento de evaluación dice cómo salió: un ✓ en un rechazo engañaba. */
 function configEvento(evento: ITimelineEvento): ConfigEvento {
   if (evento.tipo !== 'estudio') return EVENTO_CONFIG[evento.tipo] || EVENTO_CONFIG.comentario
+  // Antes de mirar la descripción: un motivo con «aprobado» o «rechazado» la pintaría como un resultado.
+  if (esMarcaPrueba(evento)) return MARCA_PRUEBA
   if (pideAtencion(evento)) return ESTUDIO_ATENCION
   const d = evento.descripcion.toLowerCase()
   if (/no aprobad|rechazad|sin efecto|no califica/.test(d)) return ESTUDIO_NEGATIVO
@@ -433,7 +439,7 @@ export function TimelineSection({ expedienteId }: TimelineSectionProps) {
                         </p>
                       )}
                       <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-gray-600">
-                        <span>{TIPO_LABEL[evento.tipo] ?? 'Evento'}</span>
+                        <span>{esMarcaPrueba(evento) ? 'Marca de prueba' : (TIPO_LABEL[evento.tipo] ?? 'Evento')}</span>
                         <span aria-hidden="true">·</span>
                         <span className="font-medium text-gray-700">{nombreCompleto}</span>
                         <span aria-hidden="true">·</span>
