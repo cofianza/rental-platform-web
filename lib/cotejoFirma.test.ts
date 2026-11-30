@@ -34,3 +34,17 @@ test('al terminar: aprobado = firma digital por WhatsApp; si no, notaría a su c
   assert.match(textoResultadoCotejo('notaria').texto, /notaría, a su costo/)
   assert.doesNotMatch(textoResultadoCotejo('notaria').texto, /\btú\b|\btu\b/)
 })
+
+test('decisión del 30-nov-2026: aprobado sin margen para la firma digital → notaría, sin WhatsApp ni «a su costo», en usted', () => {
+  const r = textoResultadoCotejo('aprobado', true)
+  assert.equal(r.titulo, 'Cotejo aprobado')
+  assert.match(r.texto, /notaría/)
+  assert.match(r.texto, /No le llegará un enlace de firma por WhatsApp/)
+  assert.doesNotMatch(r.texto, /a su costo/)
+  assert.doesNotMatch(r.texto, /\btú\b|\btu\b/)
+  // Sin el dato (o con margen), el texto de siempre.
+  assert.match(textoResultadoCotejo('aprobado').texto, /le llegará por WhatsApp/)
+  assert.match(textoResultadoCotejo('aprobado', false).texto, /le llegará por WhatsApp/)
+  // Un cotejo no completado sigue siendo «a su costo».
+  assert.match(textoResultadoCotejo('notaria', true).texto, /a su costo/)
+})

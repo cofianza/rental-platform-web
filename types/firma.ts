@@ -79,6 +79,12 @@ export interface ICotejoFirmaPublico {
   /** AucoFace encendido: si no, «no disponible por ahora». */
   disponible: boolean
   resultado: 'aprobado' | 'notaria' | null
+  /**
+   * Decisión de Gerencia del 30-nov-2026: aprobó, pero al resultado del estudio le quedan menos de tres días y la firma
+   * digital ya no alcanza: el contrato se firma en notaría (no le llega el enlace de firma por WhatsApp). Ausente en
+   * APIs anteriores.
+   */
+  firma_en_notaria?: boolean
 }
 
 export interface IVerificacionIdentidadPublica {

@@ -32,8 +32,23 @@ export function consejosCotejo(documentoNombre: string): string[] {
   ]
 }
 
-/** Lo que se le dice a la persona al terminar, según su propio resultado. */
-export function textoResultadoCotejo(resultado: 'aprobado' | 'notaria' | null | undefined): { titulo: string; texto: string } {
+/**
+ * Lo que se le dice a la persona al terminar, según su propio resultado. `firmaEnNotaria` (decisión de Gerencia del
+ * 30-nov-2026): aprobó, pero al resultado del estudio le quedan menos de tres días y la firma digital ya no alcanza, así
+ * que el contrato se firma en notaría: no se le promete el enlace por WhatsApp ni se le dice que es «a su costo» (eso es
+ * del cotejo no completado).
+ */
+export function textoResultadoCotejo(
+  resultado: 'aprobado' | 'notaria' | null | undefined,
+  firmaEnNotaria = false,
+): { titulo: string; texto: string } {
+  if (resultado === 'aprobado' && firmaEnNotaria) {
+    return {
+      titulo: 'Cotejo aprobado',
+      texto:
+        'Al resultado del estudio le quedan menos de tres días de vigencia y la firma digital ya no alcanza, así que el contrato se firmará con firma autenticada en notaría. Quien tramita su arriendo le indicará cómo hacerlo. No le llegará un enlace de firma por WhatsApp.',
+    }
+  }
   if (resultado === 'aprobado') {
     return {
       titulo: 'Cotejo aprobado',

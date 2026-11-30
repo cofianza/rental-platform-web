@@ -30,6 +30,7 @@ import {
 import { etiquetaContrato, formatDate, formatDateTime, tonoContrato } from '@/lib/constants'
 import { abrirEnPestana, cn } from '@/lib/utils'
 import { textoAvanceCotejo } from '@/lib/cotejoFirma'
+import { avisoNotariaSinMargen } from '@/lib/notariaSinMargen'
 import { VerificacionIdentidadFirma } from '@/components/expedientes/VerificacionIdentidadFirma'
 import { CobroTarifaContrato } from '@/components/contratos/CobroTarifaContrato'
 import { contratoService } from '@/services/contratoService'
@@ -226,8 +227,11 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
   const actualizar = async () => {
     if (await v3.actualizarFirma()) toast.success(interno ? 'Estado actualizado con Auco' : 'Estado de la firma actualizado')
   }
+  // Decisión del 30-nov-2026: sin proceso vivo, el próximo envío va a notaría (cotejo aprobado, sin margen para la firma
+  // digital). El texto dice por qué, qué hacer y hasta cuándo.
+  const notariaSinMargen = e.notariaSinMargenHasta ? avisoNotariaSinMargen(formatDateTime(e.notariaSinMargenHasta)) : null
   const reintentar = async () => {
-    if (await v3.reintentar()) toast.success(`Contrato ${e.numero} enviado a firma`)
+    if (await v3.reintentar()) toast.success(notariaSinMargen ? `Contrato ${e.numero} listo para firma en notaría` : `Contrato ${e.numero} enviado a firma`)
   }
   const reenviarIdentidad = async () => {
     if (await v3.reenviarIdentidad()) toast.success(e.cotejo ? 'Enlace del cotejo reenviado' : 'Enlace de verificación reenviado')
@@ -494,7 +498,20 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
           </Aviso>
         )}
 
-        {enFirma && e.reintento && (
+        {enFirma && e.reintento && notariaSinMargen && (
+          <Aviso tono="aviso">
+            <p>{notariaSinMargen}</p>
+            {editable && (
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <Button variante="primary" tamano="sm" onClick={() => setConfirmarReintento(true)} disabled={ocupado}>
+                  {accion === 'reintentar' ? <IconLoader size={14} className="animate-spin" /> : <IconRotateCw size={14} />}
+                  Preparar para notaría
+                </Button>
+              </div>
+            )}
+          </Aviso>
+        )}
+        {enFirma && e.reintento && !notariaSinMargen && (
           <Aviso tono="error">
             <p>{motivo ?? (interno ? 'El proceso de firma no se creó en Auco.' : 'El proceso de firma no se creó.')}</p>
             {editable && (
@@ -523,7 +540,7 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
               aria-describedby={e.reenvio.motivo || bloqueoAcuse ? reenvioId : undefined}
             >
               {accion === 'reenviar' ? <IconLoader size={16} className="animate-spin" /> : <IconRotateCw size={16} />}
-              Reenviar a firma
+              {notariaSinMargen ? 'Reenviar para firma en notaría' : 'Reenviar a firma'}
             </Button>
             {(e.reenvio.motivo || bloqueoAcuse) && (
               <p id={reenvioId} className="text-sm text-gray-600">
@@ -628,14 +645,16 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
         isOpen={confirmarReenvio}
         onClose={() => setConfirmarReenvio(false)}
         onConfirm={async () => {
-          if (await v3.reenviar()) toast.success(`Contrato ${e.numero} reenviado a firma`)
+          if (await v3.reenviar())
+            toast.success(notariaSinMargen ? `Contrato ${e.numero} listo para firma en notaría` : `Contrato ${e.numero} reenviado a firma`)
         }}
-        title="¿Reenviar a firma?"
+        title={notariaSinMargen ? '¿Preparar el contrato para firma en notaría?' : '¿Reenviar a firma?'}
         message={
+          notariaSinMargen ??
           // A la inmobiliaria y al propietario, sin el proveedor ni el crédito de firma (costo de Cofianza).
           `${e.identidadPendientes > 0 ? `Primero le llega un correo nuevo ${e.cotejo ? 'para el cotejo de identidad a quien no lo ha hecho' : 'para verificar su identidad a quien no lo ha hecho'}. Cuando todos terminen, se crea` : 'Se crea'} un proceso de firma nuevo${interno ? ' en Auco' : ''} con el mismo documento: todas las partes vuelven a firmar, en el mismo orden.${interno ? ' Cada envío consume un crédito de firma.' : ''}`
         }
-        confirmLabel="Reenviar a firma"
+        confirmLabel={notariaSinMargen ? 'Preparar para notaría' : 'Reenviar a firma'}
         isLoading={accion === 'reenviar'}
       />
       <ConfirmDialog
@@ -657,13 +676,14 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
         isOpen={confirmarReintento}
         onClose={() => setConfirmarReintento(false)}
         onConfirm={reintentar}
-        title="¿Reintentar el envío a firma?"
+        title={notariaSinMargen ? '¿Preparar el contrato para firma en notaría?' : '¿Reintentar el envío a firma?'}
         message={
-          interno
+          notariaSinMargen ??
+          (interno
             ? 'Se crea el proceso de firma en Auco con el documento enviado y se notifica a todas las partes. Consume un crédito de firma.'
-            : 'Se crea el proceso de firma electrónica con el documento enviado y se notifica a todas las partes.'
+            : 'Se crea el proceso de firma electrónica con el documento enviado y se notifica a todas las partes.')
         }
-        confirmLabel="Reintentar envío"
+        confirmLabel={notariaSinMargen ? 'Preparar para notaría' : 'Reintentar envío'}
         isLoading={accion === 'reintentar'}
       />
       <MotivoDialog

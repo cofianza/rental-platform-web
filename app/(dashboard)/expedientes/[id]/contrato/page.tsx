@@ -61,6 +61,8 @@ import type {
 import type { ParteFirma } from '@/components/contratos/v3/UbicarFirmas'
 import { ROL_FIRMANTE } from '@/components/contratos/v3/Paso5Notificaciones'
 import { formatNumeroEstudio } from '@/lib/utils'
+import { formatDateTime } from '@/lib/constants'
+import { avisoNotariaSinMargen } from '@/lib/notariaSinMargen'
 
 // Mismo roleGuard que el GET del API; propietario y solicitante no llegan aquí.
 const ROLES_PERMITIDOS: UserRole[] = ['administrador', 'operador_analista', 'gerencia_consulta', 'inmobiliaria']
@@ -765,14 +767,17 @@ function Asistente({
         message={
           <div className="space-y-3">
             {resumen?.avisoPartes && <Aviso tono="aviso">{resumen.avisoPartes}</Aviso>}
-            {/* Adenda 6 §2: sin el cotejo aprobado de todas las personas no hay firma digital. */}
-            {contrato.firmaNotaria && (
+            {/* Adenda 6 §2: sin el cotejo aprobado de todas las personas no hay firma digital. Decisión del 30-nov-2026: con
+                el cotejo aprobado pero sin margen para la firma digital, también notaría (con su fecha límite). */}
+            {contrato.firmaNotaria && contrato.firmaNotariaSinMargenHasta ? (
+              <Aviso tono="aviso">{avisoNotariaSinMargen(formatDateTime(contrato.firmaNotariaSinMargenHasta))}</Aviso>
+            ) : contrato.firmaNotaria ? (
               <Aviso tono="aviso">
                 Con los datos de hoy, al menos una persona arrendataria no completó el cotejo de identidad: el contrato
                 se firmará con firma autenticada en notaría, a costo del arrendatario. Después de prepararlo, lo descarga, lo
                 hace autenticar en notaría y lo registra aquí con la fecha del sello; la fianza se activa con ese registro.
               </Aviso>
-            )}
+            ) : null}
             <p>
               {contrato.firmaNotaria
                 ? 'Partes del contrato:'

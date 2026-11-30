@@ -3,8 +3,9 @@
 /**
  * Adenda 6 §2 (bloque 5) y Adenda 6.1 §4 (bloque C): el contrato que se firma con firma autenticada en notaría.
  *
- * Alguna persona arrendataria no tiene el cotejo de identidad aprobado, así que no hay firma digital: quien tramita
- * descarga el contrato, lo hace autenticar en notaría (a costo del arrendatario) y lo REGISTRA aquí con la fecha de
+ * Alguna persona arrendataria no tiene el cotejo de identidad aprobado (a costo del arrendatario) o, con todas aprobadas,
+ * al resultado ya no le alcanza para la firma digital (decisión de Gerencia del 30-nov-2026; el motivo lo manda la API),
+ * así que no hay firma digital: quien tramita descarga el contrato, lo hace autenticar en notaría y lo REGISTRA aquí con la fecha de
  * autenticación (la del sello), dentro del rango que manda la API (los días del resultado del estudio). El PDF
  * autenticado es opcional: lo custodia quien registra y lo puede cargar después. Antes de registrar acepta el aviso
  * literal; el registro activa la fianza y Cofianza no revisa el contenido. Ya registrado, la tarjeta muestra la
