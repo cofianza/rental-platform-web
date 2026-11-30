@@ -1,22 +1,35 @@
 /**
  * Contratos sin matrícula de arrendador (pedido de Gerencia del 30-nov-2026). Cofianza puede autorizar a una
  * inmobiliaria a generar contratos sin su matrícula de arrendador: la API deja de pedirla (perfil, asistente de
- * contratos y flujo anterior) y, si la inmobiliaria no escribió el número, el contrato dice «Pendiente». Si lo
- * escribió, se imprime normal y «expedida por» se sigue pidiendo. Pura: la regla vive en la API, aquí solo los textos.
+ * contratos y flujo anterior) y, si la inmobiliaria no escribió el número, el contrato dice «Pendiente» y en el Anexo
+ * la declaración del arrendador dice que su matrícula está pendiente y que Cofianza lo conoce y acepta. Si escribió el
+ * número, se imprime normal y «expedida por» se sigue pidiendo. Pura: la regla vive en la API, aquí solo los textos.
  */
 
 /** Lo que imprime el contrato en lugar de la matrícula. */
 export const MATRICULA_PENDIENTE = 'Pendiente'
 
-/** La nota de «Datos de mi inmobiliaria» cuando la organización está autorizada. */
+/** La nota de «Datos de mi inmobiliaria» cuando la organización está autorizada (quien puede editar). */
 export const NOTA_SIN_MATRICULA =
   'Cofianza autorizó a su inmobiliaria a generar contratos sin matrícula de arrendador. Si deja el número en blanco, en el contrato saldrá «Pendiente»; si lo escribe, escriba también la entidad que la expidió.'
+
+/** La misma nota para quien la ve en modo lectura (sin instrucciones de edición). */
+export const NOTA_SIN_MATRICULA_LECTURA =
+  'Cofianza autorizó a su inmobiliaria a generar contratos sin matrícula de arrendador. Mientras el número esté en blanco, en el contrato saldrá «Pendiente».'
+
+/** Lo que falta para guardar si, con la autorización, hay número de matrícula pero no la entidad que la expidió. */
+export const FALTA_EXPEDIDA_POR = 'Matrícula expedida por: si escribe el número, también es necesaria para el contrato'
 
 /** Ayuda del campo «Matrícula expedida por», según la autorización. */
 export function ayudaMatriculaExpedidaPor(sinMatricula: boolean): string {
   return sinMatricula
     ? 'Entidad que expidió la matrícula. Si escribe el número de matrícula, también es necesaria para generar el contrato.'
     : 'Entidad que expidió la matrícula. Se imprime en el contrato y sin ella no se puede generar.'
+}
+
+/** Con la autorización, ¿qué falta de la matrícula para guardar? Solo la entidad si hay número (null = nada). */
+export function faltaDeMatriculaAutorizada(numero: string | null | undefined, expedidaPor: string | null | undefined): string | null {
+  return numero?.trim() && !expedidaPor?.trim() ? FALTA_EXPEDIDA_POR : null
 }
 
 /** Cómo se ve la matrícula del arrendador en el resumen del contrato (null = sin registrar). */
@@ -26,7 +39,7 @@ export function matriculaEnResumen(a: {
   matriculaPendiente?: boolean
 }): string | null {
   if (a.matricula) return `N° ${a.matricula}${a.matriculaExpedidaPor ? `, expedida por ${a.matriculaExpedidaPor}` : ''}`
-  return a.matriculaPendiente ? MATRICULA_PENDIENTE : null
+  return a.matriculaPendiente ? `${MATRICULA_PENDIENTE} (así saldrá en el contrato)` : null
 }
 
 /** Con la autorización, el documento de la matrícula deja de contar como obligatorio en «Documentos legales». */
@@ -39,9 +52,21 @@ export function estadoAutorizacionSinMatricula(o: {
   contratos_sin_matricula?: boolean
   contratos_sin_matricula_en?: string | null
   contratos_sin_matricula_por?: string | null
+  contratos_sin_matricula_no_leida?: boolean
 }, formatoFecha: (iso: string) => string): string {
+  if (o.contratos_sin_matricula_no_leida) return 'No se pudo leer la autorización. Recargue para intentarlo de nuevo.'
   if (!o.contratos_sin_matricula) return 'No autorizada: los contratos de la inmobiliaria exigen la matrícula de arrendador.'
   const cuando = o.contratos_sin_matricula_en ? ` el ${formatoFecha(o.contratos_sin_matricula_en)}` : ''
   const quien = o.contratos_sin_matricula_por ? ` por ${o.contratos_sin_matricula_por}` : ''
   return `Autorizada${cuando}${quien}: la inmobiliaria puede generar contratos sin matrícula de arrendador; si no la registra, el contrato dice «Pendiente».`
 }
+
+/** El mensaje del diálogo para autorizar o quitar la autorización (el administrador). */
+export function mensajeCambioSinMatricula(nombre: string, autorizada: boolean): string {
+  return autorizada
+    ? `Si ${nombre} no tiene registrada su matrícula de arrendador, no podrá generar ni enviar a firma contratos (tampoco los que ya tienen vista previa) ni registrar inmuebles nuevos hasta registrarla junto con la entidad que la expidió. Los contratos ya enviados a firma o firmados no cambian. La inmobiliaria no recibe aviso automático.`
+    : `${nombre} podrá registrar inmuebles y generar contratos sin matrícula de arrendador. Si no escribe el número de matrícula en «Datos de mi inmobiliaria», el contrato dirá «Pendiente» y en el Anexo la declaración del arrendador dirá que su matrícula está pendiente y que Cofianza lo conoce y acepta. La inmobiliaria no recibe aviso automático.`
+}
+
+/** Lo que se muestra cuando otro administrador la cambió entre tanto (409). */
+export const AUTORIZACION_CAMBIO_EN_OTRA_SESION = 'La autorización cambió en otra sesión. Ya se muestra cómo quedó.'

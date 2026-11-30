@@ -45,6 +45,8 @@ interface TipoConfig {
   titulo: string
   descripcion: string
   obligatorio: boolean
+  // Todavía no se sabe si es obligatorio (la matrícula depende de la autorización de Cofianza): sin etiqueta.
+  etiquetaOculta?: boolean
   // Icono de la librería (@/components/icons) para el icon-wrap de la card.
   icon: typeof IconFileText
   // Si aplica solo a inmobiliarias (no propietarios individuales).
@@ -117,8 +119,11 @@ export function DocumentosLegalesInmobiliaria() {
   const [afTipo, setAfTipo] = useState<'' | 'afianzadora' | 'aseguradora' | 'ninguna'>('')
   const [afActual, setAfActual] = useState('')
   const [savingAf, setSavingAf] = useState(false)
-  // Cofianza autorizó a la inmobiliaria a contratar sin matrícula de arrendador (solo lo trae GET /me).
+  // Cofianza autorizó a la inmobiliaria a contratar sin matrícula de arrendador (solo lo trae GET /me). Hasta
+  // leerlo no se sabe si el documento de la matrícula es obligatorio.
   const [sinMatricula, setSinMatricula] = useState(false)
+  const [perfilEstado, setPerfilEstado] = useState<'cargando' | 'listo' | 'error'>('cargando')
+  const [recargaPerfil, setRecargaPerfil] = useState(0)
 
   useEffect(() => {
     authService
@@ -150,11 +155,12 @@ export function DocumentosLegalesInmobiliaria() {
       .then((p) => {
         setPerfil(p)
         setSinMatricula(p.contratos_sin_matricula === true)
+        setPerfilEstado('listo')
         setAfTipo(p.afianzadora_tipo ?? '')
         setAfActual(p.afianzadora_actual ?? '')
       })
-      .catch(() => {})
-  }, [])
+      .catch(() => setPerfilEstado('error'))
+  }, [recargaPerfil])
 
   const afDirty =
     afTipo !== (perfil?.afianzadora_tipo ?? '') || afActual !== (perfil?.afianzadora_actual ?? '')
@@ -180,11 +186,17 @@ export function DocumentosLegalesInmobiliaria() {
 
   // Filtrar tipos según rol: el propietario no necesita Cámara de Comercio,
   // Matrícula ni Contrato Marco (ese ultimo igual aplica si es inmobiliaria).
-  // Con la autorización de Cofianza para contratar sin matrícula, su documento es opcional.
+  // Con la autorización de Cofianza para contratar sin matrícula, su documento es opcional; hasta saberlo, la
+  // matrícula no lleva etiqueta y el resumen no se pinta (un propietario no tiene matrícula: no espera).
+  const matriculaSabida = !isInmobiliaria || perfilEstado === 'listo'
   const tiposVisibles = TIPOS.filter((t) => {
     if (isPropietario && t.soloInmobiliaria) return false
     return true
-  }).map((t) => ({ ...t, obligatorio: documentoObligatorio(t.tipo, t.obligatorio, sinMatricula) }))
+  }).map((t) => ({
+    ...t,
+    obligatorio: documentoObligatorio(t.tipo, t.obligatorio, sinMatricula),
+    etiquetaOculta: t.tipo === 'matricula_arrendador' && !matriculaSabida,
+  }))
 
   const tiposObligatorios = tiposVisibles.filter((t) => t.obligatorio)
   const cargadosObligatorios = tiposObligatorios.filter(
@@ -228,8 +240,27 @@ export function DocumentosLegalesInmobiliaria() {
         </div>
       </div>
 
+      {/* Sin saber si la matrícula es obligatoria, el resumen no se pinta: se avisa. */}
+      {isInmobiliaria && perfilEstado === 'error' && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-4">
+          <p className="text-sm text-red-700">
+            No pudimos comprobar qué documentos son obligatorios para su inmobiliaria. Inténtelo de nuevo.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setPerfilEstado('cargando')
+              setRecargaPerfil((n) => n + 1)
+            }}
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50"
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
+
       {/* Resumen completitud */}
-      {!loading && (
+      {!loading && matriculaSabida && (
         <div
           className={`rounded-lg border p-4 flex items-center gap-3 ${
             pendientes === 0
@@ -432,13 +463,15 @@ function DocumentoCard({
       </div>
 
       <h3 className="text-sm font-bold text-gray-900">{config.titulo}</h3>
-      <span
-        className={`mt-1 inline-flex w-fit items-center rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
-          config.obligatorio ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-600'
-        }`}
-      >
-        {config.obligatorio ? 'Obligatorio' : 'Opcional'}
-      </span>
+      {!config.etiquetaOculta && (
+        <span
+          className={`mt-1 inline-flex w-fit items-center rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+            config.obligatorio ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-600'
+          }`}
+        >
+          {config.obligatorio ? 'Obligatorio' : 'Opcional'}
+        </span>
+      )}
 
       <p className="mt-2 text-xs leading-relaxed text-gray-600">{config.descripcion}</p>
 

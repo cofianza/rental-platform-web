@@ -121,7 +121,9 @@ export function PerfilDetalleModal({
             </Campo>
             <Campo label="Dirección">{data.direccion ?? '—'}</Campo>
             <Campo label="Representante">{data.representante ?? '—'}</Campo>
-            <Campo label="Matrícula arrendador">{data.matriculaArrendador ?? '—'}</Campo>
+            <Campo label="Matrícula arrendador">
+              {data.matriculaArrendador ?? (data.matriculaPendiente ? 'Pendiente (autorizada)' : '—')}
+            </Campo>
           </div>
 
           {/* Resumen de cartera */}

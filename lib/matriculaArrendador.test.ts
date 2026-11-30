@@ -2,18 +2,26 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  AUTORIZACION_CAMBIO_EN_OTRA_SESION,
+  FALTA_EXPEDIDA_POR,
   MATRICULA_PENDIENTE,
   NOTA_SIN_MATRICULA,
+  NOTA_SIN_MATRICULA_LECTURA,
   ayudaMatriculaExpedidaPor,
   documentoObligatorio,
   estadoAutorizacionSinMatricula,
+  faltaDeMatriculaAutorizada,
   matriculaEnResumen,
+  mensajeCambioSinMatricula,
 } from './matriculaArrendador'
 
 test('el resumen del contrato: con matrícula, la matrícula; sin ella y autorizada, «Pendiente»; si no, sin registrar', () => {
   assert.equal(matriculaEnResumen({ matricula: 'M-77', matriculaExpedidaPor: 'Alcaldía' }), 'N° M-77, expedida por Alcaldía')
   assert.equal(matriculaEnResumen({ matricula: 'M-77', matriculaExpedidaPor: null, matriculaPendiente: true }), 'N° M-77')
-  assert.equal(matriculaEnResumen({ matricula: null, matriculaExpedidaPor: null, matriculaPendiente: true }), MATRICULA_PENDIENTE)
+  assert.equal(
+    matriculaEnResumen({ matricula: null, matriculaExpedidaPor: null, matriculaPendiente: true }),
+    'Pendiente (así saldrá en el contrato)',
+  )
   assert.equal(matriculaEnResumen({ matricula: null, matriculaExpedidaPor: null }), null)
   assert.equal(MATRICULA_PENDIENTE, 'Pendiente')
 })
@@ -25,11 +33,20 @@ test('el documento de la matrícula solo deja de ser obligatorio con la autoriza
   assert.equal(documentoObligatorio('poder_notarial', false, true), false)
 })
 
+test('con la autorización, un número sin entidad se pide al guardar; sin número, nada', () => {
+  assert.equal(faltaDeMatriculaAutorizada('M-1', null), FALTA_EXPEDIDA_POR)
+  assert.equal(faltaDeMatriculaAutorizada('M-1', '  '), FALTA_EXPEDIDA_POR)
+  assert.equal(faltaDeMatriculaAutorizada('M-1', 'Alcaldía'), null)
+  assert.equal(faltaDeMatriculaAutorizada(null, null), null)
+  assert.equal(faltaDeMatriculaAutorizada('  ', null), null)
+})
+
 test('textos en usted y sin prometer lo que la API no hace', () => {
-  assert.match(NOTA_SIN_MATRICULA, /su inmobiliaria/)
   // «Pendiente» solo si deja el número en blanco (con el número escrito se imprime normal).
   assert.match(NOTA_SIN_MATRICULA, /Si deja el número en blanco, en el contrato saldrá «Pendiente»/)
   assert.match(NOTA_SIN_MATRICULA, /si lo escribe, escriba también la entidad que la expidió/)
+  // En modo lectura, sin instrucciones de edición.
+  assert.doesNotMatch(NOTA_SIN_MATRICULA_LECTURA, /escriba|deja/)
   assert.match(ayudaMatriculaExpedidaPor(true), /Si escribe el número/)
   assert.match(ayudaMatriculaExpedidaPor(false), /sin ella no se puede generar/)
 })
@@ -44,8 +61,19 @@ test('el estado de la autorización en la gestión de inmobiliarias', () => {
     ),
     'Autorizada el 2026-11-30 por Laura Admin: la inmobiliaria puede generar contratos sin matrícula de arrendador; si no la registra, el contrato dice «Pendiente».',
   )
+  // Si no se pudo leer, nunca «No autorizada».
   assert.equal(
-    estadoAutorizacionSinMatricula({ contratos_sin_matricula: true }, f),
-    'Autorizada: la inmobiliaria puede generar contratos sin matrícula de arrendador; si no la registra, el contrato dice «Pendiente».',
+    estadoAutorizacionSinMatricula({ contratos_sin_matricula: false, contratos_sin_matricula_no_leida: true }, f),
+    'No se pudo leer la autorización. Recargue para intentarlo de nuevo.',
   )
+})
+
+test('los diálogos dicen las consecuencias y que la inmobiliaria no recibe aviso', () => {
+  const quitar = mensajeCambioSinMatricula('Organización Ejemplo', true)
+  assert.match(quitar, /^Si Organización Ejemplo no tiene registrada su matrícula de arrendador, no podrá generar ni enviar a firma contratos \(tampoco los que ya tienen vista previa\) ni registrar inmuebles nuevos/)
+  assert.match(quitar, /La inmobiliaria no recibe aviso automático\.$/)
+  const autorizar = mensajeCambioSinMatricula('Organización Ejemplo', false)
+  assert.match(autorizar, /en el Anexo la declaración del arrendador dirá que su matrícula está pendiente y que Cofianza lo conoce y acepta/)
+  assert.match(autorizar, /La inmobiliaria no recibe aviso automático\.$/)
+  assert.equal(AUTORIZACION_CAMBIO_EN_OTRA_SESION, 'La autorización cambió en otra sesión. Ya se muestra cómo quedó.')
 })

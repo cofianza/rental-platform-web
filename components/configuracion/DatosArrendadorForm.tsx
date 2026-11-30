@@ -28,7 +28,12 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { rutaInterna } from '@/lib/utils'
 import { problemaNit } from '@/lib/nit'
 import { MunicipioCombobox } from '@/components/registro/MunicipioCombobox'
-import { NOTA_SIN_MATRICULA, ayudaMatriculaExpedidaPor } from '@/lib/matriculaArrendador'
+import {
+  NOTA_SIN_MATRICULA,
+  NOTA_SIN_MATRICULA_LECTURA,
+  ayudaMatriculaExpedidaPor,
+  faltaDeMatriculaAutorizada,
+} from '@/lib/matriculaArrendador'
 
 const ROL_LABELS: Record<string, string> = {
   inmobiliaria: 'Inmobiliaria',
@@ -67,6 +72,7 @@ export function DatosArrendadorForm() {
   // Cofianza autorizó a la inmobiliaria a contratar sin matrícula de arrendador: la matrícula es opcional. Solo la
   // trae GET /me (guardar devuelve el perfil sin este dato), así que se guarda aparte.
   const [sinMatricula, setSinMatricula] = useState(false)
+  const idNotaMatricula = useId()
 
   useEffect(() => {
     setLoading(true)
@@ -143,6 +149,9 @@ export function DatosArrendadorForm() {
     // Un NIT con el dígito equivocado se guardaba y solo aparecía al crear el contrato.
     const nit = isInmobiliaria && form.nit?.trim() ? problemaNit(form.nit) : null
     if (nit) lista.push(nit)
+    // Con la autorización la matrícula es opcional, pero un número sin entidad no se imprime: el contrato la pediría.
+    const faltaEntidad = isInmobiliaria && sinMatricula ? faltaDeMatriculaAutorizada(form.matricula_arrendador, form.matricula_expedida_por) : null
+    if (faltaEntidad) lista.push(faltaEntidad)
     // Documento del representante legal: opcional aquí (solo lo exige el
     // asistente de contratos), pero tipo y número van juntos.
     const tieneTipoRep = !!form.representante_legal_tipo_documento
@@ -437,7 +446,10 @@ export function DatosArrendadorForm() {
         {isInmobiliaria && sinMatricula && (
           <div className="flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3">
             <IconInfo size={16} className="mt-0.5 shrink-0 text-blue-600" />
-            <p className="text-sm text-blue-800">{NOTA_SIN_MATRICULA}</p>
+            {/* Quien la ve en modo lectura no recibe instrucciones de edición. */}
+            <p id={idNotaMatricula} className="text-sm text-blue-800">
+              {soloLectura ? NOTA_SIN_MATRICULA_LECTURA : NOTA_SIN_MATRICULA}
+            </p>
           </div>
         )}
 
@@ -453,6 +465,7 @@ export function DatosArrendadorForm() {
                 : 'Número de matrícula expedido por la alcaldía. Solo aplica a inmobiliarias.'
             }
             required={!sinMatricula}
+            describedBy={sinMatricula ? idNotaMatricula : undefined}
           />
         )}
 
@@ -470,7 +483,7 @@ export function DatosArrendadorForm() {
               type="date"
               value={form.matricula_fecha}
               onChange={(v) => onChange('matricula_fecha', v)}
-              help="Fecha en que se expidió la matrícula. Se imprime en el contrato."
+              help="Fecha en que se expidió la matrícula."
             />
           </div>
         )}
@@ -614,12 +627,16 @@ interface FieldProps {
   help?: string
   type?: string
   required?: boolean
+  /** Otro texto que describe el campo (p. ej. la nota de la matrícula autorizada). */
+  describedBy?: string
 }
 
-function Field({ label, value, onChange, placeholder, help, type = 'text', required = false }: FieldProps) {
+function Field({ label, value, onChange, placeholder, help, type = 'text', required = false, describedBy }: FieldProps) {
   // useId y no un slug del label: este componente se renderiza muchas veces en
   // la pantalla y dos inputs con el mismo id romperian la asociacion.
   const id = useId()
+  const idAyuda = `${id}-ayuda`
+  const descritoPor = [help ? idAyuda : null, describedBy].filter(Boolean).join(' ') || undefined
   return (
     <div>
       <label htmlFor={id} className="block text-sm font-medium text-gray-700 mb-1">
@@ -632,9 +649,10 @@ function Field({ label, value, onChange, placeholder, help, type = 'text', requi
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value || null)}
         placeholder={placeholder}
+        aria-describedby={descritoPor}
         className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
       />
-      {help && <p className="text-xs text-gray-500 mt-1">{help}</p>}
+      {help && <p id={idAyuda} className="text-xs text-gray-500 mt-1">{help}</p>}
     </div>
   )
 }
