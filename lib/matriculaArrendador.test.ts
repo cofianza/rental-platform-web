@@ -47,7 +47,7 @@ test('textos en usted y sin prometer lo que la API no hace', () => {
   assert.match(NOTA_SIN_MATRICULA, /Si lo escribe, escriba también la entidad que la expidió/)
   // Se le anticipa lo que declara en el Anexo (solo con su propio contrato).
   assert.match(NOTA_SIN_MATRICULA, /en el Anexo declarará que su matrícula está pendiente y que Cofianza lo conoce y acepta/)
-  assert.match(NOTA_SIN_MATRICULA_LECTURA, /Anexo de Cofianza/)
+  assert.match(NOTA_SIN_MATRICULA_LECTURA, /si la inmobiliaria usa su propio contrato con el Anexo de condiciones/)
   // En modo lectura, sin instrucciones de edición.
   assert.doesNotMatch(NOTA_SIN_MATRICULA_LECTURA, /escriba|deja/)
   assert.match(ayudaMatriculaExpedidaPor(true), /Si escribe el número/)
@@ -77,7 +77,7 @@ test('los diálogos dicen las consecuencias y que la inmobiliaria no recibe avis
   assert.match(quitar, /La inmobiliaria no recibe aviso automático\.$/)
   const autorizar = mensajeCambioSinMatricula('Organización Ejemplo', false)
   assert.match(autorizar, /Si la inmobiliaria no escribe su número/)
-  assert.match(autorizar, /si usa su propio contrato con el Anexo de Cofianza, la declaración del arrendador en el Anexo dirá que su matrícula está pendiente y que Cofianza lo conoce y acepta/)
+  assert.match(autorizar, /si usa su propio contrato con el Anexo de condiciones, la declaración del arrendador en el Anexo dirá que su matrícula está pendiente y que Cofianza lo conoce y acepta/)
   assert.match(autorizar, /La inmobiliaria no recibe aviso automático\.$/)
   assert.equal(AUTORIZACION_CAMBIO_EN_OTRA_SESION, 'La autorización cambió en otra sesión. Ya se muestra cómo quedó.')
 })
