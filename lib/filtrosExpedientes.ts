@@ -153,7 +153,10 @@ export function nombreInmobiliariaElegida(
 
 // ---------- Chips de los filtros activos ----------
 
-export type ClaveChip = 'search' | 'asignados' | 'analista' | 'inmobiliaria' | 'fecha'
+export type ClaveChip = 'search' | 'asignados' | 'analista' | 'inmobiliaria' | 'fecha' | 'prueba'
+
+/** El chip de «Mostrar estudios de prueba» (punto 5 del reporte de la Oficina Virtual). */
+export const TEXTO_CHIP_PRUEBA = 'Con estudios de prueba'
 
 export interface ChipFiltro {
   clave: ClaveChip
@@ -166,11 +169,12 @@ export const QUITAR_CHIP: Record<Exclude<ClaveChip, 'asignados'>, Partial<IExped
   analista: { analista_id: '' },
   inmobiliaria: { inmobiliaria_id: '' },
   fecha: { fecha_desde: '', fecha_hasta: '' },
+  prueba: { incluir_prueba: false },
 }
 
 /** Un chip por filtro activo de la barra, en el orden de la barra. */
 export function chipsDeFiltros(
-  f: Pick<IExpedienteFilters, 'search' | 'analista_id' | 'inmobiliaria_id' | 'fecha_desde' | 'fecha_hasta'>,
+  f: Pick<IExpedienteFilters, 'search' | 'analista_id' | 'inmobiliaria_id' | 'fecha_desde' | 'fecha_hasta' | 'incluir_prueba'>,
   ctx: {
     analistas: ReadonlyArray<{ id: string; nombre: string }>
     inmobiliarias: ReadonlyArray<{ id: string; nombre: string }> | null
@@ -195,6 +199,7 @@ export function chipsDeFiltros(
   }
   const periodo = textoPeriodo(f.fecha_desde, f.fecha_hasta, ctx.hoy)
   if (periodo) chips.push({ clave: 'fecha', texto: periodo })
+  if (f.incluir_prueba) chips.push({ clave: 'prueba', texto: TEXTO_CHIP_PRUEBA })
   return chips
 }
 
@@ -220,8 +225,8 @@ const entero = (v: string | null, min: number, max: number): number | undefined 
 
 /**
  * Los filtros que trae la URL (al volver a la lista o al abrir un enlace compartido). Solo las claves presentes y
- * válidas: lo que no se reconoce se ignora (nunca un NaN ni un filtro inventado). El de inmobiliaria solo para
- * Cofianza (`conInmobiliaria`): a los demás la API se lo rechazaría.
+ * válidas: lo que no se reconoce se ignora (nunca un NaN ni un filtro inventado). El de inmobiliaria y «Mostrar
+ * estudios de prueba» solo para Cofianza (`conInmobiliaria`): a los demás la API se los rechazaría.
  */
 export function filtrosDesdeUrl(
   params: { get(clave: string): string | null },
@@ -239,6 +244,7 @@ export function filtrosDesdeUrl(
   if (analista && UUID.test(analista)) f.analista_id = analista
   const inmobiliaria = params.get('inmobiliaria_id')
   if (conInmobiliaria && inmobiliaria && (inmobiliaria === SIN_INMOBILIARIA || UUID.test(inmobiliaria))) f.inmobiliaria_id = inmobiliaria
+  if (conInmobiliaria && params.get('incluir_prueba') === '1') f.incluir_prueba = true
   const desde = params.get('fecha_desde')
   if (desde && FECHA.test(desde)) f.fecha_desde = desde
   const hasta = params.get('fecha_hasta')
@@ -269,6 +275,7 @@ export function urlDeFiltros(
   if (f.estado.length > 0) params.set('estado', f.estado.join(','))
   if (f.analista_id) params.set('analista_id', f.analista_id)
   if (f.inmobiliaria_id) params.set('inmobiliaria_id', f.inmobiliaria_id)
+  if (f.incluir_prueba) params.set('incluir_prueba', '1')
   if (f.fecha_desde) params.set('fecha_desde', f.fecha_desde)
   if (f.fecha_hasta) params.set('fecha_hasta', f.fecha_hasta)
   if (f.estudio_filtro && f.estudio_filtro !== 'todos') params.set('estudio_filtro', f.estudio_filtro)

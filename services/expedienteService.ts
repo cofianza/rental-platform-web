@@ -26,6 +26,7 @@ import type {
   IPuntajeRevisionManual,
   ITrabaContrato,
   EstudioFiltro,
+  ICambioMarcaPrueba,
 } from '@/types/expediente'
 
 /** Respuesta de POST /expedientes/:id/aprobar-condicionado. */
@@ -68,6 +69,8 @@ function buildQueryString(filters: Partial<IExpedienteFilters>): string {
   if (filters.inmobiliaria_id) params.append('inmobiliaria_id', filters.inmobiliaria_id)
   if (filters.sin_analista) params.append('sin_analista', 'true')
   if (filters.con_contrato_vivo) params.append('con_contrato_vivo', 'true')
+  // «Mostrar estudios de prueba» (solo Cofianza: la API lo rechaza a los demás roles).
+  if (filters.incluir_prueba) params.append('incluir_prueba', 'true')
   if (filters.inmueble_id) params.append('inmueble_id', filters.inmueble_id)
   if (filters.fecha_desde) params.append('fecha_desde', instanteBogota(filters.fecha_desde, 'inicio'))
   if (filters.fecha_hasta) params.append('fecha_hasta', instanteBogota(filters.fecha_hasta, 'fin'))
@@ -337,6 +340,18 @@ class ExpedienteService {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const response = (await apiClient.post(`/expedientes/${id}/cerrar-sin-acta`, { motivo })) as any
     return mapExpediente<IExpedienteDetalle>(response.data)
+  }
+
+  /**
+   * Punto 5 del reporte de la Oficina Virtual: marca o desmarca el estudio como prueba (no cuenta en contadores,
+   * listados ni métricas). Solo administrador u operador; no borra nada ni cambia el estado. Motivo opcional.
+   */
+  async marcarPrueba(id: string, esPrueba: boolean, motivo?: string): Promise<ICambioMarcaPrueba> {
+    const response = await apiClient.patch<ICambioMarcaPrueba>(`/expedientes/${id}/prueba`, {
+      es_prueba: esPrueba,
+      ...(motivo?.trim() ? { motivo: motivo.trim() } : {}),
+    })
+    return response.data
   }
 
   /**

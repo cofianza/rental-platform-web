@@ -146,7 +146,7 @@ export function ExpedientesFilters({
   const panelId = useId()
   const [panelAbierto, setPanelAbierto] = useState(false)
   // Cuántos filtros del panel están puestos (la búsqueda queda fuera: siempre está a la vista).
-  const enPanel = [usaMiembros ? filters.miembro_responsable_id : filters.analista_id, filters.inmobiliaria_id, filters.fecha_desde || filters.fecha_hasta].filter(Boolean).length
+  const enPanel = [usaMiembros ? filters.miembro_responsable_id : filters.analista_id, filters.inmobiliaria_id, filters.fecha_desde || filters.fecha_hasta, filters.incluir_prueba].filter(Boolean).length
   const conInmobiliaria = inmobiliarias !== undefined
 
   if (barra) {
