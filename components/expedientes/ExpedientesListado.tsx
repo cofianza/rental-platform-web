@@ -27,7 +27,7 @@ import { ExpedientesTablaCofianza, ExpedientesTablaCofianzaSkeleton } from './Ex
 import { EXPEDIENTE_UI_MESSAGES } from './constants'
 import { instanteBogota } from '@/lib/utils'
 import { corregirFiltroDeBandeja, estudioFiltroDeBandeja } from '@/lib/bandejaCofianza'
-import { chipsDeFiltros, hoyBogota, QUITAR_CHIP, type ClaveChip } from '@/lib/filtrosExpedientes'
+import { chipsDeFiltros, esRolCofianza, hoyBogota, QUITAR_CHIP, type ClaveChip } from '@/lib/filtrosExpedientes'
 import { NOTA_MOSTRAR_PRUEBA } from '@/lib/marcaPrueba'
 
 export function ExpedientesListado() {
@@ -146,6 +146,10 @@ export function ExpedientesListado() {
                 ...(filters.estado.length > 0 ? { estado: filters.estado.join(',') } : {}),
                 ...(filters.analista_id ? { analista_id: filters.analista_id } : {}),
                 ...(filters.miembro_responsable_id ? { miembro_responsable_id: filters.miembro_responsable_id } : {}),
+                // El filtro «Inmobiliaria» (solo Cofianza; nunca viaja con otro rol, como en la lista): el archivo respeta la elegida.
+                ...(esRolCofianza(user?.rol) && !sinFiltroInmobiliaria && filters.inmobiliaria_id
+                  ? { inmobiliaria_id: filters.inmobiliaria_id }
+                  : {}),
                 // El API de exportar lee fecha_desde/fecha_hasta (dateFrom es de los reportes).
                 ...(filters.fecha_desde ? { fecha_desde: instanteBogota(filters.fecha_desde, 'inicio') } : {}),
                 ...(filters.fecha_hasta ? { fecha_hasta: instanteBogota(filters.fecha_hasta, 'fin') } : {}),
