@@ -354,6 +354,8 @@ export interface PerfilDetalle {
   desde: string
   representante: string | null
   matriculaArrendador: string | null
+  /** Inmobiliaria autorizada por Cofianza a contratar sin matrícula y sin número registrado. */
+  matriculaPendiente?: boolean
   recaudo: {
     whatsapp: string | null
     email: string | null

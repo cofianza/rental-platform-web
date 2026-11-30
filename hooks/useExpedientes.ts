@@ -144,8 +144,9 @@ export function useExpedientes({ conStats = true }: { conStats?: boolean } = {})
     setError(null)
 
     try {
-      // El filtro de inmobiliaria es solo de Cofianza: nunca viaja con otro rol (la API lo rechazaría).
-      const consulta = esRolCofianza(useAuthStore.getState().user?.rol) ? filters : { ...filters, inmobiliaria_id: '' }
+      // El filtro de inmobiliaria y «Mostrar estudios de prueba» son solo de Cofianza: nunca viajan con otro rol (la
+      // API los rechazaría).
+      const consulta = esRolCofianza(useAuthStore.getState().user?.rol) ? filters : { ...filters, inmobiliaria_id: '', incluir_prueba: false }
       const response = await expedienteService.getExpedientes(consulta)
       if (!vigente()) return
       setExpedientes(response.data)
@@ -322,7 +323,8 @@ export function useExpedientes({ conStats = true }: { conStats?: boolean } = {})
       filters.fecha_hasta !== '' ||
       filters.analista_id !== '' ||
       !!filters.miembro_responsable_id ||
-      !!filters.inmobiliaria_id
+      !!filters.inmobiliaria_id ||
+      !!filters.incluir_prueba
     )
   }, [filters])
 

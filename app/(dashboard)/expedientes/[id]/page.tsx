@@ -113,6 +113,9 @@ import {
 import { setVerComoApi } from '@/lib/api'
 import { etiquetaMunicipio } from '@/lib/municipios'
 import { textoHabitara } from '@/lib/habitara'
+import { puedeMarcarPrueba } from '@/lib/marcaPrueba'
+import { EtiquetaPrueba } from '@/components/expedientes/EtiquetaPrueba'
+import { MarcaPruebaAviso, MarcaPruebaBoton } from '@/components/expedientes/MarcaPrueba'
 
 function ExpedienteDetalleContenido() {
   const params = useParams()
@@ -771,6 +774,8 @@ function ExpedienteDetalleContenido() {
                 <Badge estado={estadoBadge} label={etiquetaEtapa} className="rounded-xl" />
               )}
               {vigencia && !expediente.cancelado_at && <VigenciaFila vigencia={vigencia} pastilla />}
+              {/* Punto 5 del reporte de la Oficina Virtual: estudio marcado como prueba (la marca solo le llega a Cofianza). */}
+              {expediente.marca_prueba?.es_prueba && <EtiquetaPrueba />}
               {isLoading && (
                 <span role="status" className="inline-flex items-center gap-1 text-xs text-gray-500">
                   <IconLoader size={14} className="animate-spin" />
@@ -795,6 +800,11 @@ function ExpedienteDetalleContenido() {
                   <IconEye size={16} />
                   {expediente.inmobiliaria_id ? 'Ver como la inmobiliaria' : 'Ver como el propietario'}
                 </Link>
+              )}
+              {/* Punto 5 del reporte de la Oficina Virtual: marcar o quitar la marca de prueba (administrador y operador; la
+                  API lo exige). No en «ver como» (solo lectura) ni sin la marca (API anterior o no se pudo leer). */}
+              {puedeMarcarPrueba(usuarioReal?.rol) && !verComo && expediente.marca_prueba && (
+                <MarcaPruebaBoton expedienteId={id} esPrueba={expediente.marca_prueba.es_prueba} alCambiar={() => void fetchExpediente()} />
               )}
               {transiciones === null ? (
                 <Button variante="secondary" className="min-h-10" onClick={() => fetchExpediente()}>
@@ -925,6 +935,7 @@ function ExpedienteDetalleContenido() {
             />
           )}
         </dl>
+        {expediente.marca_prueba && !verComo && <MarcaPruebaAviso marca={expediente.marca_prueba} />}
       </header>
 
       {/* Avance y turno: dónde está el estudio y a quién le toca. */}

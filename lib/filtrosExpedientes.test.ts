@@ -205,3 +205,22 @@ test('chips: uno por filtro activo, con lo que quita cada uno', () => {
   assert.deepEqual(QUITAR_CHIP.inmobiliaria, { inmobiliaria_id: '' })
   assert.deepEqual(QUITAR_CHIP.fecha, { fecha_desde: '', fecha_hasta: '' })
 })
+
+test('punto 5 del reporte: «Mostrar estudios de prueba» en la URL y en los chips (solo Cofianza)', () => {
+  const ctx = { analistas: [], inmobiliarias: [], misExpedientes: false, hoy: '2026-11-27' }
+  // Apagado por defecto: ni en la URL ni en los chips.
+  assert.equal(urlDeFiltros({ ...f, incluir_prueba: false }, DEFECTO), '')
+  assert.deepEqual(chipsDeFiltros({ ...f, incluir_prueba: false }, ctx), [])
+  // Encendido: viaja en el enlace y vuelve igual.
+  const qs = urlDeFiltros({ ...f, incluir_prueba: true }, DEFECTO)
+  assert.equal(qs, 'incluir_prueba=1')
+  assert.deepEqual(filtrosDesdeUrl(url(qs), { conInmobiliaria: true }), { incluir_prueba: true })
+  // A la inmobiliaria o al propietario un enlace de Cofianza no se lo aplica (la API lo rechazaría).
+  assert.deepEqual(filtrosDesdeUrl(url(qs), { conInmobiliaria: false }), {})
+  // Solo «1» lo enciende.
+  assert.deepEqual(filtrosDesdeUrl(url('incluir_prueba=true'), { conInmobiliaria: true }), {})
+  // Su chip va al final y se quita apagándolo.
+  assert.deepEqual(chipsDeFiltros({ ...f, search: 'casa', incluir_prueba: true }, ctx).map((c) => c.clave), ['search', 'prueba'])
+  assert.equal(chipsDeFiltros({ ...f, incluir_prueba: true }, ctx)[0].texto, 'Con estudios de prueba')
+  assert.deepEqual(QUITAR_CHIP.prueba, { incluir_prueba: false })
+})

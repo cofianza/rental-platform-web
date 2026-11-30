@@ -15,18 +15,20 @@ import { usePuedeEditar } from '@/hooks/usePuedeEditar'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { PageHeader, ExportButton } from '@/components/ui'
-import { IconPlus, IconRefresh, IconAlertTriangle, IconLoader, IconX } from '@/components/icons'
+import { IconPlus, IconRefresh, IconAlertTriangle, IconInfo, IconLoader, IconX } from '@/components/icons'
 import { useExpedientes } from '@/hooks/useExpedientes'
 import { expedienteService } from '@/services/expedienteService'
 import { useAuthStore } from '@/stores/auth.store'
 import { BandejaTabs, ToggleAsignados } from './BandejaTabs'
+import { ToggleEstudiosPrueba } from './ToggleEstudiosPrueba'
 import { ExpedientesFilters } from './ExpedientesFilters'
 import { FiltrosActivos } from './FiltrosActivos'
 import { ExpedientesTablaCofianza, ExpedientesTablaCofianzaSkeleton } from './ExpedientesTablaCofianza'
 import { EXPEDIENTE_UI_MESSAGES } from './constants'
 import { instanteBogota } from '@/lib/utils'
 import { corregirFiltroDeBandeja, estudioFiltroDeBandeja } from '@/lib/bandejaCofianza'
-import { chipsDeFiltros, hoyBogota, QUITAR_CHIP, type ClaveChip } from '@/lib/filtrosExpedientes'
+import { chipsDeFiltros, esRolCofianza, hoyBogota, QUITAR_CHIP, type ClaveChip } from '@/lib/filtrosExpedientes'
+import { NOTA_MOSTRAR_PRUEBA } from '@/lib/marcaPrueba'
 
 export function ExpedientesListado() {
   const user = useAuthStore((s) => s.user)
@@ -144,6 +146,10 @@ export function ExpedientesListado() {
                 ...(filters.estado.length > 0 ? { estado: filters.estado.join(',') } : {}),
                 ...(filters.analista_id ? { analista_id: filters.analista_id } : {}),
                 ...(filters.miembro_responsable_id ? { miembro_responsable_id: filters.miembro_responsable_id } : {}),
+                // El filtro «Inmobiliaria» (solo Cofianza; nunca viaja con otro rol, como en la lista): el archivo respeta la elegida.
+                ...(esRolCofianza(user?.rol) && !sinFiltroInmobiliaria && filters.inmobiliaria_id
+                  ? { inmobiliaria_id: filters.inmobiliaria_id }
+                  : {}),
                 // El API de exportar lee fecha_desde/fecha_hasta (dateFrom es de los reportes).
                 ...(filters.fecha_desde ? { fecha_desde: instanteBogota(filters.fecha_desde, 'inicio') } : {}),
                 ...(filters.fecha_hasta ? { fecha_hasta: instanteBogota(filters.fecha_hasta, 'fin') } : {}),
@@ -185,7 +191,16 @@ export function ExpedientesListado() {
             onFilterChange={setFilters}
             onClearFilters={clearFilters}
             hasActiveFilters={hasActiveFilters()}
-            accesorio={<ToggleAsignados activo={misExpedientes} onToggle={toggleMisExpedientes} />}
+            accesorio={
+              <>
+                <ToggleAsignados activo={misExpedientes} onToggle={toggleMisExpedientes} />
+                {/* Punto 5 del reporte de la Oficina Virtual: apagado, la lista no trae los estudios de prueba. */}
+                <ToggleEstudiosPrueba
+                  activo={!!filters.incluir_prueba}
+                  onToggle={() => setFilters({ incluir_prueba: !filters.incluir_prueba, page: 1 })}
+                />
+              </>
+            }
             // Con una API anterior (sin el filtro) no se muestra: diría «Inmobiliaria: X» con la lista de todas.
             inmobiliarias={sinFiltroInmobiliaria ? undefined : inmobiliarias}
             errorInmobiliarias={errorInmobiliarias}
@@ -193,6 +208,12 @@ export function ExpedientesListado() {
             panelMovil
             filtrosActivos={<FiltrosActivos chips={chips} onQuitar={quitarChip} onLimpiar={clearFilters} onSinChips={enfocarBusqueda} />}
           />
+          {filters.incluir_prueba && (
+            <p className="mt-2 flex items-start gap-1.5 text-xs text-gray-600">
+              <IconInfo size={14} className="mt-px shrink-0" />
+              {NOTA_MOSTRAR_PRUEBA}
+            </p>
+          )}
         </div>
 
         <div

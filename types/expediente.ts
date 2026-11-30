@@ -227,6 +227,11 @@ export interface IExpediente {
   reapertura_abierta?: boolean
   /** Con `reapertura_abierta`: hasta cuándo debe autorizar la persona nueva (ISO). Ausente = no se muestra. */
   vence_reapertura?: string | null
+  /**
+   * Lista, solo Cofianza (punto 5 del reporte de la Oficina Virtual): estudio marcado como prueba. Solo llega una fila
+   * así con «Mostrar estudios de prueba»; lleva la etiqueta «Prueba». Ausente para los demás roles o con una API anterior.
+   */
+  es_prueba?: boolean
   created_at: string
   updated_at: string
 }
@@ -256,6 +261,11 @@ export interface IExpedienteFilters {
   sin_analista?: boolean
   /** Que cada fila traiga tiene_contrato_vivo (acciones pendientes del inicio). */
   con_contrato_vivo?: boolean
+  /**
+   * «Mostrar estudios de prueba» (solo Cofianza; punto 5 del reporte de la Oficina Virtual): la lista trae también los
+   * marcados como prueba. Apagado por defecto. Las pestañas nunca los cuentan.
+   */
+  incluir_prueba?: boolean
   sortBy: 'created_at' | 'numero' | 'estado' | 'updated_at'
   sortOrder: 'asc' | 'desc'
 }
@@ -405,6 +415,8 @@ export interface IExpedienteDetalle extends Omit<IExpediente, 'inmueble' | 'soli
   solicitante: IExpedienteSolicitanteDetalle | null
   /** Adenda 1 contratos, respuesta 21: un administrador lo cerró sin acta de entrega (quién, cuándo y por qué). */
   cierre_sin_acta?: ICierreSinActa | null
+  /** Punto 5 del reporte de la Oficina Virtual: la marca de prueba. Solo roles de Cofianza; ausente si no se pudo leer. */
+  marca_prueba?: IMarcaPrueba
   /** Adenda de precios §7: canon, tope y excepción de la Gerencia General. Solo roles de Cofianza. */
   tope_canon?: ITopeCanonDetalle | null
   /** Estudio creado sin propiedad: canon con el que se evalúa y destinación. */
@@ -425,6 +437,26 @@ export interface ITopeCanonDetalle {
     en: string | null
     motivo: string | null
   } | null
+}
+
+/** Estudio marcado como prueba (no cuenta en contadores, listados ni métricas). */
+export interface IMarcaPrueba {
+  es_prueba: boolean
+  /** Cuándo se marcó (ISO); null sin marca. */
+  marcada_en: string | null
+  /** Nombre de quien lo marcó; null si no se encuentra o sin marca. */
+  marcada_por: string | null
+  motivo: string | null
+}
+
+/** Respuesta de PATCH /expedientes/:id/prueba. */
+export interface ICambioMarcaPrueba {
+  id: string
+  numero: string | null
+  es_prueba: boolean
+  /** false: ya estaba así (no cambió nada). */
+  cambio: boolean
+  marca: IMarcaPrueba
 }
 
 export interface ICierreSinActa {

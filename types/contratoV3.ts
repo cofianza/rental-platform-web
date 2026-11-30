@@ -48,6 +48,8 @@ export interface EstadoAsistente {
     expedienteNumero: string;
     arrendador: { razonSocial: string | null; nit: string | null; representanteLegal: string | null;
       matricula: string | null; matriculaExpedidaPor: string | null;
+      /** Sin matrícula y con la autorización de Cofianza: el contrato dirá «Pendiente». */
+      matriculaPendiente?: boolean;
       cuenta: { banco: string | null; tipo: string | null; numero: string | null; titular: string | null; nit: string | null } };
     arrendatario: { nombre: string; tipoDocumento: string; numeroDocumento: string };
     coarrendatario: { nombre: string; tipoDocumento: string; numeroDocumento: string } | null;
