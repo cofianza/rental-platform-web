@@ -131,9 +131,9 @@ export function EnviarFirmaPreviewModal({ isOpen, firmantes, puedeEnviar, biomet
         {cotejo && (
           <p className="rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 text-sm text-primary-900">
             Antes de firmar, al arrendatario le llega un <strong>correo para el cotejo de identidad</strong> (una foto de su
-            documento y una selfie). Con el cotejo aprobado, el contrato sale a firma digital si al resultado del estudio le
-            quedan más de tres días; si no, se firma en notaría, sin estudio nuevo. Si no completa el cotejo, se firma en
-            notaría, a su costo.
+            documento y una selfie). Con el cotejo aprobado, el contrato sale a firma digital; si no lo completa, se firma en
+            notaría, a su costo. Si al resultado del estudio le quedan menos de tres días antes de que lo termine, el cotejo ya
+            no se pide y el contrato se firma en notaría, sin estudio nuevo.
           </p>
         )}
         {biometria && !cotejo && (

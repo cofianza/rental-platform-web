@@ -80,9 +80,9 @@ export interface ICotejoFirmaPublico {
   disponible: boolean
   resultado: 'aprobado' | 'notaria' | null
   /**
-   * Decisión de Gerencia del 30-nov-2026: al resultado del estudio le quedan menos de tres días y ya no alcanza el tiempo
-   * para la firma digital: el contrato se firma en notaría (antes del cotejo no se ofrece la firma digital; aprobado, no
-   * le llega el enlace por WhatsApp). Ausente en APIs anteriores.
+   * Decisión de Gerencia del 30-nov-2026: aprobó, pero al resultado del estudio le quedan menos de tres días y ya no
+   * alcanza el tiempo para la firma digital: el contrato se firma en notaría (no le llega el enlace por WhatsApp). A quien
+   * no lo ha hecho la API ya no le muestra el cotejo (410 COTEJO_NO_REQUERIDO). Ausente en APIs anteriores.
    */
   firma_en_notaria?: boolean
 }

@@ -703,6 +703,7 @@ function ExpedienteDetalleContenido() {
         firmarHasta: expediente.firmar_hasta,
         vencioEn: expediente.traba_contrato?.vencio_en,
         sinMargen: expediente.traba_contrato?.sin_margen,
+        notariaSinMargen: !!expediente.notaria_sin_margen,
         ahoraMs: ahora,
       })
     : null
@@ -1041,6 +1042,7 @@ function ExpedienteDetalleContenido() {
                     segundoEnVerificacion,
                     reemplazoPosible,
                     firmaNotaria,
+                    textoNotariaSinMargen: expediente.notaria_sin_margen?.texto ?? null,
                   })}
                 </p>
               </div>

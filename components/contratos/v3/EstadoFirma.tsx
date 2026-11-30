@@ -31,7 +31,7 @@ import {
 import { etiquetaContrato, formatDate, formatDateTime, tonoContrato } from '@/lib/constants'
 import { abrirEnPestana, cn } from '@/lib/utils'
 import { textoAvanceCotejo } from '@/lib/cotejoFirma'
-import { avisoNotariaSinMargen, avisoNotariaSinMargenSoloLectura, textoEsperaCotejoSinMargen } from '@/lib/notariaSinMargen'
+import { avisoNotariaSinMargen, avisoNotariaSinMargenSoloLectura, COTEJO_YA_NO_SE_PIDE } from '@/lib/notariaSinMargen'
 import { VerificacionIdentidadFirma } from '@/components/expedientes/VerificacionIdentidadFirma'
 import { CobroTarifaContrato } from '@/components/contratos/CobroTarifaContrato'
 import { contratoService } from '@/services/contratoService'
@@ -228,9 +228,11 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
   const actualizar = async () => {
     if (await v3.actualizarFirma()) toast.success(interno ? 'Estado actualizado con Auco' : 'Estado de la firma actualizado')
   }
-  // Decisión del 30-nov-2026: sin proceso vivo, el próximo envío va a notaría (cotejo aprobado, sin margen para la firma
-  // digital). El texto dice por qué, qué hacer y hasta cuándo.
+  // Decisión del 30-nov-2026: sin proceso vivo, el próximo envío va a notaría porque ya no queda margen para la firma
+  // digital (con el cotejo aprobado o sin hacer: ya no se pide). El texto dice por qué, qué hacer y hasta cuándo.
   const notariaSinMargen = e.notariaSinMargenHasta ? avisoNotariaSinMargen(formatDateTime(e.notariaSinMargenHasta)) : null
+  // Con cotejos pendientes cuando se acabó el margen: no se muestran el avance ni «Reenviar enlace» (ya no se piden).
+  const cotejoYaNoSePide = !!e.notariaSinMargenHasta && e.identidadPendientes > 0
   const reintentar = async () => {
     if (await v3.reintentar()) toast.success(notariaSinMargen ? `Contrato ${e.numero} listo para firma en notaría` : `Contrato ${e.numero} enviado a firma`)
   }
@@ -453,17 +455,16 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
 
         {incompleta && motivo && !rechazoDatos && <p className="text-sm font-medium text-gray-900">{motivo}</p>}
         {nota && <Aviso>{nota}</Aviso>}
-        {enFirma && e.identidadPendientes > 0 && !notaria && (
+        {enFirma && e.identidadPendientes > 0 && !notaria && !cotejoYaNoSePide && (
           <Aviso>
             {e.cotejo ? (
               // Adenda 6.1 §3: el avance, sin el resultado de nadie.
               <>
                 <p className="font-semibold text-gray-900">{textoAvanceCotejo(e.cotejo)}</p>
                 <p className="mt-1">
-                  {e.notariaSinMargenHasta
-                    ? // Decisión del 30-nov-2026: ya no queda margen para la firma digital: al terminar, notaría.
-                      `Cada persona arrendataria hace su cotejo de identidad con el enlace que le llegó por correo. ${textoEsperaCotejoSinMargen(formatDateTime(e.notariaSinMargenHasta))}`
-                    : 'Cada persona arrendataria hace su cotejo de identidad con el enlace que le llegó por correo, mientras el resultado del estudio esté vigente. Cuando todas lo aprueben, el contrato sale a firma digital por WhatsApp; si alguna no lo completa, se firma en notaría.'}
+                  Cada persona arrendataria hace su cotejo de identidad con el enlace que le llegó por correo, mientras el
+                  resultado del estudio esté vigente. Cuando todas lo aprueben, el contrato sale a firma digital por WhatsApp; si
+                  alguna no lo completa, se firma en notaría.
                 </p>
               </>
             ) : (
@@ -502,6 +503,7 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
 
         {enFirma && e.reintento && notariaSinMargen && e.notariaSinMargenHasta && (
           <Aviso tono="aviso">
+            {cotejoYaNoSePide && <p className="mb-1 font-semibold text-gray-900">{COTEJO_YA_NO_SE_PIDE}</p>}
             <p>{editable ? notariaSinMargen : avisoNotariaSinMargenSoloLectura(formatDateTime(e.notariaSinMargenHasta))}</p>
             {editable && (
               <div className="mt-2 flex flex-wrap items-center gap-3">

@@ -767,8 +767,8 @@ function Asistente({
         message={
           <div className="space-y-3">
             {resumen?.avisoPartes && <Aviso tono="aviso">{resumen.avisoPartes}</Aviso>}
-            {/* Adenda 6 §2: sin el cotejo aprobado de todas las personas no hay firma digital. Decisión del 30-nov-2026: con
-                el cotejo aprobado pero sin margen para la firma digital, también notaría (con su fecha límite). */}
+            {/* Adenda 6 §2: sin el cotejo aprobado de todas las personas no hay firma digital. Decisión del 30-nov-2026: sin
+                margen para la firma digital, también notaría (con su fecha límite), con el cotejo aprobado o sin hacer. */}
             {contrato.firmaNotaria && contrato.firmaNotariaSinMargenHasta ? (
               <Aviso tono="aviso">{avisoNotariaSinMargen(formatDateTime(contrato.firmaNotariaSinMargenHasta))}</Aviso>
             ) : contrato.firmaNotaria ? (

@@ -3,11 +3,10 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { avisoNotariaSinMargen, avisoNotariaSinMargenSoloLectura, MOTIVO_SIN_MARGEN, pasosNotariaSinMargen, textoEsperaCotejoSinMargen } from './notariaSinMargen'
+import { avisoNotariaSinMargen, avisoNotariaSinMargenSoloLectura, COTEJO_YA_NO_SE_PIDE, MOTIVO_SIN_MARGEN, pasosNotariaSinMargen } from './notariaSinMargen'
 
 test('decisión del 30-nov-2026: dice por qué va a notaría, qué hacer y hasta cuándo, en usted', () => {
   const t = avisoNotariaSinMargen('02/12/2026, 11:00 a. m.')
-  assert.match(t, /cotejo de identidad ya está aprobado/)
   assert.match(t, /menos de tres días/)
   assert.match(t, /notaría/)
   assert.match(t, /regist?ra aquí con la fecha del sello antes del 02\/12\/2026, 11:00 a\. m\. \(hora de Colombia\)/)
@@ -15,9 +14,13 @@ test('decisión del 30-nov-2026: dice por qué va a notaría, qué hacer y hasta
   assert.doesNotMatch(t, /\btú\b|\btu\b|cancele/)
 })
 
+test('ampliación del 30-nov-2026: el motivo vale con el cotejo aprobado o sin hacer (no lo nombra)', () => {
+  assert.doesNotMatch(MOTIVO_SIN_MARGEN, /cotejo|aprobad/i)
+})
+
 test('no repite el motivo del cotejo no completado ni promete quién paga la notaría', () => {
-  const t = `${MOTIVO_SIN_MARGEN} ${pasosNotariaSinMargen('x')}`
-  assert.doesNotMatch(t, /no completó|a costo|a su costo/i)
+  const t = `${MOTIVO_SIN_MARGEN} ${pasosNotariaSinMargen('x')} ${COTEJO_YA_NO_SE_PIDE}`
+  assert.doesNotMatch(t, /no completó|a costo|a su costo|paga/i)
 })
 
 test('quien solo consulta no recibe instrucciones de hacer: lo hace la inmobiliaria', () => {
@@ -26,9 +29,7 @@ test('quien solo consulta no recibe instrucciones de hacer: lo hace la inmobilia
   assert.doesNotMatch(t, /lo descarga|lo registra aquí/)
 })
 
-test('con cotejos pendientes y sin margen: al terminar va a notaría, sin prometer WhatsApp ni decir quién paga', () => {
-  const t = textoEsperaCotejoSinMargen('02/12/2026, 11:00 a. m.')
-  assert.match(t, /cuando terminen el cotejo, el contrato se firmará con firma autenticada en notaría/)
-  assert.match(t, /antes del 02\/12\/2026, 11:00 a\. m\. \(hora de Colombia\)/)
-  assert.doesNotMatch(t, /WhatsApp|a costo|a su costo/)
+test('con cotejos pendientes y sin margen: el cotejo ya no se pide (sin WhatsApp)', () => {
+  assert.match(COTEJO_YA_NO_SE_PIDE, /ya no se pide/)
+  assert.doesNotMatch(COTEJO_YA_NO_SE_PIDE, /WhatsApp/)
 })

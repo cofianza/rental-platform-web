@@ -240,6 +240,11 @@ export function queSigue(
     reemplazoPosible?: boolean
     /** Adenda 6.1 §4: el contrato en firma espera el registro del contrato firmado en notaría (no hay firma electrónica). */
     firmaNotaria?: boolean
+    /**
+     * Decisión de Gerencia del 30-nov-2026: `notaria_sin_margen.texto` de la API (sin margen para la firma digital, el
+     * contrato irá a notaría y hasta cuándo enviarlo). Manda en la etapa 'contrato' de quien gestiona.
+     */
+    textoNotariaSinMargen?: string | null
   },
 ): string {
   const analista = o.vista === 'cofianza' && o.analista
@@ -259,6 +264,9 @@ export function queSigue(
   if (etapa === 'no_aprobado' && o.reemplazoPosible) {
     const texto = NO_APROBADO_CON_REEMPLAZO[o.vista]
     return o.enLista ? paraLista(texto) : texto
+  }
+  if (etapa === 'contrato' && o.vista === 'gestor' && o.textoNotariaSinMargen && !o.sinInmueble && !o.perfilIncompleto) {
+    return o.enLista ? paraLista(o.textoNotariaSinMargen) : o.textoNotariaSinMargen
   }
   if (esEtapaDeTraba(etapa) && o.vista === 'gestor') {
     // Con el perfil incompleto no puede actuar: el texto de la API le diría que haga algo que no puede.

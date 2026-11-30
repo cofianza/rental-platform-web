@@ -270,8 +270,8 @@ export function ContratoSolicitanteCard({ expedienteId, expedienteEstado }: Cont
 
   // Adenda 6 §2: sin el cotejo aprobado de todas las personas, el contrato se firma en notaría (no llega enlace).
   const enNotaria = contrato.firma_notaria === true
-  // Decisión del 30-nov-2026: por falta de margen para la firma digital (su cotejo se aprobó): sin «a su costo», que es
-  // del cotejo no completado (quién paga en este caso no está decidido).
+  // Decisión del 30-nov-2026: por falta de margen para la firma digital (con el cotejo aprobado o sin hacer): sin «a su
+  // costo», que es del cotejo no completado (quién paga en este caso no está decidido).
   const notariaSinMargen = enNotaria && contrato.firma_notaria_motivo === 'sin_margen_auco'
 
   // Borrador / en_revision / aprobado → contrato aún no listo para el solicitante.

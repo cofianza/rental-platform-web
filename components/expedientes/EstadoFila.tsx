@@ -249,6 +249,7 @@ export function datosEstadoFila(
       textoTraba: expediente.traba_contrato?.texto ?? null,
       segundoEnVerificacion: verificacion ? 'api' : false,
       firmaNotaria: esperaCargaNotaria(expediente),
+      textoNotariaSinMargen: expediente.notaria_sin_margen?.texto ?? null,
     }),
     score,
     turno:
@@ -279,6 +280,7 @@ export function datosEstadoFila(
       firmarHasta: expediente.firmar_hasta,
       vencioEn: expediente.traba_contrato?.vencio_en,
       sinMargen: expediente.traba_contrato?.sin_margen,
+      notariaSinMargen: !!expediente.notaria_sin_margen,
       ahoraMs: ahora,
     }),
   }

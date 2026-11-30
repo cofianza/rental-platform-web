@@ -276,11 +276,22 @@ const venceEn = (dias: number) => (dias <= 0 ? 'Vence hoy' : `Vence en ${dias} $
  * - Sin `firmarHasta` (API anterior): «Vence en N días», «Vence hoy» o «Vencido», contra el fin de la vigencia.
  * - Con la etapa 'vencido': «Vencido» (gris, como la etapa) o, si todavía no vence pero ya no alcanza para
  *   firmar (`sinMargen`), «Vence en N días · ya no alcanza para firmar»: nunca un plazo como si sirviera.
+ * - Decisión de Gerencia del 30-nov-2026 (`notariaSinMargen`, lo dice la API): ya no alcanza para la firma digital pero
+ *   el contrato irá a notaría y `firmarHasta` es el fin de la vigencia: «Vence en N días · irá a notaría: envíe a firma
+ *   antes del…» (ámbar).
  * null en las demás etapas (en firma o con contrato ya no aplica) o sin la fecha. Pura.
  */
 export function vigenciaResultado(
   etapa: EtapaEstudio,
-  o: { hasta?: string | null; firmarHasta?: string | null; vencioEn?: string | null; sinMargen?: boolean; ahoraMs: number },
+  o: {
+    hasta?: string | null
+    firmarHasta?: string | null
+    vencioEn?: string | null
+    sinMargen?: boolean
+    /** `notaria_sin_margen` de la API: sin margen para la firma digital, el contrato irá a notaría. */
+    notariaSinMargen?: boolean
+    ahoraMs: number
+  },
 ): VigenciaResultado | null {
   if (etapa === 'vencido') {
     const fecha = o.vencioEn ?? o.hasta
@@ -298,6 +309,15 @@ export function vigenciaResultado(
   const plazo = plazoHasta(o.hasta, o.ahoraMs)
   if (!plazo) return null
   if (plazo.vencido) return { texto: 'Vencido', tono: 'rojo', titulo: `El resultado venció el ${fechaLegible(o.hasta)}` }
+  if (o.notariaSinMargen) {
+    const hastaFirma = o.firmarHasta ?? o.hasta
+    const enviar = plazoHasta(hastaFirma, o.ahoraMs)
+    return {
+      texto: `${venceEn(plazo.dias)} · irá a notaría: envíe a firma ${!enviar || enviar.dias <= 0 ? 'hoy' : `antes del ${fechaLegible(hastaFirma, o.ahoraMs)}`}`,
+      tono: 'ambar',
+      titulo: `Ya no alcanza el tiempo para la firma digital: el contrato se firmará con firma autenticada en notaría. El resultado vence el ${fechaLegible(o.hasta)}`,
+    }
+  }
   const firma = o.firmarHasta ? plazoHasta(o.firmarHasta, o.ahoraMs) : null
   if (o.firmarHasta && firma) {
     if (firma.vencido) {

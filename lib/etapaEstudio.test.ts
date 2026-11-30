@@ -535,3 +535,39 @@ test('Adenda 6 §2: en firma esperan las partes; en notaría, el turno es de qui
   assert.equal(esperaCargaNotariaContratos([{ estado: 'vigente', destinacion: 'vivienda', firma_notaria: true }]), false)
   assert.equal(esperaCargaNotariaContratos([]), false)
 })
+
+test('decisión del 30-nov-2026 (con la API que lo activa): sin margen para la firma digital, «irá a notaría» con la fecha para enviar', async () => {
+  const { vigenciaResultado } = await import('./etapaEstudio')
+  // 23-nov-2026 10:00 en Bogotá; el resultado vence el 25-nov y la API manda firmar_hasta = el fin de la vigencia.
+  const ahoraMs = Date.parse('2026-11-23T15:00:00Z')
+  const v = vigenciaResultado('contrato', { hasta: '2026-11-25T15:00:00Z', firmarHasta: '2026-11-25T15:00:00Z', notariaSinMargen: true, ahoraMs })
+  assert.equal(v?.texto, 'Vence en 2 días · irá a notaría: envíe a firma antes del 25 de noviembre')
+  assert.equal(v?.tono, 'ambar')
+  assert.match(v?.titulo ?? '', /firma autenticada en notaría/)
+  assert.doesNotMatch(`${v?.texto} ${v?.titulo}`, /estudio nuevo|costo|cotejo|ya no alcanza para firmar/)
+  // El último día: «envíe a firma hoy».
+  assert.equal(
+    vigenciaResultado('contrato', { hasta: '2026-11-23T22:00:00Z', firmarHasta: '2026-11-23T22:00:00Z', notariaSinMargen: true, ahoraMs })?.texto,
+    'Vence hoy · irá a notaría: envíe a firma hoy',
+  )
+  // Ya vencido: «Vencido», como siempre.
+  assert.equal(vigenciaResultado('contrato', { hasta: '2026-11-22T15:00:00Z', notariaSinMargen: true, ahoraMs })?.texto, 'Vencido')
+  // Sin el dato (API anterior o interruptor apagado), lo de siempre.
+  assert.equal(
+    vigenciaResultado('contrato', { hasta: '2026-11-25T15:00:00Z', firmarHasta: '2026-11-22T14:00:00Z', ahoraMs })?.texto,
+    'Vence en 2 días · ya no alcanza para firmar',
+  )
+})
+
+test('decisión del 30-nov-2026: «Qué sigue» del aprobado sin margen dice lo de la API (irá a notaría), solo a quien gestiona', () => {
+  const texto = 'Al resultado le quedan menos de tres días de vigencia y ya no alcanza el tiempo para la firma digital: el contrato irá a firma autenticada en notaría (no hace falta un estudio nuevo). Envíe a firma antes del 25 de noviembre de 2026 a las 10:00 (hora de Colombia), cuando vence el resultado: antes de esa hora también debe autenticarlo en notaría y registrarlo.'
+  const o = { analista: false, fechaCondicion: null, esperaHasta: null, sinInmueble: false, textoNotariaSinMargen: texto }
+  assert.equal(queSigue('contrato', { ...o, vista: 'gestor' }), texto)
+  assert.equal(queSigue('contrato', { ...o, vista: 'gestor', enLista: true }), texto)
+  // Quien solo consulta y Cofianza: sus textos de siempre (el de la API le habla a quien gestiona).
+  assert.notEqual(queSigue('contrato', { ...o, vista: 'equipo' }), texto)
+  assert.notEqual(queSigue('contrato', { ...o, vista: 'cofianza' }), texto)
+  // Sin propiedad, primero vincularla; sin el dato, lo de siempre.
+  assert.match(queSigue('contrato', { ...o, vista: 'gestor', sinInmueble: true }), /vincular el inmueble/)
+  assert.equal(queSigue('contrato', { ...o, vista: 'gestor', textoNotariaSinMargen: null }), queSigue('contrato', { ...o, vista: 'gestor' , textoNotariaSinMargen: undefined }))
+})

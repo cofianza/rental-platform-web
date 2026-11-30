@@ -7,7 +7,8 @@
  *   2. Fotos: documento y selfie, con indicaciones de luz y sin reflejos; hasta los intentos del panel. Sin cifras.
  *   3. Resultado de ESA persona: aprobado (le llega el enlace de firma por WhatsApp cuando todas terminen) o notaría.
  *      Aprobado cuando al resultado ya no le alcanza para la firma digital (decisión del 30-nov-2026): notaría, sin
- *      prometer el WhatsApp.
+ *      prometer el WhatsApp. Sin ese margen, a quien no lo ha hecho ya no se le pide: la API responde 410
+ *      COTEJO_NO_REQUERIDO y la página lo dice (verificar-identidad/[token]/page.tsx).
  *
  * Nunca hay revisión de un analista: sin cotejo aprobado, el contrato se firma en notaría.
  */
@@ -28,8 +29,8 @@ interface Props {
   data: IVerificacionIdentidadPublica
   /** Vuelve a leer el enlace (otra pestaña terminó, o el contrato cambió). */
   recargar: () => void
-  /** El enlace dejó de servir mientras la persona estaba en la página (410). */
-  onError: (mensaje: string) => void
+  /** El enlace dejó de servir mientras la persona estaba en la página (410), con el código de la API. */
+  onError: (mensaje: string, codigo?: string) => void
 }
 
 /** Separa el texto del numeral 4A de su casilla («☐ Autorizo…»): la casilla se dibuja como casilla. */
@@ -44,8 +45,8 @@ export function CotejoFirmaPublico({ token, data, recargar, onError }: Props) {
   const cotejo = data.cotejo
   const [paso, setPaso] = useState<PasoCotejo>(pasoInicialCotejo(data))
   const [resultado, setResultado] = useState<'aprobado' | 'notaria' | null>(cotejo?.resultado ?? null)
-  // Decisión del 30-nov-2026: el contrato se firma en notaría porque al resultado ya no le alcanza para la firma digital
-  // (antes del cotejo no se ofrece la firma digital; aprobado, no se promete el WhatsApp).
+  // Decisión del 30-nov-2026: aprobado, pero el contrato se firma en notaría porque al resultado ya no le alcanza para la
+  // firma digital: no se promete el WhatsApp. (Sin margen, a quien no lo ha hecho la API ya no le muestra el cotejo: 410.)
   const [firmaEnNotaria, setFirmaEnNotaria] = useState(cotejo?.firma_en_notaria === true)
   const [marcada, setMarcada] = useState(false)
   const [documento, setDocumento] = useState<string | null>(null)
@@ -66,7 +67,7 @@ export function CotejoFirmaPublico({ token, data, recargar, onError }: Props) {
     } catch (e) {
       const err = e as { code?: string; statusCode?: number }
       if (err.code === 'VERIFICACION_COMPLETADA') recargar()
-      else if (err.statusCode === 410) onError(mensajeParaProspecto(e, 'Este enlace ya no está vigente.'))
+      else if (err.statusCode === 410) onError(mensajeParaProspecto(e, 'Este enlace ya no está vigente.'), err.code)
       else setAviso(mensajeParaProspecto(e, 'Algo falló. Intente de nuevo.'))
     } finally {
       setEnviando(false)
@@ -140,10 +141,8 @@ export function CotejoFirmaPublico({ token, data, recargar, onError }: Props) {
       {paso === 'consentimiento_4a' ? (
         <>
           <p className="text-sm leading-relaxed text-gray-700">
-            {firmaEnNotaria
-              ? // Decisión del 30-nov-2026: sin margen para la firma digital no se ofrece una firma digital que no habrá.
-                'Al resultado del estudio le quedan menos de tres días de vigencia y ya no alcanza el tiempo para la firma digital, así que el contrato se firmará con firma autenticada en notaría. Para verificar su identidad comparamos una foto suya con la de su documento. Es opcional: si no lo autoriza, el contrato se firma en notaría, a su costo. Lea la autorización:'
-              : 'Para firmar su contrato digitalmente comparamos una foto suya con la de su documento. Es opcional: si no lo autoriza, el contrato se firma con firma autenticada en notaría, a su costo. Lea la autorización:'}
+            Para firmar su contrato digitalmente comparamos una foto suya con la de su documento. Es opcional: si no lo
+            autoriza, el contrato se firma con firma autenticada en notaría, a su costo. Lea la autorización:
           </p>
           <div
             className="max-h-72 overflow-y-auto whitespace-pre-line rounded-lg bg-gray-50 p-4 text-sm leading-relaxed text-gray-700"
@@ -254,11 +253,7 @@ export function CotejoFirmaPublico({ token, data, recargar, onError }: Props) {
         onClose={() => setConfirmandoNotaria(false)}
         onConfirm={firmarEnNotaria}
         title="¿Firmar el contrato en notaría?"
-        message={
-          firmaEnNotaria
-            ? 'Sin el cotejo de identidad, el contrato se firma con firma autenticada en notaría, a su costo. Después no podrá volver a este paso con este contrato.'
-            : 'Sin el cotejo de identidad, el contrato se firma con firma autenticada en notaría, a su costo, en lugar de la firma digital. Después no podrá volver a este paso con este contrato.'
-        }
+        message="Sin el cotejo de identidad, el contrato se firma con firma autenticada en notaría, a su costo, en lugar de la firma digital. Después no podrá volver a este paso con este contrato."
         confirmLabel="Sí, firmaré en notaría"
         cancelLabel="Volver"
         isLoading={enviando}
