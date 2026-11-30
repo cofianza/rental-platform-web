@@ -74,8 +74,10 @@ test('el estado de la autorización en la gestión de inmobiliarias', () => {
 
 test('los diálogos dicen las consecuencias y que la inmobiliaria no recibe aviso', () => {
   const quitar = mensajeCambioSinMatricula('Organización Ejemplo', true)
-  assert.match(quitar, /^Si Organización Ejemplo no tiene registrada su matrícula de arrendador, no podrá generar ni enviar a firma contratos \(tampoco los que ya tienen vista previa\) ni registrar inmuebles nuevos/)
-  assert.match(quitar, /Los contratos ya enviados a firma desde el asistente y los firmados no cambian; los de la plantilla anterior que esperan la verificación de identidad del arrendatario no saldrán a firma hasta corregirlo\./)
+  assert.match(quitar, /^Si Organización Ejemplo no tiene registrada su matrícula de arrendador, no podrá generar ni enviar a firma contratos \(tampoco los que ya tienen vista previa\) ni registrar inmuebles nuevos hasta registrar su número \(y, para los contratos, la entidad que la expidió\)\./)
+  assert.match(quitar, /Los contratos ya enviados a firma desde el asistente, los que ya están en la plataforma de firma y los firmados no cambian\./)
+  // Lo que de verdad pasa con la plantilla anterior: corregir la matrícula no los libera.
+  assert.match(quitar, /no saldrán a firma: habrá que cancelarlos y generarlos de nuevo\./)
   assert.match(quitar, /La inmobiliaria no recibe aviso automático\.$/)
   const autorizar = mensajeCambioSinMatricula('Organización Ejemplo', false)
   assert.match(autorizar, /Si la inmobiliaria no escribe su número/)
