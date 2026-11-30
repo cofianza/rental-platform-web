@@ -63,6 +63,8 @@ export interface InmobiliariaAdmin {
   contratos_sin_matricula?: boolean
   contratos_sin_matricula_en?: string | null
   contratos_sin_matricula_por?: string | null
+  /** No se pudo leer la autorización (la web no la muestra como «No autorizada»). */
+  contratos_sin_matricula_no_leida?: boolean
 }
 
 export type AutorizacionSinMatricula = Pick<

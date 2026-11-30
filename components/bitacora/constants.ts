@@ -207,7 +207,7 @@ export const ACTION_LABELS: Record<string, string> = {
   inmobiliaria_cerrada: 'Inmobiliaria cerrada por su titular',
   inmobiliaria_convenio_actualizado: 'Convenio de la inmobiliaria actualizado',
   inmobiliaria_sin_matricula_autorizada: 'Contratos sin matrícula de arrendador autorizados',
-  inmobiliaria_sin_matricula_retirada: 'Autorización de contratos sin matrícula de arrendador retirada',
+  inmobiliaria_sin_matricula_retirada: 'Autorización de contratos sin matrícula de arrendador quitada',
 }
 
 /**

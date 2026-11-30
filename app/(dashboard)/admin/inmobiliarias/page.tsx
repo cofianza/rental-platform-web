@@ -39,7 +39,11 @@ import {
 } from '@/services/miembrosService'
 import { formatCurrency, formatDate } from '@/lib/constants'
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton'
-import { estadoAutorizacionSinMatricula } from '@/lib/matriculaArrendador'
+import {
+  AUTORIZACION_CAMBIO_EN_OTRA_SESION,
+  estadoAutorizacionSinMatricula,
+  mensajeCambioSinMatricula,
+} from '@/lib/matriculaArrendador'
 
 const MODALIDAD_LABEL: Record<ModalidadFianza, string> = {
   trasladada: 'Trasladada (la paga el arrendatario)',
@@ -116,9 +120,12 @@ function SinMatriculaPanel({
 }: {
   org: InmobiliariaAdmin
   onGuardado: (a: AutorizacionSinMatricula) => void
-  onRecargar: () => void
+  /** Vuelve a leer las inmobiliarias sin esqueletos (el interruptor no se desmonta y conserva el foco). */
+  onRecargar: () => Promise<void>
 }) {
   const autorizada = org.contratos_sin_matricula === true
+  // Sin poder leer la autorización no se ofrece cambiarla (no se sabe cómo está).
+  const noLeida = org.contratos_sin_matricula_no_leida === true
   const [confirmar, setConfirmar] = useState(false)
   const [guardando, setGuardando] = useState(false)
 
@@ -130,12 +137,16 @@ function SinMatriculaPanel({
       toast.success(
         r.contratos_sin_matricula
           ? `Autorización guardada: los contratos de ${org.nombre} ya no exigen la matrícula de arrendador.`
-          : `Autorización retirada: los contratos de ${org.nombre} vuelven a exigir la matrícula de arrendador.`,
+          : `Autorización quitada: los contratos de ${org.nombre} vuelven a exigir la matrícula de arrendador.`,
       )
     } catch (err: unknown) {
-      toast.error((err as { message?: string }).message || 'No se pudo cambiar la autorización')
-      // Otro administrador la cambió entre tanto: se muestra cómo quedó.
-      if ((err as { code?: string }).code === 'SIN_MATRICULA_CAMBIADA') onRecargar()
+      // Otro administrador la cambió entre tanto: se muestra cómo quedó, sin recargar la página con esqueletos.
+      if ((err as { code?: string }).code === 'SIN_MATRICULA_CAMBIADA') {
+        toast.error(AUTORIZACION_CAMBIO_EN_OTRA_SESION)
+        await onRecargar()
+      } else {
+        toast.error((err as { message?: string }).message || 'No se pudo cambiar la autorización')
+      }
     } finally {
       setGuardando(false)
     }
@@ -159,7 +170,7 @@ function SinMatriculaPanel({
           aria-checked={autorizada}
           aria-labelledby={`sin-matricula-${org.id}`}
           aria-describedby={`sin-matricula-estado-${org.id}`}
-          disabled={guardando}
+          disabled={guardando || noLeida}
           onClick={() => setConfirmar(true)}
           className="-m-2 flex-shrink-0 rounded-full p-2 disabled:opacity-50"
         >
@@ -177,12 +188,8 @@ function SinMatriculaPanel({
         onClose={() => setConfirmar(false)}
         onConfirm={cambiar}
         title={autorizada ? '¿Quitar la autorización de contratos sin matrícula?' : '¿Autorizar contratos sin matrícula?'}
-        message={
-          autorizada
-            ? `Los contratos de ${org.nombre} volverán a exigir la matrícula de arrendador y la entidad que la expidió, también los que tengan vista previa sin enviar a firma, y sin ella no podrá registrar inmuebles nuevos. Los contratos ya enviados a firma o firmados no cambian.`
-            : `${org.nombre} podrá registrar inmuebles y generar contratos sin matrícula de arrendador. Si no la registra en «Datos de mi inmobiliaria», el contrato dirá «Pendiente» en la matrícula. Los contratos ya enviados a firma o firmados no cambian.`
-        }
-        confirmLabel={autorizada ? 'Quitar autorización' : 'Autorizar'}
+        message={mensajeCambioSinMatricula(org.nombre, autorizada)}
+        confirmLabel={autorizada ? 'Quitar la autorización' : 'Autorizar'}
         variant={autorizada ? 'danger' : 'default'}
         isLoading={guardando}
       />
@@ -462,6 +469,15 @@ export default function AdminInmobiliariasPage() {
     void cargarOrgs()
   }, [cargarOrgs])
 
+  // Relectura sin esqueletos (p. ej. tras un 409): los paneles abiertos no se desmontan y el foco se conserva.
+  const recargarOrgs = useCallback(async () => {
+    try {
+      setOrgs(await adminListInmobiliarias())
+    } catch {
+      // Sin la relectura queda lo que se ve; el administrador puede recargar la página.
+    }
+  }, [])
+
   return (
     <div className="max-w-4xl mx-auto">
       <PageHeader
@@ -547,7 +563,7 @@ export default function AdminInmobiliariasPage() {
                     <SinMatriculaPanel
                       org={o}
                       onGuardado={(a) => setOrgs((xs) => xs.map((x) => (x.id === o.id ? { ...x, ...a } : x)))}
-                      onRecargar={() => void cargarOrgs()}
+                      onRecargar={recargarOrgs}
                     />
                     <BeneficioPanel orgId={o.id} />
                     <MiembrosPanel orgId={o.id} />
