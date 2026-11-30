@@ -10,7 +10,7 @@ export const MATRICULA_PENDIENTE = 'Pendiente'
 
 /** La nota de «Datos de mi inmobiliaria» cuando la organización está autorizada. */
 export const NOTA_SIN_MATRICULA =
-  'Cofianza autorizó a su inmobiliaria a generar contratos sin matrícula de arrendador; en el contrato saldrá como pendiente.'
+  'Cofianza autorizó a su inmobiliaria a generar contratos sin matrícula de arrendador. Si deja el número en blanco, en el contrato saldrá «Pendiente»; si lo escribe, escriba también la entidad que la expidió.'
 
 /** Ayuda del campo «Matrícula expedida por», según la autorización. */
 export function ayudaMatriculaExpedidaPor(sinMatricula: boolean): string {
@@ -40,8 +40,8 @@ export function estadoAutorizacionSinMatricula(o: {
   contratos_sin_matricula_en?: string | null
   contratos_sin_matricula_por?: string | null
 }, formatoFecha: (iso: string) => string): string {
-  if (!o.contratos_sin_matricula) return 'No autorizada: sus contratos exigen la matrícula de arrendador.'
+  if (!o.contratos_sin_matricula) return 'No autorizada: los contratos de la inmobiliaria exigen la matrícula de arrendador.'
   const cuando = o.contratos_sin_matricula_en ? ` el ${formatoFecha(o.contratos_sin_matricula_en)}` : ''
   const quien = o.contratos_sin_matricula_por ? ` por ${o.contratos_sin_matricula_por}` : ''
-  return `Autorizada${cuando}${quien}: puede generar contratos sin matrícula de arrendador; si no la registra, el contrato dice «Pendiente».`
+  return `Autorizada${cuando}${quien}: la inmobiliaria puede generar contratos sin matrícula de arrendador; si no la registra, el contrato dice «Pendiente».`
 }

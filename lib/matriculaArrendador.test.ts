@@ -27,23 +27,25 @@ test('el documento de la matrícula solo deja de ser obligatorio con la autoriza
 
 test('textos en usted y sin prometer lo que la API no hace', () => {
   assert.match(NOTA_SIN_MATRICULA, /su inmobiliaria/)
-  assert.match(NOTA_SIN_MATRICULA, /pendiente/)
+  // «Pendiente» solo si deja el número en blanco (con el número escrito se imprime normal).
+  assert.match(NOTA_SIN_MATRICULA, /Si deja el número en blanco, en el contrato saldrá «Pendiente»/)
+  assert.match(NOTA_SIN_MATRICULA, /si lo escribe, escriba también la entidad que la expidió/)
   assert.match(ayudaMatriculaExpedidaPor(true), /Si escribe el número/)
   assert.match(ayudaMatriculaExpedidaPor(false), /sin ella no se puede generar/)
 })
 
 test('el estado de la autorización en la gestión de inmobiliarias', () => {
   const f = (iso: string) => iso.slice(0, 10)
-  assert.equal(estadoAutorizacionSinMatricula({}, f), 'No autorizada: sus contratos exigen la matrícula de arrendador.')
+  assert.equal(estadoAutorizacionSinMatricula({}, f), 'No autorizada: los contratos de la inmobiliaria exigen la matrícula de arrendador.')
   assert.equal(
     estadoAutorizacionSinMatricula(
       { contratos_sin_matricula: true, contratos_sin_matricula_en: '2026-11-30T15:00:00Z', contratos_sin_matricula_por: 'Laura Admin' },
       f,
     ),
-    'Autorizada el 2026-11-30 por Laura Admin: puede generar contratos sin matrícula de arrendador; si no la registra, el contrato dice «Pendiente».',
+    'Autorizada el 2026-11-30 por Laura Admin: la inmobiliaria puede generar contratos sin matrícula de arrendador; si no la registra, el contrato dice «Pendiente».',
   )
   assert.equal(
     estadoAutorizacionSinMatricula({ contratos_sin_matricula: true }, f),
-    'Autorizada: puede generar contratos sin matrícula de arrendador; si no la registra, el contrato dice «Pendiente».',
+    'Autorizada: la inmobiliaria puede generar contratos sin matrícula de arrendador; si no la registra, el contrato dice «Pendiente».',
   )
 })

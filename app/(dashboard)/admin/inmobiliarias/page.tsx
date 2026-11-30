@@ -109,7 +109,15 @@ function ConvenioPanel({ org, onGuardado }: { org: InmobiliariaAdmin; onGuardado
  * sin matrícula (p. ej. una fundación que arrienda) a generar contratos con la matrícula pendiente. Solo el
  * administrador; queda en la bitácora. Los contratos ya generados no cambian.
  */
-function SinMatriculaPanel({ org, onGuardado }: { org: InmobiliariaAdmin; onGuardado: (a: AutorizacionSinMatricula) => void }) {
+function SinMatriculaPanel({
+  org,
+  onGuardado,
+  onRecargar,
+}: {
+  org: InmobiliariaAdmin
+  onGuardado: (a: AutorizacionSinMatricula) => void
+  onRecargar: () => void
+}) {
   const autorizada = org.contratos_sin_matricula === true
   const [confirmar, setConfirmar] = useState(false)
   const [guardando, setGuardando] = useState(false)
@@ -121,11 +129,13 @@ function SinMatriculaPanel({ org, onGuardado }: { org: InmobiliariaAdmin; onGuar
       onGuardado(r)
       toast.success(
         r.contratos_sin_matricula
-          ? 'Autorización guardada. Sus contratos ya no exigen la matrícula de arrendador.'
-          : 'Autorización retirada. Sus contratos vuelven a exigir la matrícula de arrendador.',
+          ? `Autorización guardada: los contratos de ${org.nombre} ya no exigen la matrícula de arrendador.`
+          : `Autorización retirada: los contratos de ${org.nombre} vuelven a exigir la matrícula de arrendador.`,
       )
     } catch (err: unknown) {
       toast.error((err as { message?: string }).message || 'No se pudo cambiar la autorización')
+      // Otro administrador la cambió entre tanto: se muestra cómo quedó.
+      if ((err as { code?: string }).code === 'SIN_MATRICULA_CAMBIADA') onRecargar()
     } finally {
       setGuardando(false)
     }
@@ -138,31 +148,39 @@ function SinMatriculaPanel({ org, onGuardado }: { org: InmobiliariaAdmin; onGuar
           <p id={`sin-matricula-${org.id}`} className="text-sm font-medium text-gray-900">
             Contratos sin matrícula de arrendador
           </p>
-          <p className="mt-0.5 text-xs text-gray-500">{estadoAutorizacionSinMatricula(org, formatDate)}</p>
+          <p id={`sin-matricula-estado-${org.id}`} className="mt-0.5 text-xs text-gray-500">
+            {estadoAutorizacionSinMatricula(org, formatDate)}
+          </p>
         </div>
+        {/* Área de toque de 40 px (p-2 -m-2) alrededor del interruptor de 24 px. */}
         <button
           type="button"
           role="switch"
           aria-checked={autorizada}
           aria-labelledby={`sin-matricula-${org.id}`}
+          aria-describedby={`sin-matricula-estado-${org.id}`}
           disabled={guardando}
           onClick={() => setConfirmar(true)}
-          className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${autorizada ? 'bg-primary-600' : 'bg-gray-300'}`}
+          className="-m-2 flex-shrink-0 rounded-full p-2 disabled:opacity-50"
         >
           <span
-            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${autorizada ? 'translate-x-6' : 'translate-x-1'}`}
-          />
+            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${autorizada ? 'bg-primary-600' : 'bg-gray-300'}`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${autorizada ? 'translate-x-6' : 'translate-x-1'}`}
+            />
+          </span>
         </button>
       </div>
       <ConfirmDialog
         isOpen={confirmar}
         onClose={() => setConfirmar(false)}
         onConfirm={cambiar}
-        title={autorizada ? '¿Quitar la autorización?' : '¿Autorizar contratos sin matrícula?'}
+        title={autorizada ? '¿Quitar la autorización de contratos sin matrícula?' : '¿Autorizar contratos sin matrícula?'}
         message={
           autorizada
-            ? `Los próximos contratos de ${org.nombre} volverán a exigir la matrícula de arrendador y la entidad que la expidió. Los contratos ya generados no cambian.`
-            : `${org.nombre} podrá generar contratos sin matrícula de arrendador. Si no la registra en «Datos de mi inmobiliaria», el contrato dirá «Pendiente» en la matrícula. Los contratos ya generados no cambian.`
+            ? `Los contratos de ${org.nombre} volverán a exigir la matrícula de arrendador y la entidad que la expidió, también los que tengan vista previa sin enviar a firma, y sin ella no podrá registrar inmuebles nuevos. Los contratos ya enviados a firma o firmados no cambian.`
+            : `${org.nombre} podrá registrar inmuebles y generar contratos sin matrícula de arrendador. Si no la registra en «Datos de mi inmobiliaria», el contrato dirá «Pendiente» en la matrícula. Los contratos ya enviados a firma o firmados no cambian.`
         }
         confirmLabel={autorizada ? 'Quitar autorización' : 'Autorizar'}
         variant={autorizada ? 'danger' : 'default'}
@@ -448,7 +466,7 @@ export default function AdminInmobiliariasPage() {
     <div className="max-w-4xl mx-auto">
       <PageHeader
         title="Miembros de inmobiliarias"
-        subtitle="Gestione el convenio, la matrícula de arrendador, los miembros y los titulares de cada organización aliada."
+        subtitle="Gestione el convenio, la autorización de contratos sin matrícula de arrendador, los miembros y los titulares de cada organización aliada."
       />
 
       {loading ? (
@@ -509,7 +527,7 @@ export default function AdminInmobiliariasPage() {
                       </p>
                     )}
                     {o.contratos_sin_matricula && (
-                      <p className="text-xs text-gray-500 truncate">Contratos sin matrícula de arrendador: autorizados</p>
+                      <p className="text-xs text-gray-500 truncate">Sin matrícula de arrendador: autorizada</p>
                     )}
                   </div>
                   {open ? (
@@ -529,6 +547,7 @@ export default function AdminInmobiliariasPage() {
                     <SinMatriculaPanel
                       org={o}
                       onGuardado={(a) => setOrgs((xs) => xs.map((x) => (x.id === o.id ? { ...x, ...a } : x)))}
+                      onRecargar={() => void cargarOrgs()}
                     />
                     <BeneficioPanel orgId={o.id} />
                     <MiembrosPanel orgId={o.id} />
