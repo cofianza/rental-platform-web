@@ -9,6 +9,34 @@
 /** Lo que imprime el contrato en lugar de la matrícula. */
 export const MATRICULA_PENDIENTE = 'Pendiente'
 
+/** Lo que se escribe en el campo cuando no hay matrícula (comparado sin tildes, mayúsculas ni signos). */
+const MARCADORES_SIN_MATRICULA = new Set(['NA', 'N A', 'NO APLICA', 'NO TIENE', 'NO HAY', 'PENDIENTE', 'SIN', 'SIN MATRICULA', 'NINGUNA'])
+
+/**
+ * ¿Este valor del campo «matrícula de arrendador» NO es un número de matrícula? Vacío; solo ceros y/o signos («000»,
+ * «0», «-»); o un marcador («N/A», «NO APLICA», «PENDIENTE», «SIN», «XXX»…), sin distinguir mayúsculas ni tildes. La
+ * misma regla que la API (perfil-arrendador/matricula-pendiente.ts): cuenta SOLO con la autorización de Cofianza.
+ */
+export function sinNumeroMatricula(valor: string | null | undefined): boolean {
+  if (!valor || !valor.trim()) return true
+  if (/^[0\s\p{P}\p{S}]+$/u.test(valor)) return true
+  const t = valor
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, ' ')
+    .trim()
+  return MARCADORES_SIN_MATRICULA.has(t) || /^X+$/.test(t)
+}
+
+/** Con la autorización, un valor escrito que no es número de matrícula: lo que se le explica en «Datos de mi inmobiliaria». */
+export function notaValorNoEsMatricula(valor: string | null | undefined): string | null {
+  const v = valor?.trim()
+  return v && sinNumeroMatricula(v)
+    ? `El valor «${v}» no es un número de matrícula: en el contrato saldrá «Pendiente». Si tiene matrícula, escriba el número real y la entidad que la expidió.`
+    : null
+}
+
 /** La nota de «Datos de mi inmobiliaria» cuando la organización está autorizada (quien puede editar). */
 export const NOTA_SIN_MATRICULA =
   'Cofianza autorizó a su inmobiliaria a generar contratos sin matrícula de arrendador. Si deja el número en blanco, en el contrato saldrá «Pendiente» y, si usa su propio contrato con el Anexo de condiciones, en el Anexo declarará que su matrícula está pendiente y que Cofianza lo conoce y acepta. Si lo escribe, escriba también la entidad que la expidió.'
@@ -33,7 +61,7 @@ export function ayudaMatriculaExpedidaPor(sinMatricula: boolean): string {
 
 /** Con la autorización, ¿qué falta de la matrícula para guardar? Solo la entidad si hay número (null = nada). */
 export function faltaDeMatriculaAutorizada(numero: string | null | undefined, expedidaPor: string | null | undefined): string | null {
-  return numero?.trim() && !expedidaPor?.trim() ? FALTA_EXPEDIDA_POR : null
+  return !sinNumeroMatricula(numero) && !expedidaPor?.trim() ? FALTA_EXPEDIDA_POR : null
 }
 
 /** Cómo se ve la matrícula del arrendador en el resumen del contrato (null = sin registrar). */
@@ -42,8 +70,10 @@ export function matriculaEnResumen(a: {
   matriculaExpedidaPor: string | null
   matriculaPendiente?: boolean
 }): string | null {
+  // Pendiente primero: con la autorización, un «000» guardado también sale «Pendiente».
+  if (a.matriculaPendiente) return `${MATRICULA_PENDIENTE} (así saldrá en el contrato)`
   if (a.matricula) return `N° ${a.matricula}${a.matriculaExpedidaPor ? `, expedida por ${a.matriculaExpedidaPor}` : ''}`
-  return a.matriculaPendiente ? `${MATRICULA_PENDIENTE} (así saldrá en el contrato)` : null
+  return null
 }
 
 /** Con la autorización, el documento de la matrícula deja de contar como obligatorio en «Documentos legales». */

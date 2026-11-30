@@ -13,12 +13,16 @@ import {
   estadoAutorizacionSinMatricula,
   faltaDeMatriculaAutorizada,
   matriculaEnResumen,
+  notaValorNoEsMatricula,
+  sinNumeroMatricula,
   mensajeCambioSinMatricula,
 } from './matriculaArrendador'
 
 test('el resumen del contrato: con matrícula, la matrícula; sin ella y autorizada, «Pendiente»; si no, sin registrar', () => {
   assert.equal(matriculaEnResumen({ matricula: 'M-77', matriculaExpedidaPor: 'Alcaldía' }), 'N° M-77, expedida por Alcaldía')
-  assert.equal(matriculaEnResumen({ matricula: 'M-77', matriculaExpedidaPor: null, matriculaPendiente: true }), 'N° M-77')
+  // Con la autorización y un valor que no es número («000»), la API marca matriculaPendiente: manda eso.
+  assert.equal(matriculaEnResumen({ matricula: '000', matriculaExpedidaPor: null, matriculaPendiente: true }), 'Pendiente (así saldrá en el contrato)')
+  assert.equal(matriculaEnResumen({ matricula: '000', matriculaExpedidaPor: 'Alcaldía' }), 'N° 000, expedida por Alcaldía')
   assert.equal(
     matriculaEnResumen({ matricula: null, matriculaExpedidaPor: null, matriculaPendiente: true }),
     'Pendiente (así saldrá en el contrato)',
@@ -40,6 +44,22 @@ test('con la autorización, un número sin entidad se pide al guardar; sin núme
   assert.equal(faltaDeMatriculaAutorizada('M-1', 'Alcaldía'), null)
   assert.equal(faltaDeMatriculaAutorizada(null, null), null)
   assert.equal(faltaDeMatriculaAutorizada('  ', null), null)
+  // Un valor que no es número («000», «N/A») tampoco pide la entidad.
+  assert.equal(faltaDeMatriculaAutorizada('000', null), null)
+  assert.equal(faltaDeMatriculaAutorizada('N/A', null), null)
+})
+
+test('A1: la misma regla que la API para lo que no es número de matrícula, y su nota', () => {
+  for (const v of ['000', '0', '-', '.', 'N/A', 'n.a.', 'NA', 'No aplica', 'NO TIENE', 'Pendiente', 'pendiénte', 'SIN', 'xxx', '', '  ', null]) {
+    assert.equal(sinNumeroMatricula(v), true, String(v))
+  }
+  for (const v of ['M-77', '10', '00012', 'MA-2019-0456', 'N/A2']) assert.equal(sinNumeroMatricula(v), false, v)
+  assert.equal(
+    notaValorNoEsMatricula('000'),
+    'El valor «000» no es un número de matrícula: en el contrato saldrá «Pendiente». Si tiene matrícula, escriba el número real y la entidad que la expidió.',
+  )
+  assert.equal(notaValorNoEsMatricula(''), null)
+  assert.equal(notaValorNoEsMatricula('M-77'), null)
 })
 
 test('textos en usted y sin prometer lo que la API no hace', () => {

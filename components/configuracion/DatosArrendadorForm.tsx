@@ -34,6 +34,7 @@ import {
   NOTA_SIN_MATRICULA_LECTURA,
   ayudaMatriculaExpedidaPor,
   faltaDeMatriculaAutorizada,
+  notaValorNoEsMatricula,
 } from '@/lib/matriculaArrendador'
 
 const ROL_LABELS: Record<string, string> = {
@@ -478,6 +479,13 @@ export function DatosArrendadorForm() {
             required={!sinMatricula && !autorizacionNoLeida}
             describedBy={sinMatricula || autorizacionNoLeida ? idNotaMatricula : undefined}
           />
+        )}
+
+        {/* Autorizada y con un valor que no es número («000», «N/A»…): en el contrato saldrá «Pendiente». */}
+        {isInmobiliaria && sinMatricula && notaValorNoEsMatricula(form.matricula_arrendador) && (
+          <p role="status" className="-mt-2 text-xs text-amber-800">
+            {notaValorNoEsMatricula(form.matricula_arrendador)}
+          </p>
         )}
 
         {isInmobiliaria && (
