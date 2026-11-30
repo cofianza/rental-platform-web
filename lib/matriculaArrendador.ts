@@ -2,8 +2,8 @@
  * Contratos sin matrícula de arrendador (pedido de Gerencia del 30-nov-2026). Cofianza puede autorizar a una
  * inmobiliaria a generar contratos sin su matrícula de arrendador: la API deja de pedirla (perfil, asistente de
  * contratos y flujo anterior) y, si la inmobiliaria no escribió el número, el contrato dice «Pendiente» y en el Anexo
- * la declaración del arrendador dice que su matrícula está pendiente y que Cofianza lo conoce y acepta. Si escribió el
- * número, se imprime normal y «expedida por» se sigue pidiendo. Pura: la regla vive en la API, aquí solo los textos.
+ * la declaración del arrendador no menciona la matrícula (Gerencia, 30-nov-2026: 1-A y 2-B). Si escribió el número, se
+ * imprime normal y «expedida por» se sigue pidiendo. Pura: la regla vive en la API, aquí solo los textos.
  */
 
 /** Lo que imprime el contrato en lugar de la matrícula. */
@@ -39,11 +39,11 @@ export function notaValorNoEsMatricula(valor: string | null | undefined): string
 
 /** La nota de «Datos de mi inmobiliaria» cuando la organización está autorizada (quien puede editar). */
 export const NOTA_SIN_MATRICULA =
-  'Cofianza autorizó a su inmobiliaria a generar contratos sin matrícula de arrendador. Si deja el número en blanco, en el contrato saldrá «Pendiente» y, si usa su propio contrato con el Anexo de condiciones, en el Anexo declarará que su matrícula está pendiente y que Cofianza lo conoce y acepta. Si lo escribe, escriba también la entidad que la expidió.'
+  'Cofianza autorizó a su inmobiliaria a generar contratos sin matrícula de arrendador. Si deja el número en blanco, en el contrato saldrá «Pendiente» y, si usa su propio contrato con el Anexo de condiciones, la declaración del arrendador en el Anexo no mencionará la matrícula. Si lo escribe, escriba también la entidad que la expidió.'
 
 /** La misma nota para quien la ve en modo lectura (sin instrucciones de edición). */
 export const NOTA_SIN_MATRICULA_LECTURA =
-  'Cofianza autorizó a su inmobiliaria a generar contratos sin matrícula de arrendador. Mientras el número esté en blanco, en el contrato saldrá «Pendiente» y, si la inmobiliaria usa su propio contrato con el Anexo de condiciones, en el Anexo declarará que su matrícula está pendiente y que Cofianza lo conoce y acepta.'
+  'Cofianza autorizó a su inmobiliaria a generar contratos sin matrícula de arrendador. Mientras el número esté en blanco, en el contrato saldrá «Pendiente» y, si la inmobiliaria usa su propio contrato con el Anexo de condiciones, la declaración del arrendador en el Anexo no mencionará la matrícula.'
 
 /** No se pudo leer la autorización (la API lo marca con contratos_sin_matricula_no_leida): no es que falte la matrícula. */
 export const AUTORIZACION_NO_VERIFICADA =
@@ -99,7 +99,7 @@ export function estadoAutorizacionSinMatricula(o: {
 export function mensajeCambioSinMatricula(nombre: string, autorizada: boolean): string {
   return autorizada
     ? `Si ${nombre} no tiene registrada su matrícula de arrendador, no podrá generar ni enviar a firma contratos (tampoco los que ya tienen vista previa) ni registrar inmuebles nuevos hasta registrar su número (y, para los contratos, la entidad que la expidió). Los contratos ya enviados a firma desde el asistente, los que ya están en la plataforma de firma y los firmados no cambian. Los de la plantilla anterior que esperan la verificación de identidad del arrendatario, o cuyo proceso de firma venció, no saldrán a firma: habrá que cancelarlos y generarlos de nuevo. La inmobiliaria no recibe aviso automático.`
-    : `${nombre} podrá registrar inmuebles y generar contratos sin matrícula de arrendador. Si la inmobiliaria no escribe su número de matrícula en «Datos de mi inmobiliaria», el contrato dirá «Pendiente» y, si usa su propio contrato con el Anexo de condiciones, la declaración del arrendador en el Anexo dirá que su matrícula está pendiente y que Cofianza lo conoce y acepta. La inmobiliaria no recibe aviso automático.`
+    : `${nombre} podrá registrar inmuebles y generar contratos sin matrícula de arrendador. Si la inmobiliaria no escribe su número de matrícula en «Datos de mi inmobiliaria», el contrato dirá «Pendiente» y, si usa su propio contrato con el Anexo de condiciones, la declaración del arrendador en el Anexo no mencionará la matrícula. La inmobiliaria no recibe aviso automático.`
 }
 
 /** Lo que se muestra cuando otro administrador la cambió entre tanto (409) y ya se releyó cómo quedó. */
