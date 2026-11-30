@@ -21,13 +21,21 @@ import {
   type IUpdatePerfilArrendadorInput,
   type TipoDocumentoRepresentante,
 } from '@/services/perfilArrendadorService'
-import { IconLoader, IconCheck, IconUpload, IconTrash } from '@/components/icons'
+import { IconLoader, IconCheck, IconUpload, IconTrash, IconInfo, IconAlertTriangle } from '@/components/icons'
 import { SkeletonDetail } from '@/components/ui/Skeleton'
 import { PhoneInput } from '@/components/ui/PhoneInput'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { rutaInterna } from '@/lib/utils'
 import { problemaNit } from '@/lib/nit'
 import { MunicipioCombobox } from '@/components/registro/MunicipioCombobox'
+import {
+  AUTORIZACION_NO_VERIFICADA,
+  NOTA_SIN_MATRICULA,
+  NOTA_SIN_MATRICULA_LECTURA,
+  ayudaMatriculaExpedidaPor,
+  faltaDeMatriculaAutorizada,
+  notaValorNoEsMatricula,
+} from '@/lib/matriculaArrendador'
 
 const ROL_LABELS: Record<string, string> = {
   inmobiliaria: 'Inmobiliaria',
@@ -63,6 +71,12 @@ export function DatosArrendadorForm() {
   const problemasRef = useRef<HTMLDivElement>(null)
   const [errorCarga, setErrorCarga] = useState(false)
   const [recarga, setRecarga] = useState(0)
+  // Cofianza autorizó a la inmobiliaria a contratar sin matrícula de arrendador: la matrícula es opcional. Solo la
+  // trae GET /me (guardar devuelve el perfil sin este dato), así que se guarda aparte.
+  const [sinMatricula, setSinMatricula] = useState(false)
+  // No se pudo leer la autorización: se avisa y la matrícula no frena el guardado de los demás datos.
+  const [autorizacionNoLeida, setAutorizacionNoLeida] = useState(false)
+  const idNotaMatricula = useId()
 
   useEffect(() => {
     setLoading(true)
@@ -71,6 +85,8 @@ export function DatosArrendadorForm() {
       .getMe()
       .then((data) => {
         setPerfil(data)
+        setSinMatricula(data.contratos_sin_matricula === true)
+        setAutorizacionNoLeida(data.contratos_sin_matricula_no_leida === true)
         setForm({
           razon_social: data.razon_social,
           nit: data.nit,
@@ -129,8 +145,8 @@ export function DatosArrendadorForm() {
         { valor: form.razon_social, etiqueta: 'Nombre comercial / Razón social' },
         { valor: form.nit, etiqueta: 'NIT' },
         { valor: form.representante_legal, etiqueta: 'Representante legal' },
-        { valor: form.matricula_arrendador, etiqueta: 'Matrícula de arrendador' },
       )
+      if (!sinMatricula && !autorizacionNoLeida) requeridos.push({ valor: form.matricula_arrendador, etiqueta: 'Matrícula de arrendador' })
     }
     lista.push(
       ...requeridos.filter((r) => !r.valor || String(r.valor).trim().length === 0).map((r) => r.etiqueta),
@@ -138,6 +154,9 @@ export function DatosArrendadorForm() {
     // Un NIT con el dígito equivocado se guardaba y solo aparecía al crear el contrato.
     const nit = isInmobiliaria && form.nit?.trim() ? problemaNit(form.nit) : null
     if (nit) lista.push(nit)
+    // Con la autorización la matrícula es opcional, pero un número sin entidad no se imprime: el contrato la pediría.
+    const faltaEntidad = isInmobiliaria && sinMatricula ? faltaDeMatriculaAutorizada(form.matricula_arrendador, form.matricula_expedida_por) : null
+    if (faltaEntidad) lista.push(faltaEntidad)
     // Documento del representante legal: opcional aquí (solo lo exige el
     // asistente de contratos), pero tipo y número van juntos.
     const tieneTipoRep = !!form.representante_legal_tipo_documento
@@ -429,15 +448,45 @@ export function DatosArrendadorForm() {
           </p>
         </div>
 
+        {isInmobiliaria && autorizacionNoLeida && (
+          <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
+            <IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />
+            <p id={idNotaMatricula} className="text-sm text-amber-800">{AUTORIZACION_NO_VERIFICADA}</p>
+          </div>
+        )}
+
+        {isInmobiliaria && sinMatricula && (
+          <div className="flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3">
+            <IconInfo size={16} className="mt-0.5 shrink-0 text-blue-600" />
+            {/* Quien la ve en modo lectura no recibe instrucciones de edición. */}
+            <p id={idNotaMatricula} className="text-sm text-blue-800">
+              {soloLectura ? NOTA_SIN_MATRICULA_LECTURA : NOTA_SIN_MATRICULA}
+            </p>
+          </div>
+        )}
+
         {isInmobiliaria && (
           <Field
             label="Matrícula de arrendador"
             value={form.matricula_arrendador}
             onChange={(v) => onChange('matricula_arrendador', v)}
             placeholder="Ej. 12345"
-            help="Número de matrícula expedido por la alcaldía. Solo aplica a inmobiliarias."
-            required
+            help={
+              sinMatricula
+                ? 'Número de matrícula expedido por la alcaldía. Para su inmobiliaria es opcional.'
+                : 'Número de matrícula expedido por la alcaldía. Solo aplica a inmobiliarias.'
+            }
+            required={!sinMatricula && !autorizacionNoLeida}
+            describedBy={sinMatricula || autorizacionNoLeida ? idNotaMatricula : undefined}
           />
+        )}
+
+        {/* Autorizada y con un valor que no es número («000», «N/A»…): en el contrato saldrá «Pendiente». Solo para quien
+            puede editar (pide escribir el número real); en modo lectura ya lo dice la nota de arriba. */}
+        {isInmobiliaria && sinMatricula && !soloLectura && notaValorNoEsMatricula(form.matricula_arrendador) && (
+          <p role="status" className="-mt-2 text-xs text-amber-800">
+            {notaValorNoEsMatricula(form.matricula_arrendador)}
+          </p>
         )}
 
         {isInmobiliaria && (
@@ -447,14 +496,14 @@ export function DatosArrendadorForm() {
               value={form.matricula_expedida_por}
               onChange={(v) => onChange('matricula_expedida_por', v)}
               placeholder="Ej. Cámara de Comercio de Medellín"
-              help="Entidad que expidió la matrícula. Se imprime en el contrato y sin ella no se puede generar."
+              help={ayudaMatriculaExpedidaPor(sinMatricula)}
             />
             <Field
               label="Fecha de expedición de la matrícula"
               type="date"
               value={form.matricula_fecha}
               onChange={(v) => onChange('matricula_fecha', v)}
-              help="Fecha en que se expidió la matrícula. Se imprime en el contrato."
+              help="Fecha en que se expidió la matrícula."
             />
           </div>
         )}
@@ -598,12 +647,16 @@ interface FieldProps {
   help?: string
   type?: string
   required?: boolean
+  /** Otro texto que describe el campo (p. ej. la nota de la matrícula autorizada). */
+  describedBy?: string
 }
 
-function Field({ label, value, onChange, placeholder, help, type = 'text', required = false }: FieldProps) {
+function Field({ label, value, onChange, placeholder, help, type = 'text', required = false, describedBy }: FieldProps) {
   // useId y no un slug del label: este componente se renderiza muchas veces en
   // la pantalla y dos inputs con el mismo id romperian la asociacion.
   const id = useId()
+  const idAyuda = `${id}-ayuda`
+  const descritoPor = [help ? idAyuda : null, describedBy].filter(Boolean).join(' ') || undefined
   return (
     <div>
       <label htmlFor={id} className="block text-sm font-medium text-gray-700 mb-1">
@@ -616,9 +669,10 @@ function Field({ label, value, onChange, placeholder, help, type = 'text', requi
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value || null)}
         placeholder={placeholder}
+        aria-describedby={descritoPor}
         className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
       />
-      {help && <p className="text-xs text-gray-500 mt-1">{help}</p>}
+      {help && <p id={idAyuda} className="text-xs text-gray-500 mt-1">{help}</p>}
     </div>
   )
 }
