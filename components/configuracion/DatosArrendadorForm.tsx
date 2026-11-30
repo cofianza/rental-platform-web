@@ -481,8 +481,9 @@ export function DatosArrendadorForm() {
           />
         )}
 
-        {/* Autorizada y con un valor que no es número («000», «N/A»…): en el contrato saldrá «Pendiente». */}
-        {isInmobiliaria && sinMatricula && notaValorNoEsMatricula(form.matricula_arrendador) && (
+        {/* Autorizada y con un valor que no es número («000», «N/A»…): en el contrato saldrá «Pendiente». Solo para quien
+            puede editar (pide escribir el número real); en modo lectura ya lo dice la nota de arriba. */}
+        {isInmobiliaria && sinMatricula && !soloLectura && notaValorNoEsMatricula(form.matricula_arrendador) && (
           <p role="status" className="-mt-2 text-xs text-amber-800">
             {notaValorNoEsMatricula(form.matricula_arrendador)}
           </p>
