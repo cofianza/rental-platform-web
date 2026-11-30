@@ -59,7 +59,16 @@ export interface InmobiliariaAdmin {
   afianzadora_tipo?: 'afianzadora' | 'aseguradora' | 'ninguna' | null
   /** Contratos V3 §7.2: modalidad de la fianza que fija el convenio; null = no fija. */
   modalidad_fianza_defecto?: ModalidadFianza | null
+  /** Cofianza la autorizó a generar contratos sin matrícula de arrendador; cuándo y quién (nombre). */
+  contratos_sin_matricula?: boolean
+  contratos_sin_matricula_en?: string | null
+  contratos_sin_matricula_por?: string | null
 }
+
+export type AutorizacionSinMatricula = Pick<
+  InmobiliariaAdmin,
+  'contratos_sin_matricula' | 'contratos_sin_matricula_en' | 'contratos_sin_matricula_por'
+>
 
 export type ModalidadFianza = 'trasladada' | 'tradicional'
 
@@ -126,6 +135,14 @@ export async function adminActualizarConvenio(
     `/admin/inmobiliarias/${orgId}`,
     { modalidad_fianza_defecto },
   )
+  return res.data
+}
+
+/** Autoriza (o deja de autorizar) a la inmobiliaria a generar contratos sin matrícula de arrendador (solo administrador). */
+export async function adminCambiarContratosSinMatricula(orgId: string, autorizado: boolean): Promise<AutorizacionSinMatricula> {
+  const res = await apiClient.patch<AutorizacionSinMatricula>(`/admin/inmobiliarias/${orgId}/contratos-sin-matricula`, {
+    autorizado,
+  })
   return res.data
 }
 

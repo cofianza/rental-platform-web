@@ -21,13 +21,14 @@ import {
   type IUpdatePerfilArrendadorInput,
   type TipoDocumentoRepresentante,
 } from '@/services/perfilArrendadorService'
-import { IconLoader, IconCheck, IconUpload, IconTrash } from '@/components/icons'
+import { IconLoader, IconCheck, IconUpload, IconTrash, IconInfo } from '@/components/icons'
 import { SkeletonDetail } from '@/components/ui/Skeleton'
 import { PhoneInput } from '@/components/ui/PhoneInput'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { rutaInterna } from '@/lib/utils'
 import { problemaNit } from '@/lib/nit'
 import { MunicipioCombobox } from '@/components/registro/MunicipioCombobox'
+import { NOTA_SIN_MATRICULA, ayudaMatriculaExpedidaPor } from '@/lib/matriculaArrendador'
 
 const ROL_LABELS: Record<string, string> = {
   inmobiliaria: 'Inmobiliaria',
@@ -63,6 +64,9 @@ export function DatosArrendadorForm() {
   const problemasRef = useRef<HTMLDivElement>(null)
   const [errorCarga, setErrorCarga] = useState(false)
   const [recarga, setRecarga] = useState(0)
+  // Cofianza autorizó a la inmobiliaria a contratar sin matrícula de arrendador: la matrícula es opcional. Solo la
+  // trae GET /me (guardar devuelve el perfil sin este dato), así que se guarda aparte.
+  const [sinMatricula, setSinMatricula] = useState(false)
 
   useEffect(() => {
     setLoading(true)
@@ -71,6 +75,7 @@ export function DatosArrendadorForm() {
       .getMe()
       .then((data) => {
         setPerfil(data)
+        setSinMatricula(data.contratos_sin_matricula === true)
         setForm({
           razon_social: data.razon_social,
           nit: data.nit,
@@ -129,8 +134,8 @@ export function DatosArrendadorForm() {
         { valor: form.razon_social, etiqueta: 'Nombre comercial / Razón social' },
         { valor: form.nit, etiqueta: 'NIT' },
         { valor: form.representante_legal, etiqueta: 'Representante legal' },
-        { valor: form.matricula_arrendador, etiqueta: 'Matrícula de arrendador' },
       )
+      if (!sinMatricula) requeridos.push({ valor: form.matricula_arrendador, etiqueta: 'Matrícula de arrendador' })
     }
     lista.push(
       ...requeridos.filter((r) => !r.valor || String(r.valor).trim().length === 0).map((r) => r.etiqueta),
@@ -429,14 +434,25 @@ export function DatosArrendadorForm() {
           </p>
         </div>
 
+        {isInmobiliaria && sinMatricula && (
+          <div className="flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3">
+            <IconInfo size={16} className="mt-0.5 shrink-0 text-blue-600" />
+            <p className="text-sm text-blue-800">{NOTA_SIN_MATRICULA}</p>
+          </div>
+        )}
+
         {isInmobiliaria && (
           <Field
             label="Matrícula de arrendador"
             value={form.matricula_arrendador}
             onChange={(v) => onChange('matricula_arrendador', v)}
             placeholder="Ej. 12345"
-            help="Número de matrícula expedido por la alcaldía. Solo aplica a inmobiliarias."
-            required
+            help={
+              sinMatricula
+                ? 'Número de matrícula expedido por la alcaldía. Para su inmobiliaria es opcional.'
+                : 'Número de matrícula expedido por la alcaldía. Solo aplica a inmobiliarias.'
+            }
+            required={!sinMatricula}
           />
         )}
 
@@ -447,7 +463,7 @@ export function DatosArrendadorForm() {
               value={form.matricula_expedida_por}
               onChange={(v) => onChange('matricula_expedida_por', v)}
               placeholder="Ej. Cámara de Comercio de Medellín"
-              help="Entidad que expidió la matrícula. Se imprime en el contrato y sin ella no se puede generar."
+              help={ayudaMatriculaExpedidaPor(sinMatricula)}
             />
             <Field
               label="Fecha de expedición de la matrícula"

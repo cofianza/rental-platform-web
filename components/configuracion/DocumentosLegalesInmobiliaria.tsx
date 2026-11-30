@@ -38,6 +38,7 @@ import {
 import { perfilArrendadorService, type IPerfilArrendador } from '@/services/perfilArrendadorService'
 import { authService } from '@/services/authService'
 import { abrirEnPestana } from '@/lib/utils'
+import { documentoObligatorio } from '@/lib/matriculaArrendador'
 
 interface TipoConfig {
   tipo: TipoDocumentoLegal
@@ -116,6 +117,8 @@ export function DocumentosLegalesInmobiliaria() {
   const [afTipo, setAfTipo] = useState<'' | 'afianzadora' | 'aseguradora' | 'ninguna'>('')
   const [afActual, setAfActual] = useState('')
   const [savingAf, setSavingAf] = useState(false)
+  // Cofianza autorizó a la inmobiliaria a contratar sin matrícula de arrendador (solo lo trae GET /me).
+  const [sinMatricula, setSinMatricula] = useState(false)
 
   useEffect(() => {
     authService
@@ -146,6 +149,7 @@ export function DocumentosLegalesInmobiliaria() {
       .getMe()
       .then((p) => {
         setPerfil(p)
+        setSinMatricula(p.contratos_sin_matricula === true)
         setAfTipo(p.afianzadora_tipo ?? '')
         setAfActual(p.afianzadora_actual ?? '')
       })
@@ -176,10 +180,11 @@ export function DocumentosLegalesInmobiliaria() {
 
   // Filtrar tipos según rol: el propietario no necesita Cámara de Comercio,
   // Matrícula ni Contrato Marco (ese ultimo igual aplica si es inmobiliaria).
+  // Con la autorización de Cofianza para contratar sin matrícula, su documento es opcional.
   const tiposVisibles = TIPOS.filter((t) => {
     if (isPropietario && t.soloInmobiliaria) return false
     return true
-  })
+  }).map((t) => ({ ...t, obligatorio: documentoObligatorio(t.tipo, t.obligatorio, sinMatricula) }))
 
   const tiposObligatorios = tiposVisibles.filter((t) => t.obligatorio)
   const cargadosObligatorios = tiposObligatorios.filter(

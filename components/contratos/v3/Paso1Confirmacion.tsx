@@ -36,6 +36,7 @@ import {
   rutaBFirmaNoHabilitada,
 } from './campos'
 import { RUTA_DATOS_INMOBILIARIA } from '@/lib/datosArrendador'
+import { matriculaEnResumen } from '@/lib/matriculaArrendador'
 
 type Resumen = NonNullable<EstadoAsistente['resumen']>
 
@@ -109,10 +110,7 @@ export function ResumenContrato({ resumen, expedienteId, esTitular, inmuebleAcce
         <Dato label="Razón social" valor={a.razonSocial} />
         <Dato label="NIT" valor={a.nit} />
         <Dato label="Representante legal" valor={a.representanteLegal} />
-        <Dato
-          label="Matrícula de arrendador"
-          valor={a.matricula && `N° ${a.matricula}${a.matriculaExpedidaPor ? `, expedida por ${a.matriculaExpedidaPor}` : ''}`}
-        />
+        <Dato label="Matrícula de arrendador" valor={matriculaEnResumen(a)} />
         <Dato
           label="Cuenta de recaudo"
           ancho

@@ -23,11 +23,13 @@ import {
 } from '@/components/icons'
 import {
   adminActualizarConvenio,
+  adminCambiarContratosSinMatricula,
   adminListBeneficios,
   adminListInmobiliarias,
   adminListMiembros,
   adminCambiarRolMiembro,
   adminRevocarMiembro,
+  type AutorizacionSinMatricula,
   type InmobiliariaAdmin,
   type AdminMiembrosResponse,
   type BeneficiosResponse,
@@ -37,6 +39,7 @@ import {
 } from '@/services/miembrosService'
 import { formatCurrency, formatDate } from '@/lib/constants'
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton'
+import { estadoAutorizacionSinMatricula } from '@/lib/matriculaArrendador'
 
 const MODALIDAD_LABEL: Record<ModalidadFianza, string> = {
   trasladada: 'Trasladada (la paga el arrendatario)',
@@ -97,6 +100,74 @@ function ConvenioPanel({ org, onGuardado }: { org: InmobiliariaAdmin; onGuardado
           Guardar
         </button>
       </div>
+    </div>
+  )
+}
+
+/**
+ * Contratos sin matrícula de arrendador (pedido de Gerencia del 30-nov-2026): Cofianza autoriza a una inmobiliaria
+ * sin matrícula (p. ej. una fundación que arrienda) a generar contratos con la matrícula pendiente. Solo el
+ * administrador; queda en la bitácora. Los contratos ya generados no cambian.
+ */
+function SinMatriculaPanel({ org, onGuardado }: { org: InmobiliariaAdmin; onGuardado: (a: AutorizacionSinMatricula) => void }) {
+  const autorizada = org.contratos_sin_matricula === true
+  const [confirmar, setConfirmar] = useState(false)
+  const [guardando, setGuardando] = useState(false)
+
+  const cambiar = async () => {
+    setGuardando(true)
+    try {
+      const r = await adminCambiarContratosSinMatricula(org.id, !autorizada)
+      onGuardado(r)
+      toast.success(
+        r.contratos_sin_matricula
+          ? 'Autorización guardada. Sus contratos ya no exigen la matrícula de arrendador.'
+          : 'Autorización retirada. Sus contratos vuelven a exigir la matrícula de arrendador.',
+      )
+    } catch (err: unknown) {
+      toast.error((err as { message?: string }).message || 'No se pudo cambiar la autorización')
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  return (
+    <div className="px-4 sm:px-5 py-4 border-b border-gray-100">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p id={`sin-matricula-${org.id}`} className="text-sm font-medium text-gray-900">
+            Contratos sin matrícula de arrendador
+          </p>
+          <p className="mt-0.5 text-xs text-gray-500">{estadoAutorizacionSinMatricula(org, formatDate)}</p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={autorizada}
+          aria-labelledby={`sin-matricula-${org.id}`}
+          disabled={guardando}
+          onClick={() => setConfirmar(true)}
+          className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${autorizada ? 'bg-primary-600' : 'bg-gray-300'}`}
+        >
+          <span
+            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${autorizada ? 'translate-x-6' : 'translate-x-1'}`}
+          />
+        </button>
+      </div>
+      <ConfirmDialog
+        isOpen={confirmar}
+        onClose={() => setConfirmar(false)}
+        onConfirm={cambiar}
+        title={autorizada ? '¿Quitar la autorización?' : '¿Autorizar contratos sin matrícula?'}
+        message={
+          autorizada
+            ? `Los próximos contratos de ${org.nombre} volverán a exigir la matrícula de arrendador y la entidad que la expidió. Los contratos ya generados no cambian.`
+            : `${org.nombre} podrá generar contratos sin matrícula de arrendador. Si no la registra en «Datos de mi inmobiliaria», el contrato dirá «Pendiente» en la matrícula. Los contratos ya generados no cambian.`
+        }
+        confirmLabel={autorizada ? 'Quitar autorización' : 'Autorizar'}
+        variant={autorizada ? 'danger' : 'default'}
+        isLoading={guardando}
+      />
     </div>
   )
 }
@@ -377,7 +448,7 @@ export default function AdminInmobiliariasPage() {
     <div className="max-w-4xl mx-auto">
       <PageHeader
         title="Miembros de inmobiliarias"
-        subtitle="Gestione el convenio, los miembros y los titulares de cada organización aliada."
+        subtitle="Gestione el convenio, la matrícula de arrendador, los miembros y los titulares de cada organización aliada."
       />
 
       {loading ? (
@@ -437,6 +508,9 @@ export default function AdminInmobiliariasPage() {
                         Fianza por defecto: {MODALIDAD_LABEL[o.modalidad_fianza_defecto]}
                       </p>
                     )}
+                    {o.contratos_sin_matricula && (
+                      <p className="text-xs text-gray-500 truncate">Contratos sin matrícula de arrendador: autorizados</p>
+                    )}
                   </div>
                   {open ? (
                     <IconChevronDown size={18} className="text-gray-500 flex-shrink-0" />
@@ -451,6 +525,10 @@ export default function AdminInmobiliariasPage() {
                       onGuardado={(m) =>
                         setOrgs((xs) => xs.map((x) => (x.id === o.id ? { ...x, modalidad_fianza_defecto: m } : x)))
                       }
+                    />
+                    <SinMatriculaPanel
+                      org={o}
+                      onGuardado={(a) => setOrgs((xs) => xs.map((x) => (x.id === o.id ? { ...x, ...a } : x)))}
                     />
                     <BeneficioPanel orgId={o.id} />
                     <MiembrosPanel orgId={o.id} />
