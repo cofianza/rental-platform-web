@@ -21,6 +21,7 @@ import {
   IconArrowRight,
   IconCheck,
   IconClock,
+  IconFileText,
   IconLoader,
   IconMail,
   IconRefresh,
@@ -30,7 +31,7 @@ import {
 import { etiquetaContrato, formatDate, formatDateTime, tonoContrato } from '@/lib/constants'
 import { abrirEnPestana, cn } from '@/lib/utils'
 import { textoAvanceCotejo } from '@/lib/cotejoFirma'
-import { avisoNotariaSinMargen } from '@/lib/notariaSinMargen'
+import { avisoNotariaSinMargen, avisoNotariaSinMargenSoloLectura, textoEsperaCotejoSinMargen } from '@/lib/notariaSinMargen'
 import { VerificacionIdentidadFirma } from '@/components/expedientes/VerificacionIdentidadFirma'
 import { CobroTarifaContrato } from '@/components/contratos/CobroTarifaContrato'
 import { contratoService } from '@/services/contratoService'
@@ -459,9 +460,10 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
               <>
                 <p className="font-semibold text-gray-900">{textoAvanceCotejo(e.cotejo)}</p>
                 <p className="mt-1">
-                  Cada persona arrendataria hace su cotejo de identidad con el enlace que le llegó por correo, mientras el
-                  resultado del estudio esté vigente. Cuando todas lo aprueben, el contrato sale a firma digital por WhatsApp; si
-                  alguna no lo completa, se firma en notaría.
+                  {e.notariaSinMargenHasta
+                    ? // Decisión del 30-nov-2026: ya no queda margen para la firma digital: al terminar, notaría.
+                      `Cada persona arrendataria hace su cotejo de identidad con el enlace que le llegó por correo. ${textoEsperaCotejoSinMargen(formatDateTime(e.notariaSinMargenHasta))}`
+                    : 'Cada persona arrendataria hace su cotejo de identidad con el enlace que le llegó por correo, mientras el resultado del estudio esté vigente. Cuando todas lo aprueben, el contrato sale a firma digital por WhatsApp; si alguna no lo completa, se firma en notaría.'}
                 </p>
               </>
             ) : (
@@ -498,13 +500,13 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
           </Aviso>
         )}
 
-        {enFirma && e.reintento && notariaSinMargen && (
+        {enFirma && e.reintento && notariaSinMargen && e.notariaSinMargenHasta && (
           <Aviso tono="aviso">
-            <p>{notariaSinMargen}</p>
+            <p>{editable ? notariaSinMargen : avisoNotariaSinMargenSoloLectura(formatDateTime(e.notariaSinMargenHasta))}</p>
             {editable && (
               <div className="mt-2 flex flex-wrap items-center gap-3">
-                <Button variante="primary" tamano="sm" onClick={() => setConfirmarReintento(true)} disabled={ocupado}>
-                  {accion === 'reintentar' ? <IconLoader size={14} className="animate-spin" /> : <IconRotateCw size={14} />}
+                <Button variante="primary" tamano="sm" className="min-h-10" onClick={() => setConfirmarReintento(true)} disabled={ocupado}>
+                  {accion === 'reintentar' ? <IconLoader size={14} className="animate-spin" /> : <IconFileText size={14} />}
                   Preparar para notaría
                 </Button>
               </div>
@@ -539,13 +541,22 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
               disabled={ocupado || !e.reenvio.puede || !!bloqueoAcuse}
               aria-describedby={e.reenvio.motivo || bloqueoAcuse ? reenvioId : undefined}
             >
-              {accion === 'reenviar' ? <IconLoader size={16} className="animate-spin" /> : <IconRotateCw size={16} />}
-              {notariaSinMargen ? 'Reenviar para firma en notaría' : 'Reenviar a firma'}
+              {accion === 'reenviar' ? (
+                <IconLoader size={16} className="animate-spin" />
+              ) : notariaSinMargen ? (
+                <IconFileText size={16} />
+              ) : (
+                <IconRotateCw size={16} />
+              )}
+              {notariaSinMargen ? 'Preparar para notaría' : 'Reenviar a firma'}
             </Button>
-            {(e.reenvio.motivo || bloqueoAcuse) && (
+            {(e.reenvio.motivo || bloqueoAcuse) ? (
               <p id={reenvioId} className="text-sm text-gray-600">
                 {e.reenvio.motivo ?? bloqueoAcuse}
               </p>
+            ) : (
+              // Decisión del 30-nov-2026: el porqué y la fecha límite, antes de hacer clic.
+              notariaSinMargen && <p className="text-sm text-gray-600">{notariaSinMargen}</p>
             )}
           </div>
         )}

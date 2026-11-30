@@ -46,7 +46,7 @@ export function textoResultadoCotejo(
     return {
       titulo: 'Cotejo aprobado',
       texto:
-        'Al resultado del estudio le quedan menos de tres días de vigencia y la firma digital ya no alcanza, así que el contrato se firmará con firma autenticada en notaría. Quien tramita su arriendo le indicará cómo hacerlo. No le llegará un enlace de firma por WhatsApp.',
+        'Al resultado del estudio le quedan menos de tres días de vigencia y ya no alcanza el tiempo para la firma digital, así que el contrato se firmará con firma autenticada en notaría. Quien tramita su arriendo le indicará cómo hacerlo. No le llegará un enlace de firma por WhatsApp.',
     }
   }
   if (resultado === 'aprobado') {
