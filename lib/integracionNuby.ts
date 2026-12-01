@@ -201,8 +201,8 @@ const CIFRAS_RESUMEN: Array<[CifraResumen, string]> = [
   ['actualizados', 'Actualizados'],
   ['vinculados', 'Vinculados con uno que ya existía'],
   ['sin_cambios', 'Sin cambios'],
-  ['protegidos', 'Sin tocar (con estudio o contrato)'],
-  ['retirados_de_vitrina', 'Retirados de la vitrina (con estudio abierto, ya no «Activa» en nuby)'],
+  ['protegidos', 'Sin cambios de datos ni de estado (con estudio, contrato o cartera migrada)'],
+  ['retirados_de_vitrina', 'Retirados de la vitrina por tener un estudio abierto (ya no «Activa» o ya no aparecen en nuby)'],
   ['no_activas', 'No se crearon (no están «Activa» en nuby)'],
   ['codigo_repetido', 'Con código repetido'],
   ['no_traidos', 'No se trajeron'],
@@ -236,7 +236,7 @@ const MOTIVOS_NO_TRAIDO: Record<MotivoFijoNuby, string> = {
   sin_direccion: 'No tiene dirección.',
   sin_municipio: 'No tiene municipio.',
   codigo_invalido:
-    'Su código no cabe en Cofianza: debe empezar por una letra o un número, llevar solo letras sin tilde, números, espacios, guiones (-) o guiones bajos (_), y tener hasta 30 caracteres. Cámbielo en nuby y entrará en una copia siguiente.',
+    'Su código no es válido en Cofianza: debe empezar por una letra o un número, llevar solo letras sin tilde, números, espacios, guiones (-) o guiones bajos (_), y tener hasta 30 caracteres. Cámbielo en nuby y entrará en una copia siguiente.',
   datos_no_validos: 'Cofianza no pudo guardar este inmueble con los datos que tiene en nuby.',
 }
 
@@ -251,7 +251,7 @@ export function textoMotivoNoTraido(motivo: string | null, detalle?: string | nu
   if (motivo === 'clase_sin_equivalente') {
     const tipo = `Su tipo de inmueble en nuby${extra ? ` («${extra}»)` : ''} no tiene equivalente en Cofianza.`
     return esAdmin
-      ? `${tipo} Hay que agregarlo a la traducción de tipos de la integración.`
+      ? `${tipo} Para traerlo, el equipo técnico debe agregar ese tipo a la integración.`
       : `${tipo} Escríbale a Cofianza ${CONTACTO_NUBY} para agregarlo.`
   }
   if (!motivo) return extra || 'No se pudo traer.'

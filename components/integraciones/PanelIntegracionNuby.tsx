@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useIntegracionNuby } from '@/hooks/useIntegracionNuby'
-import { CODIGO_SOLO_TITULAR, CODIGO_YA_SINCRONIZANDO, desenlaceDeCopia } from '@/lib/integracionNuby'
+import { CODIGO_SOLO_TITULAR, CODIGO_YA_SINCRONIZANDO, desenlaceDeCopia, limpiarInstanciaNuby } from '@/lib/integracionNuby'
 import type { CandidatoCodigoNuby, CredencialesNuby, ModoIntegracionNuby } from '@/types/integracionNuby'
 import { NubyCargando, NubyErrorCarga, NubyNoDisponible, NubySoloTitular, ReglasNuby } from './AvisosNuby'
 import { FormularioConexionNuby } from './FormularioConexionNuby'
@@ -105,7 +105,9 @@ function Panel({ modo }: Props) {
       // Sin copia automática, conectar no trae nada todavía: se dice qué sigue.
       toast.success(
         cambiando
-          ? 'Los datos de acceso a nuby quedaron actualizados.'
+          ? integracion && limpiarInstanciaNuby(credenciales.instancia) !== integracion.instancia && !estado.sincronizacion_automatica
+            ? 'Quedó conectado el nuevo nuby. Pulse «Copiar ahora» para traer sus inmuebles.'
+            : 'Los datos de acceso a nuby quedaron actualizados.'
           : estado.sincronizacion_automatica
             ? 'nuby quedó conectado.'
             : 'nuby quedó conectado. Pulse «Copiar ahora» para traer los inmuebles.',
@@ -228,7 +230,7 @@ function Panel({ modo }: Props) {
           onClose={() => setConfirmarCambioMasivo(false)}
           onConfirm={aplicarCambioMasivo}
           title={`Aplicar los ${integracion.resumen.estados_en_duda.toLocaleString('es-CO')} cambios de estado`}
-          message={`Cofianza pasará ${integracion.resumen.estados_en_duda.toLocaleString('es-CO')} inmuebles a inactivo y los retirará de la vitrina. Hágalo solo si confirmó en nuby que el cambio es real.`}
+          message={`Cofianza volverá a leer nuby y pasará a inactivo, y retirará de la vitrina, los inmuebles que nuby siga mostrando como arrendados o inactivos (en la última copia eran ${integracion.resumen.estados_en_duda.toLocaleString('es-CO')}). Los que tengan un estudio, un contrato o cartera migrada no se tocan. Hágalo solo si confirmó en nuby que el cambio es real.`}
           confirmLabel="Aplicar los cambios"
           variant="danger"
         />

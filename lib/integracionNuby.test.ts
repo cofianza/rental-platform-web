@@ -406,7 +406,7 @@ test('el tipo sin equivalente nombra el tipo de nuby y dice por dónde escribirl
   // Al administrador de Cofianza no se le pide escribirle a Cofianza.
   assert.equal(
     textoMotivoNoTraido('clase_sin_equivalente', 'Amoblado', true),
-    'Su tipo de inmueble en nuby («Amoblado») no tiene equivalente en Cofianza. Hay que agregarlo a la traducción de tipos de la integración.',
+    'Su tipo de inmueble en nuby («Amoblado») no tiene equivalente en Cofianza. Para traerlo, el equipo técnico debe agregar ese tipo a la integración.',
   )
   assert.equal(textoMotivoNoTraido('sin_canon', 'dato interno'), 'No tiene canon de arriendo.')
 })

@@ -35,8 +35,11 @@ interface Props {
 }
 
 /** Qué hacer si el código de nuby no es ninguno de los inmuebles de Cofianza. */
-const SALIDA_CODIGO =
-  'Cambie el código en Cofianza o en nuby: en la siguiente copia entrará como inmueble nuevo (si está «Activa» en nuby).'
+const SALIDA_CON_CANDIDATOS =
+  '¿Ninguno es el de nuby? Cambie el código en nuby, o el de todos estos inmuebles en Cofianza: en la siguiente copia entrará como inmueble nuevo (si está «Activa» en nuby).'
+/** Sin candidatos: lo típico es otro código de nuby igual salvo mayúsculas o espacios, ya vinculado. */
+const SALIDA_SIN_CANDIDATOS =
+  'No quedan inmuebles sin vincular con este código: en nuby hay otro código igual, salvo mayúsculas o espacios, que ya está vinculado. Cambie este código en nuby: en la siguiente copia entrará como inmueble nuevo (si está «Activa»).'
 
 function Lista({
   titulo,
@@ -102,7 +105,7 @@ export function PendientesNubyListas({ esAdmin = false, pendientes, totales, ocu
               )}
               {item.candidatos.length === 0 ? (
                 <p className="mt-3 rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-700">
-                  No quedan inmuebles sin vincular con este código. {SALIDA_CODIGO}
+                  {SALIDA_SIN_CANDIDATOS}
                 </p>
               ) : (
                 <>
@@ -148,7 +151,7 @@ export function PendientesNubyListas({ esAdmin = false, pendientes, totales, ocu
                     </li>
                   ))}
                 </ul>
-                <p className="mt-2 text-sm text-gray-600">¿Ninguno es el de nuby? {SALIDA_CODIGO}</p>
+                <p className="mt-2 text-sm text-gray-600">{SALIDA_CON_CANDIDATOS}</p>
                 </>
               )}
             </li>

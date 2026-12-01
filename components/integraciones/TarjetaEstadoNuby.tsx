@@ -153,7 +153,7 @@ export const TarjetaEstadoNuby = forwardRef<HTMLHeadingElement, Props>(function 
             {intentoFallido && <p>Último intento: {intentoFallido}</p>}
             <p>
               {esAdmin
-                ? 'Cuando la inmobiliaria lo corrija en nuby, pulse «Probar conexión»: si la prueba pasa, la conexión vuelve a quedar activa. Si creó un cliente nuevo en nuby, regístrelo con «Cambiar credenciales».'
+                ? 'Cuando la inmobiliaria lo corrija en nuby, pulse «Probar conexión»: si la prueba pasa, la conexión vuelve a quedar activa. Si la inmobiliaria creó un cliente nuevo en nuby, registre sus datos con «Cambiar credenciales».'
                 : 'Cuando lo corrija en nuby, pulse «Probar conexión»: si la prueba pasa, la conexión vuelve a quedar activa. Si creó un cliente nuevo en nuby, regístrelo con «Cambiar credenciales».'}
             </p>
           </Aviso>
@@ -163,7 +163,7 @@ export const TarjetaEstadoNuby = forwardRef<HTMLHeadingElement, Props>(function 
             <p>
               {esAdmin
                 ? 'Cofianza no copia porque esta inmobiliaria no está activa en la plataforma (está cerrada o suspendida). Cuando vuelva a estarlo, pulse «Copiar ahora»: si la copia termina bien, la conexión vuelve a quedar activa.'
-                : 'Cofianza no copia porque su inmobiliaria no está activa en la plataforma. Cuando vuelva a estarlo, pulse «Copiar ahora»: si la copia termina bien, la conexión vuelve a quedar activa.'}
+                : `Cofianza no copia porque su inmobiliaria no está activa en la plataforma. Cuando vuelva a estarlo, pulse «Copiar ahora»: si la copia termina bien, la conexión vuelve a quedar activa. Si cree que es un error, escríbale a Cofianza ${CONTACTO_NUBY}.`}
             </p>
           </Aviso>
         )}
@@ -277,7 +277,7 @@ export const TarjetaEstadoNuby = forwardRef<HTMLHeadingElement, Props>(function 
               <Aviso tono="ambar" titulo="Algunas fotos no se copiaron">
                 <p>
                   {esAdmin
-                    ? 'Se llenó el espacio reservado para las fotos traídas de nuby (es uno solo para todas las inmobiliarias). Los datos de los inmuebles se siguen copiando. Para traer más fotos, revise el espacio del almacenamiento y suba el tope de fotos de nuby en la configuración de la API.'
+                    ? 'Se llenó el espacio reservado para las fotos traídas de nuby (es uno solo para todas las inmobiliarias). Los datos de los inmuebles se siguen copiando. Para traer más fotos, revise el espacio del almacenamiento y pídale al equipo técnico que suba el tope de fotos de nuby.'
                     : `El espacio para fotos traídas de nuby está lleno, así que algunos inmuebles llegaron sin fotos. Sus datos se siguen copiando. Puede subir las fotos desde la ficha de cada inmueble, o escribirle a Cofianza ${CONTACTO_NUBY}.`}
                 </p>
               </Aviso>

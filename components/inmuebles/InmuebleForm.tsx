@@ -607,7 +607,9 @@ export function InmuebleForm({ mode, inmueble, returnTo }: InmuebleFormProps) {
           area_m2: formData.area_m2 ? Number(formData.area_m2) : null,
           habitaciones: Number(formData.habitaciones || 0),
           banos: Number(formData.banos || 0),
-          parqueadero: formData.parqueadero,
+          // Sin dato de parqueadero (p. ej. llegó de nuby sin él) y sin marcar: no se envía, para no
+          // convertir «no se sabe» en «no tiene».
+          ...(inmueble?.parqueadero == null && !formData.parqueadero ? {} : { parqueadero: formData.parqueadero }),
           parqueaderos: formData.parqueaderos ? Number(formData.parqueaderos) : null,
           parqueadero_moto: formData.parqueadero_moto,
           piso: formData.piso || null,

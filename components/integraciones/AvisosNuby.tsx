@@ -78,7 +78,7 @@ const gruposDeReglas = (fotosPorInmueble: number) => [
     titulo: 'Qué pasa después',
     reglas: [
       'Los datos se cambian en nuby: lo que se edite en Cofianza en un inmueble que viene de nuby se reemplaza en una copia siguiente.',
-      'Un inmueble con estudio en curso, contrato o cartera migrada en Cofianza no se toca: sus datos y su estado se quedan como están. Si tiene un estudio abierto pero no tiene reserva ni contrato, y nuby ya no lo tiene «Activa», solo sale de la vitrina.',
+      'Un inmueble con estudio en curso, contrato o cartera migrada en Cofianza no se toca: sus datos y su estado se quedan como están. Si tiene un estudio abierto pero no tiene reserva, contrato ni cartera migrada en curso, y nuby ya no lo tiene «Activa», solo sale de la vitrina.',
       'Si en nuby un inmueble pasa a arrendado, inactivo o vendido, en Cofianza queda inactivo (no disponible) y sale de la vitrina; vuelve a estar disponible cuando nuby lo reactive, salvo que una persona lo haya eliminado en Cofianza. Cofianza nunca publica por su cuenta.',
       'Si un inmueble deja de aparecer en nuby, sale de la vitrina cuando dos revisiones completas seguidas, con al menos 12 horas entre una y otra, lo confirman. Nunca se borra.',
     ],
