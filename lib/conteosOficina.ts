@@ -79,6 +79,36 @@ export function textoEstudiosPeriodo(todos: number | null | undefined, esteMes: 
   return `${total}, ${cuenta(esteMes, 'nuevo', 'nuevos')} ${TEXTO_PERIODO.este_mes}`
 }
 
+/** Lo que se mira de una visita para saber si la evaluación de su estudio está por habilitar. */
+interface CitaConEstudio {
+  estado: string
+  expediente?: { id: string; estado?: string; estudio_habilitado: boolean; estudio_rechazado?: boolean | null } | null
+}
+
+/** Estudios todavía sin decidir (la cláusula (a) de «Requieren su acción»): solo en ellos se habilita la evaluación. */
+const ESTADOS_SIN_DECIDIR = ['borrador', 'en_revision', 'informacion_incompleta']
+
+/**
+ * Inicio, «Evaluaciones por habilitar»: las visitas realizadas cuyo estudio sigue sin habilitar ni rechazar y sin
+ * decidir, una por estudio (punto 10 del reporte del 25-nov). «No habilitar» deja estudio_habilitado en false: ya se
+ * decidió, no es pendiente. Si la API manda los ids del grupo (`idsDeLaApi`, revisión del 30-nov), solo esas filas:
+ * así las filas y el total dicen lo mismo (la API no cuenta los estudios marcados como prueba). Sin ellos (una API
+ * anterior), como antes. Pura.
+ */
+export function citasPorHabilitar<C extends CitaConEstudio>(citas: readonly C[], idsDeLaApi?: readonly string[] | null): C[] {
+  const delGrupo = Array.isArray(idsDeLaApi) ? new Set<string>(idsDeLaApi) : null
+  const vistos = new Set<string>()
+  return citas.filter((c) => {
+    const e = c.expediente
+    if (c.estado !== 'realizada' || !e || e.estudio_habilitado !== false || e.estudio_rechazado) return false
+    if (e.estado && !ESTADOS_SIN_DECIDIR.includes(e.estado)) return false
+    if (delGrupo && !delGrupo.has(e.id)) return false
+    if (vistos.has(e.id)) return false
+    vistos.add(e.id)
+    return true
+  })
+}
+
 /** El total de cada grupo (el de su lista, sin recortes). null = la API no lo dio: se cuenta lo que se ve. */
 export interface TotalesAcciones {
   porConfirmar: number

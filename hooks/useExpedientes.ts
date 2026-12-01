@@ -21,6 +21,7 @@ import {
   filtrosDesdeUrl,
   soloCambioLaBusqueda,
   urlDeFiltros,
+  hayFiltrosQueEsconden,
 } from '@/lib/filtrosExpedientes'
 
 /** Los chips que solo acepta la API nueva (reporte de Gerencia, punto 6); `condicionado` es su unión. */
@@ -317,15 +318,9 @@ export function useExpedientes({ conStats = true }: { conStats?: boolean } = {})
    * no tiene estudios» y no ofrecía «Limpiar filtros».
    */
   const hasActiveFilters = useCallback(() => {
-    return (
-      filters.search !== '' ||
-      filters.fecha_desde !== '' ||
-      filters.fecha_hasta !== '' ||
-      filters.analista_id !== '' ||
-      !!filters.miembro_responsable_id ||
-      !!filters.inmobiliaria_id ||
-      !!filters.incluir_prueba
-    )
+    // «Mostrar estudios de prueba» también se limpia con «Limpiar filtros», pero no esconde estudios: el vacío de la
+    // lista no lo cuenta (hayFiltrosQueEsconden).
+    return hayFiltrosQueEsconden(filters) || !!filters.incluir_prueba
   }, [filters])
 
   /**
