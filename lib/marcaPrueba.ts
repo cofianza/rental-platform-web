@@ -26,9 +26,13 @@ export const TEXTO_MOSTRAR_PRUEBA = 'Mostrar estudios de prueba'
 export const NOTA_MOSTRAR_PRUEBA =
   'Los estudios de prueba se muestran con la etiqueta «Prueba»; no cuentan en las pestañas ni salen en la exportación. El total de arriba sí los incluye.'
 
-/** El 409 de la API cuando otra persona cambió la marca entre tanto: el estudio se vuelve a cargar y se dice. */
+/**
+ * El 409 de la API cuando otra persona cambió la marca entre tanto: el estudio se vuelve a cargar. El aviso sale antes
+ * de que termine esa recarga (y la recarga puede fallar, con su propio aviso): dice que se está actualizando, no que ya.
+ */
 export const CODIGO_MARCA_CAMBIADA = 'MARCA_PRUEBA_CAMBIADA'
-export const MARCA_CAMBIADA_RECARGADA = 'Otra persona cambió la marca de este estudio mientras tanto. Se volvió a cargar el estudio: revise cómo quedó.'
+export const MARCA_CAMBIADA_ACTUALIZANDO =
+  'Otra persona cambió la marca de este estudio mientras tanto. Estamos actualizando el estudio: revise cómo quedó antes de intentarlo de nuevo.'
 export const esMarcaCambiada = (err: unknown): boolean => (err as { code?: string } | null)?.code === CODIGO_MARCA_CAMBIADA
 
 /** Máximo del motivo (el de la API). */
@@ -57,7 +61,7 @@ export function textosMarcaPrueba(esPrueba: boolean): TextosMarcaPrueba {
         boton: 'Marcar como prueba',
         titulo: '¿Marcar este estudio como prueba?',
         mensaje:
-          'El estudio deja de contar en las cifras de estudios (pestañas, conteos, tasa de aprobación, reportes y exportación) y no aparece en la lista de estudios de la inmobiliaria o el propietario. Su historial, sus visitas y sus pagos siguen registrados. No se borra nada ni cambia su estado: puede quitar la marca cuando quiera.',
+          'El estudio deja de contar en las cifras de estudios (pestañas, conteos, tasa de aprobación, reportes y exportación) y no aparece en la lista de estudios de la inmobiliaria o el propietario. Mientras tenga la marca no se le puede generar contrato. Su historial, sus visitas y sus pagos siguen registrados. No se borra nada ni cambia su estado: puede quitar la marca cuando quiera.',
         confirmar: 'Marcar como prueba',
         exito: 'El estudio quedó marcado como prueba.',
       }

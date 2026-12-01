@@ -95,7 +95,7 @@ test('el estado de la autorización en la gestión de inmobiliarias', () => {
   const noAutorizada = estadoAutorizacionSinMatricula({}, f)
   assert.equal(
     noAutorizada,
-    'No autorizada: con el campo de la matrícula de arrendador vacío, la inmobiliaria no puede generar contratos. Lo que tenga escrito se imprime como número de matrícula (también «000» o «N/A»).',
+    'No autorizada: con la matrícula de arrendador vacía no puede generar contratos; un valor como «000» o «N/A» se imprime como número.',
   )
   assert.doesNotMatch(noAutorizada, /exig/)
   assert.equal(
@@ -118,15 +118,16 @@ test('los diálogos dicen las consecuencias y que la inmobiliaria no recibe avis
   const parrafosQuitar = mensajeCambioSinMatricula('Organización Ejemplo', true)
   const quitar = parrafosQuitar.join(' ')
   // El freno real: solo con el campo vacío.
-  assert.match(quitar, /^Sin la autorización, Organización Ejemplo no podrá generar ni enviar a firma contratos, ni registrar inmuebles nuevos, mientras el campo de su matrícula de arrendador esté vacío/)
+  assert.match(quitar, /^Sin la autorización, Organización Ejemplo no podrá generar ni enviar a firma contratos, ni registrar inmuebles nuevos, mientras su matrícula de arrendador esté vacía/)
   // Revisión del 30-nov: un «000» o «N/A» guardado NO frena y vuelve a imprimirse; hay que pedir que lo corrijan.
-  assert.match(quitar, /un valor que no es un número \(por ejemplo «000» o «N\/A»\) no frena los contratos: volverá a imprimirse como número de matrícula\./)
-  assert.match(quitar, /pídale que lo corrija en «Datos de mi inmobiliaria»\./)
+  assert.match(quitar, /un valor que no es un número \(por ejemplo «000» o «N\/A»\) cuenta como número: no frena los contratos y volverá a imprimirse como número de matrícula\./)
+  // Quien lo corrige es el titular, y solo con el número real (el formulario no deja guardarla vacía sin la autorización).
+  assert.match(quitar, /pídale a su titular que escriba el número real en «Datos de mi inmobiliaria»; si no tiene matrícula, ese valor seguirá saliendo en sus contratos\./)
   assert.match(quitar, /Los contratos ya enviados a firma y los firmados no cambian\./)
   assert.match(quitar, /La inmobiliaria no recibe aviso automático\.$/)
   // Corto y sin jerga interna.
   assert.equal(parrafosQuitar.length, 3)
-  assert.ok(quitar.length < 620, String(quitar.length))
+  assert.ok(quitar.length < 720, String(quitar.length))
   assert.doesNotMatch(quitar, /plantilla anterior|el asistente|plataforma de firma/)
   const autorizar = mensajeCambioSinMatricula('Organización Ejemplo', false).join(' ')
   assert.match(autorizar, /Si la inmobiliaria no escribe su número/)
@@ -143,6 +144,9 @@ test('los diálogos dicen las consecuencias y que la inmobiliaria no recibe avis
     'Autorización guardada: los contratos de Organización Ejemplo ya no exigen la matrícula de arrendador.',
   )
   const quitada = avisoCambioSinMatricula('Organización Ejemplo', false)
-  assert.match(quitada, /^Autorización quitada\. Si Organización Ejemplo tiene guardado un valor que no es un número \(por ejemplo «000»\), pídale que lo corrija/)
+  assert.equal(
+    quitada,
+    'Autorización quitada. Si Organización Ejemplo tiene guardado un valor como «000», se imprimirá en sus contratos como número de matrícula: pídale a su titular que escriba el número real.',
+  )
   assert.doesNotMatch(quitada, /exig/)
 })

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   AYUDA_ETIQUETA_PRUEBA,
-  MARCA_CAMBIADA_RECARGADA,
+  MARCA_CAMBIADA_ACTUALIZANDO,
   NOTA_MOSTRAR_PRUEBA,
   QUIEN_VE_ESTUDIO_PRUEBA,
   TEXTO_ETIQUETA_PRUEBA,
@@ -29,6 +29,8 @@ test('los textos dicen qué pasa en cada sentido, en usted y con «estudio»', (
   assert.match(marcar.mensaje, /sus visitas y sus pagos siguen registrados/)
   assert.match(marcar.mensaje, /No se borra nada ni cambia su estado/)
   assert.match(marcar.mensaje, /puede quitar la marca/)
+  // Revisión del 30-nov: la API ya no deja generar ni iniciar contrato sobre un estudio de prueba; se dice al marcar.
+  assert.match(marcar.mensaje, /Mientras tenga la marca no se le puede generar contrato\./)
   const quitar = textosMarcaPrueba(true)
   assert.equal(quitar.boton, 'Quitar marca de prueba')
   assert.match(quitar.mensaje, /vuelve a contar/)
@@ -55,8 +57,9 @@ test('revisión 30-nov: el 409 de «otra persona cambió la marca» se reconoce 
   assert.equal(esMarcaCambiada({ code: 'MARCA_PRUEBA_CON_CONTRATO' }), false)
   assert.equal(esMarcaCambiada(new Error('x')), false)
   assert.equal(esMarcaCambiada(null), false)
-  assert.match(MARCA_CAMBIADA_RECARGADA, /Se volvió a cargar el estudio/)
-  assert.doesNotMatch(MARCA_CAMBIADA_RECARGADA, /Recargue/)
+  // El aviso sale antes de que termine la recarga: no afirma que ya se recargó ni pide recargar a mano.
+  assert.match(MARCA_CAMBIADA_ACTUALIZANDO, /Estamos actualizando el estudio/)
+  assert.doesNotMatch(MARCA_CAMBIADA_ACTUALIZANDO, /Recargue|Se volvió a cargar/)
 })
 
 test('el aviso del detalle: quién, cuándo y el motivo, si los hay', () => {
