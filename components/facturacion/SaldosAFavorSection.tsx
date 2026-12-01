@@ -81,7 +81,7 @@ export function SaldosAFavorSection() {
         <div className="min-w-0">
           <h3 className="text-base font-semibold text-gray-900">Saldos a favor</h3>
           <p className="text-sm text-gray-500 mt-0.5">
-            Lo pagado por anticipado que no se llegó a consultar. El de una inmobiliaria o un propietario se descuenta solo de su siguiente pago (el de la inmobiliaria, también de la compra de un paquete de cupos); el de una persona que pagó por el enlace se le devuelve cuando lo pide.
+            Lo pagado por anticipado que no se llegó a consultar. El de una inmobiliaria o un propietario se descuenta solo de su siguiente pago (el de la inmobiliaria, también de la compra de un paquete de cupos). El de una persona que pagó por el enlace se descuenta automáticamente del pago de su siguiente estudio a su nombre, solo si se la reconoce sin duda (el mismo correo y el mismo documento con que firmó la autorización, con los enlaces enviados solo a su correo y a su celular) y no tiene una devolución en curso. Si lo pide, se le devuelve en dinero.
             Si una persona natural pide que se le devuelva, registre aquí su solicitud: queda en Reembolsos con la fecha límite. A una inmobiliaria o a un propietario que es empresa no se le devuelve en dinero.
           </p>
         </div>

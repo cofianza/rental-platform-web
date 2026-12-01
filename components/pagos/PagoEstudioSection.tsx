@@ -991,6 +991,10 @@ function EnviarLinkModal({
       if ('ficha_no_actualizada' in r && r.ficha_no_actualizada) {
         toast.warning('No pudimos actualizar la ficha; el cobro posterior podría ir al contacto anterior.')
       }
+      // Adenda 6.1 §6: el saldo a favor de quien paga cubrió el estudio entero: no se le envió cobro.
+      if ('cubierto_con_saldo' in r && r.cubierto_con_saldo) {
+        toast.success('El saldo a favor de quien paga cubrió el estudio: no se le envió cobro.')
+      }
       await onSuccess()
       resetForm()
     } catch (err) {
@@ -1115,6 +1119,8 @@ function PagoEstudioSolicitanteView({ estado }: { estado: IPagoEstudioEstado }) 
   // Solo "recibimos tu pago" (y su factura) si pagó él: en la opción B el pago
   // lo hace el gestor con su correo y el estado igual es 'completado'.
   const pagoPropio = estado.estado === 'completado' && estado.paga === 'arrendatario'
+  // Adenda 6.1 §6: lo que su saldo a favor cubrió del cobro (null si nada).
+  const saldoAplicado = textoSaldoAplicado(estado)
   // Si el backend ya adjunto la factura al pago (attachFacturas), la usamos.
   const facturaExistente = (estado.pago as unknown as { factura?: { id: string; numero?: string | null; estado: string } | null } | null)?.factura || null
 
@@ -1271,11 +1277,13 @@ function PagoEstudioSolicitanteView({ estado }: { estado: IPagoEstudioEstado }) 
                 {cubiertoConSaldo(estado) ? '' : `${estado.monto_formateado} COP — `}
                 {pagoPropio ? 'Recibimos su pago correctamente.' : 'El costo del estudio de arrendamiento ya está cubierto.'}
               </p>
+              {saldoAplicado && <p className="text-xs text-green-700 mt-0.5">{saldoAplicado}</p>}
             </div>
           </div>
 
-          {/* Acciones de facturacion — solo si fue un pago propio (no asumido) y hay pagoId */}
-          {pagoPropio && pagoId && (
+          {/* Acciones de facturacion — solo si fue un pago propio (no asumido) y hay pagoId. Pagado entero con saldo a
+              favor no se factura de nuevo (Adenda 6.1 §6: la factura del pago original queda). */}
+          {pagoPropio && pagoId && !cubiertoConSaldo(estado) && (
             <div className="mt-3 pt-3 border-t border-green-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <p className="text-xs text-green-700">
                 {facturaIdEmitida || facturaExistente
@@ -1417,6 +1425,8 @@ function PagoEstudioSolicitanteView({ estado }: { estado: IPagoEstudioEstado }) 
             <p className="text-sm text-gray-600 mb-1">
               Monto a pagar: <span className="text-lg font-bold text-gray-900">{montoProspecto(estado)}</span>
             </p>
+            {/* Adenda 6.1 §6: lo que ya se descontó de su saldo a favor (la API solo lo manda si el saldo es suyo). */}
+            {saldoAplicado && <p className="text-xs text-gray-600 mb-1">{saldoAplicado}</p>}
             <p className="text-xs text-gray-500 mb-4">
               Ya firmó su autorización. Será redirigido a la pasarela de pago segura y, al confirmarse el pago,
               ejecutamos la consulta en centrales de riesgo.

@@ -849,8 +849,16 @@ export default function AutorizarPage() {
                   {/* CORR §5.3 (Ley 1480 art. 26): el total con IVA, destacado. */}
                   {pago.monto_formateado && (
                     <p className="mx-auto mb-3 max-w-xs rounded-xl bg-primary-50 px-4 py-3">
-                      <span className="block text-xs font-medium uppercase tracking-wide text-primary-800">Valor del estudio</span>
+                      <span className="block text-xs font-medium uppercase tracking-wide text-primary-800">
+                        {pago.saldo_aplicado_cop ? 'Por pagar' : 'Valor del estudio'}
+                      </span>
                       <span className="block font-display text-2xl font-bold text-primary-900">{pago.monto_formateado}</span>
+                    </p>
+                  )}
+                  {/* Adenda 6.1 §6: lo que ya se descontó de su saldo a favor. */}
+                  {!!pago.saldo_aplicado_cop && (
+                    <p className="mb-3 text-sm text-gray-600">
+                      Ya le descontamos {formatCurrency(pago.saldo_aplicado_cop)} de su saldo a favor.
                     </p>
                   )}
                   <a
@@ -866,7 +874,9 @@ export default function AutorizarPage() {
                 </>
               ) : pago?.estado === 'completado' ? (
                 <p className="text-sm font-medium text-primary-700">
-                  Su pago ya está registrado y su evaluación está en marcha. No tiene que hacer nada más.
+                  {pago.saldo_aplicado_cop
+                    ? `Su pago ya está registrado (le descontamos ${formatCurrency(pago.saldo_aplicado_cop)} de su saldo a favor) y su evaluación está en marcha. No tiene que hacer nada más.`
+                    : 'Su pago ya está registrado y su evaluación está en marcha. No tiene que hacer nada más.'}
                 </p>
               ) : pago?.estado === 'procesando' ? (
                 <p className="text-sm text-gray-600">

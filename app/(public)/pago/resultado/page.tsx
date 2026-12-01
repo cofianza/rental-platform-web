@@ -14,6 +14,7 @@ import { apiClient } from '@/lib/api'
 import { getResultadoPagoPublico, type IPagoResultadoPublico } from '@/services/pagoEstudioService'
 import { IconCheck, IconClock, IconX } from '@/components/icons'
 import { formatNumeroEstudio } from '@/lib/utils'
+import { formatCurrency } from '@/lib/constants'
 import { ContactoCofianza } from '@/components/public/ContactoCofianza'
 import { EsqueletoFlujo } from '@/components/public/EsqueletoFlujo'
 
@@ -201,6 +202,13 @@ function PagoResultadoContent() {
               <span className="text-sm font-semibold text-gray-900">
                 {resultado.monto_formateado.replace(/^(\$[\d.]+)/, '$1 COP')}
               </span>
+            </div>
+          )}
+          {/* Adenda 6.1 §6: lo que se descontó de su saldo a favor (el monto de arriba es lo que se paga en dinero). */}
+          {!!resultado?.saldo_aplicado_cop && resultado.saldo_aplicado_cop > 0 && (
+            <div className="flex justify-between gap-4 py-2.5 border-b border-gray-100">
+              <span className="shrink-0 text-sm text-gray-500">Descontado de su saldo a favor</span>
+              <span className="text-sm font-medium text-gray-900 tabular-nums">{formatCurrency(resultado.saldo_aplicado_cop)} COP</span>
             </div>
           )}
           <div className="flex justify-between gap-4 py-2.5 border-b border-gray-100">

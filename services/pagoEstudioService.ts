@@ -69,6 +69,8 @@ export interface IPagoResultadoPublico {
    *  backend lo anula en completado/cancelado para no invitar a pagar dos
    *  veces. Es la única salida del arrendatario sin sesión que canceló. */
   payment_link_url: string | null
+  /** Adenda 6.1 §6: lo que su saldo a favor cubrió de este cobro (solo si cubrió algo). `monto` es lo pagado en dinero. */
+  saldo_aplicado_cop?: number
 }
 
 class PagoEstudioService {
