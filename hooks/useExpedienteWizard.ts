@@ -727,9 +727,9 @@ export function useExpedienteWizard() {
         } else {
           message = err.message
         }
-        // Revisión del 1-dic: la persona elegida es ficha de OTRA inmobiliaria (un estudio anterior o un inmueble
-        // cambiado en el paso 1). Se vuelve al paso 2: si ya está en la cartera de este inmueble se usa esa ficha; si
-        // no, el formulario con su documento (el contacto de la otra cartera no se copia).
+        // Revisión del 1-dic: la persona elegida es ficha de OTRA cartera, de una inmobiliaria o de un propietario (un
+        // estudio anterior o un inmueble cambiado en el paso 1). Se vuelve al paso 2: si ya está en la cartera de este
+        // inmueble se usa esa ficha; si no, el formulario con su documento (el contacto de la otra cartera no se copia).
         if (err.code === 'SOLICITANTE_DE_OTRA_CARTERA') {
           const otra = data.step2.solicitante ?? data.step2.formData
           const tipo = otra?.tipo_documento ?? 'cc'
@@ -761,7 +761,7 @@ export function useExpedienteWizard() {
           toast.warning(
             enEstaCartera
               ? 'Esta persona ya está registrada con el dueño de este inmueble: usamos esa ficha. Revise su contacto antes de continuar.'
-              : 'Esta persona está registrada en la cartera de otra inmobiliaria. Complete sus datos para registrarla en la cartera del dueño de este inmueble.',
+              : 'Esta persona está registrada en la cartera de otra inmobiliaria o de otro propietario. Complete sus datos para registrarla en la cartera del dueño de este inmueble.',
             { duration: 8000 },
           )
           return null
