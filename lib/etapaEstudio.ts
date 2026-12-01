@@ -264,6 +264,12 @@ function plazoHasta(iso: string, ahoraMs: number): { vencido: boolean; dias: num
   return { vencido, dias: Math.round((dia - hoy) / 86_400_000) }
 }
 
+/** «10:00» en hora de Colombia (reloj de 24 horas); null con una fecha sola o inválida. */
+function horaColombia(iso: string): string | null {
+  if (SOLO_FECHA.test(iso) || !Number.isFinite(Date.parse(iso))) return null
+  return new Date(iso).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: BOGOTA })
+}
+
 const venceEn = (dias: number) => (dias <= 0 ? 'Vence hoy' : `Vence en ${dias} ${dias === 1 ? 'día' : 'días'}`)
 
 /**
@@ -276,11 +282,25 @@ const venceEn = (dias: number) => (dias <= 0 ? 'Vence hoy' : `Vence en ${dias} $
  * - Sin `firmarHasta` (API anterior): «Vence en N días», «Vence hoy» o «Vencido», contra el fin de la vigencia.
  * - Con la etapa 'vencido': «Vencido» (gris, como la etapa) o, si todavía no vence pero ya no alcanza para
  *   firmar (`sinMargen`), «Vence en N días · ya no alcanza para firmar»: nunca un plazo como si sirviera.
+ * - Decisión de Gerencia del 30-nov-2026 (`notariaSinMargen`, lo dice la API): ya no alcanza para la firma digital pero
+ *   el contrato irá a notaría y `firmarHasta` es el fin de la vigencia: «Irá a notaría · envíe a firma antes del 25 de
+ *   noviembre, 10:00» (ámbar; con la hora y sin contar días: «Vence en 3 días» chocaría con «menos de tres días»).
+ *   Con `registroDirecto` (flujo anterior: «Enviar a firma» responde que va a notaría), «regístrelo antes del…».
  * null en las demás etapas (en firma o con contrato ya no aplica) o sin la fecha. Pura.
  */
 export function vigenciaResultado(
   etapa: EtapaEstudio,
-  o: { hasta?: string | null; firmarHasta?: string | null; vencioEn?: string | null; sinMargen?: boolean; ahoraMs: number },
+  o: {
+    hasta?: string | null
+    firmarHasta?: string | null
+    vencioEn?: string | null
+    sinMargen?: boolean
+    /** `notaria_sin_margen` de la API: sin margen para la firma digital, el contrato irá a notaría. */
+    notariaSinMargen?: boolean
+    /** `notaria_sin_margen.registro_directo`: sin asistente del contrato no hay «Enviar a firma» que sirva; se registra. */
+    registroDirecto?: boolean
+    ahoraMs: number
+  },
 ): VigenciaResultado | null {
   if (etapa === 'vencido') {
     const fecha = o.vencioEn ?? o.hasta
@@ -298,6 +318,20 @@ export function vigenciaResultado(
   const plazo = plazoHasta(o.hasta, o.ahoraMs)
   if (!plazo) return null
   if (plazo.vencido) return { texto: 'Vencido', tono: 'rojo', titulo: `El resultado venció el ${fechaLegible(o.hasta)}` }
+  if (o.notariaSinMargen) {
+    const hastaFirma = o.firmarHasta ?? o.hasta
+    const enviar = plazoHasta(hastaFirma, o.ahoraMs)
+    const hora = horaColombia(hastaFirma)
+    const cuando =
+      !enviar || enviar.dias <= 0
+        ? `hoy${hora ? ` antes de las ${hora}` : ''}`
+        : `antes del ${fechaLegible(hastaFirma, o.ahoraMs)}${hora ? `, ${hora}` : ''}`
+    return {
+      texto: `Irá a notaría · ${o.registroDirecto ? 'regístrelo' : 'envíe a firma'} ${cuando}`,
+      tono: 'ambar',
+      titulo: `Ya no alcanza el tiempo para la firma digital: el contrato se firmará con firma autenticada en notaría. El resultado vence el ${fechaLegible(o.hasta)}${horaColombia(o.hasta) ? ` a las ${horaColombia(o.hasta)}` : ''} (hora de Colombia)`,
+    }
+  }
   const firma = o.firmarHasta ? plazoHasta(o.firmarHasta, o.ahoraMs) : null
   if (o.firmarHasta && firma) {
     if (firma.vencido) {

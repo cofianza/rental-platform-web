@@ -207,8 +207,17 @@ export interface IExpediente {
   /**
    * Lista y detalle, con `vigencia_hasta`: hasta cuándo se puede enviar a firma (ISO: el fin de la vigencia menos
    * el margen que necesita el proceso de firma). Ausente con una API anterior: se cuenta contra `vigencia_hasta`.
+   * Con `notaria_sin_margen`, el fin de la vigencia (el contrato irá a notaría).
    */
   firmar_hasta?: string | null
+  /**
+   * Decisión de Gerencia del 30-nov-2026 (solo si la API lo activó): al resultado le quedan menos de tres días y ya no
+   * alcanza el tiempo para la firma digital, pero sigue vigente: el contrato irá a firma en notaría (no es traba). El
+   * texto lo redacta la API («Envíe a firma antes del…»). Ausente en los demás casos o con una API anterior.
+   * `registro_directo`: sin el asistente del contrato (flujo anterior, p. ej. el propietario directo) «Enviar a firma»
+   * responde que el contrato va a notaría: se registra desde el detalle del contrato, y la web no dice «envíe a firma».
+   */
+  notaria_sin_margen?: { texto: string; registro_directo?: boolean } | null
   /**
    * Adenda 6 §7: evaluar de nuevo el estudio por un canon mayor (al reasignarlo o desde el contrato) no tiene costo
    * hoy. false: requeriría una consulta adicional o el resultado ya venció. Solo en un aprobado evaluado con la Adenda

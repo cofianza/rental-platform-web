@@ -101,10 +101,22 @@ const canonHabilitado = (traba: DatosTrabaCanon | null | undefined): number | nu
  * - canon mayor al evaluado sin reevaluación: un inmueble de hasta lo evaluado o bajar el canon;
  * - sin cifra (estudio anterior a la Adenda 5): sin inventarla.
  * El propietario fija su canon: a él no se le dice «pida», sino «baje». Pura.
+ * `sinReasignar` (revisión del 30-nov-2026): en la ventana sin margen para la firma digital (`notaria_sin_margen`) la API
+ * no deja reasignar ni evaluar de nuevo, así que no se dice «Elija un inmueble…»: queda bajar el canon (o la excepción).
  */
-export function fraseCanonGestor(traba: DatosTrabaCanon | null | undefined, o: { propietario?: boolean } = {}): string {
+export function fraseCanonGestor(traba: DatosTrabaCanon | null | undefined, o: { propietario?: boolean; sinReasignar?: boolean } = {}): string {
   const canon = canonHabilitado(traba)
   const bajar = o.propietario ? 'baje el canon' : 'pida bajar el canon'
+  if (o.sinReasignar) {
+    const Bajar = o.propietario ? 'Baje el canon' : 'Pida bajar el canon'
+    if (traba?.sobre_tope) {
+      return canon !== null
+        ? `El canon supera el tope de Cofianza. ${Bajar} a ${pesos(canon)} o menos, o pida la excepción a la Gerencia General`
+        : `El canon supera el tope de Cofianza. ${Bajar} o pida la excepción a la Gerencia General`
+    }
+    if (canon === null) return `El canon supera lo aprobado. ${Bajar}`
+    return traba?.hasta_canon ? `Aprobado hasta ${pesos(canon)}. ${Bajar} a ese valor o menos` : `Canon mayor al evaluado. ${Bajar} a ${pesos(canon)} o menos`
+  }
   if (traba?.sobre_tope) {
     return canon !== null
       ? `El canon supera el tope de Cofianza. Elija un inmueble de hasta ${pesos(canon)}, ${bajar} o pida la excepción a la Gerencia General`
@@ -117,8 +129,17 @@ export function fraseCanonGestor(traba: DatosTrabaCanon | null | undefined, o: {
 }
 
 /** La misma acción en infinitivo, para quien mira sin gestionar («Turno de su equipo:», «Turno del gestor:»). Pura. */
-export function accionCanon(traba: DatosTrabaCanon | null | undefined): string {
+export function accionCanon(traba: DatosTrabaCanon | null | undefined, o: { sinReasignar?: boolean } = {}): string {
   const canon = canonHabilitado(traba)
+  // En la ventana sin margen (ver fraseCanonGestor): sin «elegir un inmueble» ni «evaluar de nuevo».
+  if (o.sinReasignar) {
+    if (traba?.sobre_tope) {
+      return canon !== null
+        ? `pedir bajar el canon a ${pesos(canon)} o menos, o pedir la excepción a la Gerencia General`
+        : 'pedir bajar el canon o pedir la excepción a la Gerencia General'
+    }
+    return canon !== null ? `pedir bajar el canon a ${pesos(canon)} o menos` : 'pedir bajar el canon'
+  }
   if (traba?.sobre_tope) {
     return canon !== null
       ? `elegir un inmueble de hasta ${pesos(canon)}, pedir bajar el canon o pedir la excepción a la Gerencia General`
@@ -169,7 +190,7 @@ export function accionDeFila(e: IExpediente, etapa: EtapaEstudio): string | unde
   if (etapa === 'firma' && esperaCargaNotaria(e)) return ACCION_CARGA_NOTARIA
   if (e.depende_de !== 'gestor' && !(e.depende_de && TURNO_GESTOR_TRABA.includes(etapa))) return undefined
   if (etapa === 'segundo_firmante') return accionSegundoFirmante(e.estudio_vigente)
-  if (etapa === 'canon_excede') return accionCanon(e.traba_contrato)
+  if (etapa === 'canon_excede') return accionCanon(e.traba_contrato, { sinReasignar: !!e.notaria_sin_margen })
   if (etapa === 'enlace' && e.estudio_vigente?.estado_bloqueo === 'bloqueado_documento') return 'corregir el documento'
   // Con la identidad rechazada solo Cofianza reenvía: el gestor no puede «reenviar el enlace».
   if (etapa === 'enlace' && e.estudio_vigente?.estado_bloqueo === 'identidad_rechazada') return 'comunicarse con Cofianza'

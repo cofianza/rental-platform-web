@@ -66,6 +66,12 @@ export interface IContrato {
    */
   firma_notaria?: boolean | IFirmaNotaria
   /**
+   * Decisión de Gerencia del 30-nov-2026 (listado del estudio): con `firma_notaria: true`, 'sin_margen_auco' = va a
+   * notaría porque al resultado ya no le alcanza para la firma digital (el cotejo se aprobó), no porque el cotejo no se
+   * completó. Ausente en los demás casos.
+   */
+  firma_notaria_motivo?: 'sin_margen_auco'
+  /**
    * Adenda 6.1 §3 (flujo anterior): mientras el arrendatario hace el cotejo de identidad al firmar, el avance (sin su
    * resultado). Ausente sin cotejos al firmar.
    */

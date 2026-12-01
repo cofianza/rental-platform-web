@@ -24,6 +24,7 @@ import type { IContrato } from '@/types/contrato'
 import type { IVerificacionIdentidad } from '@/types/firma'
 import { useRefrescoExpediente } from '@/components/expedientes/ExpedienteRefresco'
 import { abrirEnPestana } from '@/lib/utils'
+import { notariaParaArrendatario } from '@/lib/notariaSinMargen'
 import { IconAlertTriangle, IconCheckCircle, IconClock, IconDownload, IconRefresh } from '@/components/icons'
 
 // Fechas date-only (YYYY-MM-DD): construir al mediodia UTC para que toLocaleDateString
@@ -268,8 +269,19 @@ export function ContratoSolicitanteCard({ expedienteId, expedienteEstado }: Cont
     return null
   }
 
+  // Revisión adversaria (B6): un cotejo pendiente que ya no se pide (al resultado le quedan menos de tres días) también
+  // es notaría por falta de margen, aunque quien tramita todavía no haya preparado el contrato para notaría: no se le
+  // dice «haga el cotejo» (su enlace responde que ya no hace falta).
+  // Si el contrato ya dice notaría, manda SU motivo (por un cotejo no completado sigue siendo «a su costo», aunque el
+  // cotejo de otra persona haya quedado sin pedirse).
   // Adenda 6 §2: sin el cotejo aprobado de todas las personas, el contrato se firma en notaría (no llega enlace).
-  const enNotaria = contrato.firma_notaria === true
+  // Decisión del 30-nov-2026: por falta de margen para la firma digital (con el cotejo aprobado o sin hacer): sin «a su
+  // costo», que es del cotejo no completado (quién paga en este caso no está decidido).
+  const { enNotaria, sinMargen: notariaSinMargen } = notariaParaArrendatario({
+    firmaNotaria: contrato.firma_notaria === true,
+    motivo: contrato.firma_notaria_motivo,
+    verificaciones,
+  })
 
   // Borrador / en_revision / aprobado → contrato aún no listo para el solicitante.
   if (contrato.estado === 'borrador' || contrato.estado === 'en_revision' || contrato.estado === 'aprobado') {
@@ -280,7 +292,9 @@ export function ContratoSolicitanteCard({ expedienteId, expedienteEstado }: Cont
           <div>
             <p className="text-sm font-semibold text-blue-900 mb-0.5">Preparando su contrato</p>
             <p className="text-sm text-blue-800">
-              {enNotaria
+              {notariaSinMargen
+                ? 'Quien tramita su arriendo está preparando su contrato de arrendamiento. Como al resultado del estudio le quedan menos de tres días y ya no alcanza el tiempo para la firma digital, se firmará con firma autenticada en notaría: quien tramita su arriendo le indicará cómo hacerlo. No le llegará un enlace de firma por WhatsApp.'
+                : enNotaria
                 ? 'Quien tramita su arriendo está preparando su contrato de arrendamiento. Se firmará con firma autenticada en notaría, a su costo: quien tramita su arriendo le indicará cómo hacerlo. No le llegará un enlace de firma por WhatsApp.'
                 : 'Quien tramita su arriendo está preparando y revisando su contrato de arrendamiento. Le avisaremos por WhatsApp cuando esté listo para firmar.'}
             </p>
@@ -299,7 +313,9 @@ export function ContratoSolicitanteCard({ expedienteId, expedienteEstado }: Cont
           {enNotaria ? 'Su contrato se firma en notaría' : 'Su contrato está listo para firmar'}
         </h3>
         <p className="text-sm text-gray-600 mb-4">
-          {enNotaria
+          {notariaSinMargen
+            ? 'Como al resultado del estudio le quedan menos de tres días y ya no alcanza el tiempo para la firma digital, su contrato se firma con firma autenticada en notaría. Quien tramita su arriendo le entregará el documento y le indicará cómo hacerlo; la fianza se activa cuando quien tramita su arriendo registre el contrato autenticado en la plataforma. No le llegará un enlace de firma por WhatsApp.'
+            : enNotaria
             ? 'Su contrato se firma con firma autenticada en notaría, a su costo. Quien tramita su arriendo le entregará el documento y le indicará cómo hacerlo; la fianza se activa cuando quien tramita su arriendo registre el contrato autenticado en la plataforma. No le llegará un enlace de firma por WhatsApp.'
             : (pasoIdentidad(verificaciones) ??
               (contrato.firma_notaria === false

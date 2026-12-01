@@ -48,6 +48,9 @@ export default function VerificarIdentidadPage() {
   const [paso, setPaso] = useState<Paso>('cargando')
   const [data, setData] = useState<IVerificacionIdentidadPublica | null>(null)
   const [error, setError] = useState('')
+  // Adenda 6.1 / decisión del 30-nov-2026: el contrato se firmará en notaría y el cotejo ya no se pide (410
+  // COTEJO_NO_REQUERIDO). No es un error de la persona: se dice sin el rojo de «No pudimos abrir este enlace».
+  const [noRequerido, setNoRequerido] = useState(false)
   const [reintentable, setReintentable] = useState(false)
   const [opcion, setOpcion] = useState<Opcion | null>(null)
   const [documento, setDocumento] = useState<string | null>(null)
@@ -65,6 +68,7 @@ export default function VerificarIdentidadPage() {
       })
       .catch((e) => {
         setError(mensajeParaProspecto(e, 'Este enlace no es válido.'))
+        setNoRequerido((e as { code?: string }).code === 'COTEJO_NO_REQUERIDO')
         setReintentable(esErrorTransitorio(e))
         setPaso('error')
       })
@@ -127,8 +131,8 @@ export default function VerificarIdentidadPage() {
   if (paso === 'error' || !data) {
     return (
       <div>
-        <div className="rounded-xl border border-red-200 bg-white p-5 sm:p-8 text-center">
-          <h1 className="text-xl font-bold text-gray-900">No pudimos abrir este enlace</h1>
+        <div className={`rounded-xl border bg-white p-5 sm:p-8 text-center ${noRequerido ? 'border-amber-200' : 'border-red-200'}`}>
+          <h1 className="text-xl font-bold text-gray-900">{noRequerido ? 'Ya no hace falta el cotejo de identidad' : 'No pudimos abrir este enlace'}</h1>
           <p className="mx-auto mt-2 max-w-sm text-sm text-gray-500">{error}</p>
           {reintentable && (
             <button
@@ -153,8 +157,9 @@ export default function VerificarIdentidadPage() {
           token={token}
           data={data}
           recargar={cargar}
-          onError={(m) => {
+          onError={(m, codigo) => {
             setError(m)
+            setNoRequerido(codigo === 'COTEJO_NO_REQUERIDO')
             setReintentable(false)
             setPaso('error')
           }}

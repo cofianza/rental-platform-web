@@ -79,6 +79,12 @@ export interface ICotejoFirmaPublico {
   /** AucoFace encendido: si no, «no disponible por ahora». */
   disponible: boolean
   resultado: 'aprobado' | 'notaria' | null
+  /**
+   * Decisión de Gerencia del 30-nov-2026: aprobó, pero al resultado del estudio le quedan menos de tres días y ya no
+   * alcanza el tiempo para la firma digital: el contrato se firma en notaría (no le llega el enlace por WhatsApp). A quien
+   * no lo ha hecho la API ya no le muestra el cotejo (410 COTEJO_NO_REQUERIDO). Ausente en APIs anteriores.
+   */
+  firma_en_notaria?: boolean
 }
 
 export interface IVerificacionIdentidadPublica {
@@ -126,6 +132,11 @@ export interface IVerificacionIdentidad {
   intentos?: number
   heredado?: boolean
   consentimiento_4a?: { origen: 'autorizacion' | 'firma' | null; marcada: boolean } | null
+  /**
+   * Decisión de Gerencia del 30-nov-2026: cotejo al firmar pendiente que ya no se pide (al resultado le quedan menos de
+   * tres días: el contrato se firma en notaría). Solo viaja con true; ausente en APIs anteriores.
+   */
+  no_requerida?: boolean
 }
 
 export interface ISolicitudFirma {

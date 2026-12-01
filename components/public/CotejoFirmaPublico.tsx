@@ -6,6 +6,9 @@
  *      la casilla. La API la registra con fecha, hora, IP, dispositivo y versión. Si no la marca, firma en notaría.
  *   2. Fotos: documento y selfie, con indicaciones de luz y sin reflejos; hasta los intentos del panel. Sin cifras.
  *   3. Resultado de ESA persona: aprobado (le llega el enlace de firma por WhatsApp cuando todas terminen) o notaría.
+ *      Aprobado cuando al resultado ya no le alcanza para la firma digital (decisión del 30-nov-2026): notaría, sin
+ *      prometer el WhatsApp. Sin ese margen, a quien no lo ha hecho ya no se le pide: la API responde 410
+ *      COTEJO_NO_REQUERIDO y la página lo dice (verificar-identidad/[token]/page.tsx).
  *
  * Nunca hay revisión de un analista: sin cotejo aprobado, el contrato se firma en notaría.
  */
@@ -26,8 +29,8 @@ interface Props {
   data: IVerificacionIdentidadPublica
   /** Vuelve a leer el enlace (otra pestaña terminó, o el contrato cambió). */
   recargar: () => void
-  /** El enlace dejó de servir mientras la persona estaba en la página (410). */
-  onError: (mensaje: string) => void
+  /** El enlace dejó de servir mientras la persona estaba en la página (410), con el código de la API. */
+  onError: (mensaje: string, codigo?: string) => void
 }
 
 /** Separa el texto del numeral 4A de su casilla («☐ Autorizo…»): la casilla se dibuja como casilla. */
@@ -42,6 +45,9 @@ export function CotejoFirmaPublico({ token, data, recargar, onError }: Props) {
   const cotejo = data.cotejo
   const [paso, setPaso] = useState<PasoCotejo>(pasoInicialCotejo(data))
   const [resultado, setResultado] = useState<'aprobado' | 'notaria' | null>(cotejo?.resultado ?? null)
+  // Decisión del 30-nov-2026: aprobado, pero el contrato se firma en notaría porque al resultado ya no le alcanza para la
+  // firma digital: no se promete el WhatsApp. (Sin margen, a quien no lo ha hecho la API ya no le muestra el cotejo: 410.)
+  const [firmaEnNotaria, setFirmaEnNotaria] = useState(cotejo?.firma_en_notaria === true)
   const [marcada, setMarcada] = useState(false)
   const [documento, setDocumento] = useState<string | null>(null)
   const [selfie, setSelfie] = useState<string | null>(null)
@@ -61,7 +67,7 @@ export function CotejoFirmaPublico({ token, data, recargar, onError }: Props) {
     } catch (e) {
       const err = e as { code?: string; statusCode?: number }
       if (err.code === 'VERIFICACION_COMPLETADA') recargar()
-      else if (err.statusCode === 410) onError(mensajeParaProspecto(e, 'Este enlace ya no está vigente.'))
+      else if (err.statusCode === 410) onError(mensajeParaProspecto(e, 'Este enlace ya no está vigente.'), err.code)
       else setAviso(mensajeParaProspecto(e, 'Algo falló. Intente de nuevo.'))
     } finally {
       setEnviando(false)
@@ -91,6 +97,7 @@ export function CotejoFirmaPublico({ token, data, recargar, onError }: Props) {
         if (typeof r.intentos_restantes === 'number') setRestantes(r.intentos_restantes)
         if (r.completada) {
           setResultado(r.aprobado ? 'aprobado' : 'notaria')
+          setFirmaEnNotaria(r.firma_en_notaria === true)
           setPaso('listo')
           return
         }
@@ -104,7 +111,7 @@ export function CotejoFirmaPublico({ token, data, recargar, onError }: Props) {
     })
 
   if (paso === 'listo') {
-    const r = textoResultadoCotejo(resultado)
+    const r = textoResultadoCotejo(resultado, firmaEnNotaria)
     const ok = resultado === 'aprobado'
     return (
       <div className={`rounded-xl border bg-white p-5 text-center sm:p-8 ${ok ? 'border-primary-200' : 'border-amber-200'}`}>

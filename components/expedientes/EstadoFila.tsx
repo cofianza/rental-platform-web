@@ -249,6 +249,7 @@ export function datosEstadoFila(
       textoTraba: expediente.traba_contrato?.texto ?? null,
       segundoEnVerificacion: verificacion ? 'api' : false,
       firmaNotaria: esperaCargaNotaria(expediente),
+      textoNotariaSinMargen: expediente.notaria_sin_margen?.texto ?? null,
     }),
     score,
     turno:
@@ -266,7 +267,7 @@ export function datosEstadoFila(
             tomadoPor: deCofianza && analista ? analistaAjeno(expediente.analista, yo) : null,
             accion: turno === 'gestor' ? accionDeFila(expediente, etapa) : undefined,
             // Oficina Virtual (punto 13): a quien gestiona, «Aprobado hasta $X. Elija un inmueble de ese valor o pida bajar el canon».
-            fraseGestor: turno === 'gestor' && etapa === 'canon_excede' ? fraseCanonGestor(expediente.traba_contrato, { propietario }) : undefined,
+            fraseGestor: turno === 'gestor' && etapa === 'canon_excede' ? fraseCanonGestor(expediente.traba_contrato, { propietario, sinReasignar: !!expediente.notaria_sin_margen }) : undefined,
           }
         : null,
     // Solo con el turno de quien gestiona: con el segundo firmante en curso (se le espera) o en verificación,
@@ -279,6 +280,8 @@ export function datosEstadoFila(
       firmarHasta: expediente.firmar_hasta,
       vencioEn: expediente.traba_contrato?.vencio_en,
       sinMargen: expediente.traba_contrato?.sin_margen,
+      notariaSinMargen: !!expediente.notaria_sin_margen,
+      registroDirecto: expediente.notaria_sin_margen?.registro_directo === true,
       ahoraMs: ahora,
     }),
   }

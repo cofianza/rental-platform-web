@@ -119,8 +119,14 @@ class FirmaService {
   async biometriaIdentidad(
     token: string,
     input: { documentImage: string; photo: string },
-  ): Promise<{ completada: boolean; motivo: string | null; aprobado?: boolean; intentos_restantes?: number }> {
-    const res = await apiClient.post<{ completada: boolean; motivo: string | null; aprobado?: boolean; intentos_restantes?: number }>(
+  ): Promise<{ completada: boolean; motivo: string | null; aprobado?: boolean; intentos_restantes?: number; firma_en_notaria?: boolean }> {
+    const res = await apiClient.post<{
+      completada: boolean
+      motivo: string | null
+      aprobado?: boolean
+      intentos_restantes?: number
+      firma_en_notaria?: boolean
+    }>(
       `/public/verificacion-identidad/${token}/biometria`,
       input,
     )

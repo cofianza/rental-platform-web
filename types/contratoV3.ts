@@ -102,6 +102,12 @@ export interface EstadoAsistente {
     /** Adenda 6 §2: con lo que hay hoy, el contrato se firmará en notaría (lo decide del todo el envío). */
     firmaNotaria?: boolean;
     /**
+     * Decisión de Gerencia del 30-nov-2026 (ampliada): va a notaría porque al resultado le quedan menos de tres días y la
+     * firma digital ya no alcanza, con el cotejo aprobado o sin hacer (ya no se pide). El fin del resultado (ISO) = hasta
+     * cuándo se puede registrar. Ausente en los demás casos (con `firmaNotaria` por el cotejo, la razón es la de siempre).
+     */
+    firmaNotariaSinMargenHasta?: string;
+    /**
      * Adenda 6.1 §3: al enviarlo, cada persona arrendataria hace el cotejo de identidad (enlace por correo): con todas
      * aprobadas sale a firma digital; si alguna no lo completa, a notaría. Ausente si no rige.
      */
@@ -223,8 +229,17 @@ export interface EnvioV3 {
   cotejo?: null | { total: number; aprobados: number; pendientes: number };
   /** FIRMA INCOMPLETA + estudio vigente (§11.7.5). */
   reenvio: { puede: boolean; motivo: string | null };
-  /** EN FIRMA sin sobre vivo ni identidad pendiente: el envío falló y se puede reintentar. */
+  /**
+   * EN FIRMA sin sobre vivo ni identidad pendiente: el envío falló y se puede reintentar. Con `notariaSinMargenHasta`,
+   * también con cotejos pendientes: «Preparar para notaría».
+   */
   reintento: boolean;
+  /**
+   * Decisión de Gerencia del 30-nov-2026 (ampliada): sin proceso vivo, el próximo envío (reenviar o reintentar) va a
+   * notaría porque al resultado le quedan menos de tres días, con el cotejo aprobado o pendiente (ya no se pide). El fin
+   * del resultado (ISO) = hasta cuándo se puede registrar. Ausente en los demás casos.
+   */
+  notariaSinMargenHasta?: string;
 }
 
 // ── Cláusulas adicionales (Entrega 4) ──
