@@ -16,6 +16,8 @@ import { esNombreValido } from '@/components/expedientes/CoarrendatarioInviteFor
 import { ApiClientError } from '@/lib/api'
 import { esPersonaJuridica } from '@/components/expedientes/wizard/constants'
 import { MSG_DESTINACION_BLOQUEO } from '@/lib/destinacionInmueble'
+import { useAuthStore } from '@/stores/auth.store'
+import { inmuebleDeLaCartera } from '@/lib/carteraEstudio'
 
 // ============================================
 // Tipos del Wizard
@@ -330,6 +332,8 @@ export function useExpedienteWizard() {
   // Sin propiedad no hay coarrendatario en v1 (canal sin inmobiliaria).
   const conCoarrendatario = !!data.step1.coarrendatarioDesdeInicio && !data.step1.sinInmueble && !!coarrendatario
   const titularDelPaso2 = data.step2.solicitante ?? data.step2.formData
+  const rol = useAuthStore((st) => st.user?.rol)
+  const inmuebleCarteraId = inmuebleDeLaCartera(data.step1, rol)
 
   // ============================================
   // Borrador (anti-pérdida de datos)
@@ -424,7 +428,7 @@ export function useExpedienteWizard() {
     if (currentStep === 2 && data.step2.isNewSolicitante && data.step2.formData) {
       const form = data.step2.formData
       const ficha = await solicitanteService
-        .searchByDocument(form.tipo_documento, form.numero_documento.trim())
+        .searchByDocument(form.tipo_documento, form.numero_documento.trim(), inmuebleCarteraId)
         .catch(() => null)
       if (ficha) {
         setData(prev => ({ ...prev, step2: { ...prev.step2, ...step2ConFicha(ficha, form) } }))
@@ -439,7 +443,7 @@ export function useExpedienteWizard() {
       return true
     }
     return false
-  }, [currentStep, data, conCoarrendatario, coarrendatario, titularDelPaso2])
+  }, [currentStep, data, conCoarrendatario, coarrendatario, titularDelPaso2, inmuebleCarteraId])
 
   const prevStep = useCallback(() => {
     if (currentStep > 1) {
@@ -602,7 +606,7 @@ export function useExpedienteWizard() {
       // el backend reutiliza la ficha (3.1) y avisamos al gestor para que
       // verifique los datos y las solicitudes previas de esa persona.
       if (data.step2.isNewSolicitante && data.step2.formData) {
-        const newSolicitante = await solicitanteService.createSolicitante(data.step2.formData)
+        const newSolicitante = await solicitanteService.createSolicitante(data.step2.formData, inmuebleCarteraId)
         solicitanteId = newSolicitante.id
         // Carrera (la ficha apareció después de «Siguiente») con otro contacto:
         // no se crea el estudio, porque el enlace saldría al contacto viejo.
@@ -723,6 +727,45 @@ export function useExpedienteWizard() {
         } else {
           message = err.message
         }
+        // Revisión del 1-dic: la persona elegida es ficha de OTRA cartera, de una inmobiliaria o de un propietario (un
+        // estudio anterior o un inmueble cambiado en el paso 1). Se vuelve al paso 2: si ya está en la cartera de este
+        // inmueble se usa esa ficha; si no, el formulario con su documento (el contacto de la otra cartera no se copia).
+        if (err.code === 'SOLICITANTE_DE_OTRA_CARTERA') {
+          const otra = data.step2.solicitante ?? data.step2.formData
+          const tipo = otra?.tipo_documento ?? 'cc'
+          const numero = otra?.numero_documento ?? ''
+          const enEstaCartera = numero
+            ? await solicitanteService.searchByDocument(tipo, numero, inmuebleCarteraId).catch(() => null)
+            : null
+          setData(prev => ({
+            ...prev,
+            step2: enEstaCartera
+              ? { ...prev.step2, ...step2ConFicha(enEstaCartera) }
+              : {
+                  ...prev.step2,
+                  solicitante: null,
+                  isNewSolicitante: true,
+                  contactoPropuesto: null,
+                  formData: {
+                    tipo_persona: otra?.tipo_persona ?? 'natural',
+                    nombre: '',
+                    apellido: '',
+                    tipo_documento: tipo,
+                    numero_documento: numero,
+                    email: '',
+                    telefono: '',
+                  },
+                },
+          }))
+          setCurrentStep(2)
+          toast.warning(
+            enEstaCartera
+              ? 'Esta persona ya está registrada con el dueño de este inmueble: usamos esa ficha. Revise su contacto antes de continuar.'
+              : 'Esta persona está registrada en la cartera de otra inmobiliaria o de otro propietario. Complete sus datos para registrarla en la cartera del dueño de este inmueble.',
+            { duration: 8000 },
+          )
+          return null
+        }
         // 3.1: el backend adjunta el expediente activo existente → guardamos su
         // id/numero para ofrecer "Ver expediente" en la confirmación.
         if (err.code === 'EXPEDIENTE_ACTIVO_DUPLICADO') {
@@ -741,7 +784,7 @@ export function useExpedienteWizard() {
     } finally {
       setIsSubmitting(false)
     }
-  }, [data, router, clearDraft, conCoarrendatario, coarrendatario])
+  }, [data, router, clearDraft, conCoarrendatario, coarrendatario, inmuebleCarteraId])
 
   // ============================================
   // Reset
@@ -802,6 +845,9 @@ export function useExpedienteWizard() {
 
     // Submit
     submitExpediente,
+
+    // Cofianza: el inmueble en cuya cartera se busca y registra a la persona (undefined: nada cambia)
+    inmuebleCarteraId,
 
     // Reset
     resetWizard,

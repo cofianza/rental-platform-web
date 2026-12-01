@@ -53,6 +53,11 @@ interface Step2SolicitanteProps {
    * que el usuario guarde (o cancele) antes de avanzar.
    */
   onEditingDirtyChange?: (dirty: boolean) => void
+  /**
+   * Cofianza: el inmueble del estudio. La búsqueda por documento va a la cartera de ese inmueble (su inmobiliaria o
+   * su propietario), no a la de otra inmobiliaria. undefined para los demás roles y el estudio sin propiedad.
+   */
+  inmuebleCarteraId?: string
 }
 
 // §5.2: el aviso de estudio vigente dice qué tan viejo es y qué salió, para decidir sin abrirlo.
@@ -68,6 +73,7 @@ export function Step2Solicitante({
   onUpdate,
   onUpdateField,
   onEditingDirtyChange,
+  inmuebleCarteraId,
 }: Step2SolicitanteProps) {
   // Estado local para busqueda. Default 'cc' (cédula): el caso 90% en Colombia,
   // así el usuario solo escribe el número y busca — un clic menos.
@@ -85,12 +91,13 @@ export function Step2Solicitante({
 
   useEffect(() => {
     let active = true
+    // Cofianza: los de la cartera del inmueble del estudio, no los últimos de cualquier inmobiliaria.
     solicitanteService
-      .list({ limit: 6 })
+      .list({ limit: 6, inmuebleId: inmuebleCarteraId })
       .then((rows) => { if (active) setRecientes(rows) })
       .catch(() => { /* silencioso: el quick-pick es opcional */ })
     return () => { active = false }
-  }, [])
+  }, [inmuebleCarteraId])
 
   const handleSelectReciente = (s: ISolicitante) => {
     onUpdate({ solicitante: s, isNewSolicitante: false, formData: null })
@@ -186,7 +193,7 @@ export function Step2Solicitante({
       setEditBaseline(null)
       toast.success('Solicitante actualizado')
       // Refrescar el quick-pick para que muestre los datos actualizados.
-      solicitanteService.list({ limit: 6 }).then(setRecientes).catch(() => {})
+      solicitanteService.list({ limit: 6, inmuebleId: inmuebleCarteraId }).then(setRecientes).catch(() => {})
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'No se pudieron guardar los cambios'
       setEditError(msg)
@@ -237,7 +244,7 @@ export function Step2Solicitante({
       // El aviso del §5.2 es informativo: si la consulta falla, la búsqueda
       // del solicitante sigue su curso. Por eso va en paralelo y con catch.
       const [solicitante, vigente] = await Promise.all([
-        solicitanteService.searchByDocument(searchTipoDoc, searchNumDoc.trim()),
+        solicitanteService.searchByDocument(searchTipoDoc, searchNumDoc.trim(), inmuebleCarteraId),
         estudioService
           .buscarVigentePorDocumento(searchTipoDoc, searchNumDoc.trim(), inmuebleId)
           .catch(() => null),
@@ -274,7 +281,7 @@ export function Step2Solicitante({
     } finally {
       setIsSearching(false)
     }
-  }, [searchTipoDoc, searchNumDoc, onUpdate, inmuebleId])
+  }, [searchTipoDoc, searchNumDoc, onUpdate, inmuebleId, inmuebleCarteraId])
 
   // §5.2 en el formulario de creación: al salir del documento se mira si esa
   // persona ya tiene ficha (se carga, con su contacto real) y estudio vigente.
@@ -287,7 +294,7 @@ export function Step2Solicitante({
     if (docVerificadoRef.current === key) return
     docVerificadoRef.current = key
     const [ficha, vigente] = await Promise.all([
-      solicitanteService.searchByDocument(form.tipo_documento, numero).catch(() => null),
+      solicitanteService.searchByDocument(form.tipo_documento, numero, inmuebleCarteraId).catch(() => null),
       estudioService.buscarVigentePorDocumento(form.tipo_documento, numero, inmuebleId).catch(() => null),
     ])
     setEstudioVigente(vigente)
@@ -297,7 +304,7 @@ export function Step2Solicitante({
       onUpdate(step2ConFicha(ficha, form))
       toast.info('Esta persona ya estaba registrada: usamos su ficha.')
     }
-  }, [data.formData, inmuebleId, onUpdate])
+  }, [data.formData, inmuebleId, onUpdate, inmuebleCarteraId])
 
   // Ficha existente con otro contacto: actualizarla con lo que se escribió.
   const [isActualizandoContacto, setIsActualizandoContacto] = useState(false)

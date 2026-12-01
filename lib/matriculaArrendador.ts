@@ -151,6 +151,17 @@ export function avisoCambioSinMatricula(nombre: string, autorizada: boolean): st
     : `Autorización quitada. Si ${nombre} tiene guardado un valor como «000», se imprimirá en sus contratos como número de matrícula: pídale a su titular que escriba el número real.`
 }
 
+/**
+ * Una inmobiliaria cerrada (estado 'cerrada') no se autoriza: la API responde 409 INMOBILIARIA_CERRADA. El interruptor
+ * queda desactivado (con la autorización vigente a la vista, si la tiene) y esta línea dice por qué.
+ */
+export const SIN_MATRICULA_ORG_CERRADA = 'Esta inmobiliaria está cerrada: la autorización no se puede cambiar.'
+
+/** ¿Se ofrece cambiar la autorización? No si no se pudo leer (no se sabe cómo está) ni si la inmobiliaria está cerrada. */
+export function puedeCambiarSinMatricula(o: { estado?: string | null; contratos_sin_matricula_no_leida?: boolean }): boolean {
+  return !o.contratos_sin_matricula_no_leida && o.estado !== 'cerrada'
+}
+
 /** La fila plegada de la inmobiliaria autorizada (lo autorizado son los contratos, no la matrícula). */
 export const RESUMEN_SIN_MATRICULA_AUTORIZADA = 'Contratos sin matrícula de arrendador: autorizados'
 

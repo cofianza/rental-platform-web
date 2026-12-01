@@ -2,6 +2,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  SIN_MATRICULA_ORG_CERRADA,
+  puedeCambiarSinMatricula,
   AUTORIZACION_CAMBIO_EN_OTRA_SESION,
   AUTORIZACION_NO_VERIFICADA,
   FALTA_EXPEDIDA_POR,
@@ -149,4 +151,12 @@ test('los diálogos dicen las consecuencias y que la inmobiliaria no recibe avis
     'Autorización quitada. Si Organización Ejemplo tiene guardado un valor como «000», se imprimirá en sus contratos como número de matrícula: pídale a su titular que escriba el número real.',
   )
   assert.doesNotMatch(quitada, /exig/)
+})
+
+test('inmobiliaria cerrada: la autorización se ve pero no se cambia (la API responde 409), y se dice por qué', () => {
+  assert.equal(puedeCambiarSinMatricula({ estado: 'activa' }), true)
+  assert.equal(puedeCambiarSinMatricula({ estado: 'cerrada' }), false)
+  // Sin poder leerla tampoco (no se sabe cómo está).
+  assert.equal(puedeCambiarSinMatricula({ estado: 'activa', contratos_sin_matricula_no_leida: true }), false)
+  assert.equal(SIN_MATRICULA_ORG_CERRADA, 'Esta inmobiliaria está cerrada: la autorización no se puede cambiar.')
 })
