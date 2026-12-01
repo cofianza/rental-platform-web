@@ -42,6 +42,8 @@ export type CodigoTrabaContrato =
   | 'coarrendatario_en_evaluacion'
   /** Cofianza verifica al segundo firmante ya evaluado: se puede esperar el resultado o seguir sin él. */
   | 'coarrendatario_en_verificacion'
+  /** Adenda 6 §4: Cofianza termina una verificación del solicitante (sus listas); quien gestiona solo espera. */
+  | 'solicitante_en_verificacion'
 
 export interface ITrabaContrato {
   /** Un código que esta versión no conoce se trata como si no hubiera traba. */
@@ -79,7 +81,13 @@ export type EstudioFiltro =
   | 'revision_cofianza'
   | 'en_proceso'
   | 'sin_estudio'
+  /** Reporte de la Oficina Virtual (25-nov), punto 13: «Esperando autorización» (la evaluación espera que el titular autorice). */
+  | 'sin_autorizar'
   | 'requiere_accion'
+  /** Reporte de la Oficina Virtual (25-nov), punto 1: cancelados o caducados y cerrados sin resultado. */
+  | 'cerrado'
+  /** Punto 11: espera solo que el titular firme la autorización (enlace vigente). Filtro, no pestaña. */
+  | 'espera_autorizacion'
 
 /**
  * Inmueble asociado al expediente
@@ -147,6 +155,12 @@ export interface IExpediente {
   depende_de?: 'gestor' | 'prospecto' | 'cofianza' | null
   /** Lista (RPC): estado del último contrato no cancelado, para el paso de la fila. */
   contrato_estado?: string | null
+  /**
+   * Lista (RPC, Adenda 6 §2 y 6.1 §4): el contrato V3 en firma espera el registro del contrato firmado en notaría. No
+   * hay firmas que esperar: el turno es de quien gestiona («registrar el contrato firmado en notaría»). Ausente con una
+   * API anterior.
+   */
+  firma_notaria?: boolean
   /** Adenda de precios §8.2: prioridad en la cola del analista (el caso R2 va 'baja'). */
   prioridad_revision?: 'baja' | 'normal' | 'alta'
   /** Solo Cofianza, en revisión: desde cuándo (lista y detalle; «En revisión hace N días»). */
@@ -193,8 +207,23 @@ export interface IExpediente {
   /**
    * Lista y detalle, con `vigencia_hasta`: hasta cuándo se puede enviar a firma (ISO: el fin de la vigencia menos
    * el margen que necesita el proceso de firma). Ausente con una API anterior: se cuenta contra `vigencia_hasta`.
+   * Con `notaria_sin_margen`, el fin de la vigencia (el contrato irá a notaría).
    */
   firmar_hasta?: string | null
+  /**
+   * Decisión de Gerencia del 30-nov-2026 (solo si la API lo activó): al resultado le quedan menos de tres días y ya no
+   * alcanza el tiempo para la firma digital, pero sigue vigente: el contrato irá a firma en notaría (no es traba). El
+   * texto lo redacta la API («Envíe a firma antes del…»). Ausente en los demás casos o con una API anterior.
+   * `registro_directo`: sin el asistente del contrato (flujo anterior, p. ej. el propietario directo) «Enviar a firma»
+   * responde que el contrato va a notaría: se registra desde el detalle del contrato, y la web no dice «envíe a firma».
+   */
+  notaria_sin_margen?: { texto: string; registro_directo?: boolean } | null
+  /**
+   * Adenda 6 §7: evaluar de nuevo el estudio por un canon mayor (al reasignarlo o desde el contrato) no tiene costo
+   * hoy. false: requeriría una consulta adicional o el resultado ya venció. Solo en un aprobado evaluado con la Adenda
+   * 5; ausente en los demás (o con una API anterior): sin el dato no se promete «sin costo».
+   */
+  reevaluacion_sin_costo?: boolean
   /**
    * Lista y detalle: Cofianza verifica al segundo firmante ya evaluado (el turno es de Cofianza y quien gestiona
    * no puede invitar ni reemplazar a nadie mientras tanto). Ausente con una API anterior.
@@ -207,6 +236,11 @@ export interface IExpediente {
   reapertura_abierta?: boolean
   /** Con `reapertura_abierta`: hasta cuándo debe autorizar la persona nueva (ISO). Ausente = no se muestra. */
   vence_reapertura?: string | null
+  /**
+   * Lista, solo Cofianza (punto 5 del reporte de la Oficina Virtual): estudio marcado como prueba. Solo llega una fila
+   * así con «Mostrar estudios de prueba»; lleva la etiqueta «Prueba». Ausente para los demás roles o con una API anterior.
+   */
+  es_prueba?: boolean
   created_at: string
   updated_at: string
 }
@@ -227,10 +261,20 @@ export interface IExpedienteFilters {
   limit: number
   /** Miembro del equipo de la inmobiliaria (distinto del analista interno). */
   miembro_responsable_id?: string
+  /**
+   * Filtro «Inmobiliaria» de la cola de Cofianza (solo roles internos; la API lo rechaza a los demás): el id de la
+   * organización, 'ninguna' (estudios sin inmobiliaria: propietario directo) o '' (todas).
+   */
+  inmobiliaria_id?: string
   /** Solo los que no tienen analista (el «Sin asignar» del dashboard). */
   sin_analista?: boolean
   /** Que cada fila traiga tiene_contrato_vivo (acciones pendientes del inicio). */
   con_contrato_vivo?: boolean
+  /**
+   * «Mostrar estudios de prueba» (solo Cofianza; punto 5 del reporte de la Oficina Virtual): la lista trae también los
+   * marcados como prueba. Apagado por defecto. Las pestañas nunca los cuentan.
+   */
+  incluir_prueba?: boolean
   sortBy: 'created_at' | 'numero' | 'estado' | 'updated_at'
   sortOrder: 'asc' | 'desc'
 }
@@ -276,6 +320,14 @@ export interface IExpedientesStats {
 export interface IAnalistaOption {
   id: string
   nombre: string
+}
+
+/** Una organización para el filtro «Inmobiliaria» de la cola de Cofianza (GET /expedientes/inmobiliarias). */
+export interface IInmobiliariaFiltro {
+  id: string
+  nombre: string
+  /** Se cerró: sus estudios siguen en la lista. */
+  cerrada: boolean
 }
 
 /**
@@ -372,6 +424,8 @@ export interface IExpedienteDetalle extends Omit<IExpediente, 'inmueble' | 'soli
   solicitante: IExpedienteSolicitanteDetalle | null
   /** Adenda 1 contratos, respuesta 21: un administrador lo cerró sin acta de entrega (quién, cuándo y por qué). */
   cierre_sin_acta?: ICierreSinActa | null
+  /** Punto 5 del reporte de la Oficina Virtual: la marca de prueba. Solo roles de Cofianza; ausente si no se pudo leer. */
+  marca_prueba?: IMarcaPrueba
   /** Adenda de precios §7: canon, tope y excepción de la Gerencia General. Solo roles de Cofianza. */
   tope_canon?: ITopeCanonDetalle | null
   /** Estudio creado sin propiedad: canon con el que se evalúa y destinación. */
@@ -392,6 +446,26 @@ export interface ITopeCanonDetalle {
     en: string | null
     motivo: string | null
   } | null
+}
+
+/** Estudio marcado como prueba (no cuenta en contadores, listados ni métricas). */
+export interface IMarcaPrueba {
+  es_prueba: boolean
+  /** Cuándo se marcó (ISO); null sin marca. */
+  marcada_en: string | null
+  /** Nombre de quien lo marcó; null si no se encuentra o sin marca. */
+  marcada_por: string | null
+  motivo: string | null
+}
+
+/** Respuesta de PATCH /expedientes/:id/prueba. */
+export interface ICambioMarcaPrueba {
+  id: string
+  numero: string | null
+  es_prueba: boolean
+  /** false: ya estaba así (no cambió nada). */
+  cambio: boolean
+  marca: IMarcaPrueba
 }
 
 export interface ICierreSinActa {

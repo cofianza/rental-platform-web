@@ -67,7 +67,8 @@ import { EvaluarEnEstudioNuevo } from '@/components/expedientes/EvaluarEnEstudio
 import { ID_VERIFICACION_SEGUNDO } from '@/components/estudios/VerificacionSegundoFirmante'
 import { TarjetaSiguientePaso } from '@/components/expedientes/TarjetaSiguientePaso'
 import { analistaAjeno, textoTurno, turnoPropio } from '@/components/expedientes/PastillaTurno'
-import { ACCION_GESTOR, accionSegundoFirmante, revisionDemorada } from '@/lib/etapaFila'
+import { ACCION_CARGA_NOTARIA } from '@/lib/turnoEstudio'
+import { ACCION_GESTOR, accionCanon, accionSegundoFirmante, fraseCanonGestor, revisionDemorada } from '@/lib/etapaFila'
 import { sinAccionSegundoFirmante } from '@/lib/etapaEstudio'
 import { cierreDelEstudio, coarrendatarioEnCurso, coarrendatarioEnVerificacion, ofreceReemplazo, personaA5dUsable } from '@/lib/personaEstudio'
 import { PagosSection, PagoEstudioSection, LineaPagoEstudio } from '@/components/pagos'
@@ -110,6 +111,12 @@ import {
   type RolVista,
 } from '@/components/expedientes/VerComo'
 import { setVerComoApi } from '@/lib/api'
+import { etiquetaMunicipio } from '@/lib/municipios'
+import { textoHabitara } from '@/lib/habitara'
+import { puedeMarcarPrueba } from '@/lib/marcaPrueba'
+import { salidaReasignarDisponible } from '@/lib/notariaSinMargen'
+import { EtiquetaPrueba } from '@/components/expedientes/EtiquetaPrueba'
+import { MarcaPruebaAviso, MarcaPruebaBoton } from '@/components/expedientes/MarcaPrueba'
 
 function ExpedienteDetalleContenido() {
   const params = useParams()
@@ -175,7 +182,7 @@ function ExpedienteDetalleContenido() {
   // refrescan en sitio (sin desmontarse ni pasar por el skeleton de página).
   const [cargas, setCargas] = useState(0)
   // Etapa real del estudio (revisión del Resumen, 23-oct): ordena el Resumen, la barra y el chip.
-  const { etapa, esperaHasta, coaFallido, citaActiva } = useEtapaEstudio(
+  const { etapa, esperaHasta, coaFallido, citaActiva, firmaNotaria } = useEtapaEstudio(
     user?.rol === 'solicitante' ? null : expediente,
     user?.rol !== 'gerencia_consulta',
     cargas,
@@ -633,7 +640,10 @@ function ExpedienteDetalleContenido() {
       ? // El vocabulario de su barra y de rutas-resultado (no «Borrador» ni «Condicionado»).
         expediente.estado === 'borrador'
         ? 'En preparación'
-        : expediente.estado === 'condicionado'
+        : // Flujo §10: al prospecto, «No aprobable por ahora» (no el «No aprobado» de la Oficina Virtual).
+          expediente.estado === 'rechazado' || (expediente.estado === 'cerrado' && expediente.estado_pre_cancelacion === 'rechazado')
+          ? 'No aprobable por ahora'
+          : expediente.estado === 'condicionado'
           ? condicionCoa && !prospectoSinAccion
             ? condicionCoa.obligatoria ? 'Necesita un coarrendatario' : 'Está cerca'
             : 'En revisión'
@@ -666,11 +676,17 @@ function ExpedienteDetalleContenido() {
   // Reabierto por un reemplazo, igual: la franja ya dice que se espera a la persona nueva.
   const turnoBase =
     etapaTurno && etapaTurno !== 'espera_coarrendatario' && etapaTurno !== 'reapertura'
-      ? turnoDeEtapa(etapaTurno, !!condicionCoa, {
-          coarrendatarioEnCurso: apelacionLeida ? (coaEsperaLeida?.enCurso ?? null) : null,
-          apelacion: apelacionRadicada,
-          enVerificacion: !!segundoEnVerificacion,
-        })
+      ? turnoDeEtapa(
+          etapaTurno,
+          !!condicionCoa,
+          {
+            coarrendatarioEnCurso: apelacionLeida ? (coaEsperaLeida?.enCurso ?? null) : null,
+            apelacion: apelacionRadicada,
+            enVerificacion: !!segundoEnVerificacion,
+          },
+          // Adenda 6.1 §4: el contrato en firma espera el registro en notaría: el turno es de quien gestiona.
+          { firmaNotaria },
+        )
       : null
   // La lista no le pone turno a la visita (como el RPC), pero a la inmobiliaria y al
   // propietario sí les toca: agendarla o marcarla como hecha. Sin esto la franja no decía de quién era.
@@ -688,6 +704,8 @@ function ExpedienteDetalleContenido() {
         firmarHasta: expediente.firmar_hasta,
         vencioEn: expediente.traba_contrato?.vencio_en,
         sinMargen: expediente.traba_contrato?.sin_margen,
+        notariaSinMargen: !!expediente.notaria_sin_margen,
+        registroDirecto: expediente.notaria_sin_margen?.registro_directo === true,
         ahoraMs: ahora,
       })
     : null
@@ -708,9 +726,15 @@ function ExpedienteDetalleContenido() {
           canonHabilitadoCop: expediente.traba_contrato?.canon_habilitado_cop ?? titular?.canon_habilitado_cop ?? null,
           inmuebleId: expediente.inmueble?.id,
           puedeReevaluar: expediente.traba_contrato?.codigo === 'canon_excede' && expediente.traba_contrato.puede_reevaluar === true,
-          // Como la tarjeta de la evaluación: se reasigna la evaluación ya ejecutada del titular.
+          // Como la tarjeta de la evaluación: se reasigna la evaluación ya ejecutada del titular. En la ventana sin margen
+          // para la firma digital (el contrato irá a notaría) la API no deja reasignar (409): no se ofrece.
           estudio:
-            titular?.estado === 'completado' && !titular.condicion_coarrendatario
+            titular &&
+            salidaReasignarDisponible({
+              evaluacionCompletada: titular.estado === 'completado',
+              condicionCoarrendatario: !!titular.condicion_coarrendatario,
+              notariaSinMargen: !!expediente.notaria_sin_margen,
+            })
               ? {
                   id: titular.id,
                   canonEvaluado: titular.canon_evaluado ?? null,
@@ -718,6 +742,8 @@ function ExpedienteDetalleContenido() {
                     expediente.traba_contrato?.canon_habilitado_cop ??
                     (titular.desenlace ? (titular.canon_habilitado_cop ?? null) : undefined),
                   hastaCanon: titular.hasta_canon === true,
+                  // Adenda 6 §7: sin el dato de la API no se promete «sin costo».
+                  reevaluacionSinCosto: expediente.reevaluacion_sin_costo === true,
                 }
               : null,
           onReasignado: fetchExpediente,
@@ -757,6 +783,8 @@ function ExpedienteDetalleContenido() {
                 <Badge estado={estadoBadge} label={etiquetaEtapa} className="rounded-xl" />
               )}
               {vigencia && !expediente.cancelado_at && <VigenciaFila vigencia={vigencia} pastilla />}
+              {/* Punto 5 del reporte de la Oficina Virtual: estudio marcado como prueba (la marca solo le llega a Cofianza). */}
+              {expediente.marca_prueba?.es_prueba && <EtiquetaPrueba />}
               {isLoading && (
                 <span role="status" className="inline-flex items-center gap-1 text-xs text-gray-500">
                   <IconLoader size={14} className="animate-spin" />
@@ -781,6 +809,11 @@ function ExpedienteDetalleContenido() {
                   <IconEye size={16} />
                   {expediente.inmobiliaria_id ? 'Ver como la inmobiliaria' : 'Ver como el propietario'}
                 </Link>
+              )}
+              {/* Punto 5 del reporte de la Oficina Virtual: marcar o quitar la marca de prueba (administrador y operador; la
+                  API lo exige). No en «ver como» (solo lectura) ni sin la marca (API anterior o no se pudo leer). */}
+              {puedeMarcarPrueba(usuarioReal?.rol) && !verComo && expediente.marca_prueba && (
+                <MarcaPruebaBoton expedienteId={id} esPrueba={expediente.marca_prueba.es_prueba} alCambiar={() => void fetchExpediente()} />
               )}
               {transiciones === null ? (
                 <Button variante="secondary" className="min-h-10" onClick={() => fetchExpediente()}>
@@ -911,6 +944,7 @@ function ExpedienteDetalleContenido() {
             />
           )}
         </dl>
+        {expediente.marca_prueba && !verComo && <MarcaPruebaAviso marca={expediente.marca_prueba} />}
       </header>
 
       {/* Avance y turno: dónde está el estudio y a quién le toca. */}
@@ -934,11 +968,13 @@ function ExpedienteDetalleContenido() {
             Como la lista: lo propio en coral con flecha; el turno de otros, en gris. */}
         {etapaTurno && user?.rol !== 'solicitante' && (() => {
           // Cofianza verifica al segundo firmante: con el estudio «aprobado con segundo firmante» o ya aprobado.
-          const verificacion = !!segundoEnVerificacion || etapaTurno === 'coarrendatario_en_verificacion'
+          // Adenda 6 §4: también las listas del solicitante sin verificar en un estudio aprobado.
+          const verificacion = !!segundoEnVerificacion || etapaTurno === 'coarrendatario_en_verificacion' || etapaTurno === 'solicitante_en_verificacion'
           const revisionAnalista = etapaTurno === 'decision' && !condicionCoa
           const opcionesTurno = {
             revision: revisionAnalista || (etapaTurno === 'segundo_firmante' && apelacionRadicada && !verificacion),
             verificacion,
+            verificacionDe: etapaTurno === 'solicitante_en_verificacion' ? ('solicitante' as const) : ('segundo' as const),
             analista: puedeAsignar,
             sinEjecutar: etapaTurno === 'sin_ejecutar',
             // El aprobado con segundo firmante siempre espera a otra persona; la decisión, solo con la condición.
@@ -948,16 +984,26 @@ function ExpedienteDetalleContenido() {
             // Ya hay un segundo firmante invitado sin responder: «reenvíele la invitación o invite a otra persona».
             invitado: puedeEditar && !!coaEsperaLeida?.invitado,
             // Con traba o sin segundo firmante en curso, la misma acción que la pastilla de la lista
-            // («Su turno: ajustar el canon…», «Su turno: invitar al segundo firmante»). En el canal del
+            // («Aprobado hasta $X…», «Su turno: invitar al segundo firmante»). En el canal del
             // propietario directo la API no admite segundo firmante: sin acción propia, su texto dice por qué.
             accion:
               turno !== 'gestor'
                 ? undefined
                 : etapaTurno === 'segundo_firmante'
                   ? accionSegundoFirmante(titularCondicionado)
-                  : esEtapaDeTraba(etapaTurno)
-                    ? ACCION_GESTOR[etapaTurno]
-                    : undefined,
+                  : etapaTurno === 'canon_excede'
+                    ? accionCanon(expediente.traba_contrato, { sinReasignar: !!expediente.notaria_sin_margen })
+                    : esEtapaDeTraba(etapaTurno)
+                      ? ACCION_GESTOR[etapaTurno]
+                      : etapaTurno === 'firma' && firmaNotaria
+                        ? // Adenda 6.1 §4: «Su turno: registrar el contrato firmado en notaría» (como la lista).
+                          ACCION_CARGA_NOTARIA
+                        : undefined,
+            // Oficina Virtual (punto 13), como la lista: «Aprobado hasta $X. Elija un inmueble de ese valor o pida bajar el canon».
+            fraseGestor:
+              turno === 'gestor' && etapaTurno === 'canon_excede'
+                ? fraseCanonGestor(expediente.traba_contrato, { propietario: user?.rol === 'propietario', sinReasignar: !!expediente.notaria_sin_margen })
+                : undefined,
             // Como en la lista: si otro analista ya la tomó, «En revisión de X» (o «Lo verifica X») y sin coral.
             tomadoPor: (revisionAnalista || verificacion) && puedeAsignar ? analistaAjeno(expediente.analista, user?.id) : null,
           }
@@ -1003,6 +1049,8 @@ function ExpedienteDetalleContenido() {
                     textoTraba: expediente.traba_contrato?.texto ?? null,
                     segundoEnVerificacion,
                     reemplazoPosible,
+                    firmaNotaria,
+                    textoNotariaSinMargen: expediente.notaria_sin_margen?.texto ?? null,
                   })}
                 </p>
               </div>
@@ -1127,7 +1175,7 @@ function ExpedienteDetalleContenido() {
                 titulo="Estudio cerrado"
                 descripcion={
                   <>
-                    <p>El estudio no fue aprobable y el caso quedó cerrado.</p>
+                    <p>El estudio no quedó aprobado y se cerró.</p>
                     {textoVisible(expediente.motivo_rechazo, { externo: !esRolInterno(user?.rol) }) && (
                       <p className="mt-1">
                         <span className="font-semibold">Motivo:</span>{' '}
@@ -1312,13 +1360,17 @@ function ExpedienteDetalleContenido() {
                         expediente.estado !== 'cerrado' &&
                         expediente.estado !== 'rechazado' &&
                         expediente.inmueble?.reservado_por_expediente_id !== id &&
-                        (!!expediente.inmueble || expediente.estado === 'aprobado')
+                        (!!expediente.inmueble || expediente.estado === 'aprobado') &&
+                        // En la ventana sin margen para la firma digital (el contrato irá a notaría) reasignar responde
+                        // 409 «cree un estudio nuevo»: no se ofrece, como en las salidas del canon.
+                        !expediente.notaria_sin_margen
                       }
                       coarrendatarioVigente={coarrendatarioVigente}
                       expedienteEstado={expediente.estado}
                       cierre={cierreDelEstudio(expediente.estado, expediente.estado_pre_cancelacion)}
                       reaperturaAbierta={!!expediente.reapertura_abierta}
                       venceReapertura={expediente.vence_reapertura ?? null}
+                      reevaluacionSinCosto={expediente.reevaluacion_sin_costo === true}
                       // Un cambio de persona mueve el estado del estudio: encabezado, banner y tarjeta, coherentes.
                       onExpedienteCambio={fetchExpediente}
                     />
@@ -1423,8 +1475,8 @@ function ExpedienteDetalleContenido() {
                   <div className="space-y-3 text-sm">
                     <InfoRow label="Dirección" value={expediente.inmueble.direccion} />
                     <InfoRow
-                      label="Ciudad"
-                      value={`${expediente.inmueble.ciudad}, ${expediente.inmueble.departamento}`}
+                      label="Municipio"
+                      value={etiquetaMunicipio(expediente.inmueble.ciudad, expediente.inmueble.departamento)}
                     />
                     <InfoRow
                       label="Tipo"
@@ -1432,8 +1484,8 @@ function ExpedienteDetalleContenido() {
                     />
                     {expediente.inmueble.uso && (
                       <InfoRow
-                        label="Uso"
-                        value={{ vivienda: 'Vivienda', mixto: 'Mixto', comercial: 'Comercio', local_comercial: 'Comercio' }[expediente.inmueble.uso] || expediente.inmueble.uso}
+                        label="Destinación"
+                        value={{ vivienda: 'Vivienda', mixto: 'Mixta', comercial: 'Comercial', local_comercial: 'Comercial' }[expediente.inmueble.uso] || expediente.inmueble.uso}
                       />
                     )}
                     {expediente.inmueble.estrato && (
@@ -1524,8 +1576,8 @@ function ExpedienteDetalleContenido() {
                     )}
                     {expediente.solicitante.ciudad && (
                       <InfoRow
-                        label="Ciudad"
-                        value={`${expediente.solicitante.ciudad}, ${expediente.solicitante.departamento || ''}`}
+                        label="Municipio"
+                        value={etiquetaMunicipio(expediente.solicitante.ciudad, expediente.solicitante.departamento)}
                       />
                     )}
                     {expediente.solicitante.ocupacion && (
@@ -1541,12 +1593,8 @@ function ExpedienteDetalleContenido() {
                     {expediente.solicitante.nivel_educativo && (
                       <InfoRow label="Nivel educativo" value={expediente.solicitante.nivel_educativo} />
                     )}
-                    {expediente.solicitante.habitara_inmueble !== null && (
-                      <InfoRow
-                        label="Habitará el inmueble"
-                        value={expediente.solicitante.habitara_inmueble ? 'Sí' : 'No'}
-                      />
-                    )}
+                    {/* Adenda 6 §8: lo que la persona respondió al autorizar este estudio; sin respuesta, «No lo indicó». */}
+                    <InfoRow label="Habitará el inmueble" value={textoHabitara(expediente.solicitante.habitara_inmueble)} />
                   </div>
                 ) : (
                   <p className="text-sm text-gray-500">Sin solicitante asociado</p>

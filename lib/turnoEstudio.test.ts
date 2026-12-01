@@ -4,7 +4,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { analistaAjeno, textoTurno, turnoPropio } from './turnoEstudio'
+import { ACCION_CARGA_NOTARIA, analistaAjeno, textoTurno, turnoPropio } from './turnoEstudio'
 
 test('turno de quien gestiona: «Su turno», «Turno del gestor» o «Turno de su equipo», con la acción', () => {
   assert.equal(textoTurno('gestor', 'gestor', { accion: 'crear el contrato' }), 'Su turno: crear el contrato')
@@ -89,4 +89,23 @@ test('analista ajeno: el nombre de quien la tomó, si no es quien mira', () => {
   assert.equal(analistaAjeno({ id: 'a1', nombre: 'Ana', apellido: 'Prueba' }, 'a1'), null)
   assert.equal(analistaAjeno(null, 'a1'), null)
   assert.equal(analistaAjeno({ id: 'a1', nombre: '', apellido: null }, 'a2'), 'otro analista')
+})
+
+test('Adenda 6 §4: Cofianza verifica las listas del solicitante en un estudio aprobado', () => {
+  const o = { verificacion: true, verificacionDe: 'solicitante' as const }
+  assert.equal(textoTurno('cofianza', 'cofianza', { ...o, analista: true }), 'Su turno: registrar la verificación de listas')
+  assert.equal(textoTurno('cofianza', 'gestor', o), 'Cofianza verifica al solicitante')
+  assert.equal(textoTurno('cofianza', 'cofianza', { ...o, analista: true, tomadoPor: 'Ana Analista' }), 'Lo verifica Ana Analista')
+  assert.equal(turnoPropio('cofianza', 'cofianza', { ...o, analista: true }), true)
+  assert.equal(turnoPropio('cofianza', 'gestor', o), false)
+})
+
+test('Adenda 6.1 §4: en notaría no se esperan firmas: «Su turno: registrar el contrato firmado en notaría»', () => {
+  assert.equal(ACCION_CARGA_NOTARIA, 'registrar el contrato firmado en notaría')
+  assert.equal(textoTurno('gestor', 'gestor', { accion: ACCION_CARGA_NOTARIA }), 'Su turno: registrar el contrato firmado en notaría')
+  assert.equal(textoTurno('gestor', 'cofianza', { accion: ACCION_CARGA_NOTARIA }), 'Turno del gestor: registrar el contrato firmado en notaría')
+  // Si llega como 'firmas' con la marca, tampoco dice «Esperando las firmas».
+  assert.equal(textoTurno('firmas', 'gestor', { firmaNotaria: true }), 'Su turno: registrar el contrato firmado en notaría')
+  assert.equal(textoTurno('firmas', 'equipo', { firmaNotaria: true }), 'Turno de su equipo: registrar el contrato firmado en notaría')
+  assert.equal(textoTurno('firmas', 'gestor'), 'Esperando las firmas')
 })

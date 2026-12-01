@@ -23,11 +23,13 @@ import {
 } from '@/components/icons'
 import {
   adminActualizarConvenio,
+  adminCambiarContratosSinMatricula,
   adminListBeneficios,
   adminListInmobiliarias,
   adminListMiembros,
   adminCambiarRolMiembro,
   adminRevocarMiembro,
+  type AutorizacionSinMatricula,
   type InmobiliariaAdmin,
   type AdminMiembrosResponse,
   type BeneficiosResponse,
@@ -38,6 +40,14 @@ import {
 import { formatCurrency, formatDate } from '@/lib/constants'
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton'
 import { AccesoNubyAdmin } from '@/components/integraciones/AccesoNubyAdmin'
+import {
+  AUTORIZACION_CAMBIO_EN_OTRA_SESION,
+  AUTORIZACION_CAMBIO_SIN_RELEER,
+  RESUMEN_SIN_MATRICULA_AUTORIZADA,
+  avisoCambioSinMatricula,
+  estadoAutorizacionSinMatricula,
+  mensajeCambioSinMatricula,
+} from '@/lib/matriculaArrendador'
 
 const MODALIDAD_LABEL: Record<ModalidadFianza, string> = {
   trasladada: 'Trasladada (la paga el arrendatario)',
@@ -98,6 +108,105 @@ function ConvenioPanel({ org, onGuardado }: { org: InmobiliariaAdmin; onGuardado
           Guardar
         </button>
       </div>
+    </div>
+  )
+}
+
+/**
+ * Contratos sin matrícula de arrendador (pedido de Gerencia del 30-nov-2026): Cofianza autoriza a una inmobiliaria
+ * sin matrícula (p. ej. una fundación que arrienda) a generar contratos con la matrícula pendiente. Solo el
+ * administrador; queda en la bitácora. Los contratos ya generados no cambian.
+ */
+function SinMatriculaPanel({
+  org,
+  onGuardado,
+  onRecargar,
+}: {
+  org: InmobiliariaAdmin
+  onGuardado: (a: AutorizacionSinMatricula) => void
+  /** Vuelve a leer las inmobiliarias sin esqueletos (el interruptor no se desmonta y conserva el foco); null si falla. */
+  onRecargar: () => Promise<InmobiliariaAdmin[] | null>
+}) {
+  const autorizada = org.contratos_sin_matricula === true
+  // Sin poder leer la autorización no se ofrece cambiarla (no se sabe cómo está).
+  const noLeida = org.contratos_sin_matricula_no_leida === true
+  const [confirmar, setConfirmar] = useState(false)
+  const [guardando, setGuardando] = useState(false)
+
+  const cambiar = async () => {
+    setGuardando(true)
+    try {
+      const r = await adminCambiarContratosSinMatricula(org.id, !autorizada)
+      onGuardado(r)
+      toast.success(avisoCambioSinMatricula(org.nombre, r.contratos_sin_matricula === true))
+    } catch (err: unknown) {
+      // Otro administrador la cambió entre tanto: se muestra cómo quedó, sin recargar la página con esqueletos.
+      if ((err as { code?: string }).code === 'SIN_MATRICULA_CAMBIADA') {
+        // El aviso dice lo que de verdad se ve: solo «ya se muestra» si la relectura trajo la autorización.
+        const releida = (await onRecargar())?.find((x) => x.id === org.id)
+        toast.error(releida && !releida.contratos_sin_matricula_no_leida ? AUTORIZACION_CAMBIO_EN_OTRA_SESION : AUTORIZACION_CAMBIO_SIN_RELEER)
+      } else {
+        toast.error((err as { message?: string }).message || 'No se pudo cambiar la autorización')
+      }
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  return (
+    <div className="px-4 sm:px-5 py-4 border-b border-gray-100">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p id={`sin-matricula-${org.id}`} className="text-sm font-medium text-gray-900">
+            Contratos sin matrícula de arrendador
+          </p>
+          <p
+            id={`sin-matricula-estado-${org.id}`}
+            role={noLeida ? 'alert' : undefined}
+            className={`mt-0.5 text-xs ${noLeida ? 'text-red-700' : 'text-gray-500'}`}
+          >
+            {estadoAutorizacionSinMatricula(org, formatDate)}
+          </p>
+        </div>
+        {/* Área de toque de 40 px (p-2 -m-2) alrededor del interruptor de 24 px. Sin poder leer la autorización no
+            se muestra (apagado se confundiría con «No autorizada»). */}
+        {!noLeida && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={autorizada}
+            aria-labelledby={`sin-matricula-${org.id}`}
+            aria-describedby={`sin-matricula-estado-${org.id}`}
+            disabled={guardando}
+            onClick={() => setConfirmar(true)}
+            className="-m-2 flex-shrink-0 rounded-full p-2 disabled:opacity-50"
+          >
+            <span
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${autorizada ? 'bg-primary-600' : 'bg-gray-300'}`}
+            >
+              <span
+                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${autorizada ? 'translate-x-6' : 'translate-x-1'}`}
+              />
+            </span>
+          </button>
+        )}
+      </div>
+      <ConfirmDialog
+        isOpen={confirmar}
+        onClose={() => setConfirmar(false)}
+        onConfirm={cambiar}
+        title={autorizada ? '¿Quitar la autorización de contratos sin matrícula?' : '¿Autorizar contratos sin matrícula?'}
+        message={
+          <div className="space-y-2">
+            {mensajeCambioSinMatricula(org.nombre, autorizada).map((parrafo) => (
+              <p key={parrafo}>{parrafo}</p>
+            ))}
+          </div>
+        }
+        confirmLabel={autorizada ? 'Quitar la autorización' : 'Autorizar'}
+        variant={autorizada ? 'danger' : 'default'}
+        isLoading={guardando}
+      />
     </div>
   )
 }
@@ -374,11 +483,23 @@ export default function AdminInmobiliariasPage() {
     void cargarOrgs()
   }, [cargarOrgs])
 
+  // Relectura sin esqueletos (p. ej. tras un 409): los paneles abiertos no se desmontan y el foco se conserva.
+  const recargarOrgs = useCallback(async (): Promise<InmobiliariaAdmin[] | null> => {
+    try {
+      const lista = await adminListInmobiliarias()
+      setOrgs(lista)
+      return lista
+    } catch {
+      // Sin la relectura queda lo que se ve; el aviso le pide recargar la página.
+      return null
+    }
+  }, [])
+
   return (
     <div className="max-w-4xl mx-auto">
       <PageHeader
         title="Miembros de inmobiliarias"
-        subtitle="Gestione el convenio, los miembros y los titulares de cada organización aliada."
+        subtitle="Gestione el convenio, la autorización de contratos sin matrícula de arrendador, los miembros y los titulares de cada organización aliada."
       />
 
       {loading ? (
@@ -438,6 +559,9 @@ export default function AdminInmobiliariasPage() {
                         Fianza por defecto: {MODALIDAD_LABEL[o.modalidad_fianza_defecto]}
                       </p>
                     )}
+                    {o.contratos_sin_matricula && (
+                      <p className="text-xs text-gray-500 truncate">{RESUMEN_SIN_MATRICULA_AUTORIZADA}</p>
+                    )}
                   </div>
                   {open ? (
                     <IconChevronDown size={18} className="text-gray-500 flex-shrink-0" />
@@ -452,6 +576,11 @@ export default function AdminInmobiliariasPage() {
                       onGuardado={(m) =>
                         setOrgs((xs) => xs.map((x) => (x.id === o.id ? { ...x, modalidad_fianza_defecto: m } : x)))
                       }
+                    />
+                    <SinMatriculaPanel
+                      org={o}
+                      onGuardado={(a) => setOrgs((xs) => xs.map((x) => (x.id === o.id ? { ...x, ...a } : x)))}
+                      onRecargar={recargarOrgs}
                     />
                     <BeneficioPanel orgId={o.id} />
                     <AccesoNubyAdmin orgId={o.id} orgNombre={o.nombre} />

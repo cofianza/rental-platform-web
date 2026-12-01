@@ -32,6 +32,7 @@ import {
   type ExpedientesTableProps,
 } from './ExpedientesTable'
 import { SORTABLE_COLUMNS } from './constants'
+import { EtiquetaPrueba } from './EtiquetaPrueba'
 
 type Props = Omit<ExpedientesTableProps, 'miembrosResponsablesById'>
 
@@ -187,6 +188,8 @@ export function ExpedientesTablaCofianza({
     return (
       <p className="text-xs tabular-nums text-gray-500">
         <span className="whitespace-nowrap font-medium text-gray-700">{formatNumeroEstudio(expediente.numero_expediente)}</span>
+        {/* Punto 5 del reporte de la Oficina Virtual: solo llega con «Mostrar estudios de prueba». */}
+        {expediente.es_prueba && <EtiquetaPrueba className="ml-1.5 px-1.5 py-0 align-middle" />}
         {/* El separador va pegado al documento: sin documento, o si este baja de línea, no queda un «·» colgando. */}
         {documento && <span className="whitespace-nowrap"> · {documento}</span>}
       </p>

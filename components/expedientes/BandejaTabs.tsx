@@ -35,7 +35,7 @@ const BANDEJAS: Array<{
     label: 'Reabiertos y devueltos',
     estado: 'en_revision',
     siHay: true,
-    nota: 'Estudios no aprobables que se reabrieron por un cambio de persona (esperan a la persona nueva) y estudios devueltos a revisión a mano.',
+    nota: 'Estudios no aprobados que se reabrieron por un cambio de persona (esperan a la persona nueva) y estudios devueltos a revisión a mano.',
   },
   { label: 'Incompletos', estado: 'informacion_incompleta', siHay: true },
   // Reporte de Gerencia (21-nov), punto 6: «En revisión de Cofianza», con el conteo y el filtro del chip
@@ -44,8 +44,8 @@ const BANDEJAS: Array<{
   { label: 'En revisión de Cofianza', estado: 'condicionado' },
   { label: 'Aprobados', estado: 'aprobado' },
   // U12: un no aprobable que ya se cerró pasa a «Cerrados» (el estado formal es cerrado).
-  { label: 'No aprobables', estado: 'rechazado', nota: 'Los no aprobables que ya se cerraron están en «Cerrados».' },
-  { label: 'Cerrados', estado: 'cerrado', nota: 'Incluye los cancelados, los finalizados y los no aprobables que ya se cerraron.' },
+  { label: 'No aprobados', estado: 'rechazado', nota: 'Los no aprobados que ya se cerraron están en «Cerrados».' },
+  { label: 'Cerrados', estado: 'cerrado', nota: 'Incluye los cancelados, los finalizados y los no aprobados que ya se cerraron.' },
 ]
 
 export interface BandejaTabsProps {
@@ -58,6 +58,8 @@ export interface BandejaTabsProps {
   requiereAccionActivo?: boolean
   /** false: el interruptor va en la barra de filtros (ToggleAsignados). */
   mostrarToggle?: boolean
+  /** Los contadores son de otro filtro: no se muestran sus números ('cargando' mientras llegan; 'sin_dato' si fallaron). */
+  conteosOcultos?: 'cargando' | 'sin_dato'
 }
 
 export function BandejaTabs({
@@ -68,6 +70,7 @@ export function BandejaTabs({
   onToggleMisExpedientes,
   requiereAccionActivo = false,
   mostrarToggle = true,
+  conteosOcultos,
 }: BandejaTabsProps) {
   const conRevision = revisionCofianzaDisponible(stats)
   const getCount = (estado: EstadoExpediente | null): number => {
@@ -123,6 +126,14 @@ export function BandejaTabs({
                   {/* Sin punto de color: en las inactivas era un punto gris en cada una, y el
                       color de la activa ya lo da el fondo. */}
                   {rotulo(bandeja)}
+                  {conteosOcultos === 'cargando' ? (
+                    <span aria-hidden="true" className="inline-block h-4 w-5 animate-pulse rounded-full bg-gray-200" />
+                  ) : conteosOcultos === 'sin_dato' ? (
+                    <span title="No se pudo contar" className="text-xs text-gray-500">
+                      <span aria-hidden="true">—</span>
+                      <span className="sr-only">no se pudo contar</span>
+                    </span>
+                  ) : (
                   <span
                     className={cn(
                       'inline-flex items-center justify-center min-w-[20px] px-1.5 py-0.5 rounded-full text-xs font-semibold tabular-nums',
@@ -135,6 +146,7 @@ export function BandejaTabs({
                   >
                     {count}
                   </span>
+                  )}
                 </button>
               )
             })}

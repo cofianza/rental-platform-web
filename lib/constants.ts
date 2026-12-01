@@ -27,6 +27,13 @@ export interface NavItem {
   group?: string
 }
 
+/**
+ * Cupos de estudios: se gestionan en UN lugar, la sección Pagos de la Oficina Virtual (reporte del 25-nov, punto 9).
+ * La ruta se queda en /configuracion: la pasarela de pagos vuelve aquí al terminar una compra (la URL la arma la API)
+ * y las notificaciones ya enviadas enlazan a ella.
+ */
+export const RUTA_CUPOS = '/configuracion/creditos-estudios'
+
 // Grupos del sidebar en el orden de aparición (mockup 15_*).
 export const NAV_GROUPS = ['Principal', 'Operación', 'Financiero', 'Administración'] as const
 
@@ -231,10 +238,12 @@ export const NAV_ITEMS: NavItem[] = [
     // miembros de cada organización multi-tenant.
     // Icono propio (no Building2): en el sidebar colapsado compartía icono con
     // "Inmobiliarias" y las dos entradas eran indistinguibles.
+    // Aquí también se autoriza a una inmobiliaria a generar contratos sin matrícula
+    // de arrendador (pedido de Gerencia del 30-nov-2026): la descripción lo dice.
     label: 'Miembros de inmobiliarias',
     href: '/admin/inmobiliarias',
     icon: 'UserPlus',
-    description: 'Titulares, miembros e invitaciones de cada inmobiliaria aliada',
+    description: 'Titulares, miembros, invitaciones y autorización de contratos sin matrícula de cada inmobiliaria aliada',
     resource: 'usuarios',
     requiredRoles: ['administrador'],
     group: 'Administración',
@@ -368,7 +377,7 @@ export const ESTADOS_EXPEDIENTE: Record<EstadoExpediente, EstadoConfig> = {
     borderColor: 'border-green-300',
   },
   rechazado: {
-    label: 'No aprobable',
+    label: 'No aprobado',
     color: 'red',
     bgColor: 'bg-red-100',
     textColor: 'text-red-700',
@@ -671,7 +680,7 @@ export const ESTADOS_RESULTADO_ESTUDIO: Record<ResultadoEstudioType, EstadoConfi
     borderColor: 'border-green-300',
   },
   rechazado: {
-    label: 'No aprobable',
+    label: 'No aprobado',
     color: 'red',
     bgColor: 'bg-red-100',
     textColor: 'text-red-700',

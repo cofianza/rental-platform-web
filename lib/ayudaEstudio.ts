@@ -17,7 +17,7 @@ export const AYUDA = {
     'Si el nombre o el documento quedaron mal escritos, corríjalos antes de que la persona autorice y reenvíele el enlace. Corregir solo el nombre no gasta corrección del documento.',
   // Sin cortes ni números (Política §2).
   evaluacion:
-    'Cofianza revisa primero las condiciones que no admiten excepción, como una mora actual o aparecer en listas restrictivas. Si se cumplen, calcula su propio puntaje con el historial de pagos, el endeudamiento y el canon frente al ingreso; por eso un buen puntaje de la central no basta por sí solo. El resultado puede ser aprobado, aprobado con la condición de sumar un coarrendatario, en revisión de un analista o no aprobable. Normalmente llega en minutos; si hay coarrendatario, la decisión espera un tiempo limitado a que autorice.',
+    'Cofianza revisa primero las condiciones que no admiten excepción, como una mora actual o aparecer en listas restrictivas. Si se cumplen, calcula su propio puntaje con el historial de pagos, el endeudamiento y el canon frente al ingreso; por eso un buen puntaje de la central no basta por sí solo. El resultado puede ser aprobado, aprobado con la condición de sumar un coarrendatario, en revisión de un analista o no aprobado. Normalmente llega en minutos; si hay coarrendatario, la decisión espera un tiempo limitado a que autorice.',
   evaluaciones:
     'Las consultas a las centrales de riesgo de este estudio: la del titular y, si hay, la del coarrendatario. Cada persona se consulta apenas autoriza.',
   coarrendatario:
@@ -78,13 +78,15 @@ export const AYUDA_ETAPA: Record<EtapaEstudio, string> = {
     'El estudio está aprobado, pero el segundo firmante que aceptó todavía no tiene resultado. Puede esperarlo o seguir sin él: el contrato se hará solo con el titular.',
   coarrendatario_en_verificacion:
     'El estudio está aprobado. Cofianza está verificando al segundo firmante: puede esperar el resultado o seguir sin él (sale del estudio y el contrato se hará solo con el titular).',
+  solicitante_en_verificacion:
+    'El estudio está aprobado. Cofianza está terminando una verificación del solicitante: cuando termine, podrá continuar con el contrato desde este estudio.',
   vencido:
     'El resultado del estudio ya no sirve para el contrato: venció o ya no alcanza el tiempo para firmar. Para continuar, cree un estudio nuevo.',
   firma: 'El contrato está en firma electrónica: falta que firmen todas las partes.',
   firma_incompleta: 'La firma quedó incompleta y la fianza no opera. Abra el contrato: allí verá qué aviso aceptar y si puede reenviarlo o debe cancelarlo.',
   vigente: 'El contrato está firmado y vigente.',
   finalizado: 'El estudio terminó y queda para consulta.',
-  no_aprobado: 'El estudio no quedó aprobable. Abajo están el motivo y, si aplica, cómo apelar.',
+  no_aprobado: 'El estudio no quedó aprobado. Abajo están el motivo y, si aplica, cómo apelar.',
   cancelado: 'El estudio se canceló y no continúa.',
   // Punto 5 del reporte: el mismo texto para todos (lo que falta lo hace la persona nueva).
   reapertura: TEXTO_REAPERTURA,
@@ -110,6 +112,8 @@ export const AYUDA_ETAPA_TERCERO: Partial<Record<EtapaEstudio, string>> = {
     'El estudio está aprobado, pero el segundo firmante que aceptó todavía no tiene resultado. La inmobiliaria o el propietario pueden esperarlo o seguir sin él.',
   coarrendatario_en_verificacion:
     'El estudio está aprobado. Cofianza verifica al segundo firmante antes de vincularlo al contrato; la inmobiliaria o el propietario pueden esperar el resultado o seguir sin él.',
+  solicitante_en_verificacion:
+    'El estudio está aprobado. Cofianza termina una verificación del solicitante antes de que se pueda crear el contrato; la inmobiliaria o el propietario solo esperan.',
   vencido:
     'El resultado del estudio ya no sirve para el contrato: venció o ya no alcanza el tiempo para firmar. Para continuar hace falta un estudio nuevo.',
   firma_incompleta: 'La firma quedó incompleta y la fianza no opera. Falta que la inmobiliaria o el propietario la reenvíen o cancelen el contrato.',
@@ -140,6 +144,8 @@ export const AYUDA_ETAPA_EQUIPO: Partial<Record<EtapaEstudio, string>> = {
     'El estudio está aprobado, pero el segundo firmante que aceptó todavía no tiene resultado. Alguien de su equipo con permiso de edición puede esperarlo o seguir sin él.',
   coarrendatario_en_verificacion:
     'El estudio está aprobado. Cofianza está verificando al segundo firmante: alguien de su equipo con permiso de edición puede esperar el resultado o seguir sin él.',
+  solicitante_en_verificacion:
+    'El estudio está aprobado. Cofianza está terminando una verificación del solicitante: cuando termine, alguien de su equipo con permiso de edición podrá crear el contrato.',
   vencido:
     'El resultado del estudio ya no sirve para el contrato: venció o ya no alcanza el tiempo para firmar. Alguien de su equipo con permiso de edición puede crear un estudio nuevo.',
   firma_incompleta:
@@ -164,17 +170,21 @@ const TEXTO_SEGUNDO_EN_VERIFICACION_TERCERO = 'Cofianza verifica al segundo firm
 export const TEXTO_VERIFICAR_SEGUNDO_FIRMANTE =
   'Verifique al segundo firmante en su evaluación, aquí abajo: allí están las acciones disponibles.'
 
+/** Adenda 6 §4: al analista, con las listas del solicitante sin verificar en un estudio aprobado. */
+export const TEXTO_REGISTRAR_LISTAS_SOLICITANTE =
+  'Faltan las listas restrictivas del solicitante: verifíquelas en Auco y registre la verificación en su evaluación, aquí abajo.'
+
 /**
  * No aprobable, cuando alguna persona se puede reemplazar: la salida va antes que la apelación. La apelación,
  * «si todavía aplica»: su plazo pudo vencer o agotarse (lo dice el banner de abajo).
  */
 const NO_APROBADO_CON_REEMPLAZO: Record<VistaTurno, string> = {
   gestor:
-    'El estudio no quedó aprobable. Puede reemplazar a una persona en «Personas del estudio», aquí abajo, o, si todavía aplica, el solicitante puede apelar (vea abajo).',
+    'El estudio no quedó aprobado. Puede reemplazar a una persona en «Personas del estudio», aquí abajo, o, si todavía aplica, el solicitante puede apelar (vea abajo).',
   equipo:
-    'El estudio no quedó aprobable. Alguien de su equipo con permiso de edición puede reemplazar a una persona en «Personas del estudio», aquí abajo, o, si todavía aplica, el solicitante puede apelar (vea abajo).',
+    'El estudio no quedó aprobado. Alguien de su equipo con permiso de edición puede reemplazar a una persona en «Personas del estudio», aquí abajo, o, si todavía aplica, el solicitante puede apelar (vea abajo).',
   cofianza:
-    'El estudio no quedó aprobable. La inmobiliaria o el propietario pueden reemplazar a una persona o, si todavía aplica, el solicitante puede apelar (vea abajo).',
+    'El estudio no quedó aprobado. La inmobiliaria o el propietario pueden reemplazar a una persona o, si todavía aplica, el solicitante puede apelar (vea abajo).',
 }
 
 /**
@@ -228,12 +238,22 @@ export function queSigue(
     segundoEnVerificacion?: 'api' | 'web' | false
     /** No aprobable: alguna persona del estudio se puede reemplazar (lo dice el texto de `persona_a5d`). */
     reemplazoPosible?: boolean
+    /** Adenda 6.1 §4: el contrato en firma espera el registro del contrato firmado en notaría (no hay firma electrónica). */
+    firmaNotaria?: boolean
+    /**
+     * Decisión de Gerencia del 30-nov-2026: `notaria_sin_margen.texto` de la API (sin margen para la firma digital, el
+     * contrato irá a notaría y hasta cuándo enviarlo). Manda en la etapa 'contrato' de quien gestiona.
+     */
+    textoNotariaSinMargen?: string | null
   },
 ): string {
   const analista = o.vista === 'cofianza' && o.analista
   // Al analista, con el segundo firmante en verificación (también con el estudio ya aprobado): qué le toca.
   if (analista && (etapa === 'coarrendatario_en_verificacion' || (etapa === 'segundo_firmante' && o.segundoEnVerificacion))) {
     return o.enLista ? paraLista(TEXTO_VERIFICAR_SEGUNDO_FIRMANTE) : TEXTO_VERIFICAR_SEGUNDO_FIRMANTE
+  }
+  if (analista && etapa === 'solicitante_en_verificacion') {
+    return o.enLista ? paraLista(TEXTO_REGISTRAR_LISTAS_SOLICITANTE) : TEXTO_REGISTRAR_LISTAS_SOLICITANTE
   }
   if (etapa === 'segundo_firmante' && o.segundoEnVerificacion) {
     // La API redacta el texto de cada rol (quien gestiona, Cofianza); el respaldo, solo si lo dedujo la web.
@@ -244,6 +264,9 @@ export function queSigue(
   if (etapa === 'no_aprobado' && o.reemplazoPosible) {
     const texto = NO_APROBADO_CON_REEMPLAZO[o.vista]
     return o.enLista ? paraLista(texto) : texto
+  }
+  if (etapa === 'contrato' && o.vista === 'gestor' && o.textoNotariaSinMargen && !o.sinInmueble && !o.perfilIncompleto) {
+    return o.enLista ? paraLista(o.textoNotariaSinMargen) : o.textoNotariaSinMargen
   }
   if (esEtapaDeTraba(etapa) && o.vista === 'gestor') {
     // Con el perfil incompleto no puede actuar: el texto de la API le diría que haga algo que no puede.
@@ -276,8 +299,18 @@ export function paraLista(texto: string): string {
   return EN_LISTA.reduce((t, [re, por]) => t.replace(re, por), texto)
 }
 
+/** Adenda 6.1 §4: el contrato en firma espera el registro en notaría; lo hace quien gestiona el estudio. */
+const FIRMA_NOTARIA: Record<VistaTurno, string> = {
+  gestor:
+    'El contrato se firma en notaría: descárguelo, hágalo autenticar en notaría y regístrelo en la pantalla del contrato, con la fecha del sello, antes de que venza el plazo. La fianza se activa con el registro.',
+  equipo:
+    'El contrato se firma en notaría: alguien de su equipo con permiso de edición lo descarga, lo hace autenticar en notaría y lo registra con la fecha del sello. La fianza se activa con el registro.',
+  cofianza: 'El contrato se firma en notaría: falta que quien gestiona el estudio registre el contrato autenticado. La fianza se activa con el registro.',
+}
+
 function queSigueBase(etapa: EtapaEstudio, o: Parameters<typeof queSigue>[1]): string {
   const gestor = o.vista === 'gestor'
+  if (etapa === 'firma' && o.firmaNotaria) return FIRMA_NOTARIA[o.vista]
   if (etapa === 'visita' && o.citaActiva && o.vista !== 'cofianza') {
     return o.vista === 'gestor'
       ? 'La visita ya está agendada. Cuando se haga, márquela como realizada en la tarjeta de la cita, aquí abajo.'
