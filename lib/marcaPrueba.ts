@@ -4,7 +4,8 @@
  * las reglas de la web en un lugar. Puro.
  *
  * Quién: marcar o desmarcar, administrador y operador (la API lo exige); ver la etiqueta y el filtro «Mostrar estudios
- * de prueba», todo el equipo de Cofianza. La inmobiliaria y el propietario no ven los estudios de prueba en sus listas.
+ * de prueba», todo el equipo de Cofianza. La inmobiliaria y el propietario no ven los estudios de prueba en sus listas;
+ * el solicitante sí ve los suyos (su lista no es una cifra).
  */
 
 import type { IMarcaPrueba } from '@/types/expediente'
@@ -16,11 +17,19 @@ export const puedeMarcarPrueba = (rol: string | null | undefined): boolean => !!
 /** La etiqueta de la fila y del detalle. */
 export const TEXTO_ETIQUETA_PRUEBA = 'Prueba'
 /** Lo que la etiqueta significa (la ayuda al pasar el ratón y el aviso del detalle). */
-export const AYUDA_ETIQUETA_PRUEBA = 'Estudio de prueba: no cuenta en las cifras ni en las listas de estudios.'
+export const AYUDA_ETIQUETA_PRUEBA = 'Estudio de prueba: no cuenta en las cifras de estudios.'
+/** Quién lo ve en su lista (aviso del detalle): el solicitante siempre ve sus propios estudios, marcados o no. */
+export const QUIEN_VE_ESTUDIO_PRUEBA = 'La inmobiliaria o el propietario no lo ven en su lista; el solicitante sí lo ve en la suya.'
 
 /** El interruptor de la lista de Cofianza y la nota que lo acompaña encendido. */
 export const TEXTO_MOSTRAR_PRUEBA = 'Mostrar estudios de prueba'
-export const NOTA_MOSTRAR_PRUEBA = 'Los estudios de prueba se muestran con la etiqueta «Prueba»; no cuentan en las pestañas ni salen en la exportación.'
+export const NOTA_MOSTRAR_PRUEBA =
+  'Los estudios de prueba se muestran con la etiqueta «Prueba»; no cuentan en las pestañas ni salen en la exportación. El total de arriba sí los incluye.'
+
+/** El 409 de la API cuando otra persona cambió la marca entre tanto: el estudio se vuelve a cargar y se dice. */
+export const CODIGO_MARCA_CAMBIADA = 'MARCA_PRUEBA_CAMBIADA'
+export const MARCA_CAMBIADA_RECARGADA = 'Otra persona cambió la marca de este estudio mientras tanto. Se volvió a cargar el estudio: revise cómo quedó.'
+export const esMarcaCambiada = (err: unknown): boolean => (err as { code?: string } | null)?.code === CODIGO_MARCA_CAMBIADA
 
 /** Máximo del motivo (el de la API). */
 export const MAX_MOTIVO_PRUEBA = 500

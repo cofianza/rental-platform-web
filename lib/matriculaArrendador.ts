@@ -10,12 +10,35 @@
 export const MATRICULA_PENDIENTE = 'Pendiente'
 
 /** Lo que se escribe en el campo cuando no hay matrícula (comparado sin tildes, mayúsculas ni signos). */
-const MARCADORES_SIN_MATRICULA = new Set(['NA', 'N A', 'NO APLICA', 'NO TIENE', 'NO HAY', 'PENDIENTE', 'SIN', 'SIN MATRICULA', 'NINGUNA'])
+const MARCADORES_SIN_MATRICULA = new Set([
+  'NA',
+  'N A',
+  'NO APLICA',
+  'NO TIENE',
+  'NO TIENE MATRICULA',
+  'NO HAY',
+  'NO REGISTRA',
+  'NO',
+  'PENDIENTE',
+  'EN TRAMITE',
+  'POR DEFINIR',
+  'SIN',
+  'SIN MATRICULA',
+  'SIN NUMERO',
+  'SN',
+  'S N',
+  'ND',
+  'N D',
+  'NINGUNA',
+  'NINGUNO',
+])
 
 /**
  * ¿Este valor del campo «matrícula de arrendador» NO es un número de matrícula? Vacío; solo ceros y/o signos («000»,
- * «0», «-»); o un marcador («N/A», «NO APLICA», «PENDIENTE», «SIN», «XXX»…), sin distinguir mayúsculas ni tildes. La
- * misma regla que la API (perfil-arrendador/matricula-pendiente.ts): cuenta SOLO con la autorización de Cofianza.
+ * «0», «-»); o un marcador («N/A», «NO APLICA», «PENDIENTE», «SIN», «S/N», «SIN NÚMERO», «NINGUNO», «NO», «NO
+ * REGISTRA», «EN TRÁMITE», «N/D», «POR DEFINIR», «XXX»…), sin distinguir mayúsculas ni tildes. El marcador tiene que
+ * ser TODO el valor: «0001», «MA-000», «000 A» o «000X» siguen siendo un número. La misma regla que la API
+ * (perfil-arrendador/matricula-pendiente.ts, con la misma lista): cuenta SOLO con la autorización de Cofianza.
  */
 export function sinNumeroMatricula(valor: string | null | undefined): boolean {
   if (!valor || !valor.trim()) return true
@@ -47,7 +70,7 @@ export const NOTA_SIN_MATRICULA_LECTURA =
 
 /** No se pudo leer la autorización (la API lo marca con contratos_sin_matricula_no_leida): no es que falte la matrícula. */
 export const AUTORIZACION_NO_VERIFICADA =
-  'No pudimos verificar la autorización de Cofianza para contratar sin matrícula. Recargue para intentarlo de nuevo.'
+  'No pudimos verificar la autorización de Cofianza para contratar sin matrícula. Recargue la página para intentarlo de nuevo.'
 
 /** Lo que falta para guardar si, con la autorización, hay número de matrícula pero no la entidad que la expidió. */
 export const FALTA_EXPEDIDA_POR = 'Matrícula expedida por: si escribe el número, también es necesaria para el contrato'
@@ -81,26 +104,53 @@ export function documentoObligatorio(tipo: string, obligatorio: boolean, sinMatr
   return tipo === 'matricula_arrendador' && sinMatricula ? false : obligatorio
 }
 
-/** Lo que dice la gestión de inmobiliarias (administrador) sobre la autorización. */
+/**
+ * Lo que dice la gestión de inmobiliarias (administrador) sobre la autorización. Sin ella, la API solo frena con el
+ * campo VACÍO: lo que la inmobiliaria tenga escrito cuenta como número y se imprime (también «000» o «N/A»), así que
+ * «No autorizada» no promete que los contratos «exigen» una matrícula de verdad (revisión del 30-nov).
+ */
 export function estadoAutorizacionSinMatricula(o: {
   contratos_sin_matricula?: boolean
   contratos_sin_matricula_en?: string | null
   contratos_sin_matricula_por?: string | null
   contratos_sin_matricula_no_leida?: boolean
 }, formatoFecha: (iso: string) => string): string {
-  if (o.contratos_sin_matricula_no_leida) return 'No se pudo leer la autorización. Recargue para intentarlo de nuevo.'
-  if (!o.contratos_sin_matricula) return 'No autorizada: los contratos de la inmobiliaria exigen la matrícula de arrendador.'
+  if (o.contratos_sin_matricula_no_leida) return 'No se pudo leer la autorización. Recargue la página para intentarlo de nuevo.'
+  if (!o.contratos_sin_matricula) {
+    return 'No autorizada: con el campo de la matrícula de arrendador vacío, la inmobiliaria no puede generar contratos. Lo que tenga escrito se imprime como número de matrícula (también «000» o «N/A»).'
+  }
   const cuando = o.contratos_sin_matricula_en ? ` el ${formatoFecha(o.contratos_sin_matricula_en)}` : ''
   const quien = o.contratos_sin_matricula_por ? ` por ${o.contratos_sin_matricula_por}` : ''
   return `Autorizada${cuando}${quien}: la inmobiliaria puede generar contratos sin matrícula de arrendador; si no la registra, el contrato dice «Pendiente».`
 }
 
-/** El mensaje del diálogo para autorizar o quitar la autorización (el administrador). */
-export function mensajeCambioSinMatricula(nombre: string, autorizada: boolean): string {
+/**
+ * El mensaje del diálogo para autorizar o quitar la autorización (el administrador), en párrafos. Al QUITARLA, la API
+ * solo frena con el campo vacío: un valor que no es número («000», «N/A») vuelve a contar como número y se imprime, así
+ * que el diálogo lo advierte y pide corregirlo (revisión del 30-nov; bloquearlo de verdad es decisión de Gerencia).
+ */
+export function mensajeCambioSinMatricula(nombre: string, autorizada: boolean): string[] {
   return autorizada
-    ? `Si ${nombre} no tiene registrada su matrícula de arrendador, no podrá generar ni enviar a firma contratos (tampoco los que ya tienen vista previa) ni registrar inmuebles nuevos hasta registrar su número (y, para los contratos, la entidad que la expidió). Los contratos ya enviados a firma desde el asistente, los que ya están en la plataforma de firma y los firmados no cambian. Los de la plantilla anterior que esperan la verificación de identidad del arrendatario, o cuyo proceso de firma venció, no saldrán a firma: habrá que cancelarlos y generarlos de nuevo. La inmobiliaria no recibe aviso automático.`
-    : `${nombre} podrá registrar inmuebles y generar contratos sin matrícula de arrendador. Si la inmobiliaria no escribe su número de matrícula en «Datos de mi inmobiliaria», el contrato dirá «Pendiente» y, si usa su propio contrato con el Anexo de condiciones, la declaración del arrendador en el Anexo no mencionará la matrícula. La inmobiliaria no recibe aviso automático.`
+    ? [
+        `Sin la autorización, ${nombre} no podrá generar ni enviar a firma contratos, ni registrar inmuebles nuevos, mientras el campo de su matrícula de arrendador esté vacío (para los contratos necesita también la entidad que la expidió).`,
+        `Atención: un valor que no es un número (por ejemplo «000» o «N/A») no frena los contratos: volverá a imprimirse como número de matrícula. Si ${nombre} tiene guardado uno, pídale que lo corrija en «Datos de mi inmobiliaria».`,
+        'Los contratos ya enviados a firma y los firmados no cambian. La inmobiliaria no recibe aviso automático.',
+      ]
+    : [
+        `${nombre} podrá registrar inmuebles y generar contratos sin matrícula de arrendador. Si la inmobiliaria no escribe su número de matrícula en «Datos de mi inmobiliaria», el contrato dirá «Pendiente» y, si usa su propio contrato con el Anexo de condiciones, la declaración del arrendador en el Anexo no mencionará la matrícula.`,
+        'La inmobiliaria no recibe aviso automático.',
+      ]
 }
+
+/** El aviso al guardar el cambio. Al quitarla no promete un freno que un «000» guardado no tiene. */
+export function avisoCambioSinMatricula(nombre: string, autorizada: boolean): string {
+  return autorizada
+    ? `Autorización guardada: los contratos de ${nombre} ya no exigen la matrícula de arrendador.`
+    : `Autorización quitada. Si ${nombre} tiene guardado un valor que no es un número (por ejemplo «000»), pídale que lo corrija: se imprimirá como número de matrícula.`
+}
+
+/** La fila plegada de la inmobiliaria autorizada (lo autorizado son los contratos, no la matrícula). */
+export const RESUMEN_SIN_MATRICULA_AUTORIZADA = 'Contratos sin matrícula de arrendador: autorizados'
 
 /** Lo que se muestra cuando otro administrador la cambió entre tanto (409) y ya se releyó cómo quedó. */
 export const AUTORIZACION_CAMBIO_EN_OTRA_SESION = 'La autorización cambió en otra sesión. Ya se muestra cómo quedó.'

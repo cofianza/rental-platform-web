@@ -8,7 +8,7 @@
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 import { expedienteService } from '@/services/expedienteService'
-import { textosMarcaPrueba } from '@/lib/marcaPrueba'
+import { MARCA_CAMBIADA_RECARGADA, esMarcaCambiada, textosMarcaPrueba } from '@/lib/marcaPrueba'
 
 export function useMarcaPrueba(expedienteId: string, alTerminar?: () => void) {
   const [guardando, setGuardando] = useState(false)
@@ -24,6 +24,13 @@ export function useMarcaPrueba(expedienteId: string, alTerminar?: () => void) {
         alTerminar?.()
         return true
       } catch (err) {
+        // Otra persona la cambió entre tanto (409): lo que se ve está viejo. Se vuelve a cargar el estudio para que el
+        // botón y el aviso digan cómo quedó (antes el aviso pedía recargar la página a mano).
+        if (esMarcaCambiada(err)) {
+          toast.error(MARCA_CAMBIADA_RECARGADA)
+          alTerminar?.()
+          return false
+        }
         toast.error(err instanceof Error ? err.message : 'No se pudo cambiar la marca del estudio. Intente de nuevo.')
         return false
       } finally {

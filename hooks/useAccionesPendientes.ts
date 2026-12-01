@@ -43,7 +43,7 @@ import { oficinaVirtualService } from '@/services/oficinaVirtualService'
 import type { ICita } from '@/types/cita'
 import type { IExpediente } from '@/types/expediente'
 import type { IAccionesOficina } from '@/types/oficinaVirtual'
-import { totalesDeAcciones, type TotalesAcciones } from '@/lib/conteosOficina'
+import { citasPorHabilitar, totalesDeAcciones, type TotalesAcciones } from '@/lib/conteosOficina'
 
 
 export interface AccionesPendientes {
@@ -66,9 +66,6 @@ export interface AccionesPendientes {
   /** Todos los aprobados con traba leídos (sin el vencido), para desplegar cada grupo en el Inicio. */
   aprobadosConTraba: IExpediente[]
 }
-
-/** Estudios todavía sin decidir (la cláusula (a) de «Requieren su acción»): solo en ellos se habilita la evaluación. */
-const ESTADOS_SIN_DECIDIR = ['borrador', 'en_revision', 'informacion_incompleta']
 
 const EMPTY: AccionesPendientes = {
   porConfirmar: [],
@@ -136,17 +133,9 @@ export function useAccionesPendientes() {
           })
           .slice(0, 5)
         // «No habilitar» deja estudio_habilitado en false: ya se decidió, no es pendiente. Una vez por estudio y solo
-        // si el estudio sigue sin decidir (punto 10; el mismo criterio que el total de la API).
-        const vistos = new Set<string>()
-        porHabilitar = citas
-          .filter((c) => {
-            if (c.estado !== 'realizada' || c.expediente?.estudio_habilitado !== false || c.expediente.estudio_rechazado) return false
-            if (c.expediente.estado && !ESTADOS_SIN_DECIDIR.includes(c.expediente.estado)) return false
-            if (vistos.has(c.expediente.id)) return false
-            vistos.add(c.expediente.id)
-            return true
-          })
-          .slice(0, 5)
+        // si el estudio sigue sin decidir (punto 10; el mismo criterio que el total de la API). Con los ids del grupo
+        // que manda la API, solo esas filas: el total no cuenta los estudios marcados como prueba y las filas tampoco.
+        porHabilitar = citasPorHabilitar(citas, acciones?.evaluaciones_por_habilitar_ids).slice(0, 5)
       }
 
       // ── Categoria contratos por generar (5 visibles, como las otras) ──

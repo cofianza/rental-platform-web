@@ -1,7 +1,17 @@
 /** Punto 5 del reporte de la Oficina Virtual: textos y reglas de la marca de prueba (node:test, como las demás pruebas de lib). Datos ficticios. */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { detalleMarcaPrueba, puedeMarcarPrueba, textosMarcaPrueba, NOTA_MOSTRAR_PRUEBA, TEXTO_ETIQUETA_PRUEBA } from './marcaPrueba'
+import {
+  AYUDA_ETIQUETA_PRUEBA,
+  MARCA_CAMBIADA_RECARGADA,
+  NOTA_MOSTRAR_PRUEBA,
+  QUIEN_VE_ESTUDIO_PRUEBA,
+  TEXTO_ETIQUETA_PRUEBA,
+  detalleMarcaPrueba,
+  esMarcaCambiada,
+  puedeMarcarPrueba,
+  textosMarcaPrueba,
+} from './marcaPrueba'
 
 const fecha = (iso: string) => `[${iso.slice(0, 10)}]`
 
@@ -30,6 +40,23 @@ test('los textos dicen qué pasa en cada sentido, en usted y con «estudio»', (
   }
   assert.equal(TEXTO_ETIQUETA_PRUEBA, 'Prueba')
   assert.match(NOTA_MOSTRAR_PRUEBA, /no cuentan en las pestañas ni salen en la exportación/)
+  // Revisión del 30-nov: con el filtro encendido, el total «N estudios» de arriba sí los cuenta; se dice.
+  assert.match(NOTA_MOSTRAR_PRUEBA, /El total de arriba sí los incluye\.$/)
+})
+
+test('revisión 30-nov: el aviso del detalle no dice que nadie lo ve en las listas (el solicitante sí)', () => {
+  assert.equal(AYUDA_ETIQUETA_PRUEBA, 'Estudio de prueba: no cuenta en las cifras de estudios.')
+  assert.doesNotMatch(AYUDA_ETIQUETA_PRUEBA, /listas/)
+  assert.equal(QUIEN_VE_ESTUDIO_PRUEBA, 'La inmobiliaria o el propietario no lo ven en su lista; el solicitante sí lo ve en la suya.')
+})
+
+test('revisión 30-nov: el 409 de «otra persona cambió la marca» se reconoce por su código y dice que se recargó', () => {
+  assert.equal(esMarcaCambiada({ code: 'MARCA_PRUEBA_CAMBIADA' }), true)
+  assert.equal(esMarcaCambiada({ code: 'MARCA_PRUEBA_CON_CONTRATO' }), false)
+  assert.equal(esMarcaCambiada(new Error('x')), false)
+  assert.equal(esMarcaCambiada(null), false)
+  assert.match(MARCA_CAMBIADA_RECARGADA, /Se volvió a cargar el estudio/)
+  assert.doesNotMatch(MARCA_CAMBIADA_RECARGADA, /Recargue/)
 })
 
 test('el aviso del detalle: quién, cuándo y el motivo, si los hay', () => {

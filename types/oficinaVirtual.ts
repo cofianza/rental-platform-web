@@ -81,6 +81,11 @@ export interface IAccionesOficina {
   citas_por_realizar: number
   /** Estudios (uno por estudio) con la visita realizada y la evaluación sin habilitar, todavía sin decidir. */
   evaluaciones_por_habilitar: number
+  /**
+   * Los ids de esos estudios: las filas del grupo (armadas desde las citas) se cruzan con ellos para que digan lo
+   * mismo que el total (sin los estudios marcados como prueba). Ausente con una API anterior.
+   */
+  evaluaciones_por_habilitar_ids?: string[]
   contratos_por_generar: number
   aprobados_canon_excede: number
   aprobados_segundo_firmante: number

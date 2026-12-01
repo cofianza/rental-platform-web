@@ -1,7 +1,7 @@
 /** Reporte de la Oficina Virtual (25-nov), puntos 1, 11 y 13 (node:test, como las demás pruebas de lib). Cifras ficticias. */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { detalleAprobacion, textoAprobamos, textoEstudiosPeriodo, totalesDeAcciones, TEXTO_PERIODO } from './conteosOficina'
+import { citasPorHabilitar, detalleAprobacion, textoAprobamos, textoEstudiosPeriodo, totalesDeAcciones, TEXTO_PERIODO } from './conteosOficina'
 import type { IAprobacionOficina } from '@/types/oficinaVirtual'
 
 const a = (o: Partial<IAprobacionOficina>): IAprobacionOficina => ({
@@ -94,4 +94,31 @@ test('puntos 1 y 11: el inicio dice el total de cada grupo (el de la API), no la
   })
   // Una API anterior: las filas que se ven, como antes.
   assert.deepEqual(totalesDeAcciones(null, filas), { ...filas, esperandoAutorizacion: null })
+})
+
+test('revisión 30-nov: las filas de «Evaluaciones por habilitar» son las del total de la API (sin los estudios de prueba)', () => {
+  const cita = (id: string, expedienteId: string, o: Record<string, unknown> = {}, estado = 'realizada') => ({
+    id,
+    estado,
+    expediente: { id: expedienteId, estado: 'en_revision', estudio_habilitado: false, estudio_rechazado: false, ...o },
+  })
+  const citas = [
+    cita('c1', 'e1'),
+    cita('c2', 'e1'), // segunda visita del mismo estudio: una fila
+    cita('c3', 'e-prueba'), // marcado como prueba: la API no lo cuenta
+    cita('c4', 'e2', { estudio_habilitado: true }),
+    cita('c5', 'e3', { estudio_rechazado: true }),
+    cita('c6', 'e4', { estado: 'cerrado' }),
+    cita('c7', 'e5', {}, 'confirmada'),
+    { id: 'c8', estado: 'realizada' }, // sin el estudio embebido
+  ]
+  // Con los ids de la API: solo los del grupo.
+  assert.deepEqual(citasPorHabilitar(citas, ['e1']).map((c) => c.id), ['c1'])
+  // La API dice que no hay ninguno: ninguna fila (no «como antes»).
+  assert.deepEqual(citasPorHabilitar(citas, []), [])
+  // Una API anterior (sin el campo): como antes, por los datos de la cita.
+  assert.deepEqual(citasPorHabilitar(citas, undefined).map((c) => c.id), ['c1', 'c3'])
+  assert.deepEqual(citasPorHabilitar(citas, null).map((c) => c.id), ['c1', 'c3'])
+  // Un id de la API que no está entre las citas leídas (tope de 50) no inventa filas.
+  assert.deepEqual(citasPorHabilitar(citas, ['e1', 'e-otro']).map((c) => c.id), ['c1'])
 })
