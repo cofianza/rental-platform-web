@@ -37,3 +37,37 @@ export function textoCotejoYaNoHaceFalta(pendientes: number): string {
     ? 'Ya no hacen falta los cotejos de identidad que faltaban: solo sirven para la firma digital, que ya no alcanza.'
     : 'Ya no hace falta el cotejo de identidad que faltaba: solo sirve para la firma digital, que ya no alcanza.'
 }
+
+/**
+ * Revisión adversaria del 30-nov-2026: en la ventana sin margen (`notaria_sin_margen` del estudio) la API no deja
+ * reasignar el estudio a otra propiedad (409: reasignar pide margen para firmar), así que las salidas del canon no lo
+ * ofrecen, como ya no ofrecen «Evaluar de nuevo». Queda pactar un canon dentro de lo aprobado. Pura.
+ */
+export function salidaReasignarDisponible(o: { evaluacionCompletada: boolean; condicionCoarrendatario: boolean; notariaSinMargen: boolean }): boolean {
+  return o.evaluacionCompletada && !o.condicionCoarrendatario && !o.notariaSinMargen
+}
+
+/**
+ * Revisión adversaria (B6): algún cotejo de identidad del contrato quedó pendiente y ya no se pide (`no_requerida`: al
+ * resultado le quedan menos de tres días), aunque el contrato todavía no tenga abierto el registro en notaría. Al
+ * arrendatario no se le dice «haga el cotejo» (su enlace responde que ya no hace falta): se le dice que firma en notaría.
+ */
+export function cotejoYaNoRequerido(verificaciones: ReadonlyArray<{ estado?: string; no_requerida?: boolean }>): boolean {
+  return verificaciones.some((v) => v.estado === 'pendiente' && v.no_requerida === true)
+}
+
+/**
+ * Lo que la tarjeta del arrendatario dice de la firma en notaría. Con el contrato ya marcado para notaría
+ * (`firma_notaria: true`), manda su motivo: 'sin_margen_auco' = por falta de margen; sin él, por un cotejo no completado
+ * («a su costo»), aunque el cotejo de otra persona haya quedado pendiente y ya no se pida. Sin esa marca (quien tramita
+ * todavía no lo preparó para notaría), un cotejo pendiente que ya no se pide lo anticipa: notaría por falta de margen. Pura.
+ */
+export function notariaParaArrendatario(o: {
+  firmaNotaria: boolean
+  motivo?: string | null
+  verificaciones: ReadonlyArray<{ estado?: string; no_requerida?: boolean }>
+}): { enNotaria: boolean; sinMargen: boolean } {
+  if (o.firmaNotaria) return { enNotaria: true, sinMargen: o.motivo === 'sin_margen_auco' }
+  const sinCotejo = cotejoYaNoRequerido(o.verificaciones)
+  return { enNotaria: sinCotejo, sinMargen: sinCotejo }
+}

@@ -24,6 +24,7 @@ import type { IContrato } from '@/types/contrato'
 import type { IVerificacionIdentidad } from '@/types/firma'
 import { useRefrescoExpediente } from '@/components/expedientes/ExpedienteRefresco'
 import { abrirEnPestana } from '@/lib/utils'
+import { notariaParaArrendatario } from '@/lib/notariaSinMargen'
 import { IconAlertTriangle, IconCheckCircle, IconClock, IconDownload, IconRefresh } from '@/components/icons'
 
 // Fechas date-only (YYYY-MM-DD): construir al mediodia UTC para que toLocaleDateString
@@ -268,11 +269,19 @@ export function ContratoSolicitanteCard({ expedienteId, expedienteEstado }: Cont
     return null
   }
 
+  // Revisión adversaria (B6): un cotejo pendiente que ya no se pide (al resultado le quedan menos de tres días) también
+  // es notaría por falta de margen, aunque quien tramita todavía no haya preparado el contrato para notaría: no se le
+  // dice «haga el cotejo» (su enlace responde que ya no hace falta).
+  // Si el contrato ya dice notaría, manda SU motivo (por un cotejo no completado sigue siendo «a su costo», aunque el
+  // cotejo de otra persona haya quedado sin pedirse).
   // Adenda 6 §2: sin el cotejo aprobado de todas las personas, el contrato se firma en notaría (no llega enlace).
-  const enNotaria = contrato.firma_notaria === true
   // Decisión del 30-nov-2026: por falta de margen para la firma digital (con el cotejo aprobado o sin hacer): sin «a su
   // costo», que es del cotejo no completado (quién paga en este caso no está decidido).
-  const notariaSinMargen = enNotaria && contrato.firma_notaria_motivo === 'sin_margen_auco'
+  const { enNotaria, sinMargen: notariaSinMargen } = notariaParaArrendatario({
+    firmaNotaria: contrato.firma_notaria === true,
+    motivo: contrato.firma_notaria_motivo,
+    verificaciones,
+  })
 
   // Borrador / en_revision / aprobado → contrato aún no listo para el solicitante.
   if (contrato.estado === 'borrador' || contrato.estado === 'en_revision' || contrato.estado === 'aprobado') {

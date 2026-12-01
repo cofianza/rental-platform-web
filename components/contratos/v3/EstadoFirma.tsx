@@ -149,8 +149,9 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
   // Auco notifica en orden: el turno es del primero que no ha firmado (en notaría no hay turnos).
   const turno = s?.estado === 'en_firma' && !notaria ? firmantes.find((f) => f.estado !== 'firmado') : undefined
   const bloqueados = s?.estado === 'en_firma' ? firmantes.filter((f) => f.estado === 'bloqueado') : []
-  // Las partes están congeladas: reintentar daría el mismo rechazo (la API tampoco lo deja).
-  const rechazoDatos = (enFirma || incompleta) && s?.estado === 'fallido' && s.motivo === 'AUCO_DATOS'
+  // Las partes están congeladas: reintentar daría el mismo rechazo (la API tampoco lo deja). Sin margen para la firma
+  // digital el contrato va a notaría, donde ese rechazo no aplica: no se le pide cancelar (se ofrece «Preparar para notaría»).
+  const rechazoDatos = (enFirma || incompleta) && s?.estado === 'fallido' && s.motivo === 'AUCO_DATOS' && !e.notariaSinMargenHasta
   const notaBase = !enFirma || e.reintento || rechazoDatos ? undefined : s ? NOTA_SOBRE[s.estado] : e.identidadPendientes === 0 ? NOTA_SOBRE.creando : undefined
   const nota = notaria ? undefined : interno && notaBase === NOTA_SOBRE.creando ? NOTA_CREANDO_INTERNO : notaBase
   const motivo = motivoDe(s, interno, !!notaria)
@@ -502,7 +503,7 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
           </Aviso>
         )}
 
-        {enFirma && (e.reintento || cotejoYaNoSePide) && notariaSinMargen && e.notariaSinMargenHasta && (
+        {enFirma && notariaSinMargen && e.notariaSinMargenHasta && (
           <Aviso tono="aviso">
             {cotejoYaNoSePide && <p className="mb-1 font-semibold text-gray-900">{textoCotejoYaNoHaceFalta(e.identidadPendientes)}</p>}
             <p>{editable ? notariaSinMargen : avisoNotariaSinMargenSoloLectura(formatDateTime(e.notariaSinMargenHasta))}</p>

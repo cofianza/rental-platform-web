@@ -285,6 +285,7 @@ const venceEn = (dias: number) => (dias <= 0 ? 'Vence hoy' : `Vence en ${dias} $
  * - Decisión de Gerencia del 30-nov-2026 (`notariaSinMargen`, lo dice la API): ya no alcanza para la firma digital pero
  *   el contrato irá a notaría y `firmarHasta` es el fin de la vigencia: «Irá a notaría · envíe a firma antes del 25 de
  *   noviembre, 10:00» (ámbar; con la hora y sin contar días: «Vence en 3 días» chocaría con «menos de tres días»).
+ *   Con `registroDirecto` (flujo anterior: «Enviar a firma» responde que va a notaría), «regístrelo antes del…».
  * null en las demás etapas (en firma o con contrato ya no aplica) o sin la fecha. Pura.
  */
 export function vigenciaResultado(
@@ -296,6 +297,8 @@ export function vigenciaResultado(
     sinMargen?: boolean
     /** `notaria_sin_margen` de la API: sin margen para la firma digital, el contrato irá a notaría. */
     notariaSinMargen?: boolean
+    /** `notaria_sin_margen.registro_directo`: sin asistente del contrato no hay «Enviar a firma» que sirva; se registra. */
+    registroDirecto?: boolean
     ahoraMs: number
   },
 ): VigenciaResultado | null {
@@ -324,7 +327,7 @@ export function vigenciaResultado(
         ? `hoy${hora ? ` antes de las ${hora}` : ''}`
         : `antes del ${fechaLegible(hastaFirma, o.ahoraMs)}${hora ? `, ${hora}` : ''}`
     return {
-      texto: `Irá a notaría · envíe a firma ${cuando}`,
+      texto: `Irá a notaría · ${o.registroDirecto ? 'regístrelo' : 'envíe a firma'} ${cuando}`,
       tono: 'ambar',
       titulo: `Ya no alcanza el tiempo para la firma digital: el contrato se firmará con firma autenticada en notaría. El resultado vence el ${fechaLegible(o.hasta)}${horaColombia(o.hasta) ? ` a las ${horaColombia(o.hasta)}` : ''} (hora de Colombia)`,
     }

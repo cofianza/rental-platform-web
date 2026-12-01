@@ -214,8 +214,10 @@ export interface IExpediente {
    * Decisión de Gerencia del 30-nov-2026 (solo si la API lo activó): al resultado le quedan menos de tres días y ya no
    * alcanza el tiempo para la firma digital, pero sigue vigente: el contrato irá a firma en notaría (no es traba). El
    * texto lo redacta la API («Envíe a firma antes del…»). Ausente en los demás casos o con una API anterior.
+   * `registro_directo`: sin el asistente del contrato (flujo anterior, p. ej. el propietario directo) «Enviar a firma»
+   * responde que el contrato va a notaría: se registra desde el detalle del contrato, y la web no dice «envíe a firma».
    */
-  notaria_sin_margen?: { texto: string } | null
+  notaria_sin_margen?: { texto: string; registro_directo?: boolean } | null
   /**
    * Adenda 6 §7: evaluar de nuevo el estudio por un canon mayor (al reasignarlo o desde el contrato) no tiene costo
    * hoy. false: requeriría una consulta adicional o el resultado ya venció. Solo en un aprobado evaluado con la Adenda

@@ -114,6 +114,7 @@ import { setVerComoApi } from '@/lib/api'
 import { etiquetaMunicipio } from '@/lib/municipios'
 import { textoHabitara } from '@/lib/habitara'
 import { puedeMarcarPrueba } from '@/lib/marcaPrueba'
+import { salidaReasignarDisponible } from '@/lib/notariaSinMargen'
 import { EtiquetaPrueba } from '@/components/expedientes/EtiquetaPrueba'
 import { MarcaPruebaAviso, MarcaPruebaBoton } from '@/components/expedientes/MarcaPrueba'
 
@@ -704,6 +705,7 @@ function ExpedienteDetalleContenido() {
         vencioEn: expediente.traba_contrato?.vencio_en,
         sinMargen: expediente.traba_contrato?.sin_margen,
         notariaSinMargen: !!expediente.notaria_sin_margen,
+        registroDirecto: expediente.notaria_sin_margen?.registro_directo === true,
         ahoraMs: ahora,
       })
     : null
@@ -724,9 +726,15 @@ function ExpedienteDetalleContenido() {
           canonHabilitadoCop: expediente.traba_contrato?.canon_habilitado_cop ?? titular?.canon_habilitado_cop ?? null,
           inmuebleId: expediente.inmueble?.id,
           puedeReevaluar: expediente.traba_contrato?.codigo === 'canon_excede' && expediente.traba_contrato.puede_reevaluar === true,
-          // Como la tarjeta de la evaluación: se reasigna la evaluación ya ejecutada del titular.
+          // Como la tarjeta de la evaluación: se reasigna la evaluación ya ejecutada del titular. En la ventana sin margen
+          // para la firma digital (el contrato irá a notaría) la API no deja reasignar (409): no se ofrece.
           estudio:
-            titular?.estado === 'completado' && !titular.condicion_coarrendatario
+            titular &&
+            salidaReasignarDisponible({
+              evaluacionCompletada: titular.estado === 'completado',
+              condicionCoarrendatario: !!titular.condicion_coarrendatario,
+              notariaSinMargen: !!expediente.notaria_sin_margen,
+            })
               ? {
                   id: titular.id,
                   canonEvaluado: titular.canon_evaluado ?? null,
@@ -984,7 +992,7 @@ function ExpedienteDetalleContenido() {
                 : etapaTurno === 'segundo_firmante'
                   ? accionSegundoFirmante(titularCondicionado)
                   : etapaTurno === 'canon_excede'
-                    ? accionCanon(expediente.traba_contrato)
+                    ? accionCanon(expediente.traba_contrato, { sinReasignar: !!expediente.notaria_sin_margen })
                     : esEtapaDeTraba(etapaTurno)
                       ? ACCION_GESTOR[etapaTurno]
                       : etapaTurno === 'firma' && firmaNotaria
@@ -994,7 +1002,7 @@ function ExpedienteDetalleContenido() {
             // Oficina Virtual (punto 13), como la lista: «Aprobado hasta $X. Elija un inmueble de ese valor o pida bajar el canon».
             fraseGestor:
               turno === 'gestor' && etapaTurno === 'canon_excede'
-                ? fraseCanonGestor(expediente.traba_contrato, { propietario: user?.rol === 'propietario' })
+                ? fraseCanonGestor(expediente.traba_contrato, { propietario: user?.rol === 'propietario', sinReasignar: !!expediente.notaria_sin_margen })
                 : undefined,
             // Como en la lista: si otro analista ya la tomó, «En revisión de X» (o «Lo verifica X») y sin coral.
             tomadoPor: (revisionAnalista || verificacion) && puedeAsignar ? analistaAjeno(expediente.analista, user?.id) : null,
@@ -1352,7 +1360,10 @@ function ExpedienteDetalleContenido() {
                         expediente.estado !== 'cerrado' &&
                         expediente.estado !== 'rechazado' &&
                         expediente.inmueble?.reservado_por_expediente_id !== id &&
-                        (!!expediente.inmueble || expediente.estado === 'aprobado')
+                        (!!expediente.inmueble || expediente.estado === 'aprobado') &&
+                        // En la ventana sin margen para la firma digital (el contrato irá a notaría) reasignar responde
+                        // 409 «cree un estudio nuevo»: no se ofrece, como en las salidas del canon.
+                        !expediente.notaria_sin_margen
                       }
                       coarrendatarioVigente={coarrendatarioVigente}
                       expedienteEstado={expediente.estado}
