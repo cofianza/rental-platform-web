@@ -10,6 +10,7 @@ import {
   clavePestanaEstudios,
   esRolCofianza,
   filtrosDesdeUrl,
+  hayFiltrosQueEsconden,
   nombreInmobiliariaElegida,
   opcionesInmobiliaria,
   periodoDe,
@@ -223,4 +224,19 @@ test('punto 5 del reporte: «Mostrar estudios de prueba» en la URL y en los chi
   assert.deepEqual(chipsDeFiltros({ ...f, search: 'casa', incluir_prueba: true }, ctx).map((c) => c.clave), ['search', 'prueba'])
   assert.equal(chipsDeFiltros({ ...f, incluir_prueba: true }, ctx)[0].texto, 'Con estudios de prueba')
   assert.deepEqual(QUITAR_CHIP.prueba, { incluir_prueba: false })
+})
+
+test('revisión 30-nov: «Mostrar estudios de prueba» no esconde estudios; con solo él, el vacío es el de la bandeja', () => {
+  assert.equal(hayFiltrosQueEsconden(f), false)
+  const soloPrueba: IExpedienteFilters = { ...f, incluir_prueba: true }
+  assert.equal(hayFiltrosQueEsconden(soloPrueba), false)
+  // Los que sí esconden: cada uno por separado.
+  assert.equal(hayFiltrosQueEsconden({ ...f, search: 'ana' }), true)
+  assert.equal(hayFiltrosQueEsconden({ ...f, fecha_desde: '2026-11-01' }), true)
+  assert.equal(hayFiltrosQueEsconden({ ...f, fecha_hasta: '2026-11-30' }), true)
+  assert.equal(hayFiltrosQueEsconden({ ...f, analista_id: 'a1' }), true)
+  assert.equal(hayFiltrosQueEsconden({ ...f, miembro_responsable_id: 'm1' }), true)
+  assert.equal(hayFiltrosQueEsconden({ ...f, inmobiliaria_id: SIN_INMOBILIARIA }), true)
+  // Con otro filtro además del interruptor, sigue siendo «con filtros».
+  assert.equal(hayFiltrosQueEsconden({ ...soloPrueba, search: 'ana' }), true)
 })

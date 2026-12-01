@@ -238,10 +238,12 @@ export const NAV_ITEMS: NavItem[] = [
     // miembros de cada organización multi-tenant.
     // Icono propio (no Building2): en el sidebar colapsado compartía icono con
     // "Inmobiliarias" y las dos entradas eran indistinguibles.
+    // Aquí también se autoriza a una inmobiliaria a generar contratos sin matrícula
+    // de arrendador (pedido de Gerencia del 30-nov-2026): la descripción lo dice.
     label: 'Miembros de inmobiliarias',
     href: '/admin/inmobiliarias',
     icon: 'UserPlus',
-    description: 'Titulares, miembros e invitaciones de cada inmobiliaria aliada',
+    description: 'Titulares, miembros, invitaciones y autorización de contratos sin matrícula de cada inmobiliaria aliada',
     resource: 'usuarios',
     requiredRoles: ['administrador'],
     group: 'Administración',

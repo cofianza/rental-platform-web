@@ -27,7 +27,7 @@ import { ExpedientesTablaCofianza, ExpedientesTablaCofianzaSkeleton } from './Ex
 import { EXPEDIENTE_UI_MESSAGES } from './constants'
 import { instanteBogota } from '@/lib/utils'
 import { corregirFiltroDeBandeja, estudioFiltroDeBandeja } from '@/lib/bandejaCofianza'
-import { chipsDeFiltros, esRolCofianza, hoyBogota, QUITAR_CHIP, type ClaveChip } from '@/lib/filtrosExpedientes'
+import { chipsDeFiltros, esRolCofianza, hayFiltrosQueEsconden, hoyBogota, QUITAR_CHIP, type ClaveChip } from '@/lib/filtrosExpedientes'
 import { NOTA_MOSTRAR_PRUEBA } from '@/lib/marcaPrueba'
 
 export function ExpedientesListado() {
@@ -248,7 +248,9 @@ export function ExpedientesListado() {
                   ? activeBandeja === null
                     ? 'asignados'
                     : 'asignados_bandeja'
-                  : hasActiveFilters()
+                  : // Solo los filtros que esconden estudios: con «Mostrar estudios de prueba» y nada más, la bandeja
+                    // vacía está vacía de verdad (no se dice «quite los filtros»).
+                    hayFiltrosQueEsconden(filters)
                     ? 'filtros'
                     : 'bandeja'
               }

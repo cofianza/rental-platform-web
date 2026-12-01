@@ -203,6 +203,17 @@ export function chipsDeFiltros(
   return chips
 }
 
+/**
+ * ¿Hay algún filtro de la barra que ESCONDE estudios (búsqueda, fechas, analista, responsable o inmobiliaria)?
+ * «Mostrar estudios de prueba» no cuenta: agrega filas, no las quita. Con solo él encendido, una bandeja vacía está
+ * vacía de verdad: el vacío es el de la bandeja, sin «Limpiar filtros» (revisión del 30-nov).
+ */
+export function hayFiltrosQueEsconden(
+  f: Pick<IExpedienteFilters, 'search' | 'analista_id' | 'miembro_responsable_id' | 'inmobiliaria_id' | 'fecha_desde' | 'fecha_hasta'>,
+): boolean {
+  return f.search !== '' || f.fecha_desde !== '' || f.fecha_hasta !== '' || f.analista_id !== '' || !!f.miembro_responsable_id || !!f.inmobiliaria_id
+}
+
 // ---------- Los filtros en la URL ----------
 
 /** Los chips de estudio que la lista acepta en la URL. */

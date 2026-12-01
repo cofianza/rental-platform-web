@@ -12,7 +12,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { IconInfo } from '@/components/icons'
 import { useMarcaPrueba } from '@/hooks/useMarcaPrueba'
 import { formatDate } from '@/lib/constants'
-import { AYUDA_ETIQUETA_PRUEBA, MAX_MOTIVO_PRUEBA, detalleMarcaPrueba, textosMarcaPrueba } from '@/lib/marcaPrueba'
+import { AYUDA_ETIQUETA_PRUEBA, MAX_MOTIVO_PRUEBA, QUIEN_VE_ESTUDIO_PRUEBA, detalleMarcaPrueba, textosMarcaPrueba } from '@/lib/marcaPrueba'
 import type { IMarcaPrueba } from '@/types/expediente'
 
 export function MarcaPruebaBoton({
@@ -84,7 +84,7 @@ export function MarcaPruebaAviso({ marca }: { marca: IMarcaPrueba }) {
     <div role="note" className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 sm:ml-[52px]">
       <IconInfo size={16} className="mt-0.5 shrink-0" />
       <p className="min-w-0 break-words">
-        <span className="font-semibold">{AYUDA_ETIQUETA_PRUEBA}</span> La inmobiliaria o el propietario no lo ven en su lista de estudios.
+        <span className="font-semibold">{AYUDA_ETIQUETA_PRUEBA}</span> {QUIEN_VE_ESTUDIO_PRUEBA}
         {detalle && <span className="block text-amber-800">{detalle}</span>}
       </p>
     </div>

@@ -42,6 +42,8 @@ import { Skeleton, SkeletonText } from '@/components/ui/Skeleton'
 import {
   AUTORIZACION_CAMBIO_EN_OTRA_SESION,
   AUTORIZACION_CAMBIO_SIN_RELEER,
+  RESUMEN_SIN_MATRICULA_AUTORIZADA,
+  avisoCambioSinMatricula,
   estadoAutorizacionSinMatricula,
   mensajeCambioSinMatricula,
 } from '@/lib/matriculaArrendador'
@@ -135,11 +137,7 @@ function SinMatriculaPanel({
     try {
       const r = await adminCambiarContratosSinMatricula(org.id, !autorizada)
       onGuardado(r)
-      toast.success(
-        r.contratos_sin_matricula
-          ? `Autorización guardada: los contratos de ${org.nombre} ya no exigen la matrícula de arrendador.`
-          : `Autorización quitada: los contratos de ${org.nombre} vuelven a exigir la matrícula de arrendador.`,
-      )
+      toast.success(avisoCambioSinMatricula(org.nombre, r.contratos_sin_matricula === true))
     } catch (err: unknown) {
       // Otro administrador la cambió entre tanto: se muestra cómo quedó, sin recargar la página con esqueletos.
       if ((err as { code?: string }).code === 'SIN_MATRICULA_CAMBIADA') {
@@ -197,7 +195,13 @@ function SinMatriculaPanel({
         onClose={() => setConfirmar(false)}
         onConfirm={cambiar}
         title={autorizada ? '¿Quitar la autorización de contratos sin matrícula?' : '¿Autorizar contratos sin matrícula?'}
-        message={mensajeCambioSinMatricula(org.nombre, autorizada)}
+        message={
+          <div className="space-y-2">
+            {mensajeCambioSinMatricula(org.nombre, autorizada).map((parrafo) => (
+              <p key={parrafo}>{parrafo}</p>
+            ))}
+          </div>
+        }
         confirmLabel={autorizada ? 'Quitar la autorización' : 'Autorizar'}
         variant={autorizada ? 'danger' : 'default'}
         isLoading={guardando}
@@ -555,7 +559,7 @@ export default function AdminInmobiliariasPage() {
                       </p>
                     )}
                     {o.contratos_sin_matricula && (
-                      <p className="text-xs text-gray-500 truncate">Sin matrícula de arrendador: autorizada</p>
+                      <p className="text-xs text-gray-500 truncate">{RESUMEN_SIN_MATRICULA_AUTORIZADA}</p>
                     )}
                   </div>
                   {open ? (

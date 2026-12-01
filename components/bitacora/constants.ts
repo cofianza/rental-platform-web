@@ -50,6 +50,7 @@ export const ACTION_LABELS: Record<string, string> = {
   expediente_updated: 'Estudio editado',
   expediente_cerrado_sin_acta: 'Estudio cerrado sin acta de entrega',
   expediente_excepcion_tope: 'Excepción de tope de canon autorizada',
+  expediente_marca_prueba: 'Marca de prueba del estudio cambiada',
 
   // Comentarios y asignaciones
   comment_created: 'Comentario agregado',
@@ -353,6 +354,7 @@ export const ACTION_GROUPS: Array<{
       'expediente_updated',
       'expediente_cerrado_sin_acta',
       'expediente_excepcion_tope',
+      'expediente_marca_prueba',
       'assignment_created',
       'comment_created',
       'solicitante_created',
