@@ -153,6 +153,9 @@ export function ExpedientesListado() {
                 // El API de exportar lee fecha_desde/fecha_hasta (dateFrom es de los reportes).
                 ...(filters.fecha_desde ? { fecha_desde: instanteBogota(filters.fecha_desde, 'inicio') } : {}),
                 ...(filters.fecha_hasta ? { fecha_hasta: instanteBogota(filters.fecha_hasta, 'fin') } : {}),
+                // El chip activo (p. ej. «En revisión de Cofianza»): sin él, el archivo traía todo el estado y no las
+                // filas de la pestaña. La API arma el archivo con la misma consulta de la lista.
+                ...(filters.estudio_filtro && filters.estudio_filtro !== 'todos' ? { estudio_filtro: filters.estudio_filtro } : {}),
               }}
               entityName="Estudios"
             />
