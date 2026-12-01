@@ -6,7 +6,7 @@
 
 'use client'
 
-import { useId } from 'react'
+import { forwardRef, useId } from 'react'
 import {
   IconAlertTriangle,
   IconCheck,
@@ -21,8 +21,8 @@ import {
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils'
 import { formatDate, formatDateTime } from '@/lib/constants'
-import { cifrasDeResumen, etiquetaEstadoNuby, etiquetaModoCopia } from '@/lib/integracionNuby'
-import type { AccionNuby } from '@/hooks/useIntegracionNuby'
+import { cifrasDeResumen, CONTACTO_NUBY, etiquetaEstadoNuby, etiquetaModoCopia, listaDeCodigosNuby } from '@/lib/integracionNuby'
+import { MINUTOS_SONDEO_NUBY, type AccionNuby } from '@/hooks/useIntegracionNuby'
 import type { EstadoConexionNuby, IntegracionNuby, TotalesNuby } from '@/types/integracionNuby'
 
 interface Props {
@@ -39,6 +39,8 @@ interface Props {
   sondeoAgotado: boolean
   actualizando: boolean
   onSincronizar: () => void
+  /** Solo administrador: «Aplicar los N cambios de estado» (pide confirmación antes). */
+  onAplicarCambioMasivo?: () => void
   onProbar: () => void
   onCambiar: () => void
   onDesconectar: () => void
@@ -93,21 +95,26 @@ function Aviso({ tono, titulo, children }: { tono: 'rojo' | 'ambar' | 'gris'; ti
   )
 }
 
-export function TarjetaEstadoNuby({
-  esAdmin,
-  integracion,
-  totales,
-  sincronizacionAutomatica,
-  accion,
-  sincronizando,
-  sondeoAgotado,
-  actualizando,
-  onSincronizar,
-  onProbar,
-  onCambiar,
-  onDesconectar,
-  onActualizar,
-}: Props) {
+/** La tarjeta de la conexión. El título recibe el foco al terminar de conectar (ref). */
+export const TarjetaEstadoNuby = forwardRef<HTMLHeadingElement, Props>(function TarjetaEstadoNuby(
+  {
+    esAdmin,
+    integracion,
+    totales,
+    sincronizacionAutomatica,
+    accion,
+    sincronizando,
+    sondeoAgotado,
+    actualizando,
+    onSincronizar,
+    onAplicarCambioMasivo,
+    onProbar,
+    onCambiar,
+    onDesconectar,
+    onActualizar,
+  },
+  tituloRef,
+) {
   const id = useId()
   const ocupado = accion !== null
   const { estado, resumen, ultimo_error: ultimoError } = integracion
@@ -119,7 +126,12 @@ export function TarjetaEstadoNuby({
     <section aria-labelledby={`${id}-titulo`} className="rounded-xl border border-gray-200 bg-white shadow-sm">
       <div className="space-y-4 p-4 sm:p-6">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h2 id={`${id}-titulo`} className="flex items-center gap-2 text-base font-semibold text-gray-900">
+          <h2
+            ref={tituloRef}
+            id={`${id}-titulo`}
+            tabIndex={-1}
+            className="flex items-center gap-2 text-base font-semibold text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+          >
             <IconPlug size={18} className="shrink-0 text-primary-700" />
             Conexión con nuby
           </h2>
@@ -140,18 +152,19 @@ export function TarjetaEstadoNuby({
             {ultimoError && <p>{ultimoError}</p>}
             {intentoFallido && <p>Último intento: {intentoFallido}</p>}
             <p>
-              Cuando lo corrija en nuby, pulse «Probar conexión»: si la prueba pasa, la conexión vuelve a quedar
-              activa. Si creó un cliente nuevo en nuby, regístrelo con «Cambiar credenciales».
+              {esAdmin
+                ? 'Cuando la inmobiliaria lo corrija en nuby, pulse «Probar conexión»: si la prueba pasa, la conexión vuelve a quedar activa. Si creó un cliente nuevo en nuby, regístrelo con «Cambiar credenciales».'
+                : 'Cuando lo corrija en nuby, pulse «Probar conexión»: si la prueba pasa, la conexión vuelve a quedar activa. Si creó un cliente nuevo en nuby, regístrelo con «Cambiar credenciales».'}
             </p>
           </Aviso>
         )}
         {estado === 'pausada' && (
           <Aviso tono="ambar" titulo="La conexión con nuby está pausada">
             <p>
-              Cofianza no copia sola mientras la conexión esté pausada. Si pulsa «Copiar ahora» y la copia termina
-              bien, vuelve a quedar activa.
+              {esAdmin
+                ? 'Cofianza no copia porque esta inmobiliaria no está activa en la plataforma (está cerrada o suspendida). Cuando vuelva a estarlo, pulse «Copiar ahora»: si la copia termina bien, la conexión vuelve a quedar activa.'
+                : 'Cofianza no copia porque su inmobiliaria no está activa en la plataforma. Cuando vuelva a estarlo, pulse «Copiar ahora»: si la copia termina bien, la conexión vuelve a quedar activa.'}
             </p>
-            {ultimoError && <p>{ultimoError}</p>}
           </Aviso>
         )}
         {estado === 'activa' && ultimoError && (
@@ -166,8 +179,11 @@ export function TarjetaEstadoNuby({
           </Aviso>
         )}
         {sincronizando && sondeoAgotado && (
-          <Aviso tono="gris" titulo="No pudimos confirmar si la copia terminó">
-            <p>Pulse «Actualizar estado».</p>
+          <Aviso tono="gris" titulo="La copia sigue sin terminar">
+            <p>
+              Lleva más de {MINUTOS_SONDEO_NUBY} minutos y esta pantalla dejó de preguntar sola: una copia con muchas
+              fotos puede tardar más. Pulse «Actualizar estado» para ver si ya terminó.
+            </p>
             <Button variante="secondary" tamano="sm" onClick={onActualizar} disabled={actualizando} className="mt-1 min-h-10">
               <IconRefresh size={14} className={actualizando ? 'animate-spin' : undefined} />
               Actualizar estado
@@ -201,7 +217,8 @@ export function TarjetaEstadoNuby({
           </Dato>
           {totales.ausentes > 0 && (
             <Dato etiqueta="Ya no aparecen en nuby">
-              {totales.ausentes.toLocaleString('es-CO')} · siguen en Cofianza; salen de la vitrina si la siguiente revisión completa tampoco los encuentra
+              {totales.ausentes.toLocaleString('es-CO')} · siguen en Cofianza; salen de la vitrina si una revisión completa,
+              al menos 12 horas después, tampoco los encuentra
             </Dato>
           )}
         </dl>
@@ -218,10 +235,50 @@ export function TarjetaEstadoNuby({
                   como arrendados o inactivos en nuby. Por ser tantos a la vez, Cofianza copió sus datos pero no les
                   cambió el estado ni los retiró de la vitrina.
                 </p>
+                {resumen.codigos_en_duda.length > 0 && (
+                  <p>
+                    Códigos en nuby:{' '}
+                    <span className="break-words font-mono text-[13px]">
+                      {listaDeCodigosNuby(resumen.codigos_en_duda, resumen.estados_en_duda)}
+                    </span>
+                  </p>
+                )}
+                {esAdmin ? (
+                  <>
+                    <p>
+                      «Copiar ahora» no los aplica. Si confirmó en nuby, con la inmobiliaria, que el cambio es real,
+                      aplíquelo aquí.
+                    </p>
+                    {onAplicarCambioMasivo && (
+                      <Button
+                        variante="secondary"
+                        tamano="sm"
+                        onClick={onAplicarCambioMasivo}
+                        disabled={ocupado || sincronizando}
+                        aria-busy={accion === 'aplicar' || undefined}
+                        className="mt-1 min-h-10 w-full sm:w-auto"
+                      >
+                        {accion === 'aplicar' ? <IconLoader size={14} className="animate-spin" /> : <IconAlertTriangle size={14} />}
+                        Aplicar los {resumen.estados_en_duda.toLocaleString('es-CO')} cambios de estado
+                      </Button>
+                    )}
+                  </>
+                ) : (
+                  <p>
+                    Si el cambio es correcto, escríbale a Cofianza {CONTACTO_NUBY} para que lo aplique; si no, revise
+                    esos inmuebles en nuby.
+                  </p>
+                )}
+              </Aviso>
+            </div>
+          )}
+          {resumen.fotos_sin_espacio && (
+            <div className="mb-4">
+              <Aviso tono="ambar" titulo="Algunas fotos no se copiaron">
                 <p>
                   {esAdmin
-                    ? 'Si el cambio es correcto, pulse «Copiar ahora»: la copia que lanza un administrador sí lo aplica.'
-                    : 'Si el cambio es correcto, pídale a Cofianza que lo aplique; si no, revise esos inmuebles en nuby.'}
+                    ? 'Se llenó el espacio reservado para las fotos traídas de nuby (es uno solo para todas las inmobiliarias). Los datos de los inmuebles se siguen copiando. Para traer más fotos, revise el espacio del almacenamiento y suba el tope de fotos de nuby en la configuración de la API.'
+                    : `El espacio para fotos traídas de nuby está lleno, así que algunos inmuebles llegaron sin fotos. Sus datos se siguen copiando. Puede subir las fotos desde la ficha de cada inmueble, o escribirle a Cofianza ${CONTACTO_NUBY}.`}
                 </p>
               </Aviso>
             </div>
@@ -282,4 +339,4 @@ export function TarjetaEstadoNuby({
       </div>
     </section>
   )
-}
+})

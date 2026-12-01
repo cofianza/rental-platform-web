@@ -21,7 +21,8 @@ export interface PublicProperty {
   /** 0 = sin dato (o no aplica): no se muestra. */
   habitaciones: number
   banos: number
-  parqueadero: boolean
+  /** null: no se sabe (p. ej. un inmueble que llegó de nuby sin ese dato). */
+  parqueadero: boolean | null
   parqueaderos: number
   parqueadero_moto?: boolean | null
   valor_arriendo: number

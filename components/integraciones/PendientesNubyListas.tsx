@@ -25,12 +25,18 @@ import {
 import type { CandidatoCodigoNuby, PendientesNuby, TotalesNuby } from '@/types/integracionNuby'
 
 interface Props {
+  /** El administrador de Cofianza ve la lista de una inmobiliaria: los textos le hablan a él. */
+  esAdmin?: boolean
   pendientes: PendientesNuby
   totales: TotalesNuby
   /** Hay una acción o una copia en curso: no se ofrece vincular (la API responde 409 durante la copia). */
   ocupado: boolean
   onVincular: (codigo: string, candidato: CandidatoCodigoNuby) => Promise<void>
 }
+
+/** Qué hacer si el código de nuby no es ninguno de los inmuebles de Cofianza. */
+const SALIDA_CODIGO =
+  'Cambie el código en Cofianza o en nuby: en la siguiente copia entrará como inmueble nuevo (si está «Activa» en nuby).'
 
 function Lista({
   titulo,
@@ -61,7 +67,8 @@ function Lista({
   )
 }
 
-export function PendientesNubyListas({ pendientes, totales, ocupado, onVincular }: Props) {
+export function PendientesNubyListas({ esAdmin = false, pendientes, totales, ocupado, onVincular }: Props) {
+  const suyos = esAdmin ? 'de la inmobiliaria' : 'suyos'
   const [eleccion, setEleccion] = useState<{ codigo: string; candidato: CandidatoCodigoNuby } | null>(null)
   const { codigo_repetido: repetidos, no_traidos: noTraidos, con_diferencias: conDiferencias } = pendientes
 
@@ -73,7 +80,7 @@ export function PendientesNubyListas({ pendientes, totales, ocupado, onVincular 
         <Lista
           titulo="Códigos por confirmar"
           total={Math.max(totales.codigo_repetido, repetidos.length)}
-          descripcion="El código de nuby coincide con inmuebles suyos en Cofianza, pero no se pudo saber cuál es. Indique cuál es el de nuby; mientras tanto, no se vincula."
+          descripcion={`El código de nuby coincide con inmuebles ${suyos} en Cofianza, pero no se pudo saber cuál es. Indique cuál es el de nuby; mientras tanto, no se vincula.`}
           faltan={cuantosMas(totales.codigo_repetido, repetidos.length)}
         >
           {repetidos.map((item) => (
@@ -89,15 +96,16 @@ export function PendientesNubyListas({ pendientes, totales, ocupado, onVincular 
               {/* Un solo candidato con el mismo código y otra dirección: la copia no lo vinculó sola. */}
               {item.motivo === 'direccion_distinta' && (
                 <p className="mt-1 text-sm text-gray-700">
-                  El código coincide con un inmueble suyo, pero la dirección en nuby es otra. Confirme si es el mismo
-                  inmueble.
+                  El código coincide con un inmueble {esAdmin ? 'de la inmobiliaria' : 'suyo'}, pero la dirección en nuby
+                  es otra. Confirme si es el mismo inmueble.
                 </p>
               )}
               {item.candidatos.length === 0 ? (
                 <p className="mt-3 rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-700">
-                  No quedan inmuebles sin vincular con este código. Revíselo con Cofianza.
+                  No quedan inmuebles sin vincular con este código. {SALIDA_CODIGO}
                 </p>
               ) : (
+                <>
                 <ul className="mt-3 space-y-2">
                   {item.candidatos.map((candidato) => (
                     <li
@@ -140,6 +148,8 @@ export function PendientesNubyListas({ pendientes, totales, ocupado, onVincular 
                     </li>
                   ))}
                 </ul>
+                <p className="mt-2 text-sm text-gray-600">¿Ninguno es el de nuby? {SALIDA_CODIGO}</p>
+                </>
               )}
             </li>
           ))}
@@ -159,7 +169,7 @@ export function PendientesNubyListas({ pendientes, totales, ocupado, onVincular 
                 <span className="break-all font-mono">{item.codigo || 'Sin código'}</span>
                 {item.titulo && <span className="font-normal text-gray-700"> · {item.titulo}</span>}
               </p>
-              <p className="mt-0.5 break-words text-sm text-gray-600">{textoMotivoNoTraido(item.motivo, item.detalle)}</p>
+              <p className="mt-0.5 break-words text-sm text-gray-600">{textoMotivoNoTraido(item.motivo, item.detalle, esAdmin)}</p>
             </li>
           ))}
         </Lista>
@@ -169,7 +179,7 @@ export function PendientesNubyListas({ pendientes, totales, ocupado, onVincular 
         <Lista
           titulo="Con diferencias"
           total={Math.max(totales.con_diferencias, conDiferencias.length)}
-          descripcion="Tienen un estudio en curso o un contrato en Cofianza, así que la copia no los toca. En nuby figuran con otros datos."
+          descripcion="Tienen un estudio en curso, un contrato o cartera migrada en Cofianza, así que la copia no cambia sus datos ni su estado. En nuby figuran con otros datos."
           faltan={cuantosMas(totales.con_diferencias, conDiferencias.length)}
         >
           {conDiferencias.map((item) => (
@@ -226,6 +236,12 @@ export function PendientesNubyListas({ pendientes, totales, ocupado, onVincular 
                 Desde la siguiente copia, sus datos y su estado se actualizarán con lo que diga nuby. Si hay otros
                 inmuebles con ese código, quedan sin vincular.
               </p>
+              {eleccion.candidato.estado === 'inactivo' && (
+                <p className="font-medium text-amber-800">
+                  Este inmueble está eliminado (inactivo) en Cofianza. Si en nuby está «Activa», la siguiente copia lo
+                  volverá a dejar disponible, sin publicarlo en la vitrina.
+                </p>
+              )}
               <p>Esta elección no se puede deshacer desde aquí.</p>
             </div>
           ) : (

@@ -33,9 +33,15 @@ export interface ResumenCopiaNuby {
    * o inactivos en nuby. Por ser tantos a la vez (puede ser un dato raro de
    * nuby), Cofianza copió sus datos pero NO les cambió el estado ni los retiró
    * de la vitrina, y tampoco lo hará en las copias siguientes: solo los aplica
-   * la copia que lanza un administrador de Cofianza. 0 normalmente.
+   * un administrador de Cofianza con «Aplicar los N cambios de estado». 0 normalmente.
    */
   estados_en_duda: number
+  /** Los códigos en nuby de esos cambios (hasta 20; el total es `estados_en_duda`). */
+  codigos_en_duda: string[]
+  /** Con estudio abierto, sin reserva ni contrato, y ya no «Activa» en nuby: solo se retiraron de la vitrina. */
+  retirados_de_vitrina: number
+  /** Las fotos no se copiaron porque el espacio para fotos traídas de nuby está lleno. */
+  fotos_sin_espacio: boolean
 }
 
 export interface IntegracionNuby {
@@ -103,7 +109,8 @@ export type MotivoNoTraidoNuby =
 export interface NoTraidoNuby {
   codigo: string
   titulo: string | null
-  motivo: MotivoNoTraidoNuby
+  /** null: la copia no dijo por qué. */
+  motivo: MotivoNoTraidoNuby | null
   detalle: string | null
 }
 
@@ -134,6 +141,8 @@ export interface EstadoIntegracionNuby {
   habilitada: boolean
   /** false = la copia automática está apagada; solo corre con «Copiar ahora». */
   sincronizacion_automatica: boolean
+  /** Cuántas fotos trae la copia por inmueble. */
+  fotos_por_inmueble: number
   conectada: boolean
   integracion: IntegracionNuby | null
   /** Totales reales: las listas de `pendientes` pueden venir recortadas. */

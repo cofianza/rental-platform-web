@@ -15,7 +15,13 @@ import type {
   MotivoNoTraidoNuby,
   ResumenCopiaNuby,
 } from '@/types/integracionNuby'
-import { ERROR_MESSAGES, formatCurrency } from './constants'
+import { CONTACTO_COFIANZA, ERROR_MESSAGES, formatCurrency } from './constants'
+
+/** Cuántas fotos por inmueble trae la copia si la API no lo dice (es la cifra de la API). */
+export const FOTOS_POR_INMUEBLE_NUBY = 10
+
+/** Por dónde escribirle a Cofianza, para los avisos que piden una acción de Cofianza. */
+export const CONTACTO_NUBY = `por WhatsApp al ${CONTACTO_COFIANZA.whatsappVisible} o a ${CONTACTO_COFIANZA.email}`
 
 /** Ruta base de la API según quién opera (relativa a NEXT_PUBLIC_API_URL). */
 export function baseIntegracionNuby(modo: ModoIntegracionNuby): string {
@@ -119,8 +125,10 @@ export function normalizarEstadoNuby(estado: EstadoIntegracionNuby): EstadoInteg
   const totales: Partial<EstadoIntegracionNuby['totales']> = estado.totales ?? {}
   const pendientes: Partial<EstadoIntegracionNuby['pendientes']> = estado.pendientes ?? {}
   const numero = (v: unknown) => Number(v) || 0
+  const fotos = Math.floor(Number(estado.fotos_por_inmueble))
   return {
     ...estado,
+    fotos_por_inmueble: fotos > 0 ? fotos : FOTOS_POR_INMUEBLE_NUBY,
     integracion: estado.integracion
       ? { ...estado.integracion, resumen: estado.integracion.resumen ? normalizarResumen(estado.integracion.resumen) : null }
       : null,
@@ -183,8 +191,8 @@ export function etiquetaModoCopia(modo: ResumenCopiaNuby['modo']): string {
   return modo === 'completa' ? 'Revisión completa del inventario' : 'Copia de lo modificado'
 }
 
-// `estados_en_duda` no va en la tabla de cifras: tiene su propio aviso en la tarjeta.
-type CifraResumen = Exclude<keyof ResumenCopiaNuby, 'modo' | 'terminado_en' | 'estados_en_duda'>
+// `estados_en_duda`, sus códigos y la falta de espacio para fotos no van en la tabla de cifras: tienen su aviso en la tarjeta.
+type CifraResumen = Exclude<keyof ResumenCopiaNuby, 'modo' | 'terminado_en' | 'estados_en_duda' | 'codigos_en_duda' | 'fotos_sin_espacio'>
 
 const CIFRAS_RESUMEN: Array<[CifraResumen, string]> = [
   ['leidos', 'Leídos en nuby'],
@@ -194,6 +202,7 @@ const CIFRAS_RESUMEN: Array<[CifraResumen, string]> = [
   ['vinculados', 'Vinculados con uno que ya existía'],
   ['sin_cambios', 'Sin cambios'],
   ['protegidos', 'Sin tocar (con estudio o contrato)'],
+  ['retirados_de_vitrina', 'Retirados de la vitrina (con estudio abierto, ya no «Activa» en nuby)'],
   ['no_activas', 'No se crearon (no están «Activa» en nuby)'],
   ['codigo_repetido', 'Con código repetido'],
   ['no_traidos', 'No se trajeron'],
@@ -204,7 +213,13 @@ const CIFRAS_RESUMEN: Array<[CifraResumen, string]> = [
 /** Las cifras del resumen siempre son números: una API anterior puede no traer las más nuevas. */
 function normalizarResumen(resumen: ResumenCopiaNuby): ResumenCopiaNuby {
   const cifras = Object.fromEntries(CIFRAS_RESUMEN.map(([clave]) => [clave, Number(resumen[clave]) || 0])) as Record<CifraResumen, number>
-  return { ...resumen, ...cifras, estados_en_duda: Number(resumen.estados_en_duda) || 0 }
+  return {
+    ...resumen,
+    ...cifras,
+    estados_en_duda: Number(resumen.estados_en_duda) || 0,
+    codigos_en_duda: Array.isArray(resumen.codigos_en_duda) ? resumen.codigos_en_duda.filter((c) => typeof c === 'string') : [],
+    fotos_sin_espacio: resumen.fotos_sin_espacio === true,
+  }
 }
 
 /** El resumen de la última copia como filas «etiqueta: cifra», en orden de lectura. */
@@ -220,17 +235,26 @@ const MOTIVOS_NO_TRAIDO: Record<MotivoFijoNuby, string> = {
   sin_canon: 'No tiene canon de arriendo.',
   sin_direccion: 'No tiene dirección.',
   sin_municipio: 'No tiene municipio.',
-  codigo_invalido: 'Su código tiene caracteres que Cofianza no admite (solo letras, números, espacios y guiones; máximo 30).',
+  codigo_invalido:
+    'Su código no cabe en Cofianza: debe empezar por una letra o un número, llevar solo letras sin tilde, números, espacios, guiones (-) o guiones bajos (_), y tener hasta 30 caracteres. Cámbielo en nuby y entrará en una copia siguiente.',
   datos_no_validos: 'Cofianza no pudo guardar este inmueble con los datos que tiene en nuby.',
 }
 
-/** Por qué un inmueble en arriendo de nuby no entró, en lenguaje claro. */
-export function textoMotivoNoTraido(motivo: string, detalle?: string | null): string {
+/**
+ * Por qué un inmueble en arriendo de nuby no entró, en lenguaje claro. Al
+ * administrador de Cofianza se le habla a él (lo que tiene que hacer Cofianza
+ * no se le pide a Cofianza).
+ */
+export function textoMotivoNoTraido(motivo: string | null, detalle?: string | null, esAdmin = false): string {
   const extra = detalle?.trim()
   // El tipo sin equivalente no lo arregla la inmobiliaria en nuby: lo agrega Cofianza. `detalle` es el tipo.
   if (motivo === 'clase_sin_equivalente') {
-    return `Su tipo de inmueble en nuby${extra ? ` («${extra}»)` : ''} no tiene equivalente en Cofianza. Avísele a Cofianza para agregarlo.`
+    const tipo = `Su tipo de inmueble en nuby${extra ? ` («${extra}»)` : ''} no tiene equivalente en Cofianza.`
+    return esAdmin
+      ? `${tipo} Hay que agregarlo a la traducción de tipos de la integración.`
+      : `${tipo} Escríbale a Cofianza ${CONTACTO_NUBY} para agregarlo.`
   }
+  if (!motivo) return extra || 'No se pudo traer.'
   // Datos que Cofianza no pudo guardar: si la API explica cuál, se muestra su explicación.
   if (motivo === 'datos_no_validos' && extra) return extra
   // Un motivo que la web todavía no conoce: lo que explique la API, o un texto neutro.
@@ -258,6 +282,15 @@ export function cuantosMas(total: number | null | undefined, mostrados: number):
 
 export function textoYMas(n: number): string {
   return `y ${n} más`
+}
+
+/** «A, B y C», o «A, B y 7 más» si la lista llegó recortada. */
+export function listaDeCodigosNuby(codigos: string[], total: number): string {
+  const lista = codigos.filter(Boolean)
+  if (lista.length === 0) return ''
+  const resto = cuantosMas(total, lista.length)
+  if (resto > 0) return `${lista.join(', ')} ${textoYMas(resto)}`
+  return lista.length === 1 ? lista[0] : `${lista.slice(0, -1).join(', ')} y ${lista[lista.length - 1]}`
 }
 
 const CAMPOS_DIFERENCIA: Record<CampoDiferenciaNuby, string> = {

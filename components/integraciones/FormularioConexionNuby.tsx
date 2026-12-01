@@ -13,6 +13,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { IconAlertTriangle, IconEye, IconEyeOff, IconLoader } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { cn } from '@/lib/utils'
 import {
   limpiarInstanciaNuby,
@@ -45,6 +46,8 @@ export function FormularioConexionNuby({ esAdmin, instanciaActual, enviando, onC
   const [errores, setErrores] = useState<ErroresCredencialesNuby>({})
   // Lo que respondió la API al probar la conexión (ya viene listo para mostrar).
   const [errorApi, setErrorApi] = useState<string | null>(null)
+  // Cambiar a otro nuby descarta los vínculos con el anterior: se confirma antes de enviar.
+  const [confirmarOtroNuby, setConfirmarOtroNuby] = useState<CredencialesNuby | null>(null)
 
   const id = useId()
   const instanciaRef = useRef<HTMLInputElement>(null)
@@ -82,7 +85,14 @@ export function FormularioConexionNuby({ esAdmin, instanciaActual, enviando, onC
       porCorregir.current?.focus()
       return
     }
+    if (cambiando && credenciales.instancia !== limpiarInstanciaNuby(instanciaActual ?? '')) {
+      setConfirmarOtroNuby(credenciales)
+      return
+    }
+    await conectar(credenciales)
+  }
 
+  const conectar = async (credenciales: CredencialesNuby) => {
     const r = await onConectar(credenciales)
     if (r.ok) {
       setClientId('')
@@ -283,7 +293,34 @@ export function FormularioConexionNuby({ esAdmin, instanciaActual, enviando, onC
           </div>
         </fieldset>
       </form>
+
+      <ConfirmDialog
+        isOpen={!!confirmarOtroNuby}
+        onClose={() => setConfirmarOtroNuby(null)}
+        onConfirm={async () => {
+          const credenciales = confirmarOtroNuby
+          setConfirmarOtroNuby(null)
+          if (credenciales) await conectar(credenciales)
+        }}
+        title="Cambiar a otro nuby"
+        message={<AvisoOtroNuby />}
+        confirmLabel="Sí, cambiar de nuby"
+        variant="danger"
+      />
     </section>
+  )
+}
+
+function AvisoOtroNuby() {
+  return (
+    <div className="space-y-2">
+      <p>La dirección es distinta de la del nuby conectado.</p>
+      <p>
+        Al guardar, Cofianza olvida los vínculos con el nuby anterior: los inmuebles ya copiados se quedan en
+        Cofianza, pero solo seguirán actualizándose los que tengan el mismo código en el nuevo nuby. Esto no se puede
+        deshacer desde aquí.
+      </p>
+    </div>
   )
 }
 

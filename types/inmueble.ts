@@ -47,7 +47,8 @@ export interface IInmueble {
   area_m2?: number | null
   habitaciones: number
   banos: number
-  parqueadero: boolean
+  /** null: no se sabe (p. ej. un inmueble que llegó de nuby sin ese dato). */
+  parqueadero: boolean | null
   parqueaderos: number
   /** Parqueadero de moto (`parqueadero` es el de carro). */
   parqueadero_moto?: boolean | null
@@ -96,6 +97,12 @@ export interface IInmueble {
   cuarto_util?: boolean | null
   ubicacion_detallada?: string | null
   matricula_inmobiliaria?: string | null
+  /**
+   * Integración nuby: true si el inmueble se actualiza desde nuby (la copia
+   * reemplaza lo que se edite aquí). Solo llega en el detalle y solo con la
+   * integración encendida en la plataforma.
+   */
+  vinculado_nuby?: boolean
 }
 
 // Formulario de creación

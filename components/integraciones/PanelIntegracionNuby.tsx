@@ -35,6 +35,9 @@ function Panel({ modo }: Props) {
   // «Cambiar credenciales»: reabre el formulario sobre una conexión ya hecha.
   const [cambiando, setCambiando] = useState(false)
   const [confirmarDesconexion, setConfirmarDesconexion] = useState(false)
+  const [confirmarCambioMasivo, setConfirmarCambioMasivo] = useState(false)
+  // Tras conectar, el formulario desaparece: el foco pasa al título de la conexión.
+  const tituloConexion = useRef<HTMLHeadingElement>(null)
 
   const { estado, error, sincronizando } = nuby
   const integracion = estado?.habilitada && estado.conectada ? estado.integracion : null
@@ -108,6 +111,8 @@ function Panel({ modo }: Props) {
             : 'nuby quedó conectado. Pulse «Copiar ahora» para traer los inmuebles.',
       )
       setCambiando(false)
+      // Después de que React pinte la tarjeta (dos cuadros): el formulario ya no existe.
+      requestAnimationFrame(() => requestAnimationFrame(() => tituloConexion.current?.focus()))
     } else if (!montado.current) {
       // El error iba en línea en un formulario que ya no está (se cerró el diálogo).
       toast.error(r.mensaje)
@@ -118,6 +123,13 @@ function Panel({ modo }: Props) {
   const sincronizar = async () => {
     const r = await nuby.sincronizar()
     if (r.ok) toast.success('Empezó la copia. El resultado aparecerá aquí cuando termine.')
+    else if (r.code === CODIGO_YA_SINCRONIZANDO) toast.info(r.mensaje)
+    else toast.error(r.mensaje)
+  }
+
+  const aplicarCambioMasivo = async () => {
+    const r = await nuby.aplicarCambioMasivo()
+    if (r.ok) toast.success('Empezó la copia que aplica los cambios de estado. El resultado aparecerá aquí cuando termine.')
     else if (r.code === CODIGO_YA_SINCRONIZANDO) toast.info(r.mensaje)
     else toast.error(r.mensaje)
   }
@@ -154,6 +166,7 @@ function Panel({ modo }: Props) {
       {integracion && !cambiando ? (
         <>
           <TarjetaEstadoNuby
+            ref={tituloConexion}
             esAdmin={esAdmin}
             integracion={integracion}
             totales={estado.totales}
@@ -163,12 +176,14 @@ function Panel({ modo }: Props) {
             sondeoAgotado={nuby.sondeoAgotado}
             actualizando={nuby.cargando}
             onSincronizar={() => void sincronizar()}
+            onAplicarCambioMasivo={esAdmin ? () => setConfirmarCambioMasivo(true) : undefined}
             onProbar={() => void probar()}
             onCambiar={() => setCambiando(true)}
             onDesconectar={() => setConfirmarDesconexion(true)}
             onActualizar={() => void actualizar()}
           />
           <PendientesNubyListas
+            esAdmin={esAdmin}
             pendientes={estado.pendientes}
             totales={estado.totales}
             ocupado={nuby.accion !== null || sincronizando}
@@ -185,7 +200,7 @@ function Panel({ modo }: Props) {
         />
       )}
 
-      <ReglasNuby sincronizacionAutomatica={estado.sincronizacion_automatica} />
+      <ReglasNuby sincronizacionAutomatica={estado.sincronizacion_automatica} fotosPorInmueble={estado.fotos_por_inmueble} />
 
       <ConfirmDialog
         isOpen={confirmarDesconexion}
@@ -196,12 +211,28 @@ function Panel({ modo }: Props) {
           <div className="space-y-2">
             <p>Cofianza dejará de copiar los inmuebles desde nuby.</p>
             <p>Los que ya están en Cofianza se quedan y, desde ese momento, se editan aquí.</p>
-            <p>Para volver a conectar habrá que registrar las credenciales de nuevo.</p>
+            <p>
+              Para volver a conectar habrá que registrar las credenciales de nuevo, y la copia empezará de cero: los
+              inmuebles que dejó inactivos por estar arrendados o inactivos en nuby ya no volverán solos a disponibles
+              cuando nuby los active; habrá que reactivarlos aquí.
+            </p>
           </div>
         }
         confirmLabel="Desconectar"
         variant="danger"
       />
+
+      {integracion?.resumen && integracion.resumen.estados_en_duda > 0 && (
+        <ConfirmDialog
+          isOpen={confirmarCambioMasivo}
+          onClose={() => setConfirmarCambioMasivo(false)}
+          onConfirm={aplicarCambioMasivo}
+          title={`Aplicar los ${integracion.resumen.estados_en_duda.toLocaleString('es-CO')} cambios de estado`}
+          message={`Cofianza pasará ${integracion.resumen.estados_en_duda.toLocaleString('es-CO')} inmuebles a inactivo y los retirará de la vitrina. Hágalo solo si confirmó en nuby que el cambio es real.`}
+          confirmLabel="Aplicar los cambios"
+          variant="danger"
+        />
+      )}
     </div>
   )
 }

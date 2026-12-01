@@ -9,6 +9,7 @@ import { usePuedeEditar } from '@/hooks/usePuedeEditar'
 import { useState, useCallback, Suspense } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
+import { ApiClientError } from '@/lib/api'
 import { PageHeader, ExportButton } from '@/components/ui'
 import { SkeletonPage } from '@/components/ui/Skeleton'
 // Imports directos, no del barrel: '@/components/inmuebles' arrastra el
@@ -28,6 +29,14 @@ import { inmuebleService } from '@/services/inmuebleService'
 import type { IInmueble } from '@/types/inmueble'
 import { useInmueblesStore } from '@/stores/inmuebles.store'
 import { rutaDatosConRegreso } from '@/lib/datosArrendador'
+
+/** El rechazo de la API al publicar o pausar (p. ej. sin foto de fachada) ya dice qué hacer; si no, el genérico. */
+function mensajeVitrina(err: unknown): string {
+  return err instanceof ApiClientError && err.statusCode >= 400 && err.statusCode < 500 && err.message
+    ? err.message
+    : 'Error al actualizar la visibilidad en vitrina'
+}
+
 
 /**
  * Cada rol monta solo la vista que usa. Antes los hooks de datos corrían para
@@ -153,10 +162,11 @@ function InmueblesGestion() {
             ? 'Inmueble publicado en la vitrina'
             : 'Inmueble retirado de la vitrina'
         )
-      } catch {
+      } catch (err) {
         // Revert on failure
         updateInmuebleInList({ ...inmueble, visible_vitrina: !value })
-        toast.error('Error al actualizar la visibilidad en vitrina')
+        // Un rechazo de la API (p. ej. sin foto de fachada) ya trae qué hacer.
+        toast.error(mensajeVitrina(err))
       }
     },
     [inmuebles, updateInmuebleInList]

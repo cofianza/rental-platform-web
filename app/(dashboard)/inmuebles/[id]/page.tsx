@@ -49,6 +49,7 @@ import {
   IconLoader,
   IconRefresh,
 } from '@/components/icons'
+import { AvisoInmuebleNuby } from '@/components/integraciones/AvisoInmuebleNuby'
 import { inmuebleService } from '@/services/inmuebleService'
 import { contratoService } from '@/services/contratoService'
 import { ContratoTransicionModal } from '@/components/expedientes/ContratoTransicionModal'
@@ -533,6 +534,8 @@ export default function InmuebleDetailPage() {
         </div>
       </div>
 
+      {inmueble.vinculado_nuby && <AvisoInmuebleNuby />}
+
       {/* Main content grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left column - Image and details */}
@@ -675,7 +678,8 @@ export default function InmuebleDetailPage() {
                           <IconBed size={18} className="text-gray-500" />
                         </div>
                         <div>
-                          <p className="text-sm font-medium text-gray-900">{inmueble.habitaciones}</p>
+                          {/* 0 o vacío es «sin dato» (p. ej. un inmueble que llegó de nuby sin ese dato). */}
+                          <p className="text-sm font-medium text-gray-900">{inmueble.habitaciones ? inmueble.habitaciones : '—'}</p>
                           <p className="text-xs text-gray-500">Habitaciones</p>
                         </div>
                       </div>
@@ -684,7 +688,7 @@ export default function InmuebleDetailPage() {
                           <IconBath size={18} className="text-gray-500" />
                         </div>
                         <div>
-                          <p className="text-sm font-medium text-gray-900">{inmueble.banos}</p>
+                          <p className="text-sm font-medium text-gray-900">{inmueble.banos ? inmueble.banos : '—'}</p>
                           <p className="text-xs text-gray-500">Baños</p>
                         </div>
                       </div>
@@ -694,7 +698,7 @@ export default function InmuebleDetailPage() {
                         </div>
                         <div>
                           <p className="text-sm font-medium text-gray-900">
-                            {inmueble.parqueadero ? inmueble.parqueaderos || 1 : 0}
+                            {inmueble.parqueadero ? inmueble.parqueaderos || 1 : inmueble.parqueadero === false ? 0 : '—'}
                           </p>
                           <p className="text-xs text-gray-500">{inmueble.parqueadero_moto ? 'Parqueaderos de carro · con parqueadero de moto' : 'Parqueaderos de carro'}</p>
                         </div>

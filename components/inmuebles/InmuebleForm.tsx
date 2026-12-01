@@ -11,6 +11,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { IconLoader, IconChevronRight, IconHome, IconX, IconImages } from '@/components/icons'
+import { AvisoInmuebleNuby } from '@/components/integraciones/AvisoInmuebleNuby'
 import { PageHeader, ConfirmDialog } from '@/components/ui'
 import { ImageUploader } from './ImageUploader'
 import { PropietarioSelector } from './PropietarioSelector'
@@ -387,7 +388,7 @@ export function InmuebleForm({ mode, inmueble, returnTo }: InmuebleFormProps) {
         area_m2: inmueble.area_m2 || '',
         habitaciones: inmueble.habitaciones || '',
         banos: inmueble.banos || '',
-        parqueadero: inmueble.parqueadero,
+        parqueadero: inmueble.parqueadero ?? false,
         parqueaderos: inmueble.parqueaderos || '',
         parqueadero_moto: inmueble.parqueadero_moto ?? false,
         piso: inmueble.piso || '',
@@ -777,6 +778,8 @@ export function InmuebleForm({ mode, inmueble, returnTo }: InmuebleFormProps) {
 
       {/* Header */}
       <PageHeader title={title} subtitle={subtitle} />
+
+      {mode === 'edit' && inmueble?.vinculado_nuby && <AvisoInmuebleNuby enFormulario />}
 
       {/* A nombre de quién queda: contexto, no un campo a llenar. */}
       {isAutoAssignOwner && (

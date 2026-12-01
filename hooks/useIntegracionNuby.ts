@@ -8,7 +8,8 @@
  * - Las acciones no lanzan: devuelven `{ ok }` con el mensaje de la API, y la
  *   pantalla decide cómo mostrarlo.
  * - La copia corre en segundo plano: mientras la API diga `sincronizando`, se
- *   vuelve a pedir el estado cada 5 s, con tope de 5 min. Durante una copia la
+ *   vuelve a pedir el estado cada 5 s, con tope de 20 min (con fotos, una copia
+ *   puede tardar más de 12). Durante una copia la
  *   API rechaza con 409 pedir otra, vincular un código o cambiar las
  *   credenciales: ese 409 también pone a la pantalla a seguirla.
  * - Cuando la API rechaza una acción, lo que se ve puede estar viejo (el
@@ -39,11 +40,13 @@ import type {
 } from '@/types/integracionNuby'
 
 const INTERVALO_SONDEO_MS = 5_000
-const TOPE_SONDEO_MS = 5 * 60_000
+/** Minutos que la pantalla sigue una copia antes de dejar de preguntar sola. */
+export const MINUTOS_SONDEO_NUBY = 20
+const TOPE_SONDEO_MS = MINUTOS_SONDEO_NUBY * 60_000
 /** Al conectar, los rechazos que no vienen de lo escrito en el formulario: 404, 409 y 503. */
 const ESTADOS_QUE_CAMBIAN_LA_PANTALLA = [404, 409, 503]
 
-export type AccionNuby = 'conectar' | 'probar' | 'sincronizar' | 'desconectar' | 'vincular'
+export type AccionNuby = 'conectar' | 'probar' | 'sincronizar' | 'aplicar' | 'desconectar' | 'vincular'
 
 export type ResultadoNuby<T = undefined> = { ok: true; datos: T } | ({ ok: false } & ErrorNuby)
 
@@ -224,15 +227,15 @@ export function useIntegracionNuby(modo: ModoIntegracionNuby) {
   }, [ejecutar, modoFijo, refrescar])
 
   /** Lanza la copia y sigue su avance. Si ya había una en curso (409), `ejecutar` también la sigue. */
-  const sincronizar = useCallback(async (): Promise<ResultadoNuby> => {
+  const lanzarCopia = useCallback(async (nombre: 'sincronizar' | 'aplicar', cuerpo: { aplicar_cambio_masivo?: boolean }): Promise<ResultadoNuby> => {
     const r = await ejecutar(
-      'sincronizar',
+      nombre,
       async () => {
         // Antes de lanzarla se lee el estado: la pantalla pudo quedarse abierta
         // mientras corría una copia automática, y la fecha de la última copia con
         // la que después se sabe si esta terminó bien no puede ser una vieja.
         await refrescar()
-        await integracionNubyService.sincronizar(modoFijo)
+        await integracionNubyService.sincronizar(modoFijo, cuerpo)
         return undefined
       },
       'No pudimos iniciar la copia. Intente de nuevo.',
@@ -246,6 +249,12 @@ export function useIntegracionNuby(modo: ModoIntegracionNuby) {
     }
     return r
   }, [ejecutar, modoFijo, refrescar])
+
+  /** «Copiar ahora»: respeta el freno de cambios de estado en masa. */
+  const sincronizar = useCallback(() => lanzarCopia('sincronizar', {}), [lanzarCopia])
+
+  /** Solo administrador: lanza una copia que SÍ aplica los cambios de estado que la anterior frenó. */
+  const aplicarCambioMasivo = useCallback(() => lanzarCopia('aplicar', { aplicar_cambio_masivo: true }), [lanzarCopia])
 
   /** Los inmuebles se quedan en Cofianza y pasan a editarse ahí. */
   const desconectar = useCallback(async (): Promise<ResultadoNuby> => {
@@ -300,6 +309,7 @@ export function useIntegracionNuby(modo: ModoIntegracionNuby) {
     conectar,
     probar,
     sincronizar,
+    aplicarCambioMasivo,
     desconectar,
     vincular,
   }

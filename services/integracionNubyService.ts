@@ -32,9 +32,13 @@ class IntegracionNubyService {
     return r.data
   }
 
-  /** Lanza una copia en segundo plano (202): el avance se sigue con `obtener`. */
-  async sincronizar(modo: ModoIntegracionNuby): Promise<{ iniciada: true }> {
-    const r = await apiClient.post<{ iniciada: true }>(`${baseIntegracionNuby(modo)}/sincronizar`, {})
+  /**
+   * Lanza una copia en segundo plano (202): el avance se sigue con `obtener`.
+   * `aplicar_cambio_masivo`: solo el administrador, tras una copia que frenó
+   * cambios de estado en masa (la API lo valida).
+   */
+  async sincronizar(modo: ModoIntegracionNuby, cuerpo: { aplicar_cambio_masivo?: boolean } = {}): Promise<{ iniciada: true }> {
+    const r = await apiClient.post<{ iniciada: true }>(`${baseIntegracionNuby(modo)}/sincronizar`, cuerpo)
     return r.data
   }
 

@@ -23,6 +23,8 @@ import {
   sigueSincronizando,
   textoMotivoNoTraido,
   textoYMas,
+  listaDeCodigosNuby,
+  FOTOS_POR_INMUEBLE_NUBY,
   validarCredencialesNuby,
   valorDiferencia,
 } from './integracionNuby'
@@ -32,6 +34,7 @@ import type { EstadoIntegracionNuby } from '@/types/integracionNuby'
 const estadoConectado = (sincronizando = false): EstadoIntegracionNuby => ({
   habilitada: true,
   sincronizacion_automatica: true,
+  fotos_por_inmueble: 10,
   conectada: true,
   integracion: {
     instancia: 'mi-inmobiliaria.nuby.app',
@@ -61,6 +64,9 @@ const estadoConectado = (sincronizando = false): EstadoIntegracionNuby => ({
       fotos_copiadas: 18,
       ausentes: 0,
       estados_en_duda: 0,
+      codigos_en_duda: [],
+      retirados_de_vitrina: 0,
+      fotos_sin_espacio: false,
     },
   },
   totales: { vinculados: 11, codigo_repetido: 1, no_traidos: 2, con_diferencias: 1, ausentes: 0 },
@@ -218,6 +224,7 @@ test('si la API omite totales o listas, la pantalla recibe vacíos', () => {
     habilitada: true,
     sincronizacion_automatica: false,
     conectada: false,
+    fotos_por_inmueble: 10,
     integracion: null,
     totales: { vinculados: 0, codigo_repetido: 0, no_traidos: 0, con_diferencias: 0, ausentes: 0 },
     pendientes: { codigo_repetido: [], no_traidos: [], con_diferencias: [] },
@@ -282,7 +289,8 @@ test('los estados en duda quedan en 0 si no vienen y se conservan si vienen', ()
   assert.equal(conDuda.estados_en_duda, 14)
   // Y no entra a la tabla de cifras: tiene su propio aviso.
   assert.equal(cifrasDeResumen(conDuda).some((c) => (c.clave as string) === 'estados_en_duda'), false)
-  assert.equal(cifrasDeResumen(conDuda).length, 12)
+  assert.equal(cifrasDeResumen(conDuda).some((c) => (c.clave as string) === 'codigos_en_duda' || (c.clave as string) === 'fotos_sin_espacio'), false)
+  assert.equal(cifrasDeResumen(conDuda).length, 13)
 })
 
 test('sigue sincronizando solo si está conectada y la API lo dice', () => {
@@ -351,6 +359,7 @@ test('el resumen de la copia sale completo, en orden y con cifras', () => {
       'vinculados',
       'sin_cambios',
       'protegidos',
+      'retirados_de_vitrina',
       'no_activas',
       'codigo_repetido',
       'no_traidos',
@@ -375,24 +384,29 @@ test('cada motivo de «no se trajo» tiene su texto', () => {
   assert.equal(textoMotivoNoTraido('sin_canon'), 'No tiene canon de arriendo.')
   assert.equal(textoMotivoNoTraido('sin_direccion', null), 'No tiene dirección.')
   assert.equal(textoMotivoNoTraido('sin_municipio'), 'No tiene municipio.')
-  assert.equal(
-    textoMotivoNoTraido('codigo_invalido'),
-    'Su código tiene caracteres que Cofianza no admite (solo letras, números, espacios y guiones; máximo 30).',
-  )
+  // La regla completa del código (empieza por letra o número; letras sin tilde, números, espacios, - y _; hasta 30).
+  assert.match(textoMotivoNoTraido('codigo_invalido'), /empezar por una letra o un número/)
+  assert.match(textoMotivoNoTraido('codigo_invalido'), /guiones bajos \(_\)/)
+  assert.match(textoMotivoNoTraido('codigo_invalido'), /hasta 30 caracteres/)
   assert.equal(textoMotivoNoTraido('datos_no_validos'), 'Cofianza no pudo guardar este inmueble con los datos que tiene en nuby.')
   assert.equal(textoMotivoNoTraido('datos_no_validos', '  '), 'Cofianza no pudo guardar este inmueble con los datos que tiene en nuby.')
   // Si la API explica cuál dato, se muestra su explicación.
   assert.equal(textoMotivoNoTraido('datos_no_validos', 'El área del inmueble no es un número.'), 'El área del inmueble no es un número.')
 })
 
-test('el tipo sin equivalente nombra el tipo de nuby y pide avisar a Cofianza; los demás motivos no usan el detalle', () => {
+test('el tipo sin equivalente nombra el tipo de nuby y dice por dónde escribirle a Cofianza; los demás motivos no usan el detalle', () => {
   assert.equal(
     textoMotivoNoTraido('clase_sin_equivalente', 'Parqueadero'),
-    'Su tipo de inmueble en nuby («Parqueadero») no tiene equivalente en Cofianza. Avísele a Cofianza para agregarlo.',
+    'Su tipo de inmueble en nuby («Parqueadero») no tiene equivalente en Cofianza. Escríbale a Cofianza por WhatsApp al +57 301 916 3997 o a hola@cofianza.co para agregarlo.',
   )
   assert.equal(
     textoMotivoNoTraido('clase_sin_equivalente', '  '),
-    'Su tipo de inmueble en nuby no tiene equivalente en Cofianza. Avísele a Cofianza para agregarlo.',
+    'Su tipo de inmueble en nuby no tiene equivalente en Cofianza. Escríbale a Cofianza por WhatsApp al +57 301 916 3997 o a hola@cofianza.co para agregarlo.',
+  )
+  // Al administrador de Cofianza no se le pide escribirle a Cofianza.
+  assert.equal(
+    textoMotivoNoTraido('clase_sin_equivalente', 'Amoblado', true),
+    'Su tipo de inmueble en nuby («Amoblado») no tiene equivalente en Cofianza. Hay que agregarlo a la traducción de tipos de la integración.',
   )
   assert.equal(textoMotivoNoTraido('sin_canon', 'dato interno'), 'No tiene canon de arriendo.')
 })
@@ -473,4 +487,36 @@ test('un 429 sin mensaje propio lleva el texto de respaldo, no el genérico del 
   assert.equal(leerErrorNuby({ message: ERROR_MESSAGES.SERVER_ERROR, code: 'UNKNOWN_ERROR', statusCode: 429 }, 'No pudimos iniciar la copia.').mensaje, respaldo)
   assert.equal(leerErrorNuby({ message: '  ', statusCode: 429 }, 'No pudimos iniciar la copia.').mensaje, respaldo)
   assert.equal(leerErrorNuby({ statusCode: 429 }, 'No pudimos iniciar la copia.').statusCode, 429)
+})
+
+test('un motivo vacío no se convierte en «sin canon»', () => {
+  assert.equal(textoMotivoNoTraido(null), 'No se pudo traer.')
+  assert.equal(textoMotivoNoTraido(null, 'Lo que explique la API'), 'Lo que explique la API')
+})
+
+test('la lista de códigos del freno: «A, B y C» o «A, B y N más»', () => {
+  assert.equal(listaDeCodigosNuby([], 0), '')
+  assert.equal(listaDeCodigosNuby(['A'], 1), 'A')
+  assert.equal(listaDeCodigosNuby(['A', 'B', 'C'], 3), 'A, B y C')
+  assert.equal(listaDeCodigosNuby(['A', 'B'], 30), 'A, B y 28 más')
+})
+
+test('cuántas fotos trae la copia: lo que diga la API; si no llega, la cifra de la API', () => {
+  const sinCampo = { ...estadoConectado() } as Record<string, unknown>
+  delete sinCampo.fotos_por_inmueble
+  assert.equal(normalizarEstadoNuby(sinCampo as unknown as EstadoIntegracionNuby).fotos_por_inmueble, FOTOS_POR_INMUEBLE_NUBY)
+  assert.equal(normalizarEstadoNuby({ ...estadoConectado(), fotos_por_inmueble: 8 }).fotos_por_inmueble, 8)
+  assert.equal(FOTOS_POR_INMUEBLE_NUBY, 10)
+})
+
+test('el resumen de una API anterior llega sin códigos ni falta de espacio', () => {
+  const r: Record<string, unknown> = { ...estadoConectado().integracion!.resumen! }
+  delete r.codigos_en_duda
+  delete r.fotos_sin_espacio
+  delete r.retirados_de_vitrina
+  const e = estadoConectado()
+  const n = normalizarEstadoNuby({ ...e, integracion: { ...e.integracion!, resumen: r as never } }).integracion!.resumen!
+  assert.deepEqual(n.codigos_en_duda, [])
+  assert.equal(n.fotos_sin_espacio, false)
+  assert.equal(n.retirados_de_vitrina, 0)
 })
