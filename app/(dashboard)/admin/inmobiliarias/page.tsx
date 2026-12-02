@@ -179,7 +179,9 @@ function SinMatriculaPanel({
           )}
         </div>
         {/* Área de toque de 40 px (p-2 -m-2) alrededor del interruptor de 24 px. Sin poder leer la autorización no
-            se muestra (apagado se confundiría con «No autorizada»). */}
+            se muestra (apagado se confundiría con «No autorizada»). Cerrada: aria-disabled y no disabled, para que
+            el teclado lo alcance y el lector anuncie que está desactivado y por qué (aria-describedby); el clic y
+            Enter/Espacio no hacen nada. */}
         {!noLeida && (
           <button
             type="button"
@@ -187,12 +189,16 @@ function SinMatriculaPanel({
             aria-checked={autorizada}
             aria-labelledby={`sin-matricula-${org.id}`}
             aria-describedby={`sin-matricula-estado-${org.id}${cerrada ? ` sin-matricula-cerrada-${org.id}` : ''}`}
-            disabled={guardando || cerrada}
-            onClick={() => setConfirmar(true)}
-            className="-m-2 flex-shrink-0 rounded-full p-2 disabled:cursor-not-allowed disabled:opacity-50"
+            aria-disabled={cerrada || undefined}
+            disabled={guardando}
+            onClick={() => {
+              if (!cerrada) setConfirmar(true)
+            }}
+            className="-m-2 flex-shrink-0 rounded-full p-2 disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed"
           >
+            {/* Cerrada: se atenúa el interruptor y no el botón, para que el anillo de foco se vea completo. */}
             <span
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${autorizada ? 'bg-primary-600' : 'bg-gray-300'}`}
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${autorizada ? 'bg-primary-600' : 'bg-gray-300'}${cerrada ? ' opacity-50' : ''}`}
             >
               <span
                 className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${autorizada ? 'translate-x-6' : 'translate-x-1'}`}
@@ -551,10 +557,15 @@ export default function AdminInmobiliariasPage() {
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-gray-900 truncate">{o.nombre}</p>
-                    <p className="text-xs text-gray-500 truncate">
-                      Titular: {o.owner_nombre || '—'} · {o.miembros_activos} activos
-                      {o.invitaciones_pendientes > 0 && ` · ${o.invitaciones_pendientes} pendientes`}
-                      {o.estado !== 'activa' && ` · ${o.estado}`}
+                    {/* En pantallas angostas se recorta el nombre del titular, nunca los conteos ni el estado
+                        («cerrada»). El espacio duro (\u00a0) se conserva al inicio del segundo tramo. */}
+                    <p className="flex text-xs text-gray-500">
+                      <span className="truncate">Titular: {o.owner_nombre || '—'}</span>
+                      <span className="shrink-0 whitespace-nowrap">
+                        {`\u00a0· ${o.miembros_activos} activos`}
+                        {o.invitaciones_pendientes > 0 && ` · ${o.invitaciones_pendientes} pendientes`}
+                        {o.estado !== 'activa' && ` · ${o.estado}`}
+                      </span>
                     </p>
                     {/* 1.6: dato de conversión — de qué afianzadora/aseguradora vienen. */}
                     {o.afianzadora_tipo && o.afianzadora_tipo !== 'ninguna' ? (
