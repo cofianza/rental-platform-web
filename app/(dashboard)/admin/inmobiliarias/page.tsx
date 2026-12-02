@@ -39,6 +39,7 @@ import {
 } from '@/services/miembrosService'
 import { formatCurrency, formatDate } from '@/lib/constants'
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton'
+import { AccesoNubyAdmin } from '@/components/integraciones/AccesoNubyAdmin'
 import {
   AUTORIZACION_CAMBIO_EN_OTRA_SESION,
   AUTORIZACION_CAMBIO_SIN_RELEER,
@@ -593,6 +594,7 @@ export default function AdminInmobiliariasPage() {
                       onRecargar={recargarOrgs}
                     />
                     <BeneficioPanel orgId={o.id} />
+                    <AccesoNubyAdmin orgId={o.id} orgNombre={o.nombre} />
                     <MiembrosPanel orgId={o.id} />
                   </div>
                 )}
