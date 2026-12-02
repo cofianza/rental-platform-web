@@ -25,6 +25,9 @@ import {
   textoYMas,
   listaDeCodigosNuby,
   FOTOS_POR_INMUEBLE_NUBY,
+  HORAS_PARA_RETIRAR_NUBY,
+  MENSAJE_NUBY_OCUPADO,
+  textoHorasNuby,
   validarCredencialesNuby,
   valorDiferencia,
 } from './integracionNuby'
@@ -35,6 +38,7 @@ const estadoConectado = (sincronizando = false): EstadoIntegracionNuby => ({
   habilitada: true,
   sincronizacion_automatica: true,
   fotos_por_inmueble: 10,
+  horas_para_retirar: 12,
   conectada: true,
   integracion: {
     instancia: 'mi-inmobiliaria.nuby.app',
@@ -225,6 +229,7 @@ test('si la API omite totales o listas, la pantalla recibe vacíos', () => {
     sincronizacion_automatica: false,
     conectada: false,
     fotos_por_inmueble: 10,
+    horas_para_retirar: 12,
     integracion: null,
     totales: { vinculados: 0, codigo_repetido: 0, no_traidos: 0, con_diferencias: 0, ausentes: 0 },
     pendientes: { codigo_repetido: [], no_traidos: [], con_diferencias: [] },
@@ -311,28 +316,48 @@ test('al lanzar la copia se marca en curso sin tocar el estado original', () => 
   assert.equal(marcarSincronizando(sinConexion), sinConexion)
 })
 
+// Lo que había al empezar a seguir la copia y lo que hay ahora (`ultimo_intento_en` cambió: hubo una copia nueva).
+const seguida = (cambios: Partial<Parameters<typeof desenlaceDeCopia>[0]>) =>
+  desenlaceDeCopia({
+    ultimaCopiaAlEmpezar: '2026-01-16T15:00:00.000Z',
+    ultimaCopiaAhora: '2026-01-16T15:00:00.000Z',
+    ultimoIntentoAlEmpezar: '2026-01-16T15:00:00.000Z',
+    ultimoIntentoAhora: '2026-01-16T18:00:00.000Z',
+    ultimoErrorAlEmpezar: null,
+    ultimoError: null,
+    ...cambios,
+  })
+
 test('la copia terminó bien si cambió la fecha de la última copia', () => {
-  const antes = '2026-01-16T15:00:00.000Z'
   const despues = '2026-01-16T18:02:10.000Z'
-  assert.equal(desenlaceDeCopia({ ultimaCopiaAlEmpezar: antes, ultimaCopiaAhora: despues, ultimoError: null }), 'bien')
+  assert.equal(seguida({ ultimaCopiaAhora: despues }), 'bien')
   // La primera copia de la conexión: antes no había ninguna.
-  assert.equal(desenlaceDeCopia({ ultimaCopiaAlEmpezar: null, ultimaCopiaAhora: despues, ultimoError: null }), 'bien')
+  assert.equal(seguida({ ultimaCopiaAlEmpezar: null, ultimaCopiaAhora: despues }), 'bien')
   // Terminó bien aunque quede un error viejo sin limpiar: manda la fecha.
-  assert.equal(desenlaceDeCopia({ ultimaCopiaAlEmpezar: antes, ultimaCopiaAhora: despues, ultimoError: 'nuby no respondió.' }), 'bien')
+  assert.equal(seguida({ ultimaCopiaAhora: despues, ultimoError: 'nuby no respondió.' }), 'bien')
 })
 
 test('si la fecha no cambió y hay error, la copia falló', () => {
-  const fecha = '2026-01-16T15:00:00.000Z'
-  assert.equal(desenlaceDeCopia({ ultimaCopiaAlEmpezar: fecha, ultimaCopiaAhora: fecha, ultimoError: 'nuby no respondió.' }), 'error')
-  assert.equal(desenlaceDeCopia({ ultimaCopiaAlEmpezar: null, ultimaCopiaAhora: null, ultimoError: 'nuby no respondió.' }), 'error')
+  assert.equal(seguida({ ultimoError: 'nuby no respondió.' }), 'error')
+  assert.equal(seguida({ ultimaCopiaAlEmpezar: null, ultimaCopiaAhora: null, ultimoError: 'nuby no respondió.' }), 'error')
+  // Una copia que ya corría al empezar a seguirla (mismo intento) y deja un error nuevo.
+  assert.equal(seguida({ ultimoIntentoAhora: '2026-01-16T15:00:00.000Z', ultimoError: 'nuby no respondió.' }), 'error')
 })
 
 test('si la fecha no cambió y no hay error, la copia se interrumpió (no se dice que terminó)', () => {
-  const fecha = '2026-01-16T15:00:00.000Z'
   // Un despliegue de la API cortó la copia: `sincronizando` vuelve a false sin error ni fecha nueva.
-  assert.equal(desenlaceDeCopia({ ultimaCopiaAlEmpezar: fecha, ultimaCopiaAhora: fecha, ultimoError: null }), 'interrumpida')
-  assert.equal(desenlaceDeCopia({ ultimaCopiaAlEmpezar: null, ultimaCopiaAhora: null, ultimoError: null }), 'interrumpida')
-  assert.equal(desenlaceDeCopia({ ultimaCopiaAlEmpezar: fecha, ultimaCopiaAhora: null, ultimoError: '' }), 'interrumpida')
+  assert.equal(seguida({}), 'interrumpida')
+  assert.equal(seguida({ ultimaCopiaAlEmpezar: null, ultimaCopiaAhora: null }), 'interrumpida')
+  assert.equal(seguida({ ultimaCopiaAhora: null, ultimoError: '' }), 'interrumpida')
+})
+
+test('si no cambió nada (ni el intento ni el error), no era una copia: un vínculo o un cambio de credenciales en otra pestaña; no se avisa nada', () => {
+  const mismoIntento = { ultimoIntentoAhora: '2026-01-16T15:00:00.000Z' }
+  assert.equal(seguida(mismoIntento), 'sin_cambios')
+  // Un error viejo que sigue ahí no se presenta como si fuera de ahora.
+  assert.equal(seguida({ ...mismoIntento, ultimoErrorAlEmpezar: 'nuby no respondió.', ultimoError: 'nuby no respondió.' }), 'sin_cambios')
+  assert.equal(seguida({ ...mismoIntento, ultimoErrorAlEmpezar: '', ultimoError: null }), 'sin_cambios')
+  assert.equal(seguida({ ultimoIntentoAlEmpezar: null, ultimoIntentoAhora: null }), 'sin_cambios')
 })
 
 test('al desconectar no quedan conexión ni pendientes, y se conserva lo de la plataforma', () => {
@@ -507,6 +532,32 @@ test('cuántas fotos trae la copia: lo que diga la API; si no llega, la cifra de
   assert.equal(normalizarEstadoNuby(sinCampo as unknown as EstadoIntegracionNuby).fotos_por_inmueble, FOTOS_POR_INMUEBLE_NUBY)
   assert.equal(normalizarEstadoNuby({ ...estadoConectado(), fotos_por_inmueble: 8 }).fotos_por_inmueble, 8)
   assert.equal(FOTOS_POR_INMUEBLE_NUBY, 10)
+})
+
+test('tras cuántas horas sin aparecer en nuby se retira de la vitrina: lo que diga la API; si no llega, la cifra de la API', () => {
+  const sinCampo = { ...estadoConectado() } as Record<string, unknown>
+  delete sinCampo.horas_para_retirar
+  assert.equal(normalizarEstadoNuby(sinCampo as unknown as EstadoIntegracionNuby).horas_para_retirar, HORAS_PARA_RETIRAR_NUBY)
+  assert.equal(normalizarEstadoNuby({ ...estadoConectado(), horas_para_retirar: 0 }).horas_para_retirar, HORAS_PARA_RETIRAR_NUBY)
+  assert.equal(normalizarEstadoNuby({ ...estadoConectado(), horas_para_retirar: 24 }).horas_para_retirar, 24)
+  assert.equal(HORAS_PARA_RETIRAR_NUBY, 12)
+  assert.equal(textoHorasNuby(12), '12 horas')
+  assert.equal(textoHorasNuby(1), '1 hora')
+})
+
+test('sin titular activo: dice qué pasó y que entra en una copia siguiente; al titular le da el contacto de Cofianza, al administrador no', () => {
+  const titular = textoMotivoNoTraido('titular_no_activo')
+  assert.match(titular, /titular de la inmobiliaria cambió o dejó de estar activa/)
+  assert.match(titular, /Entrará en una copia siguiente/)
+  assert.match(titular, /escríbale a Cofianza por WhatsApp/)
+  const admin = textoMotivoNoTraido('titular_no_activo', null, true)
+  assert.match(admin, /«Titular» de la organización en «Miembros de inmobiliarias»/)
+  assert.doesNotMatch(admin, /escríbale a Cofianza/)
+})
+
+test('con una copia u otro cambio en curso (409), un aviso claro en usted, no un error', () => {
+  assert.match(MENSAJE_NUBY_OCUPADO, /^Ya hay una copia u otro cambio en curso en la conexión con nuby/)
+  assert.match(MENSAJE_NUBY_OCUPADO, /Intente de nuevo en unos minutos\.$/)
 })
 
 test('el resumen de una API anterior llega sin códigos ni falta de espacio', () => {

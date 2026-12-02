@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useIntegracionNuby } from '@/hooks/useIntegracionNuby'
-import { CODIGO_SOLO_TITULAR, CODIGO_YA_SINCRONIZANDO, desenlaceDeCopia, limpiarInstanciaNuby } from '@/lib/integracionNuby'
+import { CODIGO_SOLO_TITULAR, CODIGO_YA_SINCRONIZANDO, desenlaceDeCopia, limpiarInstanciaNuby, MENSAJE_NUBY_OCUPADO } from '@/lib/integracionNuby'
 import type { CandidatoCodigoNuby, CredencialesNuby, ModoIntegracionNuby } from '@/types/integracionNuby'
 import { NubyCargando, NubyErrorCarga, NubyNoDisponible, NubySoloTitular, ReglasNuby } from './AvisosNuby'
 import { FormularioConexionNuby } from './FormularioConexionNuby'
@@ -58,21 +58,35 @@ function Panel({ modo }: Props) {
   // sondeo trae `sincronizando: false` sin error; lo que confirma que terminó
   // bien es que cambió la fecha de la última copia.
   const copiaSeguida = useRef(false)
-  const ultimaCopiaAlEmpezar = useRef<string | null>(null)
+  const alEmpezar = useRef<{ ultimaCopia: string | null; ultimoIntento: string | null; ultimoError: string | null }>({
+    ultimaCopia: null,
+    ultimoIntento: null,
+    ultimoError: null,
+  })
   const conectada = !!integracion
   const ultimoError = integracion?.ultimo_error ?? null
   const ultimaCopia = integracion?.ultima_sincronizacion_en ?? null
+  const ultimoIntento = integracion?.ultimo_intento_en ?? null
   const copiaAutomatica = !!estado?.sincronizacion_automatica
   useEffect(() => {
     const seguia = copiaSeguida.current
     copiaSeguida.current = sincronizando
     if (sincronizando) {
-      // Empieza a seguirse: se guarda la fecha que había, para comparar al final.
-      if (!seguia) ultimaCopiaAlEmpezar.current = ultimaCopia
+      // Empieza a seguirse: se guarda lo que había, para comparar al final.
+      if (!seguia) alEmpezar.current = { ultimaCopia, ultimoIntento, ultimoError }
       return
     }
     if (!seguia || !conectada) return
-    const desenlace = desenlaceDeCopia({ ultimaCopiaAlEmpezar: ultimaCopiaAlEmpezar.current, ultimaCopiaAhora: ultimaCopia, ultimoError })
+    const desenlace = desenlaceDeCopia({
+      ultimaCopiaAlEmpezar: alEmpezar.current.ultimaCopia,
+      ultimaCopiaAhora: ultimaCopia,
+      ultimoIntentoAlEmpezar: alEmpezar.current.ultimoIntento,
+      ultimoIntentoAhora: ultimoIntento,
+      ultimoErrorAlEmpezar: alEmpezar.current.ultimoError,
+      ultimoError,
+    })
+    // Lo «en curso» era un vínculo o un cambio de credenciales (quizá en otra pestaña): nada que avisar.
+    if (desenlace === 'sin_cambios') return
     if (desenlace === 'bien') toast.success('La copia desde nuby terminó.')
     else if (desenlace === 'error') toast.error(ultimoError ?? 'La copia desde nuby no terminó.')
     else {
@@ -82,7 +96,7 @@ function Panel({ modo }: Props) {
           : 'La copia se interrumpió antes de terminar. Pulse «Copiar ahora» para repetirla.',
       )
     }
-  }, [sincronizando, conectada, ultimoError, ultimaCopia, copiaAutomatica])
+  }, [sincronizando, conectada, ultimoError, ultimaCopia, ultimoIntento, copiaAutomatica])
 
   if (!estado) {
     if (nuby.cargando) return <NubyCargando />
@@ -122,17 +136,19 @@ function Panel({ modo }: Props) {
     return r
   }
 
+  // 409 NUBY_SINCRONIZANDO: hay una copia (o un vínculo, quizá desde otra
+  // pestaña) en curso. No es un error: se avisa y el hook ya trae el estado.
   const sincronizar = async () => {
     const r = await nuby.sincronizar()
     if (r.ok) toast.success('Empezó la copia. El resultado aparecerá aquí cuando termine.')
-    else if (r.code === CODIGO_YA_SINCRONIZANDO) toast.info(r.mensaje)
+    else if (r.code === CODIGO_YA_SINCRONIZANDO) toast.info(MENSAJE_NUBY_OCUPADO)
     else toast.error(r.mensaje)
   }
 
   const aplicarCambioMasivo = async () => {
     const r = await nuby.aplicarCambioMasivo()
     if (r.ok) toast.success('Empezó la copia que aplica los cambios de estado. El resultado aparecerá aquí cuando termine.')
-    else if (r.code === CODIGO_YA_SINCRONIZANDO) toast.info(r.mensaje)
+    else if (r.code === CODIGO_YA_SINCRONIZANDO) toast.info(MENSAJE_NUBY_OCUPADO)
     else toast.error(r.mensaje)
   }
 
@@ -147,6 +163,8 @@ function Panel({ modo }: Props) {
     if (r.ok) {
       setCambiando(false)
       toast.success('nuby quedó desconectado. Los inmuebles siguen en Cofianza.')
+    } else if (r.code === CODIGO_YA_SINCRONIZANDO) {
+      toast.info(MENSAJE_NUBY_OCUPADO)
     } else {
       toast.error(r.mensaje)
     }
@@ -160,6 +178,7 @@ function Panel({ modo }: Props) {
   const vincular = async (codigo: string, candidato: CandidatoCodigoNuby) => {
     const r = await nuby.vincular({ codigo, inmueble_id: candidato.inmueble_id })
     if (r.ok) toast.success(`El código ${codigo} quedó vinculado.`)
+    else if (r.code === CODIGO_YA_SINCRONIZANDO) toast.info(MENSAJE_NUBY_OCUPADO)
     else toast.error(r.mensaje)
   }
 
@@ -173,6 +192,7 @@ function Panel({ modo }: Props) {
             integracion={integracion}
             totales={estado.totales}
             sincronizacionAutomatica={estado.sincronizacion_automatica}
+            horasParaRetirar={estado.horas_para_retirar}
             accion={nuby.accion}
             sincronizando={sincronizando}
             sondeoAgotado={nuby.sondeoAgotado}
@@ -202,7 +222,11 @@ function Panel({ modo }: Props) {
         />
       )}
 
-      <ReglasNuby sincronizacionAutomatica={estado.sincronizacion_automatica} fotosPorInmueble={estado.fotos_por_inmueble} />
+      <ReglasNuby
+        sincronizacionAutomatica={estado.sincronizacion_automatica}
+        fotosPorInmueble={estado.fotos_por_inmueble}
+        horasParaRetirar={estado.horas_para_retirar}
+      />
 
       <ConfirmDialog
         isOpen={confirmarDesconexion}

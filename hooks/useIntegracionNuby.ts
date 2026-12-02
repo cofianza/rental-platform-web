@@ -9,9 +9,12 @@
  *   pantalla decide cómo mostrarlo.
  * - La copia corre en segundo plano: mientras la API diga `sincronizando`, se
  *   vuelve a pedir el estado cada 5 s, con tope de 20 min (con fotos, una copia
- *   puede tardar más de 12). Durante una copia la
- *   API rechaza con 409 pedir otra, vincular un código o cambiar las
- *   credenciales: ese 409 también pone a la pantalla a seguirla.
+ *   puede tardar más de 12). Durante una copia (o, por unos segundos, mientras
+ *   otra pestaña vincula un código o cambia las credenciales) la API rechaza con
+ *   409 NUBY_SINCRONIZANDO pedir otra, vincular, cambiar las credenciales o
+ *   desconectar: tras ese 409 se vuelve a pedir el estado y, si sigue en
+ *   curso, la pantalla lo sigue. No se da por hecho que es una copia; al
+ *   terminar, el panel distingue una copia de un vínculo (desenlaceDeCopia).
  * - Cuando la API rechaza una acción, lo que se ve puede estar viejo (el
  *   pendiente ya no existe, la conexión cambió): se vuelve a pedir el estado.
  * - Una respuesta vieja no pisa una nueva: cada lectura o acción invalida las
@@ -24,7 +27,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { integracionNubyService } from '@/services/integracionNubyService'
 import { useUltimaPeticion } from '@/hooks/useUltimaPeticion'
 import {
-  CODIGO_YA_SINCRONIZANDO,
   estadoDesconectado,
   leerErrorNuby,
   marcarSincronizando,
@@ -183,13 +185,9 @@ export function useIntegracionNuby(modo: ModoIntegracionNuby) {
       try {
         return { ok: true, datos: await tarea(vigente) }
       } catch (err) {
-        const fallo = leerErrorNuby(err, siFalla)
-        // 409: hay una copia en curso que la pantalla no conocía. Se empieza a seguirla.
-        if (fallo.code === CODIGO_YA_SINCRONIZANDO) {
-          setEstado(marcarSincronizando)
-          setSondeo('activo')
-        }
-        return { ok: false, ...fallo }
+        // 409 NUBY_SINCRONIZANDO: cada acción vuelve a pedir el estado al fallar,
+        // y es esa lectura la que dice si hay una copia que seguir.
+        return { ok: false, ...leerErrorNuby(err, siFalla) }
       } finally {
         enAccion.current = false
         setAccion(null)
@@ -226,7 +224,7 @@ export function useIntegracionNuby(modo: ModoIntegracionNuby) {
     return r
   }, [ejecutar, modoFijo, refrescar])
 
-  /** Lanza la copia y sigue su avance. Si ya había una en curso (409), `ejecutar` también la sigue. */
+  /** Lanza la copia y sigue su avance. Si ya había una en curso (409), la lectura que sigue al rechazo la pone a seguirla. */
   const lanzarCopia = useCallback(async (nombre: 'sincronizar' | 'aplicar', cuerpo: { aplicar_cambio_masivo?: boolean }): Promise<ResultadoNuby> => {
     const r = await ejecutar(
       nombre,

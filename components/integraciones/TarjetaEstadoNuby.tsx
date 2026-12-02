@@ -21,7 +21,7 @@ import {
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils'
 import { formatDate, formatDateTime } from '@/lib/constants'
-import { cifrasDeResumen, CONTACTO_NUBY, etiquetaEstadoNuby, etiquetaModoCopia, listaDeCodigosNuby } from '@/lib/integracionNuby'
+import { cifrasDeResumen, CONTACTO_NUBY, etiquetaEstadoNuby, etiquetaModoCopia, listaDeCodigosNuby, textoHorasNuby } from '@/lib/integracionNuby'
 import { MINUTOS_SONDEO_NUBY, type AccionNuby } from '@/hooks/useIntegracionNuby'
 import type { EstadoConexionNuby, IntegracionNuby, TotalesNuby } from '@/types/integracionNuby'
 
@@ -31,6 +31,8 @@ interface Props {
   integracion: IntegracionNuby
   totales: TotalesNuby
   sincronizacionAutomatica: boolean
+  /** Horas sin aparecer en nuby tras las que la revisión completa retira un inmueble de la vitrina (lo dice la API). */
+  horasParaRetirar: number
   /** Acción en curso (deshabilita las demás). */
   accion: AccionNuby | null
   /** Copia en curso: tampoco se cambian las credenciales ni se desconecta (la API responde 409). */
@@ -102,6 +104,7 @@ export const TarjetaEstadoNuby = forwardRef<HTMLHeadingElement, Props>(function 
     integracion,
     totales,
     sincronizacionAutomatica,
+    horasParaRetirar,
     accion,
     sincronizando,
     sondeoAgotado,
@@ -218,7 +221,7 @@ export const TarjetaEstadoNuby = forwardRef<HTMLHeadingElement, Props>(function 
           {totales.ausentes > 0 && (
             <Dato etiqueta="Ya no aparecen en nuby">
               {totales.ausentes.toLocaleString('es-CO')} · siguen en Cofianza; salen de la vitrina si una revisión completa,
-              al menos 12 horas después, tampoco los encuentra
+              al menos {textoHorasNuby(horasParaRetirar)} después, tampoco los encuentra
             </Dato>
           )}
         </dl>

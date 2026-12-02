@@ -7,6 +7,7 @@
 
 import { IconCheck, IconLock, IconPlug, IconRefresh } from '@/components/icons'
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton'
+import { textoHorasNuby } from '@/lib/integracionNuby'
 
 const TARJETA = 'rounded-xl border border-gray-200 bg-white shadow-sm'
 
@@ -63,7 +64,7 @@ export function NubyErrorCarga({ mensaje, onReintentar }: { mensaje: string; onR
 }
 
 // Las reglas van en dos grupos cortos: juntas eran una lista larga a 390 px.
-const gruposDeReglas = (fotosPorInmueble: number) => [
+const gruposDeReglas = (fotosPorInmueble: number, horasParaRetirar: number) => [
   {
     titulo: 'Qué se trae',
     reglas: [
@@ -80,7 +81,7 @@ const gruposDeReglas = (fotosPorInmueble: number) => [
       'Los datos se cambian en nuby: lo que se edite en Cofianza en un inmueble que viene de nuby se reemplaza en una copia siguiente.',
       'Un inmueble con estudio en curso, contrato o cartera migrada en Cofianza no se toca: sus datos y su estado se quedan como están. Si tiene un estudio abierto pero no tiene reserva, contrato ni cartera migrada en curso, y nuby ya no lo tiene «Activa», solo sale de la vitrina.',
       'Si en nuby un inmueble pasa a arrendado, inactivo o vendido, en Cofianza queda inactivo (no disponible) y sale de la vitrina; vuelve a estar disponible cuando nuby lo reactive, salvo que una persona lo haya eliminado en Cofianza. Cofianza nunca publica por su cuenta.',
-      'Si un inmueble deja de aparecer en nuby, sale de la vitrina cuando dos revisiones completas seguidas, con al menos 12 horas entre una y otra, lo confirman. Nunca se borra.',
+      `Si un inmueble deja de aparecer en nuby, sale de la vitrina cuando dos revisiones completas seguidas, con al menos ${textoHorasNuby(horasParaRetirar)} entre una y otra, lo confirman. Nunca se borra.`,
     ],
   },
 ]
@@ -89,7 +90,16 @@ const gruposDeReglas = (fotosPorInmueble: number) => [
  * Las reglas de la copia, en corto. Que la copia automática está apagada lo
  * dice la tarjeta de la conexión: aquí no se repite.
  */
-export function ReglasNuby({ sincronizacionAutomatica, fotosPorInmueble }: { sincronizacionAutomatica: boolean; fotosPorInmueble: number }) {
+export function ReglasNuby({
+  sincronizacionAutomatica,
+  fotosPorInmueble,
+  horasParaRetirar,
+}: {
+  sincronizacionAutomatica: boolean
+  fotosPorInmueble: number
+  /** Horas sin aparecer en nuby tras las que se retira de la vitrina (lo dice la API). */
+  horasParaRetirar: number
+}) {
   return (
     <section className={`${TARJETA} p-4 sm:p-6`}>
       <h2 className="text-sm font-semibold text-gray-900">Cómo funciona la copia</h2>
@@ -100,7 +110,7 @@ export function ReglasNuby({ sincronizacionAutomatica, fotosPorInmueble }: { sin
           : ', cada vez que se pulsa «Copiar ahora».'}
       </p>
       <div className="mt-4 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
-        {gruposDeReglas(fotosPorInmueble).map((grupo) => (
+        {gruposDeReglas(fotosPorInmueble, horasParaRetirar).map((grupo) => (
           <div key={grupo.titulo}>
             <h3 className="text-sm font-medium text-gray-900">{grupo.titulo}</h3>
             <ul className="mt-2 space-y-2">

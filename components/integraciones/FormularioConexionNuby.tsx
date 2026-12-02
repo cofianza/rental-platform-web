@@ -16,7 +16,9 @@ import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { cn } from '@/lib/utils'
 import {
+  CODIGO_YA_SINCRONIZANDO,
   limpiarInstanciaNuby,
+  MENSAJE_NUBY_OCUPADO,
   prepararCredencialesNuby,
   validarCredencialesNuby,
   type ErroresCredencialesNuby,
@@ -104,6 +106,9 @@ export function FormularioConexionNuby({ esAdmin, instanciaActual, enviando, onC
     if (r.code === 'NUBY_INSTANCIA_INVALIDA') {
       enfocarInstancia.current = true
       setErrores({ instancia: r.mensaje })
+    } else if (r.code === CODIGO_YA_SINCRONIZANDO) {
+      // Una copia (o un vínculo en otra pestaña) tiene el candado: no es un error de lo escrito.
+      setErrorApi(MENSAJE_NUBY_OCUPADO)
     } else {
       setErrorApi(r.mensaje)
     }

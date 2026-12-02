@@ -104,6 +104,8 @@ export type MotivoNoTraidoNuby =
   | 'sin_municipio'
   | 'codigo_invalido'
   | 'datos_no_validos'
+  /** La persona titular de la inmobiliaria cambió o dejó de estar activa mientras corría la copia. */
+  | 'titular_no_activo'
 
 /** Inmueble en arriendo de nuby que no se pudo traer. */
 export interface NoTraidoNuby {
@@ -143,6 +145,8 @@ export interface EstadoIntegracionNuby {
   sincronizacion_automatica: boolean
   /** Cuántas fotos trae la copia por inmueble. */
   fotos_por_inmueble: number
+  /** Horas que un inmueble tiene que llevar sin aparecer en nuby para que la revisión completa lo retire de la vitrina. */
+  horas_para_retirar: number
   conectada: boolean
   integracion: IntegracionNuby | null
   /** Totales reales: las listas de `pendientes` pueden venir recortadas. */

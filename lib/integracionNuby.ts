@@ -20,6 +20,17 @@ import { CONTACTO_COFIANZA, ERROR_MESSAGES, formatCurrency } from './constants'
 /** Cuántas fotos por inmueble trae la copia si la API no lo dice (es la cifra de la API). */
 export const FOTOS_POR_INMUEBLE_NUBY = 10
 
+/**
+ * Horas sin aparecer en nuby tras las que la revisión completa retira un
+ * inmueble de la vitrina, si la API no lo dice (es la cifra de la API).
+ */
+export const HORAS_PARA_RETIRAR_NUBY = 12
+
+/** «1 hora», «12 horas». */
+export function textoHorasNuby(horas: number): string {
+  return `${horas} ${horas === 1 ? 'hora' : 'horas'}`
+}
+
 /** Por dónde escribirle a Cofianza, para los avisos que piden una acción de Cofianza. */
 export const CONTACTO_NUBY = `por WhatsApp al ${CONTACTO_COFIANZA.whatsappVisible} o a ${CONTACTO_COFIANZA.email}`
 
@@ -126,9 +137,11 @@ export function normalizarEstadoNuby(estado: EstadoIntegracionNuby): EstadoInteg
   const pendientes: Partial<EstadoIntegracionNuby['pendientes']> = estado.pendientes ?? {}
   const numero = (v: unknown) => Number(v) || 0
   const fotos = Math.floor(Number(estado.fotos_por_inmueble))
+  const horas = Math.floor(Number(estado.horas_para_retirar))
   return {
     ...estado,
     fotos_por_inmueble: fotos > 0 ? fotos : FOTOS_POR_INMUEBLE_NUBY,
+    horas_para_retirar: horas > 0 ? horas : HORAS_PARA_RETIRAR_NUBY,
     integracion: estado.integracion
       ? { ...estado.integracion, resumen: estado.integracion.resumen ? normalizarResumen(estado.integracion.resumen) : null }
       : null,
@@ -158,21 +171,33 @@ export function marcarSincronizando(estado: EstadoIntegracionNuby | null): Estad
   return { ...estado, integracion: { ...estado.integracion, sincronizando: true } }
 }
 
-export type DesenlaceCopia = 'bien' | 'error' | 'interrumpida'
+export type DesenlaceCopia = 'bien' | 'error' | 'interrumpida' | 'sin_cambios'
 
 /**
  * Cómo acabó la copia que la pantalla venía siguiendo. Una copia que termina
  * bien SIEMPRE cambia `ultima_sincronizacion_en`. Si no cambió, o falló (quedó
  * `ultimo_error`) o se cortó a medias (un despliegue de la API, el proceso
  * murió y el candado venció): en ese caso no se puede decir que terminó.
+ *
+ * `sin_cambios`: no cambió nada de la conexión, ni siquiera `ultimo_intento_en`
+ * (toda copia lo escribe al tomar el candado) ni el error. Lo que la pantalla
+ * vio «en curso» no era una copia nueva: un vínculo o un cambio de credenciales
+ * (quizá desde otra pestaña), que toman el mismo candado unos segundos. No hay
+ * nada que avisar: ni que terminó ni que se interrumpió.
  */
 export function desenlaceDeCopia(copia: {
   /** `ultima_sincronizacion_en` que había cuando se empezó a seguir la copia. */
   ultimaCopiaAlEmpezar: string | null
   ultimaCopiaAhora: string | null
+  /** `ultimo_intento_en` cuando se empezó a seguir y ahora. */
+  ultimoIntentoAlEmpezar: string | null
+  ultimoIntentoAhora: string | null
+  /** `ultimo_error` cuando se empezó a seguir y ahora. */
+  ultimoErrorAlEmpezar: string | null
   ultimoError: string | null
 }): DesenlaceCopia {
   if (copia.ultimaCopiaAhora && copia.ultimaCopiaAhora !== copia.ultimaCopiaAlEmpezar) return 'bien'
+  if (copia.ultimoIntentoAhora === copia.ultimoIntentoAlEmpezar && (copia.ultimoError || null) === (copia.ultimoErrorAlEmpezar || null)) return 'sin_cambios'
   return copia.ultimoError ? 'error' : 'interrumpida'
 }
 
@@ -229,7 +254,7 @@ export function cifrasDeResumen(resumen: ResumenCopiaNuby): Array<{ clave: Cifra
 
 // ── Pendientes ─────────────────────────────────────────────────
 
-type MotivoFijoNuby = Exclude<MotivoNoTraidoNuby, 'clase_sin_equivalente'>
+type MotivoFijoNuby = Exclude<MotivoNoTraidoNuby, 'clase_sin_equivalente' | 'titular_no_activo'>
 
 const MOTIVOS_NO_TRAIDO: Record<MotivoFijoNuby, string> = {
   sin_canon: 'No tiene canon de arriendo.',
@@ -253,6 +278,12 @@ export function textoMotivoNoTraido(motivo: string | null, detalle?: string | nu
     return esAdmin
       ? `${tipo} Para traerlo, el equipo técnico debe agregar ese tipo a la integración.`
       : `${tipo} Escríbale a Cofianza ${CONTACTO_NUBY} para agregarlo.`
+  }
+  // Sin titular activo a cuyo nombre crearlo: tampoco lo arregla la inmobiliaria en nuby.
+  if (motivo === 'titular_no_activo') {
+    return esAdmin
+      ? 'No se creó porque la persona titular de la organización cambió o dejó de estar activa mientras corría la copia. Entrará en una copia siguiente. Si sigue apareciendo aquí, revise quién figura como «Titular» de la organización en «Miembros de inmobiliarias»: a su nombre se crean los inmuebles.'
+      : `No se creó porque la persona titular de la inmobiliaria cambió o dejó de estar activa mientras corría la copia. Entrará en una copia siguiente. Si sigue apareciendo aquí, escríbale a Cofianza ${CONTACTO_NUBY}.`
   }
   if (!motivo) return extra || 'No se pudo traer.'
   // Datos que Cofianza no pudo guardar: si la API explica cuál, se muestra su explicación.
@@ -324,8 +355,16 @@ export interface ErrorNuby {
 
 /** Miembro que no es titular: la API responde 403 en todo. */
 export const CODIGO_SOLO_TITULAR = 'SOLO_TITULAR'
-/** Hay una copia en curso: 409 al pedir otra, al vincular un código o al cambiar las credenciales. */
+/**
+ * Hay una copia en curso (o, por unos segundos, un vínculo o un cambio de
+ * credenciales, quizá desde otra pestaña): 409 al pedir otra copia, al vincular
+ * un código, al cambiar las credenciales o al desconectar.
+ */
 export const CODIGO_YA_SINCRONIZANDO = 'NUBY_SINCRONIZANDO'
+
+/** Lo que se le dice con ese 409: no es un error suyo, basta con esperar (la pantalla trae el estado de nuevo). */
+export const MENSAJE_NUBY_OCUPADO =
+  'Ya hay una copia u otro cambio en curso en la conexión con nuby (desde otra pestaña, otra persona o la copia automática). Intente de nuevo en unos minutos.'
 
 /**
  * Lee el error que lanza apiClient (ApiClientError: `message`, `code`,

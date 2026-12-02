@@ -163,7 +163,7 @@ export function PendientesNubyListas({ esAdmin = false, pendientes, totales, ocu
         <Lista
           titulo="No se trajeron"
           total={Math.max(totales.no_traidos, noTraidos.length)}
-          descripcion="Están en arriendo y «Activa» en nuby, pero no pudieron entrar a Cofianza. Cuando se corrija en nuby, el inmueble entra en una copia siguiente."
+          descripcion="Están en arriendo y «Activa» en nuby, pero no pudieron entrar a Cofianza. Cada uno dice qué falta; una vez resuelto, entra en una copia siguiente."
           faltan={cuantosMas(totales.no_traidos, noTraidos.length)}
         >
           {noTraidos.map((item, i) => (
