@@ -445,4 +445,6 @@ export interface IPagoProspecto {
   estado: 'preparando' | 'sin_enlace' | 'pendiente' | 'procesando' | 'completado' | 'no_aplica'
   monto_formateado: string | null
   payment_link_url: string | null
+  /** Adenda 6.1 §6: lo que su saldo a favor cubrió de este cobro (solo si cubrió algo); el monto es lo que falta. */
+  saldo_aplicado_cop?: number
 }

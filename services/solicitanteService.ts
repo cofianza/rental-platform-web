@@ -18,11 +18,14 @@ class SolicitanteService {
    */
   async searchByDocument(
     tipoDocumento: TipoDocumento,
-    numeroDocumento: string
+    numeroDocumento: string,
+    /** Cofianza: el inmueble del estudio. La API busca en la cartera de ese inmueble (su inmobiliaria o propietario). */
+    inmuebleId?: string
   ): Promise<ISolicitante | null> {
     try {
+      const cartera = inmuebleId ? `&inmueble_id=${encodeURIComponent(inmuebleId)}` : ''
       const response = (await apiClient.get(
-        `/applicants/search?document_type=${tipoDocumento}&document_number=${encodeURIComponent(numeroDocumento)}`
+        `/applicants/search?document_type=${tipoDocumento}&document_number=${encodeURIComponent(numeroDocumento)}${cartera}`
       )) as unknown as ISolicitanteResponse
 
       return response.data || null
@@ -39,10 +42,12 @@ class SolicitanteService {
    * Lista solicitantes (backend scopea: inmobiliaria/propietario solo ven los
    * que registraron). Usado para el quick-pick de "ya registrados".
    */
-  async list(params?: { limit?: number; search?: string }): Promise<ISolicitante[]> {
+  async list(params?: { limit?: number; search?: string; inmuebleId?: string }): Promise<ISolicitante[]> {
     const qs = new URLSearchParams()
     if (params?.limit) qs.set('limit', String(params.limit))
     if (params?.search) qs.set('search', params.search)
+    // Cofianza: solo los de la cartera del inmueble del estudio (su inmobiliaria o propietario).
+    if (params?.inmuebleId) qs.set('inmueble_id', params.inmuebleId)
     const response = await apiClient.get<ISolicitante[]>(`/applicants?${qs.toString()}`)
     return response.data ?? []
   }
@@ -62,10 +67,14 @@ class SolicitanteService {
   /**
    * Crea un nuevo solicitante
    */
-  async createSolicitante(data: ISolicitanteCreateData): Promise<ISolicitante> {
+  async createSolicitante(
+    data: ISolicitanteCreateData,
+    /** Cofianza: el inmueble del estudio. La API reutiliza o crea la ficha en la cartera de ese inmueble. */
+    inmuebleId?: string
+  ): Promise<ISolicitante> {
     const response = (await apiClient.post(
       '/applicants',
-      data
+      inmuebleId ? { ...data, inmueble_id: inmuebleId } : data
     )) as unknown as ISolicitanteResponse
 
     return response.data

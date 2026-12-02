@@ -44,9 +44,11 @@ import {
   AUTORIZACION_CAMBIO_EN_OTRA_SESION,
   AUTORIZACION_CAMBIO_SIN_RELEER,
   RESUMEN_SIN_MATRICULA_AUTORIZADA,
+  SIN_MATRICULA_ORG_CERRADA,
   avisoCambioSinMatricula,
   estadoAutorizacionSinMatricula,
   mensajeCambioSinMatricula,
+  puedeCambiarSinMatricula,
 } from '@/lib/matriculaArrendador'
 
 const MODALIDAD_LABEL: Record<ModalidadFianza, string> = {
@@ -130,6 +132,8 @@ function SinMatriculaPanel({
   const autorizada = org.contratos_sin_matricula === true
   // Sin poder leer la autorización no se ofrece cambiarla (no se sabe cómo está).
   const noLeida = org.contratos_sin_matricula_no_leida === true
+  // Cerrada: la API no la autoriza (409 INMOBILIARIA_CERRADA). Se ve cómo está, sin poder cambiarla.
+  const cerrada = !noLeida && !puedeCambiarSinMatricula(org)
   const [confirmar, setConfirmar] = useState(false)
   const [guardando, setGuardando] = useState(false)
 
@@ -147,6 +151,8 @@ function SinMatriculaPanel({
         toast.error(releida && !releida.contratos_sin_matricula_no_leida ? AUTORIZACION_CAMBIO_EN_OTRA_SESION : AUTORIZACION_CAMBIO_SIN_RELEER)
       } else {
         toast.error((err as { message?: string }).message || 'No se pudo cambiar la autorización')
+        // Se cerró entre tanto: al releer, el interruptor queda desactivado con su explicación.
+        if ((err as { code?: string }).code === 'INMOBILIARIA_CERRADA') void onRecargar()
       }
     } finally {
       setGuardando(false)
@@ -167,6 +173,11 @@ function SinMatriculaPanel({
           >
             {estadoAutorizacionSinMatricula(org, formatDate)}
           </p>
+          {cerrada && (
+            <p id={`sin-matricula-cerrada-${org.id}`} className="mt-1 text-xs text-gray-600">
+              {SIN_MATRICULA_ORG_CERRADA}
+            </p>
+          )}
         </div>
         {/* Área de toque de 40 px (p-2 -m-2) alrededor del interruptor de 24 px. Sin poder leer la autorización no
             se muestra (apagado se confundiría con «No autorizada»). */}
@@ -176,10 +187,10 @@ function SinMatriculaPanel({
             role="switch"
             aria-checked={autorizada}
             aria-labelledby={`sin-matricula-${org.id}`}
-            aria-describedby={`sin-matricula-estado-${org.id}`}
-            disabled={guardando}
+            aria-describedby={`sin-matricula-estado-${org.id}${cerrada ? ` sin-matricula-cerrada-${org.id}` : ''}`}
+            disabled={guardando || cerrada}
             onClick={() => setConfirmar(true)}
-            className="-m-2 flex-shrink-0 rounded-full p-2 disabled:opacity-50"
+            className="-m-2 flex-shrink-0 rounded-full p-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <span
               className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${autorizada ? 'bg-primary-600' : 'bg-gray-300'}`}

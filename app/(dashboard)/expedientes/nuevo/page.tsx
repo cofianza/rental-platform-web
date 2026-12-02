@@ -76,6 +76,7 @@ function NuevoExpedienteContent() {
     setCoarrendatario,
     coaErrors,
     setCoaErrors,
+    inmuebleCarteraId,
   } = useExpedienteWizard()
 
   // Salir del asistente borra todo lo diligenciado: pedimos confirmación en vez
@@ -229,6 +230,7 @@ function NuevoExpedienteContent() {
               onUpdate={updateStep2}
               onUpdateField={updateStep2Field}
               onEditingDirtyChange={setStep2EditDirty}
+              inmuebleCarteraId={inmuebleCarteraId}
             />
             {data.step1.coarrendatarioDesdeInicio && !data.step1.sinInmueble && (
               <CoarrendatarioInicio
