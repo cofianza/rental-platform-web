@@ -15,6 +15,13 @@ export interface IEstudioVigente extends IDesenlaceEstudio {
   estado: EstadoEstudio
   resultado: ResultadoEstudio
   score?: number | null
+  /**
+   * El titular de la decisión es el segundo firmante (Adenda 5): la lista muestra su puntaje de la central
+   * (`titular_score`; null si la central no lo reportó) y no el del solicitante. Solo viaja con true y solo a
+   * quien ya ve el puntaje; ausente con una API anterior.
+   */
+  titular_es_segundo?: boolean
+  titular_score?: number | null
   created_at: string
   /** La autorización del prospecto venció sin firmarse (Flujo §12). Lo calcula el RPC de la lista. */
   expirado?: boolean

@@ -3,7 +3,7 @@
  * con calcularEtapa, pero solo con lo que trae el RPC de la lista. Pura.
  */
 
-import type { IExpediente, IExpedienteFilters } from '@/types/expediente'
+import type { IEstudioVigente, IExpediente, IExpedienteFilters } from '@/types/expediente'
 import { ETAPAS_SEGUNDO_FIRMANTE_EN_CURSO, etapaCondicionado, etapaDeTraba, pesos, type EtapaEstudio } from './etapaEstudio'
 import { ACCION_CARGA_NOTARIA } from './turnoEstudio'
 
@@ -198,6 +198,23 @@ export function accionDeFila(e: IExpediente, etapa: EtapaEstudio): string | unde
   // L3: con el contrato en borrador ya no hay que crearlo, sino terminarlo.
   if (etapa === 'contrato' && e.contrato_estado === 'borrador') return 'terminar el contrato'
   return ACCION_GESTOR[etapa]
+}
+
+/**
+ * El puntaje de la central que muestra la fila: el del titular de la decisión. Si el titular es el segundo firmante
+ * (Adenda 5; lo dice la API con `titular_es_segundo`), el suyo y `deSegundo` en true para rotularlo; si su central no
+ * lo reportó, 0 (no se muestra: nunca el del solicitante en su lugar). Sin el campo (API anterior), el de siempre.
+ * 0 = no se muestra. Pura.
+ */
+export function puntajeDeFila(
+  ev: Pick<IEstudioVigente, 'score' | 'titular_es_segundo' | 'titular_score'> | null | undefined,
+): { score: number; deSegundo: boolean } {
+  if (!ev) return { score: 0, deSegundo: false }
+  if (ev.titular_es_segundo === true) {
+    const s = ev.titular_score
+    return typeof s === 'number' && s > 0 ? { score: s, deSegundo: true } : { score: 0, deSegundo: false }
+  }
+  return { score: ev.score ?? 0, deSegundo: false }
 }
 
 /** Cofianza verifica al segundo firmante ya evaluado (lo dice la API en la fila; ausente con una API anterior). */
