@@ -13,7 +13,7 @@ import { usePuedeEditar } from '@/hooks/usePuedeEditar'
 import { useAuthStore } from '@/stores/auth.store'
 import { useRouter } from 'next/navigation'
 import { Avatar } from '@/components/ui/Avatar'
-import { AYUDA_PUNTAJE, PastillaEtapa, VigenciaFila, datosEstadoFila, type DatosEstadoFila } from './EstadoFila'
+import { AYUDA_PUNTAJE, AYUDA_PUNTAJE_SEGUNDO, PIE_PUNTAJE_COARRENDATARIO, ROTULO_PUNTAJE_COARRENDATARIO, PastillaEtapa, VigenciaFila, datosEstadoFila, type DatosEstadoFila } from './EstadoFila'
 import { textoTurno, turnoPropio } from './PastillaTurno'
 import { ACCION_GESTOR, actividadConAlerta, siguienteOrdenActividad } from '@/lib/etapaFila'
 import { direccionLegible } from '@/lib/direccionLegible'
@@ -307,8 +307,14 @@ function Etapa({ datos }: { datos: DatosEstadoFila }) {
       {datos.vigencia && <VigenciaFila vigencia={datos.vigencia} />}
       {/* Qué es el puntaje: una sola vez, en la burbuja del pie. */}
       {datos.score > 0 && (
-        <span className="text-xs tabular-nums text-gray-500">
+        <span title={datos.scoreDeSegundo ? AYUDA_PUNTAJE_SEGUNDO : undefined} className="text-xs tabular-nums text-gray-500">
           Puntaje de la central: {datos.score}
+          {datos.scoreDeSegundo && (
+            <>
+              {' '}
+              <span className="whitespace-nowrap">({ROTULO_PUNTAJE_COARRENDATARIO})</span>
+            </>
+          )}
         </span>
       )}
     </div>
@@ -375,6 +381,7 @@ export function ExpedientesTable({
     return { expediente, datos, propio }
   })
   const conPuntaje = filas.some((f) => f.datos.score > 0)
+  const conPuntajeDeCoarrendatario = filas.some((f) => f.datos.score > 0 && f.datos.scoreDeSegundo)
 
   // Solo el miembro asignado: caer al analista le mostraba a alguien de Cofianza.
   // `apilada`: la vista móvil no tiene el encabezado con la burbuja; la lleva junto a «Asesor de su equipo: sin asignar».
@@ -560,7 +567,10 @@ export function ExpedientesTable({
         // La burbuja va al inicio de la línea y abre a la derecha: al final, en 390 px, se salía del borde.
         <p className="flex items-start gap-1 pt-3 text-xs text-gray-500">
           <InfoTip texto={AYUDA_PUNTAJE} etiqueta="Qué es el puntaje de la central" lado="derecha" className="-mt-0.5 shrink-0" />
-          <span>El puntaje que se muestra es el de la central de riesgo (0 a 999), no el de Cofianza.</span>
+          <span>
+            El puntaje que se muestra es el de la central de riesgo (0 a 999), no el de Cofianza.
+            {conPuntajeDeCoarrendatario && ` ${PIE_PUNTAJE_COARRENDATARIO}`}
+          </span>
         </p>
       )}
 
