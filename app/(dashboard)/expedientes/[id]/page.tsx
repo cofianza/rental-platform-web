@@ -13,6 +13,7 @@ import { MotivoDialog } from '@/components/ui/MotivoDialog'
 import { ExcepcionTopeBlock } from '@/components/expedientes/ExcepcionTopeBlock'
 import { ApiClientError } from '@/lib/api'
 import { usePuedeEditar } from '@/hooks/usePuedeEditar'
+import { useFueraDelContrato } from '@/hooks/useFueraDelContrato'
 import { useState, useEffect, useCallback, useRef, Suspense, type ReactNode } from 'react'
 import { ExpedienteRefrescoContext } from '@/components/expedientes/ExpedienteRefresco'
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -181,6 +182,12 @@ function ExpedienteDetalleContenido() {
   // Sube en cada carga correcta; las tarjetas lo leen por contexto y se
   // refrescan en sitio (sin desmontarse ni pasar por el skeleton de página).
   const [cargas, setCargas] = useState(0)
+  // El solicitante que quedó fuera del contrato (va a nombre de su segundo firmante): con el estudio cerrado no se le
+  // dice «¡Estudio finalizado! Todos los pasos…»; su tarjeta del estudio ya le explica la situación.
+  const preguntaFueraDelContrato = user?.rol === 'solicitante' && expediente?.estado === 'cerrado' && !expediente.estado_pre_cancelacion
+  const fueraDelContrato = useFueraDelContrato(id, preguntaFueraDelContrato, cargas)
+  // Mientras se lee, tampoco (no aparece y desaparece).
+  const ocultarFinalizado = preguntaFueraDelContrato && fueraDelContrato !== false
   // Etapa real del estudio (revisión del Resumen, 23-oct): ordena el Resumen, la barra y el chip.
   const { etapa, esperaHasta, coaFallido, citaActiva, firmaNotaria } = useEtapaEstudio(
     user?.rol === 'solicitante' ? null : expediente,
@@ -1204,7 +1211,7 @@ function ExpedienteDetalleContenido() {
                   </>
                 }
               />
-            ) : expediente.estado === 'cerrado' && (
+            ) : expediente.estado === 'cerrado' && !ocultarFinalizado && (
               <TarjetaSiguientePaso
                 tono="accion"
                 icono={<IconCheck size={18} />}

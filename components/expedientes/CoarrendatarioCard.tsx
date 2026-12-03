@@ -130,6 +130,9 @@ export function CoarrendatarioCard({
   // pendiente quedó sin efecto (P3).
   if (loading || ventana === undefined) return null
   if (userRol !== 'solicitante') return null
+  // El contrato va a nombre de su segundo firmante y él no forma parte: la tarjeta no tiene nada que decirle (no se
+  // muestra ni el nombre de esa persona ni «le contamos por correo»). La tarjeta de su estudio ya le explica la situación.
+  if (ventana?.fuera_del_contrato) return null
   if (!vigente && coa?.estado !== 'pendiente_aceptacion') return null
 
   // Sin leer la invitación no se ofrece invitar a otro: podría ya tener una.
