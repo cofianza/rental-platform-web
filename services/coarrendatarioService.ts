@@ -84,6 +84,8 @@ export interface IVentanaCoarrendatario {
   /** Si cargar a la persona es directo o pasa por un cambio de persona (lo dice la API; ausente en un API anterior). */
   es_primer_segundo_firmante?: boolean
   cobra_consulta_adicional?: boolean
+  /** Solo al solicitante: el contrato va a nombre de su segundo firmante y él no forma parte (la tarjeta no se muestra). */
+  fuera_del_contrato?: boolean
 }
 
 export interface IInvitarCoarrendatarioInput {

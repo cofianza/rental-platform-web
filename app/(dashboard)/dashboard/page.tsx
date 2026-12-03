@@ -19,6 +19,7 @@ import { expedienteService } from '@/services/expedienteService'
 import { citaService } from '@/services/citaService'
 import { pagoEstudioService } from '@/services/pagoEstudioService'
 import { estudioService } from '@/services/estudioService'
+import { contratoService } from '@/services/contratoService'
 import { fechaCondicion, mensajeCondicionCoarrendatario } from '@/components/expedientes/textoVisible'
 import { desgloseDeCifras, fraseDesgloseAprobacion, tasaLegible } from '@/lib/conteosEstudios'
 import { sinAccionSegundoFirmante } from '@/lib/etapaEstudio'
@@ -445,6 +446,10 @@ const PROCESS_STEPS = [
   { id: 'vigente', label: 'Listo', description: 'Contrato vigente' },
 ]
 
+/** Revisión UX del 2-dic: el contrato va a nombre de su segundo firmante; su camino termina en el resultado. */
+const PASOS_FUERA_DEL_CONTRATO = PROCESS_STEPS.slice(0, PROCESS_STEPS.findIndex((p) => p.id === 'contrato'))
+const DESCRIPCION_FUERA_DEL_CONTRATO = 'Usted no forma parte del contrato. No tiene que hacer nada más.'
+
 function getProcessStep(expedienteEstado: string, citaRealizada: boolean): number {
   // Si todavia no hay cita realizada, el solicitante esta en el paso de "Cita previa"
   // (excepto si el expediente ya esta en un estado terminal o avanzado)
@@ -560,6 +565,8 @@ function SolicitanteDashboard() {
   const [condicionByExpediente, setCondicionByExpediente] = useState<Record<string, ICondicionCoarrendatario | null>>({})
   // «Aprobado con segundo firmante» sin nada que hacer (Cofianza verifica a la otra persona): el texto de la API.
   const [revisionByExpediente, setRevisionByExpediente] = useState<Record<string, string | null>>({})
+  // El contrato va a nombre de su segundo firmante y él no forma parte (la meta del listado de contratos).
+  const [fueraByExpediente, setFueraByExpediente] = useState<Record<string, boolean>>({})
   const [loadingExp, setLoadingExp] = useState(true)
   // Los banners esperan citas y pagos; sin esto saldría un falso "Agendar
   // visita" mientras llegan las citas.
@@ -583,6 +590,7 @@ function SolicitanteDashboard() {
         const pagoMap: Record<string, PagoEstudioInfo | null> = {}
         const condicionMap: Record<string, ICondicionCoarrendatario | null> = {}
         const revisionMap: Record<string, string | null> = {}
+        const fueraMap: Record<string, boolean> = {}
         await Promise.all([
           ...res.data.map(async (exp) => {
             try {
@@ -625,11 +633,22 @@ function SolicitanteDashboard() {
                 revisionMap[exp.id] = null
               }
             }),
+          ...res.data
+            .filter((exp) => exp.estado === 'aprobado' || (exp.estado === 'cerrado' && !exp.estado_pre_cancelacion))
+            .map(async (exp) => {
+              try {
+                const { meta } = await contratoService.getContratosForExpediente(exp.id, { limit: 20 })
+                fueraMap[exp.id] = meta.fuera_del_contrato === true
+              } catch {
+                fueraMap[exp.id] = false
+              }
+            }),
         ])
         setCitasByExpediente(citasMap)
         setPagoByExpediente(pagoMap)
         setCondicionByExpediente(condicionMap)
         setRevisionByExpediente(revisionMap)
+        setFueraByExpediente(fueraMap)
       })
       .catch(() => setExpError(true))
       .finally(() => {
@@ -965,6 +984,13 @@ function SolicitanteDashboard() {
             const textoRevision = revisionByExpediente[exp.id] ?? null
             // Decidieron no habilitar la evaluación: el stepper «en curso» mentía.
             const noContinua = estadoActivo(exp) && !!citasByExpediente[exp.id]?.estudioRechazado
+            // Fuera del contrato: los pasos hasta el resultado, todos completos. Mientras se lee el contrato de un
+            // aprobado o cerrado, sin barra (si no, se veía «Contrato» un instante).
+            const fuera = !!fueraByExpediente[exp.id]
+            const leyendoContrato = loadingBanners && (exp.estado === 'aprobado' || (exp.estado === 'cerrado' && !exp.estado_pre_cancelacion))
+            const pasos = fuera ? PASOS_FUERA_DEL_CONTRATO : PROCESS_STEPS
+            const pasoBarra = fuera ? pasos.length : currentStep
+            const pasoMovil = Math.min(pasoBarra, pasos.length - 1)
 
             return (
               <Link
@@ -1046,20 +1072,22 @@ function SolicitanteDashboard() {
                       </>
                     )}
                   </div>
+                ) : leyendoContrato ? (
+                  <div className="h-14" aria-hidden="true" />
                 ) : (
                   <>
                   {/* Movil: barra + 'Paso X de N'; los 7 circulos con etiquetas de 9px no se leen en 360px */}
                   <div className="sm:hidden">
-                    <div className="h-1.5 rounded-full bg-gray-200" role="progressbar" aria-valuemin={0} aria-valuemax={PROCESS_STEPS.length} aria-valuenow={currentStep + 1}>
-                      <div className="h-1.5 rounded-full bg-primary-600" style={{ width: `${Math.round(((currentStep + 1) / PROCESS_STEPS.length) * 100)}%` }} />
+                    <div className="h-1.5 rounded-full bg-gray-200" role="progressbar" aria-valuemin={0} aria-valuemax={pasos.length} aria-valuenow={pasoMovil + 1}>
+                      <div className="h-1.5 rounded-full bg-primary-600" style={{ width: `${Math.round(((pasoMovil + 1) / pasos.length) * 100)}%` }} />
                     </div>
-                    <p className="mt-2 text-sm font-semibold text-gray-900">Paso {currentStep + 1} de {PROCESS_STEPS.length} · {PROCESS_STEPS[currentStep]?.label}</p>
-                    <p className="text-xs text-gray-500">{PROCESS_STEPS[currentStep]?.description}</p>
+                    <p className="mt-2 text-sm font-semibold text-gray-900">Paso {pasoMovil + 1} de {pasos.length} · {pasos[pasoMovil]?.label}</p>
+                    <p className="text-xs text-gray-500">{fuera ? DESCRIPCION_FUERA_DEL_CONTRATO : pasos[pasoMovil]?.description}</p>
                   </div>
                   <div className="hidden sm:flex items-center gap-1">
-                    {PROCESS_STEPS.map((step, idx) => {
-                      const isComplete = idx < currentStep
-                      const isCurrent = idx === currentStep
+                    {pasos.map((step, idx) => {
+                      const isComplete = idx < pasoBarra
+                      const isCurrent = idx === pasoBarra
                       const isFailed = isCancelled && !isComplete
                       return (
                         <div key={step.id} className="flex items-center flex-1">
@@ -1091,7 +1119,7 @@ function SolicitanteDashboard() {
                               {step.label}
                             </span>
                           </div>
-                          {idx < PROCESS_STEPS.length - 1 && (
+                          {idx < pasos.length - 1 && (
                             <div className={`h-0.5 w-full mx-0.5 mt-[-12px] ${
                               isComplete ? 'bg-primary-600'
                                 : isFailed ? 'bg-red-200'
