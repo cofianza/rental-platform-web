@@ -10,7 +10,8 @@
  *   - vigente → "¡Contrato activo!" con botón descargar firmado
  *   - cancelado / finalizado → banner informativo
  *
- * Auto-oculto si no existe contrato aún (p. ej. estudio apenas aprobado).
+ * Auto-oculto si no existe contrato aún (p. ej. estudio apenas aprobado), o si el contrato va a nombre de otra persona
+ * y el solicitante no forma parte de él (`fuera_del_contrato` del listado; su estudio ya se lo dice).
  * Patrón idéntico al de EstudioSolicitanteCard.
  */
 
@@ -96,6 +97,9 @@ export function ContratoSolicitanteCard({ expedienteId, expedienteEstado }: Cont
   const [showResendForm, setShowResendForm] = useState(false)
   const [resendEmail, setResendEmail] = useState('')
   const [resending, setResending] = useState(false)
+  // El contrato va a nombre de otra persona y el solicitante no forma parte de él (la API no se lo entrega). La tarjeta de
+  // su estudio ya se lo dice: aquí no se muestra nada (ni «Preparando su contrato»).
+  const [fueraDelContrato, setFueraDelContrato] = useState(false)
 
   const fetchContrato = useCallback(async () => {
     try {
@@ -112,6 +116,7 @@ export function ContratoSolicitanteCard({ expedienteId, expedienteEstado }: Cont
         return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       })
       setContrato(ordered[0] ?? null)
+      setFueraDelContrato(res.meta.fuera_del_contrato === true)
       setErrorCarga(false)
     } catch {
       // Se conserva lo ya cargado (un refresco que falla no borra la tarjeta).
@@ -224,7 +229,7 @@ export function ContratoSolicitanteCard({ expedienteId, expedienteEstado }: Cont
     }
   }
 
-  if (loading) return null
+  if (loading || fueraDelContrato) return null
 
   if (errorCarga && !contrato) {
     return (
