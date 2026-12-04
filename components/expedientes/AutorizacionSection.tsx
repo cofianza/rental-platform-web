@@ -15,6 +15,7 @@ import { PhoneInput } from '@/components/ui/PhoneInput'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ContactoCofianzaInline } from '@/components/expedientes/ContactoCofianzaInline'
 import { autorizacionService } from '@/services/autorizacionService'
+import { ApiClientError } from '@/lib/api'
 import { pagoEstudioService } from '@/services/pagoEstudioService'
 import type { IAutorizacion, IRevocarInput } from '@/types/autorizacion'
 import { usePermissions } from '@/hooks/usePermissions'
@@ -227,6 +228,11 @@ export function AutorizacionSection({
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Error al enviar enlace'
       toast.error(msg)
+      // Otro reenvío pudo gastar el último mientras tanto: traer los reenvíos que quedan y el contacto ya guardado.
+      if (err instanceof ApiClientError && err.code === 'MAX_REENVIOS_ENLACE') {
+        void fetchStatus()
+        if (contacto) onContactoActualizado?.()
+      }
     } finally {
       setSending(false)
     }
