@@ -121,8 +121,8 @@ export function CorregirDocumentoModal({
       onCorregido?.()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'No se pudieron corregir los datos.')
-      // El límite cerró el estudio: refrescar para que se vea.
-      if (err instanceof ApiClientError && err.code === 'LIMITE_CORRECCIONES_DOCUMENTO') {
+      // El límite cerró el estudio, u otra persona gastó la última corrección al mismo tiempo: refrescar para que se vea.
+      if (err instanceof ApiClientError && (err.code === 'LIMITE_CORRECCIONES_DOCUMENTO' || err.code === 'CORRECCION_SIMULTANEA')) {
         window.dispatchEvent(new Event(EVENTO_BLOQUEOS))
         reiniciarYCerrar()
         onCorregido?.()

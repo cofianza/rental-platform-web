@@ -105,6 +105,11 @@ function getCoarrendatarioDe(estudio: IEstudioListItem): string | null {
   return titular ? `Coarrendatario de ${titular}` : null
 }
 
+/** Cancelada sin resultado (p. ej. el coarrendatario que ya no se consultó): no se dice «Pendiente», no hay nada por esperar. */
+function canceladaSinResultado(estudio: IEstudioListItem): boolean {
+  return estudio.estado === 'cancelado' && estudio.resultado === 'pendiente'
+}
+
 function getExpedienteNumero(estudio: IEstudioListItem): string {
   return formatNumeroEstudio(estudio.expedientes?.numero) || '-'
 }
@@ -285,7 +290,11 @@ export function EstudiosTable({
                   <Badge estado={estudio.estado} />
                 </td>
                 <td className="px-4 py-3">
-                  <Badge estado={estudio.resultado} label={estudio.resultado === 'condicionado' ? etiquetaCondicionado(estudio) : undefined} />
+                  {canceladaSinResultado(estudio) ? (
+                    <span className="text-sm text-gray-500">Sin resultado</span>
+                  ) : (
+                    <Badge estado={estudio.resultado} label={estudio.resultado === 'condicionado' ? etiquetaCondicionado(estudio) : undefined} />
+                  )}
                 </td>
                 <td className="px-4 py-3">
                   <ScoreBar score={estudio.score} />
@@ -372,7 +381,11 @@ export function EstudiosTable({
 
             {/* Footer */}
             <div className="flex items-center justify-between pt-3 border-t border-gray-100">
-              <Badge estado={estudio.resultado} label={estudio.resultado === 'condicionado' ? etiquetaCondicionado(estudio) : undefined} />
+              {canceladaSinResultado(estudio) ? (
+                <span className="text-xs text-gray-500">Sin resultado</span>
+              ) : (
+                <Badge estado={estudio.resultado} label={estudio.resultado === 'condicionado' ? etiquetaCondicionado(estudio) : undefined} />
+              )}
               <span className="text-xs text-gray-500">
                 {formatDate(estudio.created_at)}
               </span>
