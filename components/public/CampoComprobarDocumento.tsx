@@ -19,7 +19,7 @@ export function CampoComprobarDocumento({
   disabled = false,
 }: {
   token: string | undefined
-  /** La comprobación ya no aplica (la pantalla cambió) o el enlace ya no existe: se vuelve a cargar la invitación. */
+  /** La comprobación ya no aplica (la pantalla cambió) o la invitación ya no se puede responder: se vuelve a cargarla. */
   onNoDisponible?: () => void
   /** Para llevar el foco al campo desde otro lugar de la pantalla. */
   inputRef?: RefObject<HTMLInputElement | null>
