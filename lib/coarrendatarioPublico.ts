@@ -15,6 +15,15 @@ export function esInvitacionRetirada(err: unknown): boolean {
   return !!e && e.statusCode === 410 && e.code === CODIGO_RETIRADO
 }
 
+/**
+ * ¿El enlace ya no existe? La API rota el token al reenviar la invitación, cancelarla, cerrar el estudio o con
+ * «no soy esa persona», y el token viejo responde 404 (un fallo de la base es 503, no esto).
+ */
+export function esEnlaceReemplazado(err: unknown): boolean {
+  const e = err as { statusCode?: unknown; code?: unknown } | null
+  return !!e && e.statusCode === 404 && e.code === 'COARRENDATARIO_NOT_FOUND'
+}
+
 export type FaseInicialInvitacion = 'lista' | 'aceptado' | 'rechazado' | 'retirado'
 
 /** La pantalla con que abre el enlace según el estado de la invitación. Quien ya salió nunca ve el formulario. */
