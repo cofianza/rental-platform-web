@@ -137,13 +137,37 @@ const initialErrors: WizardErrors = {
  * pestaña del shell (o recargar) borraba un solicitante recién diligenciado sin
  * aviso. Guardamos un borrador por pestaña para poder ofrecer "continuar".
  * sessionStorage (no localStorage): datos personales que no deben sobrevivir al
- * cierre de la pestaña.
+ * cierre de la pestaña. Cerrar sesión lo borra (authService) y solo lo recupera
+ * la cuenta que lo diligenció.
  */
 const DRAFT_KEY = 'expediente_wizard_draft'
 
 interface WizardDraft {
+  /** La cuenta que lo diligenció: solo esa lo recupera. */
+  userId?: string
   currentStep: number
   data: WizardData
+}
+
+/**
+ * El borrador de ESTA cuenta, o null. Uno de otra cuenta (o sin dueño) se
+ * borra: lleva datos personales de un tercero y no puede pasar a quien entre
+ * después en la misma pestaña. Sin la cuenta cargada no se decide nada.
+ */
+function leerBorrador(userId: string | undefined): WizardDraft | null {
+  if (!userId) return null
+  try {
+    const raw = sessionStorage.getItem(DRAFT_KEY)
+    if (!raw) return null
+    const draft = JSON.parse(raw) as WizardDraft
+    if (draft?.userId !== userId || !draft?.data?.step1) {
+      sessionStorage.removeItem(DRAFT_KEY)
+      return null
+    }
+    return draft
+  } catch {
+    return null
+  }
 }
 
 // ============================================
@@ -333,6 +357,7 @@ export function useExpedienteWizard() {
   const conCoarrendatario = !!data.step1.coarrendatarioDesdeInicio && !data.step1.sinInmueble && !!coarrendatario
   const titularDelPaso2 = data.step2.solicitante ?? data.step2.formData
   const rol = useAuthStore((st) => st.user?.rol)
+  const userId = useAuthStore((st) => st.user?.id)
   const inmuebleCarteraId = inmuebleDeLaCartera(data.step1, rol)
 
   // ============================================
@@ -352,22 +377,20 @@ export function useExpedienteWizard() {
   }, [])
 
   useEffect(() => {
-    if (!hayDatos) return
+    if (!hayDatos || !userId) return
     try {
-      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ currentStep, data } satisfies WizardDraft))
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ userId, currentStep, data } satisfies WizardDraft))
     } catch {
       // Cuota llena o storage bloqueado: el asistente funciona igual, solo que
       // sin red de seguridad.
     }
-  }, [hayDatos, currentStep, data])
+  }, [hayDatos, userId, currentStep, data])
 
   /** Restaura el borrador guardado. Devuelve false si no había o no se pudo leer. */
   const restoreDraft = useCallback((): boolean => {
     try {
-      const raw = sessionStorage.getItem(DRAFT_KEY)
-      if (!raw) return false
-      const draft = JSON.parse(raw) as WizardDraft
-      if (!draft?.data?.step1) return false
+      const draft = leerBorrador(userId)
+      if (!draft) return false
       setData({
         step1: { ...initialStep1, ...draft.data.step1 },
         step2: { ...initialStep2, ...draft.data.step2 },
@@ -378,16 +401,10 @@ export function useExpedienteWizard() {
     } catch {
       return false
     }
-  }, [])
+  }, [userId])
 
-  /** true si hay un borrador guardado que ofrecer (sin restaurarlo todavía). */
-  const hasDraft = useCallback((): boolean => {
-    try {
-      return !!sessionStorage.getItem(DRAFT_KEY)
-    } catch {
-      return false
-    }
-  }, [])
+  /** true si hay un borrador de esta cuenta que ofrecer (sin restaurarlo todavía). */
+  const hasDraft = useCallback((): boolean => !!leerBorrador(userId), [userId])
 
   // ============================================
   // Navegacion

@@ -16,6 +16,23 @@ const SESSION_COOKIE_NAME = 'hp-session'
 const REFRESH_TOKEN_KEY = 'hp-rt'
 
 /**
+ * Lo que una cuenta deja en sessionStorage y no debe heredar la siguiente que
+ * entre en la misma pestaña: el borrador del asistente de estudio nuevo (datos
+ * personales de un tercero, hooks/useExpedienteWizard.ts) y los enlaces de
+ * invitación pendientes.
+ */
+const BORRADOR_ESTUDIO = 'expediente_wizard_draft'
+const DATOS_DE_LA_SESION = [BORRADOR_ESTUDIO, 'invitacion_token', 'invitacion_miembro_token']
+
+function limpiarDatosDeLaSesion(claves: string[] = DATOS_DE_LA_SESION): void {
+  try {
+    for (const clave of claves) sessionStorage.removeItem(clave)
+  } catch {
+    // Storage bloqueado: no hay nada que limpiar.
+  }
+}
+
+/**
  * Establece una cookie de sesión (para que el middleware detecte autenticación)
  * Dura 30 dias (alineada con el refresh token de Supabase, no con el access token)
  */
@@ -88,6 +105,10 @@ class AuthService {
     session: { access_token: string; refresh_token: string; expires_at: number },
     cargarPermisos = true,
   ): void {
+    // Otra cuenta en la misma pestaña sin cerrar sesión: no hereda el borrador de
+    // la anterior. El enlace de invitación se deja: es el que trae a esta cuenta.
+    const anterior = useAuthStore.getState().user?.id
+    if (anterior && anterior !== user.id) limpiarDatosDeLaSesion([BORRADOR_ESTUDIO])
     useAuthStore.getState().login(user, session.access_token)
     localStorage.setItem(REFRESH_TOKEN_KEY, session.refresh_token)
     setSessionCookie()
@@ -110,10 +131,12 @@ class AuthService {
       // Continuar con logout local aunque falle el servidor
     }
 
-    // Limpiar estado local, cookie de sesión y refresh token
+    // Limpiar estado local, cookie de sesión, refresh token y lo que la cuenta
+    // dejó en la pestaña (quien entre después no lo hereda).
     store.logout()
     clearSessionCookie()
     localStorage.removeItem(REFRESH_TOKEN_KEY)
+    limpiarDatosDeLaSesion()
     this.clearTokenRefreshTimer()
   }
 
