@@ -67,6 +67,10 @@ function textoInvitado(
           }`
         : 'Le enviamos la invitación. Cuando la acepte, hacemos su evaluación crediticia.'
   }
+  // La aceptación todavía se registra: ni «aceptó» ni evaluación en curso (mismo texto que la tarjeta del titular).
+  if (invitado.estado === 'aceptado' && invitado.aceptacion_en_curso) {
+    return 'Su coarrendatario respondió la invitación y estamos registrando su aceptación. Puede tardar unos minutos; si no se completa, la invitación vuelve a quedar sin responder.'
+  }
   if (invitado.estado === 'aceptado') return 'Aceptó la invitación. Estamos haciendo su evaluación crediticia.'
   return estadoEstudio === 'aprobado'
     ? textoEvaluacionTerminadaSobreAprobado(beneficioPrima)
@@ -124,6 +128,18 @@ export default function CargarDocumentosPage() {
   useEffect(() => {
     cargar()
   }, [cargar])
+
+  // Mientras la aceptación de su coarrendatario se registra, se vuelve a consultar en silencio (como la tarjeta del
+  // titular): así la página cambia sola cuando termina o se reabre. Un error aquí no tumba la página.
+  const aceptacionEnCurso = !!ctx?.coarrendatario?.invitado?.aceptacion_en_curso
+  useEffect(() => {
+    if (!aceptacionEnCurso) return
+    const id = setInterval(() => {
+      if (document.hidden) return
+      cargarDocumentosService.getContexto(token).then(setCtx).catch(() => {})
+    }, 15000)
+    return () => clearInterval(id)
+  }, [aceptacionEnCurso, token])
 
   const handleSubir = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
