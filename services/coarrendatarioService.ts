@@ -56,6 +56,11 @@ export interface ICoarrendatario {
    * No llega al titular ni con una API anterior (undefined).
    */
   habitara_inmueble?: boolean | null
+  /**
+   * 'aceptado' sin evaluación: la aceptación todavía se está registrando (si no termina en unos minutos, la API
+   * la reabre y la invitación vuelve a quedar sin responder). Ausente con una API anterior.
+   */
+  aceptacion_en_curso?: boolean
   /** Solo en la respuesta de reenviar: true si se emitió un enlace nuevo (cambió la persona o el destino). */
   enlace_renovado?: boolean
   /** Estudio TransUnion del coarrendatario (embebido por el backend). */

@@ -302,7 +302,8 @@ export function CoarrendatarioPropietarioCard({
 
   const tipoLabel = TIPO_DOC_LABEL[coa.tipo_documento] ?? coa.tipo_documento.toUpperCase()
   const fechaInvitacion = formatFecha(coa.created_at)
-  const fechaAceptacion = coa.aceptado_at ? formatFecha(coa.aceptado_at) : null
+  // Mientras la aceptación se registra no se da por aceptada: puede reabrirse sin respuesta.
+  const fechaAceptacion = coa.aceptado_at && !coa.aceptacion_en_curso ? formatFecha(coa.aceptado_at) : null
   // Resultado del estudio: lo mostramos en cuanto el estudio embebido terminó
   // ('completado'), sin depender de que el campo coa.estado haya ganado la
   // carrera contra la transición del expediente.
@@ -488,6 +489,14 @@ function estadoInvitacion(
   /** Estudio reabierto por este cambio de persona (punto 5 del reporte). */
   reapertura = false,
 ): { tono: TonoPaso; label: string; mensaje: string } {
+  // La aceptación todavía se registra: ni «aceptó» ni evaluación en curso (si no termina, se reabre).
+  if (coa.estado === 'aceptado' && coa.aceptacion_en_curso) {
+    return {
+      tono: 'neutro',
+      label: 'Aceptación en curso',
+      mensaje: 'La aceptación de esta persona todavía se está registrando. Si no termina en unos minutos, la invitación vuelve a quedar sin responder.',
+    }
+  }
   const fallida = coa.estudio?.estado === 'fallido'
   const fallo = coa.estudio ? tipoFallo(coa.estudio) : 'tecnico'
   const cfg: Record<ICoarrendatario['estado'], { tono: TonoPaso; label: string; mensaje: string }> = {
