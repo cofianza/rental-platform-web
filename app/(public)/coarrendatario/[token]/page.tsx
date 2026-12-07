@@ -47,9 +47,9 @@ function documentoLegible(documento: string): { tipo: string; ultimos: string | 
   return { tipo: TIPO_DOCUMENTO_LARGO[m[1].toUpperCase()] ?? m[1], ultimos: m[2] }
 }
 
-/** Se reenvió la invitación (p. ej. con el documento corregido): el token viejo ya no existe. */
+/** El token viejo ya no existe: se reenvió la invitación (p. ej. con el documento corregido) o se cerró (no soy yo, cancelada). */
 const ENLACE_REEMPLAZADO =
-  'Este enlace ya no sirve: le enviaron una invitación nueva. Ábrala desde el correo o el WhatsApp más reciente.'
+  'Este enlace ya no está activo. Si le enviaron una invitación nueva, ábrala desde el correo o el WhatsApp más reciente; si no, no tiene que hacer nada más.'
 
 function esEnlaceReemplazado(err: unknown): boolean {
   const e = err as { statusCode?: number; code?: string } | null
