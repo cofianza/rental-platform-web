@@ -39,6 +39,16 @@ export function tituloInvitacionCerrada(err: unknown): string | null {
   return null
 }
 
+/**
+ * ¿Ya respondió la invitación por otro lado (otra pestaña, el otro enlace del correo o del WhatsApp)? La API responde
+ * 400 al aceptar, declinar, comprobar el documento, reportarlo o decir «no soy esa persona»; la lectura muestra en qué
+ * quedó.
+ */
+export function esInvitacionYaProcesada(err: unknown): boolean {
+  const e = err as { statusCode?: unknown; code?: unknown } | null
+  return !!e && e.statusCode === 400 && e.code === 'COARRENDATARIO_YA_PROCESADA'
+}
+
 export type FaseInicialInvitacion = 'lista' | 'aceptado' | 'rechazado' | 'retirado'
 
 /** La pantalla con que abre el enlace según el estado de la invitación. Quien ya salió nunca ve el formulario. */
