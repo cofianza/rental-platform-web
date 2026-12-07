@@ -5,7 +5,14 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { esInvitacionRetirada, faseInicialInvitacion, TEXTO_YA_NO_HACE_PARTE } from './coarrendatarioPublico'
+import {
+  AVISO_RESPUESTA_NO_REGISTRADA,
+  esInvitacionRetirada,
+  faseInicialInvitacion,
+  TEXTO_ACEPTACION_EN_CURSO,
+  TEXTO_YA_NO_HACE_PARTE,
+  TITULO_ACEPTACION_EN_CURSO,
+} from './coarrendatarioPublico'
 
 test('la API responde 410 COARRENDATARIO_RETIRADO: es la invitación de alguien que ya salió', () => {
   assert.equal(esInvitacionRetirada({ statusCode: 410, code: 'COARRENDATARIO_RETIRADO' }), true)
@@ -22,6 +29,22 @@ test('la fase con que abre el enlace según el estado de la invitación', () => 
   assert.equal(faseInicialInvitacion('rechazado_invitacion'), 'rechazado')
   // Nunca el formulario para quien ya salió (aunque una API la mande con ese estado).
   assert.equal(faseInicialInvitacion('retirado'), 'retirado')
+})
+
+test('una aceptación en curso: ni el formulario ni «Ya aceptó»', () => {
+  // La API la manda como pendiente (para una web anterior) con la marca.
+  assert.equal(faseInicialInvitacion('pendiente_aceptacion', true), 'en_curso')
+  assert.equal(faseInicialInvitacion('pendiente_aceptacion', false), 'lista')
+  // Quien ya salió ve su pantalla aunque llegue la marca.
+  assert.equal(faseInicialInvitacion('retirado', true), 'retirado')
+})
+
+test('el texto de la aceptación en curso: en usted y sin prometer que quedó registrada', () => {
+  assert.match(TEXTO_ACEPTACION_EN_CURSO, /Vuelva a abrir este enlace/)
+  // Al reabrirse, una invitación que venció (o un estudio que siguió sin ella) ya no se puede responder.
+  assert.match(TEXTO_ACEPTACION_EN_CURSO, /si no, podrá responder de nuevo mientras la invitación siga vigente\.$/)
+  assert.match(AVISO_RESPUESTA_NO_REGISTRADA, /^No registramos su respuesta/)
+  assert.doesNotMatch(`${TITULO_ACEPTACION_EN_CURSO} ${TEXTO_ACEPTACION_EN_CURSO} ${AVISO_RESPUESTA_NO_REGISTRADA}`, /\btu\b|\bvuelve\b|listo|ya aceptó|buró|score/i)
 })
 
 test('el texto final: en usted, sin culpa ni motivo, y que no tiene que hacer nada', () => {

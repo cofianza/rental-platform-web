@@ -135,6 +135,11 @@ export interface ICoarrendatarioPublicView {
   cotejo?: {
     autorizado: boolean | null
   }
+  /**
+   * Una aceptación que todavía no termina de registrarse (`estado` llega como pendiente): la página muestra «Estamos
+   * registrando su aceptación» en vez del formulario.
+   */
+  aceptacion_en_curso?: boolean
 }
 
 /** La clave con que se comparte la lectura del coarrendatario de un estudio. */

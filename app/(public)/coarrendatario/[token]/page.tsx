@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import { IconCheck, IconCheckCircle, IconRefresh } from '@/components/icons'
+import { IconCheck, IconCheckCircle, IconClock, IconRefresh } from '@/components/icons'
 import {
   coarrendatarioService,
   type ICoarrendatarioPublicView,
@@ -25,11 +25,14 @@ import { CampoComprobarDocumento } from '@/components/public/CampoComprobarDocum
 import { MunicipioCombobox } from '@/components/registro/MunicipioCombobox'
 import { correoParaEnviar, correoResultadoValido, destinoDelCorreo, documentoParaEnviar } from '@/lib/correoResultado'
 import {
+  AVISO_RESPUESTA_NO_REGISTRADA,
   esEnlaceReemplazado,
   esInvitacionRetirada,
   esInvitacionYaProcesada,
   faseInicialInvitacion,
+  TEXTO_ACEPTACION_EN_CURSO,
   TEXTO_YA_NO_HACE_PARTE,
+  TITULO_ACEPTACION_EN_CURSO,
   tituloInvitacionCerrada,
 } from '@/lib/coarrendatarioPublico'
 import { PreguntaHabitara } from '@/components/public/PreguntaHabitara'
@@ -73,7 +76,7 @@ function textoCotejoTrasAceptar(autorizado: boolean | null): string {
   return COTEJO_AL_FIRMAR
 }
 
-type Phase = 'cargando' | 'lista' | 'aceptando' | 'aceptado' | 'rechazando' | 'rechazado' | 'reportando' | 'reportado' | 'no_soy_yo' | 'retirado' | 'enlace_inactivo' | 'cerrada' | 'error'
+type Phase = 'cargando' | 'lista' | 'aceptando' | 'aceptado' | 'en_curso' | 'rechazando' | 'rechazado' | 'reportando' | 'reportado' | 'no_soy_yo' | 'retirado' | 'enlace_inactivo' | 'cerrada' | 'error'
 
 /**
  * Pantallas a las que se llega desde el formulario (o al volver a leer la invitación tras una acción): el botón
@@ -81,6 +84,7 @@ type Phase = 'cargando' | 'lista' | 'aceptando' | 'aceptado' | 'rechazando' | 'r
  */
 const FASES_CON_FOCO_EN_EL_TITULO: readonly Phase[] = [
   'aceptado',
+  'en_curso',
   'rechazado',
   'no_soy_yo',
   'reportado',
@@ -150,6 +154,8 @@ export default function CoarrendatarioPublicPage() {
   const [resultMsg, setResultMsg] = useState<string | null>(null)
   // Invitación vencida o el estudio siguió sin ella: el título y el motivo que manda la API.
   const [cierre, setCierre] = useState<{ titulo: string; texto: string } | null>(null)
+  // Declinó, «no soy…» o reportó el documento y chocó con una aceptación en curso: se le dice que no quedó.
+  const [respuestaNoRegistrada, setRespuestaNoRegistrada] = useState(false)
 
   /**
    * Al abrir: la invitación ya no se puede responder (enlace viejo, vencida o el estudio siguió sin ella). Pantalla
@@ -176,7 +182,10 @@ export default function CoarrendatarioPublicPage() {
       // Si la API pide comprobar el documento, el correo llega después (al comprobarlo), no aquí.
       if (data.contacto_resultado?.requerido && data.email) setCorreoResultado((actual) => actual || data.email || '')
       // Si ya respondió antes (o ya salió del estudio), saltamos a la pantalla correspondiente.
-      const fase = faseInicialInvitacion(data.estado)
+      const fase = faseInicialInvitacion(data.estado, !!data.aceptacion_en_curso)
+      // El «Intente de nuevo» de una respuesta que chocó con la aceptación en curso no aplica a esa pantalla.
+      if (fase === 'en_curso') setErrorMsg(null)
+      else setRespuestaNoRegistrada(false)
       if (data.estado === 'aceptado') {
         // Puede reabrirlo días después: «estamos procesando» no siempre es cierto.
         setResultMsg(`Ya aceptó esta invitación. Le escribimos ${destinoDelCorreo(data.email)} cuando su evaluación termine.`)
@@ -209,7 +218,7 @@ export default function CoarrendatarioPublicPage() {
    * o ya respondida por otro lado se vuelve a leer: la lectura decide qué mostrar (si el estudio ya siguió sin ella,
    * no se pide un reenvío que no se puede hacer). true si el error era uno de esos.
    */
-  const cerrarTrasAccion = (err: unknown): boolean => {
+  const cerrarTrasAccion = (err: unknown, accion: 'aceptar' | 'otra'): boolean => {
     if (esEnlaceReemplazado(err)) {
       setPhase('enlace_inactivo')
       return true
@@ -217,7 +226,12 @@ export default function CoarrendatarioPublicPage() {
     if (tituloInvitacionCerrada(err) === null && !esInvitacionYaProcesada(err)) return false
     // Ya respondió por otro lado: la lectura muestra en qué quedó («Ya aceptó…», «Invitación declinada»). Si al leer
     // sigue pendiente (la otra respuesta se deshizo), vuelve al formulario con este aviso.
-    if (esInvitacionYaProcesada(err)) setErrorMsg('No pudimos registrar su respuesta. Intente de nuevo.')
+    if (esInvitacionYaProcesada(err)) {
+      setErrorMsg('No pudimos registrar su respuesta. Intente de nuevo.')
+      // Si lo que hay es una aceptación en curso, la pantalla dice «registrando su aceptación»: quien pulsó otra
+      // cosa necesita saber que lo suyo no quedó.
+      setRespuestaNoRegistrada(accion === 'otra')
+    }
     void fetchView()
     return true
   }
@@ -283,7 +297,7 @@ export default function CoarrendatarioPublicPage() {
       setPhase('aceptado')
     } catch (err) {
       // Dejó de poder responderse con la página abierta: la misma pantalla final que al abrirla, sin formulario.
-      if (cerrarTrasAccion(err)) return
+      if (cerrarTrasAccion(err, 'aceptar')) return
       setTextoCambio((err as { code?: string } | null)?.code === 'TEXTO_AUTORIZACION_CAMBIO')
       setErrorMsg(mensajeParaProspecto(err, 'No se pudo registrar su aceptación.'))
       setPhase('lista')
@@ -298,7 +312,7 @@ export default function CoarrendatarioPublicPage() {
       await coarrendatarioService.rechazar(token)
       setPhase('rechazado')
     } catch (err) {
-      if (cerrarTrasAccion(err)) return
+      if (cerrarTrasAccion(err, 'otra')) return
       setErrorMsg(mensajeParaProspecto(err, 'No pudimos registrar su respuesta. Intente de nuevo.'))
       setPhase('lista')
     }
@@ -314,7 +328,7 @@ export default function CoarrendatarioPublicPage() {
       await coarrendatarioService.reportarDocumentoIncorrecto(token)
       setPhase('reportado')
     } catch (err) {
-      if (cerrarTrasAccion(err)) return
+      if (cerrarTrasAccion(err, 'otra')) return
       setDocErrorMsg(mensajeParaProspecto(err, 'No pudimos enviar su aviso. Intente de nuevo.'))
       setPhase('lista')
     }
@@ -330,7 +344,7 @@ export default function CoarrendatarioPublicPage() {
       await coarrendatarioService.reportarNoSoyEsaPersona(token)
       setPhase('no_soy_yo')
     } catch (err) {
-      if (cerrarTrasAccion(err)) return
+      if (cerrarTrasAccion(err, 'otra')) return
       setDocErrorMsg(mensajeParaProspecto(err, 'No pudimos registrar su respuesta. Intente de nuevo.'))
       setPhase('lista')
     }
@@ -451,6 +465,33 @@ export default function CoarrendatarioPublicPage() {
           className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-primary-700 underline underline-offset-2 hover:text-primary-800"
         >
           Me equivoqué: el documento sí es el mío
+        </button>
+        <ContactoCofianza />
+      </div>
+    )
+  }
+
+  if (phase === 'en_curso') {
+    return (
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 sm:p-8 text-center">
+        <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
+          <IconClock size={28} className="text-gray-600" />
+        </div>
+        {respuestaNoRegistrada && (
+          <p role="status" className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            {AVISO_RESPUESTA_NO_REGISTRADA}
+          </p>
+        )}
+        <h1 ref={tituloFinalRef} tabIndex={-1} className="text-xl font-bold text-gray-900 mb-2 focus:outline-none">
+          {TITULO_ACEPTACION_EN_CURSO}
+        </h1>
+        <p className="text-sm text-gray-600">{TEXTO_ACEPTACION_EN_CURSO}</p>
+        <button
+          type="button"
+          onClick={fetchView}
+          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg border border-gray-300 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+        >
+          <IconRefresh size={16} /> Consultar de nuevo
         </button>
         <ContactoCofianza />
       </div>
