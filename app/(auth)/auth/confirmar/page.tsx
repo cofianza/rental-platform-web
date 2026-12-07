@@ -252,7 +252,7 @@ export default function ConfirmarEnlacePage() {
     return (
       <div className="bg-white rounded-xl shadow-lg p-5 sm:p-8 w-full text-center">
         <h2 className="text-2xl font-bold text-gray-900 mb-2">Entre a su estudio</h2>
-        <p className="text-gray-500 mb-6">Toque el botón para abrir su sesión. No necesita contraseña.</p>
+        <p className="text-gray-500 mb-6">Toque el botón para continuar. No necesita contraseña.</p>
         {error && (
           <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg" role="alert">
             <p className="text-sm text-red-600">{error}</p>
