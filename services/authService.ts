@@ -5,8 +5,8 @@
 
 import { apiClient, ApiClientError } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth.store'
-import { AUTH_MESSAGES } from '@/lib/constants'
-import type { ILoginCredentials, ILoginResponse, IUser, IAuthError, IMeResponse, IRefreshResponse, IMyProfile, IUpdateMyProfilePayload } from '@/types/auth'
+import { AUTH_MESSAGES, API_BASE_URL } from '@/lib/constants'
+import type { ILoginCredentials, ILoginResponse, IUser, IAuthError, IMeResponse, IRefreshResponse, IMyProfile, IUpdateMyProfilePayload, IEnlaceMagicoCanje } from '@/types/auth'
 import type { PermissionsResponse } from '@/types/permissions'
 
 // Nombre de la cookie de sesión para el middleware
@@ -68,6 +68,8 @@ function perfilAUsuario(profile: IMeResponse): IUser {
 class AuthService {
   private refreshTimerId: ReturnType<typeof setTimeout> | null = null
   private refreshPromise: Promise<string | null> | null = null
+  /** La pestaña se está recargando porque hp-rt pasó a ser de otra cuenta (doRefreshToken). */
+  private recargando = false
 
   /**
    * Inicia sesión con email y contraseña
@@ -156,6 +158,9 @@ class AuthService {
       // Primero refrescar el token para tener accessToken en memoria
       // Pasamos false para que no haga logout automático si falla
       const token = await this.refreshToken(false)
+      // Se está recargando (hp-rt es de otra cuenta): sin cerrar la sesión ni
+      // borrar la cookie, o la recarga caería en el ingreso.
+      if (!token && this.recargando) return null
       if (!token) {
         store.logout()
         clearSessionCookie()
@@ -219,6 +224,25 @@ class AuthService {
 
       const response = await apiClient.post<IRefreshResponse>('/auth/refresh', { refresh_token })
       const { access_token, refresh_token: new_refresh_token, expires_at } = response.data
+
+      // hp-rt es de todas las pestañas: si otra abrió otra cuenta (p. ej. con un
+      // enlace mágico), este token es de ESA cuenta. Nunca se instala junto al
+      // usuario que muestra esta pestaña: se recarga y checkSession, con el store
+      // vacío, trae el usuario de verdad (sin bucle: tras recargar no hay usuario
+      // previo). Lo mismo si el refresh no dice de quién es. La rotación sí se
+      // guarda (el refresh token enviado ya no sirve), salvo que hp-rt haya
+      // cambiado mientras tanto. La rotación normal entre pestañas de la misma
+      // cuenta no recarga: el id coincide.
+      const actual = useAuthStore.getState().user
+      if (actual && response.data.user?.id !== actual.id) {
+        if (new_refresh_token && localStorage.getItem(REFRESH_TOKEN_KEY) === refresh_token) {
+          localStorage.setItem(REFRESH_TOKEN_KEY, new_refresh_token)
+        }
+        this.recargando = true
+        this.clearTokenRefreshTimer()
+        window.location.reload()
+        return null
+      }
 
       useAuthStore.getState().setAccessToken(access_token)
       // Solo al abrir la app (sin usuario aún): a mitad de sesión no se cambia
@@ -292,17 +316,45 @@ class AuthService {
   }
 
   /**
-   * Canjea el enlace (un solo uso) y deja la sesión abierta como el login.
-   * Devuelve a dónde seguir (la invitación pendiente, si hay).
+   * Canjea el enlace (un solo uso) SIN abrir la sesión: un enlace reenviado lo
+   * puede abrir otra persona (auditoría 4-dic, #8). La página muestra a qué
+   * cuenta se entra (el correo que devuelve la API, nunca el de la URL) y solo
+   * si la persona confirma llama a adoptarSesion; si no, descartarSesionEmitida.
    */
-  async verificarEnlaceMagico(tokenHash: string): Promise<string> {
-    const response = await apiClient.post<ILoginResponse & { redirect?: string }>(
-      '/auth/enlace-magico/verificar',
-      { token_hash: tokenHash },
-    )
-    const { user, session, redirect } = response.data
-    this.adoptarSesion({ id: user.id, email: user.email, rol: user.rol }, session)
-    return redirect || '/dashboard'
+  async canjearEnlaceMagico(tokenHash: string): Promise<IEnlaceMagicoCanje> {
+    const response = await apiClient.post<IEnlaceMagicoCanje>('/auth/enlace-magico/verificar', { token_hash: tokenHash })
+    return response.data
+  }
+
+  /**
+   * «No soy yo»: cierra en la API la sesión recién emitida por el enlace, con su
+   * propio token. fetch directo y no apiClient: este mandaría el token de la
+   * sesión ya abierta en el navegador (cerraría esa) y ante un 401 la renovaría.
+   * No toca el store, hp-rt ni la cookie. Si falla, la sesión queda huérfana:
+   * sus tokens solo estuvieron en la memoria de la página.
+   */
+  async descartarSesionEmitida(accessToken: string): Promise<void> {
+    try {
+      await fetch(`${API_BASE_URL}/auth/logout`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      })
+    } catch {
+      // Sin red: ver arriba.
+    }
+  }
+
+  /**
+   * M7: con la sesión del enlace ya adoptada, la API registra la aceptación de
+   * términos y datos de quien confirmó (su IP y su navegador). Nunca lanza: una
+   * API anterior a esta ruta (404) ya la registró al canjear el enlace.
+   */
+  async registrarAceptacionEnlaceMagico(): Promise<void> {
+    try {
+      await apiClient.post('/auth/enlace-magico/aceptacion')
+    } catch {
+      // Ver arriba: no frena la entrada.
+    }
   }
 
   // ============================================
