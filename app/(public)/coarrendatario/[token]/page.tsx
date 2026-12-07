@@ -315,7 +315,7 @@ export default function CoarrendatarioPublicPage() {
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 sm:p-8 text-center">
         <h1 className="text-xl font-bold text-gray-900 mb-2">Invitación declinada</h1>
         <p className="text-sm text-gray-600 mb-4">
-          Le avisamos a {view?.expediente.titular_nombre} que no continuará como coarrendatario.
+          Le avisamos a {view?.expediente.titular_nombre || 'quien lo invitó'} que no continuará como coarrendatario.
         </p>
         <p className="text-xs text-gray-500">Puede cerrar esta página.</p>
         <ContactoCofianza />
