@@ -293,9 +293,10 @@ export default function CargarDocumentosPage() {
 
         {ctx.coarrendatario?.invitado && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 flex items-start gap-3">
-            <IconUsers size={20} className="text-amber-700 shrink-0 mt-0.5" />
+            <IconUsers size={20} className="text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0 text-sm">
-              <p className="font-semibold text-gray-900">Usted invitó a {ctx.coarrendatario.invitado.nombre} como coarrendatario</p>
+              {/* No dice quién invitó: también puede hacerlo quien tramita el arriendo. */}
+              <p className="font-semibold text-gray-900">Invitación a {ctx.coarrendatario.invitado.nombre} como coarrendatario</p>
               <p className="mt-1 text-gray-700">{textoInvitado(ctx.coarrendatario.invitado, ctx.estado, vigente, conCondicion, plazo, ctx.condicion_si_vence, ctx.coarrendatario.beneficio_prima)}</p>
             </div>
           </div>
