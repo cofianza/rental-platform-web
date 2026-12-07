@@ -49,11 +49,27 @@ export function esInvitacionYaProcesada(err: unknown): boolean {
   return !!e && e.statusCode === 400 && e.code === 'COARRENDATARIO_YA_PROCESADA'
 }
 
-export type FaseInicialInvitacion = 'lista' | 'aceptado' | 'rechazado' | 'retirado'
+export type FaseInicialInvitacion = 'lista' | 'aceptado' | 'rechazado' | 'retirado' | 'en_curso'
 
-/** La pantalla con que abre el enlace según el estado de la invitación. Quien ya salió nunca ve el formulario. */
-export function faseInicialInvitacion(estado: string): FaseInicialInvitacion {
+/**
+ * Una aceptación que todavía no termina de registrarse (la API la marca `aceptacion_en_curso`): o termina, o pasados
+ * unos minutos la invitación vuelve a quedar para responder. Ni «Ya aceptó» ni el formulario, que diría «ya fue
+ * procesada».
+ */
+export const TITULO_ACEPTACION_EN_CURSO = 'Estamos registrando su aceptación'
+export const TEXTO_ACEPTACION_EN_CURSO =
+  'Puede tardar unos minutos. Vuelva a abrir este enlace más tarde: si quedó registrada, lo verá aquí; si no, podrá responder de nuevo mientras la invitación siga vigente.'
+/** Declinó, dijo «no soy esa persona» o reportó su documento mientras se registraba una aceptación con el mismo enlace. */
+export const AVISO_RESPUESTA_NO_REGISTRADA =
+  'No registramos su respuesta: con este enlace ya se está registrando una aceptación.'
+
+/**
+ * La pantalla con que abre el enlace según el estado de la invitación. Quien ya salió nunca ve el formulario, y una
+ * aceptación en curso tampoco.
+ */
+export function faseInicialInvitacion(estado: string, aceptacionEnCurso = false): FaseInicialInvitacion {
   if (estado === 'retirado') return 'retirado'
+  if (aceptacionEnCurso) return 'en_curso'
   if (estado === 'aceptado' || estado === 'estudio_completado') return 'aceptado'
   if (estado === 'rechazado_invitacion') return 'rechazado'
   return 'lista'
