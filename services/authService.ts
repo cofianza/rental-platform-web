@@ -347,13 +347,21 @@ class AuthService {
   /**
    * M7: con la sesión del enlace ya adoptada, la API registra la aceptación de
    * términos y datos de quien confirmó (su IP y su navegador). Nunca lanza: una
-   * API anterior a esta ruta (404) ya la registró al canjear el enlace.
+   * API anterior a esta ruta (404) ya la registró al canjear el enlace. Un corte
+   * de red o un 5xx se reintenta (hasta tres intentos): el canje ya no la registra,
+   * así que sin esta llamada la cuenta quedaría sin aceptación.
    */
   async registrarAceptacionEnlaceMagico(): Promise<void> {
-    try {
-      await apiClient.post('/auth/enlace-magico/aceptacion')
-    } catch {
-      // Ver arriba: no frena la entrada.
+    for (let intento = 1; intento <= 3; intento++) {
+      try {
+        await apiClient.post('/auth/enlace-magico/aceptacion')
+        return
+      } catch (err) {
+        const status = err instanceof ApiClientError ? err.statusCode : 0
+        // 4xx (404 incluido): reintentar no cambia nada; no frena la entrada.
+        if (status >= 400 && status < 500) return
+        if (intento < 3) await new Promise((r) => setTimeout(r, 800 * intento))
+      }
     }
   }
 
