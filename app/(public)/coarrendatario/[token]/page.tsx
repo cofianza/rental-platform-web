@@ -48,8 +48,10 @@ function documentoLegible(documento: string): { tipo: string; ultimos: string | 
 }
 
 /** El token viejo ya no existe: se reenvió la invitación (p. ej. con el documento corregido) o se cerró (no soy yo, cancelada). */
-const ENLACE_REEMPLAZADO =
-  'Este enlace ya no está activo. Si le enviaron una invitación nueva, ábrala desde el correo o el WhatsApp más reciente; si no, no tiene que hacer nada más.'
+const ENLACE_INACTIVO = 'Este enlace ya no está activo'
+const QUE_HACER_ENLACE_INACTIVO =
+  'Si le enviaron una invitación nueva, ábrala desde el correo o el WhatsApp más reciente; si no, no tiene que hacer nada más.'
+const ENLACE_REEMPLAZADO = `${ENLACE_INACTIVO}. ${QUE_HACER_ENLACE_INACTIVO}`
 
 function esEnlaceReemplazado(err: unknown): boolean {
   const e = err as { statusCode?: number; code?: string } | null
@@ -70,7 +72,7 @@ function textoCotejoTrasAceptar(autorizado: boolean | null): string {
   return COTEJO_AL_FIRMAR
 }
 
-type Phase = 'cargando' | 'lista' | 'aceptando' | 'aceptado' | 'rechazando' | 'rechazado' | 'reportando' | 'reportado' | 'no_soy_yo' | 'retirado' | 'error'
+type Phase = 'cargando' | 'lista' | 'aceptando' | 'aceptado' | 'rechazando' | 'rechazado' | 'reportando' | 'reportado' | 'no_soy_yo' | 'retirado' | 'enlace_inactivo' | 'error'
 
 export default function CoarrendatarioPublicPage() {
   const params = useParams<{ token: string }>()
@@ -149,6 +151,11 @@ export default function CoarrendatarioPublicPage() {
       // Ya salió del estudio: una pantalla final, no un error.
       if (esInvitacionRetirada(err)) {
         setPhase('retirado')
+        return
+      }
+      // Reabrió un enlace que ya no existe (se reenvió la invitación, se canceló o se cerró): pantalla final, no error.
+      if (esEnlaceReemplazado(err)) {
+        setPhase('enlace_inactivo')
         return
       }
       // El invitado no tiene cuenta ni a quien preguntarle: un 'Too many
@@ -304,6 +311,17 @@ export default function CoarrendatarioPublicPage() {
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 sm:p-8 text-center">
         <h1 className="text-xl font-bold text-gray-900 mb-2">Invitación cerrada</h1>
         <p className="text-sm text-gray-600 mb-4">{TEXTO_YA_NO_HACE_PARTE}</p>
+        <p className="text-xs text-gray-500">Puede cerrar esta página.</p>
+        <ContactoCofianza />
+      </div>
+    )
+  }
+
+  if (phase === 'enlace_inactivo') {
+    return (
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 sm:p-8 text-center">
+        <h1 className="text-xl font-bold text-gray-900 mb-2">{ENLACE_INACTIVO}</h1>
+        <p className="text-sm text-gray-600 mb-4">{QUE_HACER_ENLACE_INACTIVO}</p>
         <p className="text-xs text-gray-500">Puede cerrar esta página.</p>
         <ContactoCofianza />
       </div>
