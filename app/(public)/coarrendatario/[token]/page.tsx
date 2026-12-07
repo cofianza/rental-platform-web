@@ -24,7 +24,7 @@ import { CampoCorreoResultado } from '@/components/public/CampoCorreoResultado'
 import { CampoComprobarDocumento } from '@/components/public/CampoComprobarDocumento'
 import { MunicipioCombobox } from '@/components/registro/MunicipioCombobox'
 import { correoParaEnviar, correoResultadoValido, destinoDelCorreo, documentoParaEnviar } from '@/lib/correoResultado'
-import { esInvitacionRetirada, faseInicialInvitacion, TEXTO_YA_NO_HACE_PARTE } from '@/lib/coarrendatarioPublico'
+import { esEnlaceReemplazado, esInvitacionRetirada, faseInicialInvitacion, TEXTO_YA_NO_HACE_PARTE } from '@/lib/coarrendatarioPublico'
 import { PreguntaHabitara } from '@/components/public/PreguntaHabitara'
 import { HABITARA_POR_DEFECTO, type Habitara } from '@/lib/habitara'
 import { AYUDA_CASILLA_4A, CASILLAS_5_2_V3, COTEJO_AL_FIRMAR, versionVisible } from '@/lib/autorizacionV3'
@@ -51,12 +51,6 @@ function documentoLegible(documento: string): { tipo: string; ultimos: string | 
 const ENLACE_INACTIVO = 'Este enlace ya no está activo'
 const QUE_HACER_ENLACE_INACTIVO =
   'Si le enviaron una invitación nueva, ábrala desde el correo o el WhatsApp más reciente; si no, no tiene que hacer nada más.'
-const ENLACE_REEMPLAZADO = `${ENLACE_INACTIVO}. ${QUE_HACER_ENLACE_INACTIVO}`
-
-function esEnlaceReemplazado(err: unknown): boolean {
-  const e = err as { statusCode?: number; code?: string } | null
-  return e?.statusCode === 404 && e?.code === 'COARRENDATARIO_NOT_FOUND'
-}
 
 /**
  * Adenda 6 §2 / 6.1: lo que se le dice tras aceptar sobre la casilla 4A. El cotejo no se hace aquí: es al firmar el
@@ -104,6 +98,11 @@ export default function CoarrendatarioPublicPage() {
   useEffect(() => {
     if (errorMsg) errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }, [errorMsg])
+  // El botón pulsado se desmonta al pasar a la pantalla final: el foco va a su título para que el lector lo anuncie.
+  const enlaceInactivoRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (phase === 'enlace_inactivo') enlaceInactivoRef.current?.focus()
+  }, [phase])
 
   // Checkboxes T&C
   // §8.4: "la casilla de aceptación no puede venir marcada por defecto".
@@ -229,8 +228,13 @@ export default function CoarrendatarioPublicPage() {
       setView((v) => (v?.cotejo ? { ...v, cotejo: { autorizado: aceptaCotejo } } : v))
       setPhase('aceptado')
     } catch (err) {
+      // El enlace dejó de existir con la página abierta: la misma pantalla final que al reabrirlo, sin formulario.
+      if (esEnlaceReemplazado(err)) {
+        setPhase('enlace_inactivo')
+        return
+      }
       setTextoCambio((err as { code?: string } | null)?.code === 'TEXTO_AUTORIZACION_CAMBIO')
-      setErrorMsg(esEnlaceReemplazado(err) ? ENLACE_REEMPLAZADO : mensajeParaProspecto(err, 'No se pudo registrar su aceptación.'))
+      setErrorMsg(mensajeParaProspecto(err, 'No se pudo registrar su aceptación.'))
       setPhase('lista')
     }
   }
@@ -243,6 +247,10 @@ export default function CoarrendatarioPublicPage() {
       await coarrendatarioService.rechazar(token)
       setPhase('rechazado')
     } catch (err) {
+      if (esEnlaceReemplazado(err)) {
+        setPhase('enlace_inactivo')
+        return
+      }
       setErrorMsg(mensajeParaProspecto(err, 'No pudimos registrar su respuesta. Intente de nuevo.'))
       setPhase('lista')
     }
@@ -258,8 +266,11 @@ export default function CoarrendatarioPublicPage() {
       await coarrendatarioService.reportarDocumentoIncorrecto(token)
       setPhase('reportado')
     } catch (err) {
-      // 404 = el enlace ya se reemplazó (declinar también daría 404): que use el nuevo.
-      setDocErrorMsg(esEnlaceReemplazado(err) ? ENLACE_REEMPLAZADO : mensajeParaProspecto(err, 'No pudimos enviar su aviso. Intente de nuevo.'))
+      if (esEnlaceReemplazado(err)) {
+        setPhase('enlace_inactivo')
+        return
+      }
+      setDocErrorMsg(mensajeParaProspecto(err, 'No pudimos enviar su aviso. Intente de nuevo.'))
       setPhase('lista')
     }
   }
@@ -274,7 +285,11 @@ export default function CoarrendatarioPublicPage() {
       await coarrendatarioService.reportarNoSoyEsaPersona(token)
       setPhase('no_soy_yo')
     } catch (err) {
-      setDocErrorMsg(esEnlaceReemplazado(err) ? ENLACE_REEMPLAZADO : mensajeParaProspecto(err, 'No pudimos registrar su respuesta. Intente de nuevo.'))
+      if (esEnlaceReemplazado(err)) {
+        setPhase('enlace_inactivo')
+        return
+      }
+      setDocErrorMsg(mensajeParaProspecto(err, 'No pudimos registrar su respuesta. Intente de nuevo.'))
       setPhase('lista')
     }
   }
@@ -320,7 +335,9 @@ export default function CoarrendatarioPublicPage() {
   if (phase === 'enlace_inactivo') {
     return (
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 sm:p-8 text-center">
-        <h1 className="text-xl font-bold text-gray-900 mb-2">{ENLACE_INACTIVO}</h1>
+        <h1 ref={enlaceInactivoRef} tabIndex={-1} className="text-xl font-bold text-gray-900 mb-2 focus:outline-none">
+          {ENLACE_INACTIVO}
+        </h1>
         <p className="text-sm text-gray-600 mb-4">{QUE_HACER_ENLACE_INACTIVO}</p>
         <p className="text-xs text-gray-500">Puede cerrar esta página.</p>
         <ContactoCofianza />
