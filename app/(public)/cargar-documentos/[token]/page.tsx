@@ -17,7 +17,7 @@ import { toast } from 'sonner'
 import { IconLoader, IconCheckCircle, IconFileText, IconRefresh, IconUsers } from '@/components/icons'
 import { CoarrendatarioInviteForm } from '@/components/expedientes/CoarrendatarioInviteForm'
 import { textoEvaluacionTerminadaSobreAprobado, type BeneficioPrima } from '@/lib/textosPrima'
-import { fechaCondicion, plazoParaAceptar, siNoAceptaATiempo, textoPlazoInvitadoVencido } from '@/components/expedientes/textoVisible'
+import { fechaCondicion, siNoAceptaATiempo, textoPlazoInvitadoVencido } from '@/components/expedientes/textoVisible'
 import { esErrorTransitorio, mensajeParaProspecto } from '@/lib/errorMessages'
 import { ContactoCofianza } from '@/components/public/ContactoCofianza'
 import {
@@ -57,16 +57,18 @@ function textoInvitado(
       : 'Su estudio ya se resolvió; le escribimos por correo con la decisión.'
   }
   if (invitado.estado === 'pendiente_aceptacion') {
-    return invitado.vencida
+    // El plazo de la condición vencido va antes que «venció sin respuesta»: el enlace vence con la condición y ya
+    // no se puede reenviar.
+    return conCondicion && plazoVencido
+      ? textoPlazoInvitadoVencido(invitado.nombre)
+      : invitado.vencida
       ? 'La invitación venció sin respuesta. Pídale a quien le pidió el estudio (su inmobiliaria o el propietario) que la reenvíe.'
       : conCondicion
-        ? plazoVencido
-          ? textoPlazoInvitadoVencido(invitado.nombre)
-          : // Nombra a quien debe aceptar: «Debe aceptarla» se leía como dirigido al titular. La fecha no pasa
-            // del vencimiento del enlace (mismo texto que la tarjeta del titular).
-            `Enviamos la invitación a ${invitado.nombre}, que debe aceptarla ${
-              plazo ? `antes del ${fechaCondicion(plazoParaAceptar(plazo, invitado.vence_enlace))}` : 'dentro del plazo de la condición'
-            }${siNoAceptaATiempo(siVence)}`
+        ? // Nombra a quien debe aceptar: «Debe aceptarla» se leía como dirigido al titular. La consecuencia va con el
+          // plazo de la condición (mismo texto que la tarjeta del titular).
+          `Enviamos la invitación a ${invitado.nombre}, que debe aceptarla ${
+            plazo ? `antes del ${fechaCondicion(plazo)}` : 'dentro del plazo de la condición'
+          }${siNoAceptaATiempo(siVence)}`
         : `Enviamos la invitación a ${invitado.nombre}; cuando la acepte, hacemos su evaluación crediticia.`
   }
   // La aceptación todavía se registra: ni «aceptó» ni evaluación en curso (mismo texto que la tarjeta del titular).

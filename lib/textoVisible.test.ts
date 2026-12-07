@@ -12,7 +12,6 @@ import {
   mensajeCondicionCoarrendatario,
   motivoCoarrendatario,
   partirObservaciones,
-  plazoParaAceptar,
   seCierraSiVence,
   siNoAceptaATiempo,
   textoPlazoInvitadoVencido,
@@ -146,14 +145,6 @@ test('sinCierreEvaluacionNueva: quita el cierre de los motivos de una evaluació
   assert.equal(sinCierreEvaluacionNueva(`${crc} Para continuar, cree un estudio nuevo (con su propio cobro).`), crc)
   assert.equal(sinCierreEvaluacionNueva(base), base)
   assert.equal(sinCierreEvaluacionNueva('Para continuar, cree un estudio nuevo (con su propio cobro). Escríbanos.'), 'Para continuar, cree un estudio nuevo (con su propio cobro). Escríbanos.')
-})
-
-test('plazoParaAceptar: el plazo de la condición, sin pasar del vencimiento del enlace', () => {
-  const plazo = '2026-12-20T15:00:00.000Z'
-  assert.equal(plazoParaAceptar(plazo, '2026-12-14T15:00:00.000Z'), '2026-12-14T15:00:00.000Z')
-  assert.equal(plazoParaAceptar(plazo, '2026-12-28T15:00:00.000Z'), plazo)
-  assert.equal(plazoParaAceptar(plazo, null), plazo)
-  assert.equal(plazoParaAceptar(plazo), plazo)
 })
 
 test('siNoAceptaATiempo: un solo texto por desenlace; sin saberlo, sin promesa', () => {

@@ -26,7 +26,7 @@ import { textoEvaluacionTerminadaSobreAprobado, textoEvaluandoSobreAprobado, typ
 import { CoarrendatarioReenviarInvitacion } from './CoarrendatarioReenviarInvitacion'
 import { useRefrescoExpediente } from '@/components/expedientes/ExpedienteRefresco'
 import { IconRefresh, IconUsers } from '@/components/icons'
-import { fechaCondicion, noSeSabeSiCierraAlVencer, plazoParaAceptar, seCierraSiVence, siNoAceptaATiempo, textoPlazoInvitadoVencido } from './textoVisible'
+import { fechaCondicion, noSeSabeSiCierraAlVencer, seCierraSiVence, siNoAceptaATiempo, textoPlazoInvitadoVencido } from './textoVisible'
 
 /** Antes de que se decida al titular (Adenda 3 V2 §6.1), como CoarrendatarioPropietarioCard. */
 const PREVIOS = ['borrador', 'en_revision', 'informacion_incompleta']
@@ -195,7 +195,8 @@ export function CoarrendatarioCard({
       {/* Invitación pendiente: el solicitante puede corregirla y reenviarla, o
           cancelarla para invitar a otra persona (P4); con el estudio ya
           resuelto no (P3). El key remonta el form cuando los datos cambian. */}
-      {coa.estado === 'pendiente_aceptacion' && vigente && (
+      {/* Con el plazo de la condición vencido no se ofrece: la API ya no invita (409 CONDICION_COARRENDATARIO_VENCIDA). */}
+      {coa.estado === 'pendiente_aceptacion' && vigente && !(!aprobado && condicion && plazoCondicionVencido(condicion)) && (
         <CoarrendatarioReenviarInvitacion
           key={coa.updated_at}
           expedienteId={expedienteId}
@@ -244,6 +245,13 @@ function EstadoBadge({
           label: 'Invitación sin efecto',
           mensaje: 'Su estudio ya se resolvió, así que esta invitación ya no se puede aceptar.',
         }
+      : conCondicion && condicion && plazoCondicionVencido(condicion)
+      ? {
+          // Antes que «Invitación vencida»: el enlace vence con la condición y reenviarla ya da 409.
+          color: 'bg-blue-50 border-blue-200 text-blue-900',
+          label: 'Esperando respuesta',
+          mensaje: textoPlazoInvitadoVencido(coa.nombre),
+        }
       : invitacionVencida(coa)
       ? {
           color: 'bg-amber-50 border-amber-200 text-amber-900',
@@ -261,12 +269,11 @@ function EstadoBadge({
           label: 'Esperando respuesta',
           mensaje:
             conCondicion && condicion
-              ? plazoCondicionVencido(condicion)
-                ? textoPlazoInvitadoVencido(coa.nombre)
-                : // La fecha no pasa del vencimiento del enlace (si vence antes, la tarjeta dice «vencida» y ofrece reenviarla).
-                  `Enviamos la invitación por correo a ${coa.nombre}, que debe aceptarla antes del ${fechaCondicion(
-                    plazoParaAceptar(condicion.vence_en, coa.token_expiracion),
-                  )}${siNoAceptaATiempo(noSeSabeSiCierraAlVencer(condicion) ? null : seCierraSiVence(condicion) ? 'rechazo' : 'revision')}`
+              ? // La consecuencia va con el plazo de la condición: si el enlace vence antes, se reenvía hasta esa fecha
+                // (la tarjeta dice «vencida» y ofrece reenviarla).
+                `Enviamos la invitación por correo a ${coa.nombre}, que debe aceptarla antes del ${fechaCondicion(
+                  condicion.vence_en,
+                )}${siNoAceptaATiempo(noSeSabeSiCierraAlVencer(condicion) ? null : seCierraSiVence(condicion) ? 'rechazo' : 'revision')}`
               : `Enviamos la invitación por correo a ${coa.nombre}. Le avisaremos cuando responda.`,
         },
     // Salió del estudio (cambio de persona): la API no la vuelve a mostrar; si llega, se dice sin motivo.

@@ -316,14 +316,6 @@ export function textoCondicionCoarrendatario(
 }
 
 /**
- * Hasta cuándo puede aceptar la persona invitada: el plazo de la condición, sin pasar del vencimiento de su
- * enlace (una invitación de 7 días creada antes de la condición vence antes que el plazo).
- */
-export function plazoParaAceptar(venceCondicion: string, venceEnlace?: string | null): string {
-  return venceEnlace && new Date(venceEnlace) < new Date(venceCondicion) ? venceEnlace : venceCondicion
-}
-
-/**
  * Qué pasa si la persona invitada no acepta a tiempo. Lo mismo en la tarjeta del titular y en su página de
  * documentos; sin saberlo (null) la frase termina sin prometer nada.
  */
