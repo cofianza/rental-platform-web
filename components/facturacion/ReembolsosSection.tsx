@@ -31,7 +31,8 @@ const ORIGEN: Record<string, string> = {
  * pasó a saldo a favor no se toca.
  */
 function descripcionResolver(fila: IReembolsoPendiente | null): string {
-  if (fila?.motivo === 'saldo_a_favor_devolucion') {
+  // La parte de una devolución de saldo que se paga a mano (fila `manual`, `saldo:…`) no tiene cobro: ninguno cambia.
+  if (fila?.motivo === 'saldo_a_favor_devolucion' && fila.proveedor !== 'manual') {
     return 'La fila sale de la lista sin llamar a Mercado Pago y el cobro queda como reembolsado.'
   }
   if (fila?.motivo === 'estudio_cerrado_sin_consulta') {
