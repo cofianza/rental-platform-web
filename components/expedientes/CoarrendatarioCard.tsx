@@ -248,8 +248,8 @@ function EstadoBadge({
       : conCondicion && condicion && plazoCondicionVencido(condicion)
       ? {
           // Antes que «Invitación vencida»: el enlace vence con la condición y reenviarla ya da 409.
-          color: 'bg-blue-50 border-blue-200 text-blue-900',
-          label: 'Esperando respuesta',
+          color: 'bg-amber-50 border-amber-200 text-amber-900',
+          label: 'Plazo vencido',
           mensaje: textoPlazoInvitadoVencido(coa.nombre),
         }
       : invitacionVencida(coa)
@@ -271,10 +271,10 @@ function EstadoBadge({
             conCondicion && condicion
               ? // La consecuencia va con el plazo de la condición: si el enlace vence antes, se reenvía hasta esa fecha
                 // (la tarjeta dice «vencida» y ofrece reenviarla).
-                `Enviamos la invitación por correo a ${coa.nombre}, que debe aceptarla antes del ${fechaCondicion(
+                `Enviamos la invitación a ${coa.nombre}, que debe aceptarla antes del ${fechaCondicion(
                   condicion.vence_en,
                 )}${siNoAceptaATiempo(noSeSabeSiCierraAlVencer(condicion) ? null : seCierraSiVence(condicion) ? 'rechazo' : 'revision')}`
-              : `Enviamos la invitación por correo a ${coa.nombre}. Le avisaremos cuando responda.`,
+              : `Enviamos la invitación a ${coa.nombre}. Le avisaremos cuando responda.`,
         },
     // Salió del estudio (cambio de persona): la API no la vuelve a mostrar; si llega, se dice sin motivo.
     retirado: {
