@@ -27,6 +27,7 @@ import { correoParaEnviar, correoResultadoValido, destinoDelCorreo, documentoPar
 import {
   esEnlaceReemplazado,
   esInvitacionRetirada,
+  esInvitacionYaProcesada,
   faseInicialInvitacion,
   TEXTO_YA_NO_HACE_PARTE,
   tituloInvitacionCerrada,
@@ -74,6 +75,20 @@ function textoCotejoTrasAceptar(autorizado: boolean | null): string {
 
 type Phase = 'cargando' | 'lista' | 'aceptando' | 'aceptado' | 'rechazando' | 'rechazado' | 'reportando' | 'reportado' | 'no_soy_yo' | 'retirado' | 'enlace_inactivo' | 'cerrada' | 'error'
 
+/**
+ * Pantallas a las que se llega desde el formulario (o al volver a leer la invitación tras una acción): el botón
+ * pulsado desaparece y el foco va al título para que el lector de pantalla las anuncie.
+ */
+const FASES_CON_FOCO_EN_EL_TITULO: readonly Phase[] = [
+  'aceptado',
+  'rechazado',
+  'no_soy_yo',
+  'reportado',
+  'retirado',
+  'enlace_inactivo',
+  'cerrada',
+]
+
 export default function CoarrendatarioPublicPage() {
   const params = useParams<{ token: string }>()
   // Adenda 6.1 §2: el botón del WhatsApp trae la ficha con la marca del canal al final (`-w`); a la API va la limpia.
@@ -107,7 +122,7 @@ export default function CoarrendatarioPublicPage() {
   // El botón pulsado se desmonta al pasar a la pantalla final: el foco va a su título para que el lector lo anuncie.
   const tituloFinalRef = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
-    if (phase === 'enlace_inactivo' || phase === 'cerrada') tituloFinalRef.current?.focus()
+    if (FASES_CON_FOCO_EN_EL_TITULO.includes(phase)) tituloFinalRef.current?.focus()
   }, [phase])
 
   // Checkboxes T&C
@@ -190,16 +205,19 @@ export default function CoarrendatarioPublicPage() {
   useEffect(() => { fetchView() }, [fetchView])
 
   /**
-   * Una acción dice que la invitación ya no se puede responder. El 404 va directo a su pantalla; vencida o sin efecto
-   * se vuelve a leer: la lectura decide cuál de las dos es (si el estudio ya siguió sin ella, no se pide un reenvío
-   * que no se puede hacer). true si el error era uno de esos.
+   * Una acción dice que la invitación ya no se puede responder. El 404 va directo a su pantalla; vencida, sin efecto
+   * o ya respondida por otro lado se vuelve a leer: la lectura decide qué mostrar (si el estudio ya siguió sin ella,
+   * no se pide un reenvío que no se puede hacer). true si el error era uno de esos.
    */
   const cerrarTrasAccion = (err: unknown): boolean => {
     if (esEnlaceReemplazado(err)) {
       setPhase('enlace_inactivo')
       return true
     }
-    if (tituloInvitacionCerrada(err) === null) return false
+    if (tituloInvitacionCerrada(err) === null && !esInvitacionYaProcesada(err)) return false
+    // Ya respondió por otro lado: la lectura muestra en qué quedó («Ya aceptó…», «Invitación declinada»). Si al leer
+    // sigue pendiente (la otra respuesta se deshizo), vuelve al formulario con este aviso.
+    if (esInvitacionYaProcesada(err)) setErrorMsg('No pudimos registrar su respuesta. Intente de nuevo.')
     void fetchView()
     return true
   }
@@ -348,7 +366,9 @@ export default function CoarrendatarioPublicPage() {
   if (phase === 'retirado') {
     return (
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 sm:p-8 text-center">
-        <h1 className="text-xl font-bold text-gray-900 mb-2">Invitación cerrada</h1>
+        <h1 ref={tituloFinalRef} tabIndex={-1} className="text-xl font-bold text-gray-900 mb-2 focus:outline-none">
+          Invitación cerrada
+        </h1>
         <p className="text-sm text-gray-600 mb-4">{TEXTO_YA_NO_HACE_PARTE}</p>
         <p className="text-xs text-gray-500">Puede cerrar esta página.</p>
         <ContactoCofianza />
@@ -385,7 +405,9 @@ export default function CoarrendatarioPublicPage() {
   if (phase === 'rechazado') {
     return (
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 sm:p-8 text-center">
-        <h1 className="text-xl font-bold text-gray-900 mb-2">Invitación declinada</h1>
+        <h1 ref={tituloFinalRef} tabIndex={-1} className="text-xl font-bold text-gray-900 mb-2 focus:outline-none">
+          Invitación declinada
+        </h1>
         <p className="text-sm text-gray-600 mb-4">
           Le avisamos a {view?.expediente.titular_nombre || 'quien lo invitó'} que no continuará como coarrendatario.
         </p>
@@ -398,7 +420,9 @@ export default function CoarrendatarioPublicPage() {
   if (phase === 'no_soy_yo') {
     return (
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 sm:p-8 text-center">
-        <h1 className="text-xl font-bold text-gray-900 mb-2">Gracias por avisarnos</h1>
+        <h1 ref={tituloFinalRef} tabIndex={-1} className="text-xl font-bold text-gray-900 mb-2 focus:outline-none">
+          Gracias por avisarnos
+        </h1>
         <p className="text-sm text-gray-600 mb-4">
           Cerramos esta invitación. No consultamos ninguna central de riesgo con estos datos y le avisamos a quien tramita
           el arriendo para que invite a la persona correcta.
@@ -412,7 +436,9 @@ export default function CoarrendatarioPublicPage() {
   if (phase === 'reportado') {
     return (
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 sm:p-8 text-center">
-        <h1 className="text-xl font-bold text-gray-900 mb-2">Gracias por avisarnos</h1>
+        <h1 ref={tituloFinalRef} tabIndex={-1} className="text-xl font-bold text-gray-900 mb-2 focus:outline-none">
+          Gracias por avisarnos
+        </h1>
         <p className="text-sm text-gray-600 mb-4">
           Le pedimos a quien tramita el arriendo que corrija su número de documento. Cuando lo corrija, le llegará una
           invitación nueva y este enlace dejará de funcionar.
@@ -437,7 +463,9 @@ export default function CoarrendatarioPublicPage() {
         <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-primary-100 flex items-center justify-center">
           <IconCheck size={28} className="text-primary-700" />
         </div>
-        <h1 className="text-xl font-bold text-gray-900 mb-2">¡Listo, {view?.nombre}!</h1>
+        <h1 ref={tituloFinalRef} tabIndex={-1} className="text-xl font-bold text-gray-900 mb-2 focus:outline-none">
+          ¡Listo, {view?.nombre}!
+        </h1>
         <p className="text-sm text-gray-700">
           {resultMsg || 'Aceptación registrada. Estamos procesando su evaluación.'}
         </p>
