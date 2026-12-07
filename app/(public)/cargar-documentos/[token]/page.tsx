@@ -58,14 +58,15 @@ function textoInvitado(
     return invitado.vencida
       ? 'La invitación venció sin respuesta. Pídale a quien le pidió el estudio (su inmobiliaria o el propietario) que la reenvíe.'
       : conCondicion
-        ? `Le enviamos la invitación. Debe aceptarla ${plazo ? `antes del ${fechaCondicion(plazo)}` : 'dentro del plazo de la condición'}; ${
+        // Nombra a quien debe aceptar: «Debe aceptarla» se leía como dirigido al titular.
+        ? `Enviamos la invitación a ${invitado.nombre}, que debe aceptarla ${plazo ? `antes del ${fechaCondicion(plazo)}` : 'dentro del plazo de la condición'}${
             siVence === 'rechazo'
-              ? 'si no, su estudio no podrá aprobarse.'
+              ? '; si no, su estudio no podrá aprobarse.'
               : siVence === 'revision'
-                ? 'si no, una persona de nuestro equipo revisará su caso.'
-                : 'hágalo cuanto antes.'
+                ? '; si no, una persona de nuestro equipo revisará su caso.'
+                : '.'
           }`
-        : 'Le enviamos la invitación. Cuando la acepte, hacemos su evaluación crediticia.'
+        : `Enviamos la invitación a ${invitado.nombre}; cuando la acepte, hacemos su evaluación crediticia.`
   }
   // La aceptación todavía se registra: ni «aceptó» ni evaluación en curso (mismo texto que la tarjeta del titular).
   if (invitado.estado === 'aceptado' && invitado.aceptacion_en_curso) {

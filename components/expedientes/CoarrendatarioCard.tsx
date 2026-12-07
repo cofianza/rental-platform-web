@@ -256,7 +256,7 @@ function EstadoBadge({
           label: 'Esperando respuesta',
           mensaje:
             conCondicion && condicion && !condicion.vencida
-              ? `Le enviamos la invitación por correo. Debe aceptarla antes del ${fechaCondicion(condicion.vence_en)}; ${
+              ? `Enviamos la invitación por correo a ${coa.nombre}, que debe aceptarla antes del ${fechaCondicion(condicion.vence_en)}; ${
                   seCierraSiVence(condicion) ? 'si no, su estudio no podrá aprobarse.' : 'si no, un analista de Cofianza revisará su estudio sin esa persona.'
                 }`
               : 'Le enviamos la invitación por correo. Le avisaremos cuando responda.',
