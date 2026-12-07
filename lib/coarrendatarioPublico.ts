@@ -24,6 +24,21 @@ export function esEnlaceReemplazado(err: unknown): boolean {
   return !!e && e.statusCode === 404 && e.code === 'COARRENDATARIO_NOT_FOUND'
 }
 
+/**
+ * ¿La invitación ya no se puede responder, sin ser un enlace viejo? Venció sin respuesta, o el estudio siguió sin
+ * segundo firmante. La API manda el motivo en el mensaje (400); esto da el título de la pantalla final, o null.
+ */
+export function tituloInvitacionCerrada(err: unknown): string | null {
+  const e = err as { statusCode?: unknown; code?: unknown } | null
+  if (!e || e.statusCode !== 400) return null
+  if (e.code === 'TOKEN_EXPIRED') return 'Invitación vencida'
+  // Como la llaman la tarjeta de quien tramita y el correo al invitado («quedó sin efecto»).
+  if (e.code === 'COARRENDATARIO_INVITACION_NO_VIGENTE' || e.code === 'COARRENDATARIO_CANAL_PROPIETARIO') {
+    return 'Invitación sin efecto'
+  }
+  return null
+}
+
 export type FaseInicialInvitacion = 'lista' | 'aceptado' | 'rechazado' | 'retirado'
 
 /** La pantalla con que abre el enlace según el estado de la invitación. Quien ya salió nunca ve el formulario. */

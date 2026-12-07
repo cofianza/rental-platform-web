@@ -24,7 +24,13 @@ import { CampoCorreoResultado } from '@/components/public/CampoCorreoResultado'
 import { CampoComprobarDocumento } from '@/components/public/CampoComprobarDocumento'
 import { MunicipioCombobox } from '@/components/registro/MunicipioCombobox'
 import { correoParaEnviar, correoResultadoValido, destinoDelCorreo, documentoParaEnviar } from '@/lib/correoResultado'
-import { esEnlaceReemplazado, esInvitacionRetirada, faseInicialInvitacion, TEXTO_YA_NO_HACE_PARTE } from '@/lib/coarrendatarioPublico'
+import {
+  esEnlaceReemplazado,
+  esInvitacionRetirada,
+  faseInicialInvitacion,
+  TEXTO_YA_NO_HACE_PARTE,
+  tituloInvitacionCerrada,
+} from '@/lib/coarrendatarioPublico'
 import { PreguntaHabitara } from '@/components/public/PreguntaHabitara'
 import { HABITARA_POR_DEFECTO, type Habitara } from '@/lib/habitara'
 import { AYUDA_CASILLA_4A, CASILLAS_5_2_V3, COTEJO_AL_FIRMAR, versionVisible } from '@/lib/autorizacionV3'
@@ -66,7 +72,7 @@ function textoCotejoTrasAceptar(autorizado: boolean | null): string {
   return COTEJO_AL_FIRMAR
 }
 
-type Phase = 'cargando' | 'lista' | 'aceptando' | 'aceptado' | 'rechazando' | 'rechazado' | 'reportando' | 'reportado' | 'no_soy_yo' | 'retirado' | 'enlace_inactivo' | 'error'
+type Phase = 'cargando' | 'lista' | 'aceptando' | 'aceptado' | 'rechazando' | 'rechazado' | 'reportando' | 'reportado' | 'no_soy_yo' | 'retirado' | 'enlace_inactivo' | 'cerrada' | 'error'
 
 export default function CoarrendatarioPublicPage() {
   const params = useParams<{ token: string }>()
@@ -99,9 +105,9 @@ export default function CoarrendatarioPublicPage() {
     if (errorMsg) errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }, [errorMsg])
   // El botón pulsado se desmonta al pasar a la pantalla final: el foco va a su título para que el lector lo anuncie.
-  const enlaceInactivoRef = useRef<HTMLHeadingElement>(null)
+  const tituloFinalRef = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
-    if (phase === 'enlace_inactivo') enlaceInactivoRef.current?.focus()
+    if (phase === 'enlace_inactivo' || phase === 'cerrada') tituloFinalRef.current?.focus()
   }, [phase])
 
   // Checkboxes T&C
@@ -127,6 +133,24 @@ export default function CoarrendatarioPublicPage() {
   // Cuando la API pide comprobar el documento: lo que escribió la persona y coincidió (va en la aceptación).
   const [numeroDocumento, setNumeroDocumento] = useState('')
   const [resultMsg, setResultMsg] = useState<string | null>(null)
+  // Invitación vencida o el estudio siguió sin ella: el título y el motivo que manda la API.
+  const [cierre, setCierre] = useState<{ titulo: string; texto: string } | null>(null)
+
+  /**
+   * Al abrir: la invitación ya no se puede responder (enlace viejo, vencida o el estudio siguió sin ella). Pantalla
+   * final, sin formulario. true si el error era uno de esos.
+   */
+  const irAPantallaFinal = useCallback((err: unknown): boolean => {
+    if (esEnlaceReemplazado(err)) {
+      setPhase('enlace_inactivo')
+      return true
+    }
+    const titulo = tituloInvitacionCerrada(err)
+    if (!titulo) return false
+    setCierre({ titulo, texto: mensajeParaProspecto(err, 'Esta invitación ya no se puede responder.') })
+    setPhase('cerrada')
+    return true
+  }, [])
 
   const fetchView = useCallback(async () => {
     if (!token) return
@@ -152,11 +176,8 @@ export default function CoarrendatarioPublicPage() {
         setPhase('retirado')
         return
       }
-      // Reabrió un enlace que ya no existe (se reenvió la invitación, se canceló o se cerró): pantalla final, no error.
-      if (esEnlaceReemplazado(err)) {
-        setPhase('enlace_inactivo')
-        return
-      }
+      // Enlace que ya no existe (reenviada, cancelada, cerrada), vencida o el estudio siguió sin ella: final, no error.
+      if (irAPantallaFinal(err)) return
       // El invitado no tiene cuenta ni a quien preguntarle: un 'Too many
       // requests' del limitador por IP (CGNAT de las operadoras) o un 5xx en
       // crudo lo dejaban sin saber si fue culpa suya ni que hacer.
@@ -164,9 +185,24 @@ export default function CoarrendatarioPublicPage() {
       setReintentable(esErrorTransitorio(err))
       setPhase('error')
     }
-  }, [token])
+  }, [token, irAPantallaFinal])
 
   useEffect(() => { fetchView() }, [fetchView])
+
+  /**
+   * Una acción dice que la invitación ya no se puede responder. El 404 va directo a su pantalla; vencida o sin efecto
+   * se vuelve a leer: la lectura decide cuál de las dos es (si el estudio ya siguió sin ella, no se pide un reenvío
+   * que no se puede hacer). true si el error era uno de esos.
+   */
+  const cerrarTrasAccion = (err: unknown): boolean => {
+    if (esEnlaceReemplazado(err)) {
+      setPhase('enlace_inactivo')
+      return true
+    }
+    if (tituloInvitacionCerrada(err) === null) return false
+    void fetchView()
+    return true
+  }
 
   const pideDocumento = !!view?.contacto_resultado?.documento_requerido
 
@@ -228,11 +264,8 @@ export default function CoarrendatarioPublicPage() {
       setView((v) => (v?.cotejo ? { ...v, cotejo: { autorizado: aceptaCotejo } } : v))
       setPhase('aceptado')
     } catch (err) {
-      // El enlace dejó de existir con la página abierta: la misma pantalla final que al reabrirlo, sin formulario.
-      if (esEnlaceReemplazado(err)) {
-        setPhase('enlace_inactivo')
-        return
-      }
+      // Dejó de poder responderse con la página abierta: la misma pantalla final que al abrirla, sin formulario.
+      if (cerrarTrasAccion(err)) return
       setTextoCambio((err as { code?: string } | null)?.code === 'TEXTO_AUTORIZACION_CAMBIO')
       setErrorMsg(mensajeParaProspecto(err, 'No se pudo registrar su aceptación.'))
       setPhase('lista')
@@ -247,10 +280,7 @@ export default function CoarrendatarioPublicPage() {
       await coarrendatarioService.rechazar(token)
       setPhase('rechazado')
     } catch (err) {
-      if (esEnlaceReemplazado(err)) {
-        setPhase('enlace_inactivo')
-        return
-      }
+      if (cerrarTrasAccion(err)) return
       setErrorMsg(mensajeParaProspecto(err, 'No pudimos registrar su respuesta. Intente de nuevo.'))
       setPhase('lista')
     }
@@ -266,10 +296,7 @@ export default function CoarrendatarioPublicPage() {
       await coarrendatarioService.reportarDocumentoIncorrecto(token)
       setPhase('reportado')
     } catch (err) {
-      if (esEnlaceReemplazado(err)) {
-        setPhase('enlace_inactivo')
-        return
-      }
+      if (cerrarTrasAccion(err)) return
       setDocErrorMsg(mensajeParaProspecto(err, 'No pudimos enviar su aviso. Intente de nuevo.'))
       setPhase('lista')
     }
@@ -285,10 +312,7 @@ export default function CoarrendatarioPublicPage() {
       await coarrendatarioService.reportarNoSoyEsaPersona(token)
       setPhase('no_soy_yo')
     } catch (err) {
-      if (esEnlaceReemplazado(err)) {
-        setPhase('enlace_inactivo')
-        return
-      }
+      if (cerrarTrasAccion(err)) return
       setDocErrorMsg(mensajeParaProspecto(err, 'No pudimos registrar su respuesta. Intente de nuevo.'))
       setPhase('lista')
     }
@@ -335,10 +359,23 @@ export default function CoarrendatarioPublicPage() {
   if (phase === 'enlace_inactivo') {
     return (
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 sm:p-8 text-center">
-        <h1 ref={enlaceInactivoRef} tabIndex={-1} className="text-xl font-bold text-gray-900 mb-2 focus:outline-none">
+        <h1 ref={tituloFinalRef} tabIndex={-1} className="text-xl font-bold text-gray-900 mb-2 focus:outline-none">
           {ENLACE_INACTIVO}
         </h1>
         <p className="text-sm text-gray-600 mb-4">{QUE_HACER_ENLACE_INACTIVO}</p>
+        <p className="text-xs text-gray-500">Puede cerrar esta página.</p>
+        <ContactoCofianza />
+      </div>
+    )
+  }
+
+  if (phase === 'cerrada' && cierre) {
+    return (
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 sm:p-8 text-center">
+        <h1 ref={tituloFinalRef} tabIndex={-1} className="text-xl font-bold text-gray-900 mb-2 focus:outline-none">
+          {cierre.titulo}
+        </h1>
+        <p className="text-sm text-gray-600 mb-4">{cierre.texto}</p>
         <p className="text-xs text-gray-500">Puede cerrar esta página.</p>
         <ContactoCofianza />
       </div>
