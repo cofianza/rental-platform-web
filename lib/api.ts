@@ -198,8 +198,9 @@ export async function handleApiError(response: Response): Promise<never> {
 // ============================================
 
 // Endpoints cuyo 401 no se arregla renovando el token (y el refresh o el
-// logout, que corren dentro de la renovación, se quedarían esperándose).
-const SIN_REINTENTO_401 = ['/auth/login', '/auth/refresh', '/auth/logout']
+// logout, que corren dentro de la renovación, se quedarían esperándose). El
+// canje del enlace mágico responde 401 al enlace usado o vencido, no a la sesión.
+const SIN_REINTENTO_401 = ['/auth/login', '/auth/refresh', '/auth/logout', '/auth/enlace-magico/verificar']
 
 export class ApiClient {
   private baseUrl: string
