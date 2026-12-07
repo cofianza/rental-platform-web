@@ -12,7 +12,10 @@ import {
   mensajeCondicionCoarrendatario,
   motivoCoarrendatario,
   partirObservaciones,
+  plazoParaAceptar,
   seCierraSiVence,
+  siNoAceptaATiempo,
+  textoPlazoInvitadoVencido,
   sinCierreEvaluacionNueva,
   textoCondicionCoarrendatario,
   textoVisible,
@@ -143,4 +146,25 @@ test('sinCierreEvaluacionNueva: quita el cierre de los motivos de una evaluació
   assert.equal(sinCierreEvaluacionNueva(`${crc} Para continuar, cree un estudio nuevo (con su propio cobro).`), crc)
   assert.equal(sinCierreEvaluacionNueva(base), base)
   assert.equal(sinCierreEvaluacionNueva('Para continuar, cree un estudio nuevo (con su propio cobro). Escríbanos.'), 'Para continuar, cree un estudio nuevo (con su propio cobro). Escríbanos.')
+})
+
+test('plazoParaAceptar: el plazo de la condición, sin pasar del vencimiento del enlace', () => {
+  const plazo = '2026-12-20T15:00:00.000Z'
+  assert.equal(plazoParaAceptar(plazo, '2026-12-14T15:00:00.000Z'), '2026-12-14T15:00:00.000Z')
+  assert.equal(plazoParaAceptar(plazo, '2026-12-28T15:00:00.000Z'), plazo)
+  assert.equal(plazoParaAceptar(plazo, null), plazo)
+  assert.equal(plazoParaAceptar(plazo), plazo)
+})
+
+test('siNoAceptaATiempo: un solo texto por desenlace; sin saberlo, sin promesa', () => {
+  assert.equal(siNoAceptaATiempo('rechazo'), '; si no, su estudio no podrá aprobarse.')
+  assert.equal(siNoAceptaATiempo('revision'), '; si no, un analista de Cofianza revisará su estudio sin esa persona.')
+  assert.equal(siNoAceptaATiempo(null), '.')
+  assert.equal(siNoAceptaATiempo(undefined), '.')
+})
+
+test('textoPlazoInvitadoVencido: nombra a la persona y no habla de un plazo que ya pasó', () => {
+  const t = textoPlazoInvitadoVencido('Luis')
+  assert.match(t, /^Enviamos la invitación a Luis, pero el plazo/)
+  assert.doesNotMatch(t, /dentro del plazo/)
 })

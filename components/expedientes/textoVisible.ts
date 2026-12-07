@@ -315,6 +315,30 @@ export function textoCondicionCoarrendatario(
   return `Está cerca: aprobado con condición de presentar un coarrendatario antes del ${fecha}.${cifra}`
 }
 
+/**
+ * Hasta cuándo puede aceptar la persona invitada: el plazo de la condición, sin pasar del vencimiento de su
+ * enlace (una invitación de 7 días creada antes de la condición vence antes que el plazo).
+ */
+export function plazoParaAceptar(venceCondicion: string, venceEnlace?: string | null): string {
+  return venceEnlace && new Date(venceEnlace) < new Date(venceCondicion) ? venceEnlace : venceCondicion
+}
+
+/**
+ * Qué pasa si la persona invitada no acepta a tiempo. Lo mismo en la tarjeta del titular y en su página de
+ * documentos; sin saberlo (null) la frase termina sin prometer nada.
+ */
+export function siNoAceptaATiempo(siVence: 'rechazo' | 'revision' | null | undefined): string {
+  return siVence === 'rechazo'
+    ? '; si no, su estudio no podrá aprobarse.'
+    : siVence === 'revision'
+      ? '; si no, un analista de Cofianza revisará su estudio sin esa persona.'
+      : '.'
+}
+
+/** El plazo de la condición ya venció con la invitación sin responder: no se habla de un plazo que ya pasó. */
+export const textoPlazoInvitadoVencido = (nombre: string): string =>
+  `Enviamos la invitación a ${nombre}, pero el plazo para presentar a su coarrendatario ya venció. Cofianza resuelve su estudio y le avisa el resultado.`
+
 /** DD/MM/AAAA en hora de Bogotá: el vencimiento de la condición, igual que en la API. */
 export function fechaCondicion(venceEn: string): string {
   return new Date(venceEn).toLocaleDateString('es-CO', {

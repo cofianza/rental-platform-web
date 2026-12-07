@@ -48,7 +48,7 @@ export interface ContextoCargaDocumentos {
      * `aceptacion_en_curso`: 'aceptado' sin evaluación, la aceptación todavía se registra (si no termina en unos
      * minutos, la API la reabre). Ausente con una API anterior.
      */
-    invitado: { nombre: string; estado: CoarrendatarioEstado; vencida?: boolean; aceptacion_en_curso?: boolean } | null
+    invitado: { nombre: string; estado: CoarrendatarioEstado; vencida?: boolean; vence_enlace?: string | null; aceptacion_en_curso?: boolean } | null
     /** Solo nombre y apellido: el correo y el WhatsApp del tercero no viajan. */
     sugerido: { nombre: string; apellido: string } | null
     /** Lo que la página dice de la prima con coarrendatario: el texto lo manda la API; null = no hay beneficio (ausente en un API anterior). */

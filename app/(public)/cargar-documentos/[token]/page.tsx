@@ -17,7 +17,7 @@ import { toast } from 'sonner'
 import { IconLoader, IconCheckCircle, IconFileText, IconRefresh, IconUsers } from '@/components/icons'
 import { CoarrendatarioInviteForm } from '@/components/expedientes/CoarrendatarioInviteForm'
 import { textoEvaluacionTerminadaSobreAprobado, type BeneficioPrima } from '@/lib/textosPrima'
-import { fechaCondicion } from '@/components/expedientes/textoVisible'
+import { fechaCondicion, plazoParaAceptar, siNoAceptaATiempo, textoPlazoInvitadoVencido } from '@/components/expedientes/textoVisible'
 import { esErrorTransitorio, mensajeParaProspecto } from '@/lib/errorMessages'
 import { ContactoCofianza } from '@/components/public/ContactoCofianza'
 import {
@@ -39,6 +39,8 @@ function textoInvitado(
   conCondicion: boolean,
   /** El plazo de la condición, si sigue corriendo. */
   plazo: string | null,
+  /** El plazo de la condición ya pasó (no se dice «dentro del plazo» de algo vencido). */
+  plazoVencido: boolean,
   /** Qué pasa si vence sin coarrendatario (API); null = no lo sabemos. */
   siVence: ContextoCargaDocumentos['condicion_si_vence'],
   /** Lo que la API dice de la prima con coarrendatario (ver lib/textosPrima). */
@@ -58,14 +60,13 @@ function textoInvitado(
     return invitado.vencida
       ? 'La invitación venció sin respuesta. Pídale a quien le pidió el estudio (su inmobiliaria o el propietario) que la reenvíe.'
       : conCondicion
-        // Nombra a quien debe aceptar: «Debe aceptarla» se leía como dirigido al titular.
-        ? `Enviamos la invitación a ${invitado.nombre}, que debe aceptarla ${plazo ? `antes del ${fechaCondicion(plazo)}` : 'dentro del plazo de la condición'}${
-            siVence === 'rechazo'
-              ? '; si no, su estudio no podrá aprobarse.'
-              : siVence === 'revision'
-                ? '; si no, una persona de nuestro equipo revisará su caso.'
-                : '.'
-          }`
+        ? plazoVencido
+          ? textoPlazoInvitadoVencido(invitado.nombre)
+          : // Nombra a quien debe aceptar: «Debe aceptarla» se leía como dirigido al titular. La fecha no pasa
+            // del vencimiento del enlace (mismo texto que la tarjeta del titular).
+            `Enviamos la invitación a ${invitado.nombre}, que debe aceptarla ${
+              plazo ? `antes del ${fechaCondicion(plazoParaAceptar(plazo, invitado.vence_enlace))}` : 'dentro del plazo de la condición'
+            }${siNoAceptaATiempo(siVence)}`
         : `Enviamos la invitación a ${invitado.nombre}; cuando la acepte, hacemos su evaluación crediticia.`
   }
   // La aceptación todavía se registra: ni «aceptó» ni evaluación en curso (mismo texto que la tarjeta del titular).
@@ -224,6 +225,7 @@ export default function CargarDocumentosPage() {
   // El plazo, solo si sigue corriendo (vencido, el barrido cierra el estudio).
   const plazo =
     conCondicion && ctx.condicion_vence_en && new Date(ctx.condicion_vence_en) > new Date() ? ctx.condicion_vence_en : null
+  const plazoVencido = conCondicion && !!ctx.condicion_vence_en && !plazo
   const soloCoarrendatario =
     conCondicion || (aprobado && vigente && !!(ctx.coarrendatario?.puede_invitar || ctx.coarrendatario?.invitado))
 
@@ -298,7 +300,7 @@ export default function CargarDocumentosPage() {
             <div className="min-w-0 text-sm">
               {/* No dice quién invitó: también puede hacerlo quien tramita el arriendo. */}
               <p className="font-semibold text-gray-900">Invitación a {ctx.coarrendatario.invitado.nombre} como coarrendatario</p>
-              <p className="mt-1 text-gray-700">{textoInvitado(ctx.coarrendatario.invitado, ctx.estado, vigente, conCondicion, plazo, ctx.condicion_si_vence, ctx.coarrendatario.beneficio_prima)}</p>
+              <p className="mt-1 text-gray-700">{textoInvitado(ctx.coarrendatario.invitado, ctx.estado, vigente, conCondicion, plazo, plazoVencido, ctx.condicion_si_vence, ctx.coarrendatario.beneficio_prima)}</p>
             </div>
           </div>
         )}
