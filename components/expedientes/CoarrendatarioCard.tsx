@@ -298,7 +298,14 @@ function EstadoBadge({
           : 'La evaluación de su coarrendatario terminó. Un analista de Cofianza decide su caso con los resultados de los dos; le avisamos por notificación y correo.',
     },
   }
-  const c = cfg[coa.estado]
+  // La aceptación todavía se registra: ni «aceptó» ni evaluación en curso (si no termina, la API la reabre).
+  const c = coa.estado === 'aceptado' && coa.aceptacion_en_curso
+    ? {
+        color: 'bg-blue-50 border-blue-200 text-blue-900',
+        label: 'Aceptación en curso',
+        mensaje: 'Su coarrendatario respondió la invitación y estamos registrando su aceptación. Puede tardar unos minutos; si no se completa, la invitación vuelve a quedar sin responder.',
+      }
+    : cfg[coa.estado]
   return (
     <div className={`border rounded-md p-3 ${c.color}`}>
       <p className="text-sm font-medium">{c.label}</p>
