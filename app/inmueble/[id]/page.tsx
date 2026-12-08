@@ -7,11 +7,13 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
+import { getImageProps } from 'next/image'
 import { PublicNavbar } from '@/components/vitrina/PublicNavbar'
 import { PublicFooter } from '@/components/vitrina/PublicFooter'
 import { PropertyDetailClient } from './PropertyDetailClient'
 import { getPublicPropertyById, getPublicProperties } from '@/services/publicPropertiesService'
 import type { PublicProperty } from '@/services/publicPropertiesService'
+import { esStorageSupabase } from '@/lib/imagenes'
 
 // Mantener en sync con TIPO_LABELS de components/inmuebles/constants.ts (este
 // es un server component; el map canónico vive en un módulo de cliente).
@@ -21,6 +23,19 @@ const TIPO_LABELS: Record<string, string> = {
 }
 
 // ── Dynamic metadata for SEO ────────────────
+
+/**
+ * La foto del og:image pasa por el optimizador de Next a 1200 px de ancho (lo
+ * que usan las vistas previas de enlaces) en vez de ir la original, que puede
+ * pesar varios MB. Solo las del storage de Supabase: son las únicas que el
+ * optimizador acepta (lib/imagenes.ts); cualquier otra va tal cual.
+ */
+function fotoParaCompartir(url: string): string {
+  if (!esStorageSupabase(url)) return url
+  const { props } = getImageProps({ src: url, alt: '', width: 1200, height: 630 })
+  // srcSet trae «…w=1200… 1x, …w=3840… 2x»: la primera es la de 1200.
+  return props.srcSet?.split(' ')[0] ?? props.src
+}
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -42,7 +57,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       openGraph: {
         title,
         description,
-        images: property.foto_fachada_url ? [property.foto_fachada_url] : [],
+        images: property.foto_fachada_url ? [fotoParaCompartir(property.foto_fachada_url)] : [],
       },
     }
   } catch {
