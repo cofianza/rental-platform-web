@@ -18,15 +18,31 @@
  *
  * El token sale siempre del auth.store (lo refresca el API): supabase.auth no
  * tiene sesión propia desde que se quitó el ingreso con Google.
+ *
+ * El SDK de Supabase se carga con import() dentro de los efectos, no con un
+ * import de módulo: así no entra en el JS inicial de cada pantalla del panel
+ * (solo se usa para este canal). Mientras llega, las notificaciones ya salieron
+ * por HTTP (fetch inicial) y el polling sigue de respaldo.
  */
 
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { supabase } from '@/lib/supabase'
+import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js'
 import { useAuthStore } from '@/stores/auth.store'
 import { useNotificationStore } from '@/stores/notification.store'
 import { notificacionService, type INotificacion } from '@/services/notificacionService'
+
+// lib/supabase.ts comprueba estas dos variables al evaluarse, pero con el
+// import() ya no se evalúa al compilar, solo en el navegador. Se comprueban
+// también aquí para que un despliegue sin ellas siga fallando en el build, como
+// antes, y no deje el panel sin canal en vivo sin que nadie lo note.
+if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+  throw new Error('Faltan variables de entorno de Supabase: NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY (ver .env.example).')
+}
+
+// El módulo se evalúa una sola vez: todas las llamadas reciben el mismo cliente.
+const cargarSupabase = (): Promise<SupabaseClient> => import('@/lib/supabase').then((m) => m.supabase)
 
 export function useNotificationsRealtime() {
   const userId = useAuthStore((s) => s.user?.id)
@@ -39,7 +55,7 @@ export function useNotificationsRealtime() {
   const reset = useNotificationStore((s) => s.reset)
 
   // Guardar canal entre renders para limpiar bien al desmontar.
-  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
+  const channelRef = useRef<RealtimeChannel | null>(null)
   // ¿El canal Realtime está suscrito? Con canal vivo el polling es solo una red
   // de seguridad cada 5 min; caído, cada 60 s (Effect 3).
   const vivoRef = useRef(false)
@@ -82,82 +98,97 @@ export function useNotificationsRealtime() {
         if (!cancelled) setLoading(false)
       })
 
-    // setAuth ANTES de subscribe: el join de postgres_changes necesita el JWT
-    // del usuario para que RLS (auth.uid()) autorice el filtro user_id=eq.…
-    // Effect 2 lo mantiene fresco en refrescos posteriores; esto asegura que
-    // el PRIMER join lleve el token sin depender del orden de los efectos.
-    const currentToken = useAuthStore.getState().accessToken
-    if (currentToken) supabase.realtime.setAuth(currentToken)
-
-    const channel = supabase
-      .channel(`notif:${userId}`)
-      .on(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        'postgres_changes' as any,
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'notificaciones',
-          filter: `user_id=eq.${userId}`,
-        },
-        (payload: { new: INotificacion }) => {
-          pushIncoming(payload.new)
-        },
-      )
-      .on(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        'postgres_changes' as any,
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'notificaciones',
-          filter: `user_id=eq.${userId}`,
-        },
-        (payload: { new: INotificacion }) => {
-          pushIncoming(payload.new)
-        },
-      )
-      .subscribe((status, err) => {
-        // Si este effect ya se limpió (re-montaje, cambio de usuario), este
-        // callback pertenece a un canal viejo: no toques el estado nuevo.
+    // El cliente llega con el import(); `cliente` lo guarda para la limpieza.
+    let cliente: SupabaseClient | null = null
+    cargarSupabase()
+      .then((supabase) => {
+        // El efecto se limpió mientras bajaba el SDK (desmontaje, cambio de
+        // usuario): no se abre ningún canal, así que no queda nada que cerrar.
         if (cancelled) return
-        if (status === 'SUBSCRIBED') {
-          // Tras una caída, postgres_changes no reenvía lo que se perdió: una
-          // lectura para ponerse al día.
-          if (errorCount > 0) cargar().catch(() => undefined)
-          errorCount = 0
-          vivoRef.current = true
-          return
-        }
-        vivoRef.current = false
-        // Solo CHANNEL_ERROR / TIMED_OUT cuentan como fallo real. Tras 3
-        // intentos cerramos el canal para cortar el bucle de reconexión
-        // (y el ruido en consola) — el polling de 60s toma el relevo.
-        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          errorCount += 1
-          if (errorCount >= 3 && !gaveUp) {
-            gaveUp = true
-            // eslint-disable-next-line no-console
-            console.warn(
-              '[notif realtime] canal deshabilitado tras varios fallos; ' +
-                'las notificaciones seguirán vía polling (60s).',
-              err,
-            )
-            // Cerramos SIEMPRE el canal local de este effect, nunca el que
-            // haya en el ref (podría ser uno nuevo de un re-montaje posterior).
-            supabase.removeChannel(channel)
-            if (channelRef.current === channel) channelRef.current = null
-          }
-        }
-      })
+        cliente = supabase
 
-    channelRef.current = channel
+        // setAuth ANTES de subscribe: el join de postgres_changes necesita el JWT
+        // del usuario para que RLS (auth.uid()) autorice el filtro user_id=eq.…
+        // Effect 2 lo mantiene fresco en refrescos posteriores; esto asegura que
+        // el PRIMER join lleve el token sin depender del orden de los efectos.
+        const currentToken = useAuthStore.getState().accessToken
+        if (currentToken) supabase.realtime.setAuth(currentToken)
+
+        const channel = supabase
+          .channel(`notif:${userId}`)
+          .on(
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            'postgres_changes' as any,
+            {
+              event: 'INSERT',
+              schema: 'public',
+              table: 'notificaciones',
+              filter: `user_id=eq.${userId}`,
+            },
+            (payload: { new: INotificacion }) => {
+              pushIncoming(payload.new)
+            },
+          )
+          .on(
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            'postgres_changes' as any,
+            {
+              event: 'UPDATE',
+              schema: 'public',
+              table: 'notificaciones',
+              filter: `user_id=eq.${userId}`,
+            },
+            (payload: { new: INotificacion }) => {
+              pushIncoming(payload.new)
+            },
+          )
+          .subscribe((status, err) => {
+            // Si este effect ya se limpió (re-montaje, cambio de usuario), este
+            // callback pertenece a un canal viejo: no toques el estado nuevo.
+            if (cancelled) return
+            if (status === 'SUBSCRIBED') {
+              // Tras una caída, postgres_changes no reenvía lo que se perdió: una
+              // lectura para ponerse al día.
+              if (errorCount > 0) cargar().catch(() => undefined)
+              errorCount = 0
+              vivoRef.current = true
+              return
+            }
+            vivoRef.current = false
+            // Solo CHANNEL_ERROR / TIMED_OUT cuentan como fallo real. Tras 3
+            // intentos cerramos el canal para cortar el bucle de reconexión
+            // (y el ruido en consola) — el polling de 60s toma el relevo.
+            if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+              errorCount += 1
+              if (errorCount >= 3 && !gaveUp) {
+                gaveUp = true
+                // eslint-disable-next-line no-console
+                console.warn(
+                  '[notif realtime] canal deshabilitado tras varios fallos; ' +
+                    'las notificaciones seguirán vía polling (60s).',
+                  err,
+                )
+                // Cerramos SIEMPRE el canal local de este effect, nunca el que
+                // haya en el ref (podría ser uno nuevo de un re-montaje posterior).
+                supabase.removeChannel(channel)
+                if (channelRef.current === channel) channelRef.current = null
+              }
+            }
+          })
+
+        channelRef.current = channel
+      })
+      .catch((err) => {
+        // El SDK no bajó (red, despliegue a medias): sin canal en vivo, el
+        // polling de 60 s del Effect 3 mantiene las notificaciones al día.
+        console.warn('[notif realtime] no se pudo cargar el canal en vivo; las notificaciones seguirán vía polling (60s).', err)
+      })
 
     return () => {
       cancelled = true
       vivoRef.current = false
-      if (channelRef.current) {
-        supabase.removeChannel(channelRef.current)
+      if (cliente && channelRef.current) {
+        cliente.removeChannel(channelRef.current)
         channelRef.current = null
       }
     }
@@ -167,7 +198,17 @@ export function useNotificationsRealtime() {
   // Solo refresca el JWT del cliente Realtime. NO toca el canal.
   useEffect(() => {
     if (!accessToken) return
-    supabase.realtime.setAuth(accessToken)
+    // Si el token vuelve a cambiar antes de que llegue el SDK, este ya no se pone.
+    let cancelled = false
+    cargarSupabase()
+      .then((supabase) => {
+        if (!cancelled) supabase.realtime.setAuth(accessToken)
+      })
+      // Sin SDK no hay canal al que ponerle token (el Effect 1 ya lo avisó).
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
   }, [accessToken])
 
   // ── Effect 3: polling como red de seguridad ─────────────────────
