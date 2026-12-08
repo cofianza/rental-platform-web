@@ -109,13 +109,15 @@ export function AccionContratoPendienteCard({
   const fetchContratos = useCallback(async () => {
     try {
       const [res, estadoV3] = await Promise.all([
-        contratoService.getContratosForExpediente(expedienteId, { page: 1, limit: 1 }),
+        // Los mismos parámetros que ContratoEstadoCard y EstudioEstadoCard: comparten la petición.
+        contratoService.getContratosForExpediente(expedienteId, { limit: 20 }),
         // Solo aprobado: en otro estado el asistente no tiene nada que decir aquí.
         puedeCrearV3 && expedienteEstado === 'aprobado'
           ? contratoV3Service.obtener(expedienteId).catch(() => null)
           : null,
       ])
-      const activos = (res.data || []).filter((c) => c.estado !== 'cancelado')
+      // Como antes (se pedía solo el más reciente): cuenta el último contrato, si no está cancelado.
+      const activos = (res.data || []).slice(0, 1).filter((c) => c.estado !== 'cancelado')
       setActivo(activos[0] ?? null)
       setBloqueosV3(estadoV3?.bloqueos ?? [])
       const b = estadoV3?.bloqueos.find((x) => x.codigo === 'INMUEBLE_ARRENDADO')

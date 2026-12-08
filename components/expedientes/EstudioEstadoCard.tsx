@@ -537,12 +537,21 @@ export function EstudioEstadoCard({
   useEffect(() => { fetchEstudios() }, [fetchEstudios, version])
 
   // Polling suave mientras alguno este en_proceso para que el propietario vea
-  // el resultado en cuanto entre, sin recargar la pagina.
+  // el resultado en cuanto entre, sin recargar la pagina. Con la pestaña oculta
+  // no se pregunta (como las tarjetas vecinas); al volver a ella se pregunta
+  // enseguida, sin esperar al siguiente turno.
   useEffect(() => {
     const enProceso = estudioTitular?.estado === 'en_proceso' || estudioCoa?.estado === 'en_proceso'
     if (!enProceso) return
-    const id = setInterval(fetchEstudios, 8000)
-    return () => clearInterval(id)
+    const preguntar = () => {
+      if (!document.hidden) void fetchEstudios()
+    }
+    const id = setInterval(preguntar, 8000)
+    document.addEventListener('visibilitychange', preguntar)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', preguntar)
+    }
   }, [estudioTitular?.estado, estudioCoa?.estado, fetchEstudios])
 
   // Sin marcador gris: la tarjeta aparece cuando hay algo que decir.

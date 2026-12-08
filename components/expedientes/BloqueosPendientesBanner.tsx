@@ -7,13 +7,15 @@
 
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { IconAlertTriangle, IconArrowRight } from '@/components/icons'
 import { autorizacionService } from '@/services/autorizacionService'
 import { usePuedeEditar } from '@/hooks/usePuedeEditar'
+import { useAuthStore } from '@/stores/auth.store'
 import { useNotificationStore } from '@/stores/notification.store'
+import { esperaHastaVencer, puedeOmitirConsulta, type UltimaRespuestaBloqueos } from '@/lib/bloqueosPendientes'
 import type { IBloqueoPendiente } from '@/types/autorizacion'
 
 /** AutorizacionSection lo dispara al corregir o reenviar. */
@@ -24,20 +26,54 @@ const VISIBLES = 3
 export function BloqueosPendientesBanner() {
   const pathname = usePathname()
   const puedeEditar = usePuedeEditar()
+  const usuario = useAuthStore((s) => s.user?.id)
   const [bloqueos, setBloqueos] = useState<IBloqueoPendiente[]>([])
   // Llega una alerta nueva por realtime → se vuelve a preguntar.
   const ultimaAlerta = useNotificationStore(
     (s) => s.items.find((n) => n.tipo === 'autorizacion.bloqueo_documento')?.id,
   )
+  // La última respuesta (de quién, cuándo se pidió y cuántos trajo). Vive en el componente, que dura lo que el
+  // panel: al cerrar sesión se desmonta y no queda nada para la cuenta siguiente.
+  const ultima = useRef<UltimaRespuestaBloqueos | null>(null)
+  // Solo cuenta la última petición: una respuesta anterior que llega tarde no pisa la vigente ni se recuerda.
+  const peticion = useRef(0)
 
   const cargar = useCallback(() => {
-    // Sin la API del bloque 2 (o sin red) simplemente no hay banner.
-    autorizacionService.getBloqueosPendientes().then(setBloqueos).catch(() => setBloqueos([]))
-  }, [])
+    const n = ++peticion.current
+    const hora = Date.now()
+    autorizacionService.getBloqueosPendientes().then(
+      (b) => {
+        if (n !== peticion.current) return
+        setBloqueos(b)
+        ultima.current = usuario ? { usuario, hora, total: b.length } : null
+      },
+      () => {
+        if (n !== peticion.current) return
+        // Sin la API del bloque 2 (o sin red) simplemente no hay banner. Un fallo no se recuerda.
+        setBloqueos([])
+        ultima.current = null
+      },
+    )
+  }, [usuario])
 
+  // Al cambiar de pantalla se pregunta, salvo que la respuesta «sin bloqueos» tenga menos de un minuto
+  // (lib/bloqueosPendientes: con un bloqueo en pantalla se pregunta siempre); entonces se pregunta al cumplirse
+  // el minuto. Una alerta nueva pregunta siempre.
+  const alertaVista = useRef(ultimaAlerta)
   useEffect(() => {
-    cargar()
-  }, [cargar, pathname, ultimaAlerta])
+    const alertaNueva = alertaVista.current !== ultimaAlerta
+    alertaVista.current = ultimaAlerta
+    const ahora = Date.now()
+    const recordada = ultima.current
+    if (alertaNueva || !recordada || !puedeOmitirConsulta(recordada, usuario, ahora)) {
+      cargar()
+      return
+    }
+    // Omitida: queda programada para cuando venza la memoria. Sin esto, quien se queda en una pantalla (las pestañas
+    // del detalle no cambian la ruta) no volvía a preguntar y un bloqueo nuevo tardaba mucho más de un minuto en salir.
+    const temporizador = window.setTimeout(cargar, esperaHastaVencer(recordada, ahora))
+    return () => window.clearTimeout(temporizador)
+  }, [cargar, pathname, ultimaAlerta, usuario])
 
   useEffect(() => {
     window.addEventListener(EVENTO_BLOQUEOS, cargar)

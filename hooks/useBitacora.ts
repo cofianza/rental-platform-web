@@ -15,6 +15,8 @@ export function useBitacora() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // La primera carga va sin debounce (antes esperaba 300 ms con la lista vacía), como en useInmuebles.
+  const primeraCargaRef = useRef(true)
   const initializedRef = useRef(false)
 
   const logs = useBitacoraStore((s) => s.logs)
@@ -114,10 +116,14 @@ export function useBitacora() {
       clearTimeout(debounceRef.current)
     }
 
+    // «Primera» es la primera que sale: si los filtros de la URL llegan al montar, la limpieza cancela el
+    // temporizador anterior y la carga con esos filtros tampoco espera.
+    const espera = primeraCargaRef.current ? 0 : DEBOUNCE_DELAY
     debounceRef.current = setTimeout(() => {
+      primeraCargaRef.current = false
       fetchLogs()
       updateUrl(filters)
-    }, DEBOUNCE_DELAY)
+    }, espera)
 
     return () => {
       if (debounceRef.current) {

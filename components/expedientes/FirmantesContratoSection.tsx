@@ -145,16 +145,22 @@ export function FirmantesContratoSection({
 
   // Auto-refresco mientras haya firmas (o la verificación de identidad)
   // pendientes: cuando llega el webhook de Auco o el arrendatario confirma su
-  // identidad, la BD cambia y el panel se actualiza solo.
+  // identidad, la BD cambia y el panel se actualiza solo. Con la pestaña oculta
+  // no se pregunta (una firma tarda días); al volver a ella se pregunta enseguida.
   const enCurso = (pendientes && !sinProceso) || identidadPendiente
   const enCursoRef = useRef(enCurso)
   enCursoRef.current = enCurso
   useEffect(() => {
     if (!enCurso) return
-    const id = setInterval(() => {
-      if (enCursoRef.current) cargar(true)
-    }, POLL_MS)
-    return () => clearInterval(id)
+    const preguntar = () => {
+      if (enCursoRef.current && !document.hidden) cargar(true)
+    }
+    const id = setInterval(preguntar, POLL_MS)
+    document.addEventListener('visibilitychange', preguntar)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', preguntar)
+    }
   }, [enCurso, cargar])
 
   // Cuando todas firman, avisamos al padre (una vez) para que refresque el

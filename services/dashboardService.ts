@@ -4,6 +4,8 @@
 // ============================================
 
 import { apiClient } from '@/lib/api'
+import { coalesceRequest } from '@/lib/requestCoalesce'
+import { useAuthStore } from '@/stores/auth.store'
 
 // ── Types ───────────────────────────────────
 
@@ -488,7 +490,10 @@ class DashboardService {
   }
 
   async getPortfolioStats(): Promise<PortfolioStats> {
-    const res = await apiClient.get<PortfolioStats>('/dashboard/portfolio-stats')
+    // El Inicio la pide a la vez desde «Primeros pasos» y desde la franja «Su Oficina Virtual» → 1 petición.
+    // Solo se comparte mientras está en vuelo, y la clave lleva la cuenta: nunca pasa de una sesión a otra.
+    const clave = `portfolio-stats:${useAuthStore.getState().user?.id ?? ''}`
+    const res = await coalesceRequest(clave, () => apiClient.get<PortfolioStats>('/dashboard/portfolio-stats'))
     return res.data
   }
 

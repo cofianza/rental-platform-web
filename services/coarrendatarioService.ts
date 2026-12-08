@@ -8,6 +8,7 @@ import type { IBeneficioPrima } from '@/lib/textosPrima'
 import type { IPersonaA5d } from '@/types/estudio'
 import { apiClient } from '@/lib/api'
 import { coalesceRequest, descartarEnVuelo } from '@/lib/requestCoalesce'
+import { useAuthStore } from '@/stores/auth.store'
 import type { Habitara } from '@/lib/habitara'
 
 export type CoarrendatarioEstado =
@@ -149,16 +150,24 @@ export interface ICoarrendatarioPublicView {
 
 /** La clave con que se comparte la lectura del coarrendatario de un estudio. */
 const claveDelExpediente = (expedienteId: string) => `coarrendatario-exp:${expedienteId}`
+/**
+ * La de su ventana (si se puede invitar y si la invitación sigue en pie). Lleva la cuenta: una petición en vuelo
+ * de una sesión nunca se comparte con la siguiente que entre en la misma pestaña.
+ */
+const claveDeLaVentana = (expedienteId: string) =>
+  `coarrendatario-ventana:${useAuthStore.getState().user?.id ?? ''}:${expedienteId}`
 
 /**
  * Una acción sobre el coarrendatario (invitar, reenviar, cancelar): al terminar, la lectura que estuviera en
  * vuelo (de antes de la acción) ya no se comparte, así que la relectura de la tarjeta trae el dato nuevo.
+ * Igual con la ventana: invitar o cancelar cambian lo que responde.
  */
 async function conRelecturaFresca<T>(expedienteId: string, accion: () => Promise<T>): Promise<T> {
   try {
     return await accion()
   } finally {
     descartarEnVuelo(claveDelExpediente(expedienteId))
+    descartarEnVuelo(claveDeLaVentana(expedienteId))
   }
 }
 
@@ -235,12 +244,18 @@ export const coarrendatarioService = {
     })
   },
 
-  /** Si se puede invitar ahora y si la invitación enviada sigue en pie. */
+  /**
+   * Si se puede invitar ahora y si la invitación enviada sigue en pie. Coalescida: en el detalle la piden a la vez
+   * la página, la tarjeta del coarrendatario, la de la decisión y la del contrato. Solo se comparte la petición en
+   * vuelo (no se guarda la respuesta): la siguiente lectura va a la API.
+   */
   async getVentana(expedienteId: string): Promise<IVentanaCoarrendatario> {
-    const res = (await apiClient.get(`/expedientes/${expedienteId}/coarrendatario/ventana`)) as unknown as {
-      data: IVentanaCoarrendatario
-    }
-    return res.data
+    return coalesceRequest(claveDeLaVentana(expedienteId), async () => {
+      const res = (await apiClient.get(`/expedientes/${expedienteId}/coarrendatario/ventana`)) as unknown as {
+        data: IVentanaCoarrendatario
+      }
+      return res.data
+    })
   },
 
   /** Vista pública: el invitado abre el link y vemos info de la invitación. */
