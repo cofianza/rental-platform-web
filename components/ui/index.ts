@@ -16,7 +16,9 @@ export { MotivoDialog, type MotivoDialogProps } from './MotivoDialog'
 export { EmptyState, type EmptyStateProps } from './EmptyState'
 export { Breadcrumbs, type BreadcrumbsProps, type BreadcrumbItem } from './Breadcrumbs'
 export { Lightbox, type LightboxProps, type LightboxImage } from './Lightbox'
-export { DocumentViewer } from './DocumentViewer'
+// DocumentViewer no va en este barril: su dynamic() de módulo no se puede
+// descartar y entraba en cada ruta que importa de aquí. Se importa de
+// '@/components/ui/DocumentViewer'.
 export { ExportButton, type ExportButtonProps } from './ExportButton'
 export { PhoneInput, COUNTRY_CODES, type CountryCode } from './PhoneInput'
 export { CofianzaLogo } from './CofianzaLogo'

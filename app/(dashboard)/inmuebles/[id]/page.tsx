@@ -13,14 +13,13 @@ import { toast } from 'sonner'
 
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { ConfirmDialog } from '@/components/ui'
-import {
-  EstratoIndicator,
-  InmuebleDetailSkeleton,
-  ExpedientesSection,
-  HistorialSection,
-  GaleriaSection,
-  PlantillaContratoPreview,
-} from '@/components/inmuebles'
+// Un import por archivo, no el barril '@/components/inmuebles': arrastraba la vista del listado.
+import { EstratoIndicator } from '@/components/inmuebles/EstratoIndicator'
+import { InmuebleDetailSkeleton } from '@/components/inmuebles/InmuebleDetailSkeleton'
+import { ExpedientesSection } from '@/components/inmuebles/ExpedientesSection'
+import { HistorialSection } from '@/components/inmuebles/HistorialSection'
+import { GaleriaSection } from '@/components/inmuebles/GaleriaSection'
+import { PlantillaContratoPreview } from '@/components/inmuebles/PlantillaContratoPreview'
 import type { IExpediente } from '@/types/expediente'
 import { TIPO_LABELS, ESTADO_LABELS, ESTADO_BADGE_CLASSES } from '@/components/inmuebles/constants'
 import { EstudiosActivosBadge } from '@/components/inmuebles/InmuebleBadges'

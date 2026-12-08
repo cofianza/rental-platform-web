@@ -33,6 +33,7 @@ import { hoyBogota } from '@/hooks/useContratoV3'
 import type { IEstudioHistorial } from '@/types/estudio'
 import { ESTUDIO_NUEVO, MAX_REEVALUACIONES, plazoEfectivoApelacion, reporteQueLimita } from './ReEvaluacionSection'
 import { vigenciaDesdeLaConsulta } from '@/lib/vigenciaReporte'
+import { NotaApelacion } from './NotaApelacion'
 
 interface ExpedienteRechazadoBannerProps {
   motivo?: string | null
@@ -102,24 +103,6 @@ function leerApelacion(h: IEstudioHistorial) {
   if (reporteVencido) return { estado: 'sin_reporte', fecha: reporte } as const
   if (h.plazo_vencido) return { estado: 'plazo_vencido', fecha: h.apelar_hasta } as const
   return { estado: 'no_admite' } as const
-}
-
-/**
- * Política V4.1 §11: canal de apelación. Va en TODA pantalla del prospecto que
- * diga "No aprobable" — es lo que convierte el "por ahora" en algo accionable.
- * Sin constante de correo en lib/: el literal es el mismo de /privacidad.
- */
-export function NotaApelacion({ className = '' }: { className?: string }) {
-  return (
-    <p className={`text-xs text-slate-600 ${className}`}>
-      Puede presentar una apelación escribiendo a{' '}
-      <a href="mailto:hola@cofianza.co" className="font-medium text-primary-700 underline">
-        hola@cofianza.co
-      </a>{' '}
-      dentro de los 15 días hábiles siguientes a esta notificación. Cofianza responde en máximo
-      10 días hábiles. La apelación no detiene el proceso de arrendamiento.
-    </p>
-  )
 }
 
 /** No aprobable con salida: reemplazar a una persona, dicho antes que la apelación. */
