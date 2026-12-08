@@ -1128,7 +1128,9 @@ function ExpedienteDetalleContenido() {
       >
         {/* Tab: Resumen. Siempre montado (oculto en las otras pestañas): al
             volver no se desmontan y re-piden sus tarjetas. Se mantienen al día
-            con el contador de cargas (fetchExpediente), no remontándose. */}
+            con el contador de cargas (fetchExpediente), no remontándose. Oculto
+            también: sus botones tienen que estar al día al volver (solo «Pasos
+            anteriores» plegados espera a abrirse, ResumenPorEtapa). */}
         <div className={user?.rol === 'solicitante' ? 'p-4 sm:p-6 space-y-6 bg-white rounded-xl shadow-sm border border-gray-200' : 'space-y-4'} hidden={activeTab !== 'resumen'}>
             {/* Banner del cierre del expediente — distinto si fue cancelado
                 vs cierre natural vs rechazado. Aplica a todos los roles. */}
