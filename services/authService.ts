@@ -4,6 +4,7 @@
  */
 
 import { apiClient, ApiClientError } from '@/lib/api'
+import { descartarTodoEnVuelo } from '@/lib/requestCoalesce'
 import { useAuthStore } from '@/stores/auth.store'
 import { AUTH_MESSAGES, API_BASE_URL } from '@/lib/constants'
 import type { ILoginCredentials, ILoginResponse, IUser, IAuthError, IMeResponse, IRefreshResponse, IMyProfile, IUpdateMyProfilePayload, IEnlaceMagicoCanje } from '@/types/auth'
@@ -139,6 +140,9 @@ class AuthService {
     clearSessionCookie()
     localStorage.removeItem(REFRESH_TOKEN_KEY)
     limpiarDatosDeLaSesion()
+    // Segunda barrera (la primera es la recarga completa al salir): ninguna lectura en vuelo de esta cuenta se
+    // comparte con la que entre después.
+    descartarTodoEnVuelo()
     this.clearTokenRefreshTimer()
   }
 
