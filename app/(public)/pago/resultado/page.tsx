@@ -282,7 +282,7 @@ function PagoResultadoContent() {
               }}
               className="inline-flex min-h-11 w-full items-center justify-center px-5 py-2.5 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors shadow-sm sm:w-auto"
             >
-              Cerrar y volver al estudio
+              {expedienteId ? 'Cerrar y volver al estudio' : 'Cerrar e ir a mi panel'}
             </button>
           ) : (
             <p className="text-sm font-medium text-gray-700">Ya puede cerrar esta página.</p>

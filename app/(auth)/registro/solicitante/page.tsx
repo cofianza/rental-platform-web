@@ -247,7 +247,12 @@ function RegistroSolicitanteContent() {
         </p>
         <div className="bg-gray-50 rounded-lg p-4 text-sm text-gray-600 text-left space-y-2 mb-6">
           <p>Revise también la carpeta de spam. El enlace vence en 24 horas y sirve una sola vez; si pide otro correo, use el del más reciente.</p>
-          <p>Si lo abre en este mismo navegador, lo traemos de vuelta a donde iba. Si no, después de iniciar sesión busque de nuevo el inmueble en la vitrina.</p>
+          {/* Solo cuando hay algo que retomar (el destino que se guardó al registrarse). */}
+          {vieneDeInvitacion ? (
+            <p>Si lo abre en este mismo navegador, lo traemos de vuelta a su invitación. Si no, después de iniciar sesión abra de nuevo el enlace de la invitación.</p>
+          ) : property ? (
+            <p>Si lo abre en este mismo navegador, lo traemos de vuelta a donde iba. Si no, después de iniciar sesión busque de nuevo el inmueble en la vitrina.</p>
+          ) : null}
         </div>
         <div className="space-y-2">
           <button
