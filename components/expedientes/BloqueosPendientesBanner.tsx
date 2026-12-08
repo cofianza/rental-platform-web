@@ -15,7 +15,7 @@ import { autorizacionService } from '@/services/autorizacionService'
 import { usePuedeEditar } from '@/hooks/usePuedeEditar'
 import { useAuthStore } from '@/stores/auth.store'
 import { useNotificationStore } from '@/stores/notification.store'
-import { puedeOmitirConsulta, type UltimaRespuestaBloqueos } from '@/lib/bloqueosPendientes'
+import { esperaHastaVencer, puedeOmitirConsulta, type UltimaRespuestaBloqueos } from '@/lib/bloqueosPendientes'
 import type { IBloqueoPendiente } from '@/types/autorizacion'
 
 /** AutorizacionSection lo dispara al corregir o reenviar. */
@@ -57,13 +57,22 @@ export function BloqueosPendientesBanner() {
   }, [usuario])
 
   // Al cambiar de pantalla se pregunta, salvo que la respuesta «sin bloqueos» tenga menos de un minuto
-  // (lib/bloqueosPendientes: con un bloqueo en pantalla se pregunta siempre). Una alerta nueva pregunta siempre.
+  // (lib/bloqueosPendientes: con un bloqueo en pantalla se pregunta siempre); entonces se pregunta al cumplirse
+  // el minuto. Una alerta nueva pregunta siempre.
   const alertaVista = useRef(ultimaAlerta)
   useEffect(() => {
     const alertaNueva = alertaVista.current !== ultimaAlerta
     alertaVista.current = ultimaAlerta
-    if (!alertaNueva && puedeOmitirConsulta(ultima.current, usuario, Date.now())) return
-    cargar()
+    const ahora = Date.now()
+    const recordada = ultima.current
+    if (alertaNueva || !recordada || !puedeOmitirConsulta(recordada, usuario, ahora)) {
+      cargar()
+      return
+    }
+    // Omitida: queda programada para cuando venza la memoria. Sin esto, quien se queda en una pantalla (las pestañas
+    // del detalle no cambian la ruta) no volvía a preguntar y un bloqueo nuevo tardaba mucho más de un minuto en salir.
+    const temporizador = window.setTimeout(cargar, esperaHastaVencer(recordada, ahora))
+    return () => window.clearTimeout(temporizador)
   }, [cargar, pathname, ultimaAlerta, usuario])
 
   useEffect(() => {

@@ -3,7 +3,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { MEMORIA_SIN_BLOQUEOS_MS, puedeOmitirConsulta, type UltimaRespuestaBloqueos } from './bloqueosPendientes'
+import { MEMORIA_SIN_BLOQUEOS_MS, esperaHastaVencer, puedeOmitirConsulta, type UltimaRespuestaBloqueos } from './bloqueosPendientes'
 
 const AHORA = 1_800_000_000_000
 const vacia = (p: Partial<UltimaRespuestaBloqueos> = {}): UltimaRespuestaBloqueos => ({ usuario: 'u1', hora: AHORA, total: 0, ...p })
@@ -32,4 +32,13 @@ test('la memoria no pasa de una cuenta a otra ni sirve sin sesión', () => {
 
 test('un reloj que retrocede no alarga la memoria', () => {
   assert.equal(puedeOmitirConsulta(vacia(), 'u1', AHORA - 1), false)
+})
+
+test('la consulta omitida queda para cuando vence la memoria, nunca más tarde', () => {
+  assert.equal(esperaHastaVencer(vacia(), AHORA), MEMORIA_SIN_BLOQUEOS_MS)
+  assert.equal(esperaHastaVencer(vacia(), AHORA + 20_000), MEMORIA_SIN_BLOQUEOS_MS - 20_000)
+  assert.equal(esperaHastaVencer(vacia(), AHORA + MEMORIA_SIN_BLOQUEOS_MS - 1), 1)
+  // Ya vencida, o con el reloj movido: de inmediato o, como mucho, en un minuto.
+  assert.equal(esperaHastaVencer(vacia(), AHORA + MEMORIA_SIN_BLOQUEOS_MS + 5_000), 0)
+  assert.equal(esperaHastaVencer(vacia(), AHORA - 3_600_000), MEMORIA_SIN_BLOQUEOS_MS)
 })

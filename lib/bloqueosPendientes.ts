@@ -29,3 +29,12 @@ export function puedeOmitirConsulta(ultima: UltimaRespuestaBloqueos | null, usua
   // Un reloj que retrocede (edad negativa) no alarga la memoria.
   return edad >= 0 && edad < MEMORIA_SIN_BLOQUEOS_MS
 }
+
+/**
+ * Cuánto falta para que venza la memoria (ms, nunca negativo ni más de un minuto). Quien omite la consulta la deja
+ * programada para ese momento: así el minuto es un tope de verdad aunque la persona no vuelva a cambiar de pantalla.
+ */
+export function esperaHastaVencer(ultima: UltimaRespuestaBloqueos, ahora: number): number {
+  const resto = MEMORIA_SIN_BLOQUEOS_MS - (ahora - ultima.hora)
+  return Math.min(MEMORIA_SIN_BLOQUEOS_MS, Math.max(0, resto))
+}
