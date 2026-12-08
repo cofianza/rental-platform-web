@@ -40,16 +40,43 @@ export function proxy(request: NextRequest) {
   return NextResponse.next()
 }
 
+// El proxy solo corre donde decide algo: el panel (sin sesión manda al login) y
+// /login y /registro (con sesión mandan al panel). Landing, vitrina, ficha del
+// inmueble y enlaces con token no pasan por aquí: su caché responde sin ejecutar
+// esta función en cada visita ni en cada prefetch.
+//
+// Next analiza el matcher al compilar y solo acepta literales, así que no puede
+// salir de DASHBOARD_SEGMENTOS. Una carpeta nueva de primer nivel en
+// app/(dashboard) va aquí Y en lib/rutasProtegidas.ts: fuera del matcher se
+// quedaría sin la redirección al login. lib/rutasProtegidas.test.ts lee este
+// archivo y falla si falta alguna. '/x/:path*' es /x y todo lo que cuelga de
+// ella; '/x' es solo esa ruta.
 export const config = {
   matcher: [
-    /*
-     * Match todas las rutas excepto:
-     * - api (rutas de API)
-     * - _next/static (archivos estáticos)
-     * - _next/image (optimización de imágenes)
-     * - favicon.ico (favicon)
-     * - archivos públicos
-     */
-    '/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)',
+    '/admin/:path*',
+    '/bitacora/:path*',
+    '/citas/:path*',
+    '/configuracion/:path*',
+    '/contratos/:path*',
+    '/dashboard/:path*',
+    '/disponibilidad/:path*',
+    '/estudios/:path*',
+    '/expedientes/:path*',
+    '/facturacion/:path*',
+    '/ingresos/:path*',
+    '/inmobiliarias/:path*',
+    '/inmuebles/:path*',
+    '/inquilinos/:path*',
+    '/interesados/:path*',
+    '/moras/:path*',
+    '/notificaciones/:path*',
+    '/plantillas-contrato/:path*',
+    '/propietarios/:path*',
+    '/reportes/:path*',
+    '/soporte/:path*',
+    '/tipos-documento/:path*',
+    '/usuarios/:path*',
+    '/login',
+    '/registro/:path*',
   ],
 }
