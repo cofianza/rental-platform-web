@@ -13,7 +13,7 @@ import { useAuthStore } from '@/stores/auth.store'
 import { apiClient } from '@/lib/api'
 import { getResultadoPagoPublico, type IPagoResultadoPublico } from '@/services/pagoEstudioService'
 import { IconCheck, IconClock, IconX } from '@/components/icons'
-import { formatNumeroEstudio } from '@/lib/utils'
+import { formatNumeroEstudio, idDeUrl } from '@/lib/utils'
 import { formatCurrency } from '@/lib/constants'
 import { ContactoCofianza } from '@/components/public/ContactoCofianza'
 import { EsqueletoFlujo } from '@/components/public/EsqueletoFlujo'
@@ -26,14 +26,15 @@ function PagoResultadoContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const status = searchParams.get('status')
-  const expedienteId = searchParams.get('expediente')
+  // Solo un id: arma la ruta /expedientes/<id> (si no, «Ir a mi panel»).
+  const expedienteId = idDeUrl(searchParams.get('expediente'))
   // MP/pasarela agrega el id del pago a la URL de retorno; lo usamos para
   // confirmar el pago en el backend (red de seguridad por si el webhook no llega).
   const paymentId = searchParams.get('payment_id') || searchParams.get('collection_id')
   // El id del pago viaja en la URL de retorno (lo pone el backend al crear el
   // checkout): sin el, quien cancela y no tiene sesion se queda sin ninguna
   // accion posible en esta pantalla.
-  const pagoId = searchParams.get('pago')
+  const pagoId = idDeUrl(searchParams.get('pago'))
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const isAuthInitialized = useAuthStore((s) => s.isInitialized)
   const rol = useAuthStore((s) => s.user?.rol)

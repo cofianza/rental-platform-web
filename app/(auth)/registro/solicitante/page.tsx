@@ -17,7 +17,7 @@ import { PhoneInput } from '@/components/ui/PhoneInput'
 import { getPublicPropertyById, type PublicProperty } from '@/services/publicPropertiesService'
 import { formatCurrency, API_BASE_URL } from '@/lib/constants'
 import { authService } from '@/services/authService'
-import { isValidEmail } from '@/lib/utils'
+import { idDeUrl, isValidEmail } from '@/lib/utils'
 import { guardarDestinoTrasVerificar, olvidarDestinoTrasVerificar } from '@/lib/destinoTrasVerificar'
 
 // Registro liviano (H43, 2026-09-28): solo nombre, correo, celular y
@@ -51,7 +51,8 @@ export default function RegistroSolicitantePage() {
 function RegistroSolicitanteContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const propertyId = searchParams.get('property_id') || ''
+  // Solo un id: arma rutas (/inmueble/<id>) y el enlace a /login.
+  const propertyId = idDeUrl(searchParams.get('property_id')) ?? ''
 
   const [property, setProperty] = useState<PublicProperty | null>(null)
   const [loadingProperty, setLoadingProperty] = useState(!!propertyId)

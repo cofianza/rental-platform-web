@@ -18,14 +18,30 @@ export function cn(...inputs: ClassValue[]) {
  * Ruta interna para redirigir (?redirect=, ?returnTo=) o null. Se decide con el
  * mismo parser del navegador: "//otro-sitio", "/\otro-sitio" o "/<tab>/otro-sitio"
  * empiezan por "/" pero llevan a otro dominio (redirección abierta, phishing).
+ * Devuelve la ruta ya resuelta, no la escrita, y rechaza la que resuelve a
+ * "//…": "/..//otro-sitio" queda en el dominio para el navegador, pero el
+ * router de Next podía terminar navegando a "//otro-sitio" (auditoría 4-dic).
  */
 export function rutaInterna(ruta?: string | null): string | null {
   if (!ruta?.startsWith('/')) return null
   try {
-    return new URL(ruta, 'https://cofianza.invalid').host === 'cofianza.invalid' ? ruta : null
+    const u = new URL(ruta, 'https://cofianza.invalid')
+    if (u.host !== 'cofianza.invalid' || u.pathname.startsWith('//')) return null
+    return u.pathname + u.search + u.hash
   } catch {
     return null
   }
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * Un id (uuid) que llega en la URL (?expediente=, ?property_id=) y se usa para
+ * armar una ruta, o null si no lo es: un valor como "../..//otro-sitio" no
+ * puede volverse una dirección de otro dominio.
+ */
+export function idDeUrl(valor?: string | null): string | null {
+  return valor && UUID.test(valor) ? valor : null
 }
 
 /**
