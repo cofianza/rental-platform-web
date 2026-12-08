@@ -121,15 +121,22 @@ export default function CitasPage() {
       return next
     })
 
-    // Cada etiqueta se pinta cuando llega su respuesta: antes todas esperaban a la más lenta de las N.
-    for (const id of expedienteIds) {
-      pagoEstudioService.getEstado(id).then(
-        (res) => res.estado,
-        () => 'sin_definir',
-      ).then((estado) => {
-        setPagoEstudioByExp((prev) => ({ ...prev, [id]: estado }))
+    Promise.all(
+      expedienteIds.map(async (id) => {
+        try {
+          const res = await pagoEstudioService.getEstado(id)
+          return [id, res.estado] as const
+        } catch {
+          return [id, 'sin_definir'] as const
+        }
+      }),
+    ).then((entries) => {
+      setPagoEstudioByExp((prev) => {
+        const next = { ...prev }
+        for (const [id, estado] of entries) next[id] = estado
+        return next
       })
-    }
+    })
   }, [citas])
 
   // Agrupar citas por columna (los filtros de fecha/inmueble se aplican server-side).
