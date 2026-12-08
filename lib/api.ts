@@ -4,6 +4,7 @@
  */
 
 import { API_BASE_URL, ERROR_MESSAGES } from './constants'
+import { descartarTodoEnVuelo } from './requestCoalesce'
 
 // ============================================
 // TIPOS
@@ -72,6 +73,8 @@ function getAuthToken(): string | null {
 let verComoActivo: 'inmobiliaria' | 'propietario' | null = null
 
 export function setVerComoApi(rol: 'inmobiliaria' | 'propietario' | null): void {
+  // Las lecturas compartidas en vuelo (lib/requestCoalesce) se pidieron con el modo anterior: no se reutilizan.
+  if (rol !== verComoActivo) descartarTodoEnVuelo()
   verComoActivo = rol
 }
 
