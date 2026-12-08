@@ -249,11 +249,7 @@ export function PropertyGrid() {
       {/* Primera carga: esqueleto. Al filtrar o paginar con resultados en
           pantalla, se dejan visibles (atenuados) hasta que llegan los nuevos. */}
       {loading && properties.length === 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <PropertyCardSkeleton key={i} />
-          ))}
-        </div>
+        <PropertyGridSkeleton />
       ) : error && !loading ? (
         <div className="text-center py-16 bg-white rounded-xl border border-gray-200">
           <IconAlertTriangle size={48} className="mx-auto text-amber-400 mb-4" />
@@ -353,6 +349,20 @@ export function PropertyGrid() {
 }
 
 // ── Skeleton ────────────────────────────────
+
+/**
+ * Las tarjetas de la primera carga. La página de /vitrina las usa también mientras llega este componente, para que
+ * el esqueleto no cambie de forma ni de tamaño al cargar.
+ */
+export function PropertyGridSkeleton() {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <PropertyCardSkeleton key={i} />
+      ))}
+    </div>
+  )
+}
 
 function PropertyCardSkeleton() {
   return (

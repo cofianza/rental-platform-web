@@ -9,10 +9,9 @@
 
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
-import { PropertyGrid } from '@/components/vitrina/PropertyGrid'
+import { PropertyGrid, PropertyGridSkeleton } from '@/components/vitrina/PropertyGrid'
 import { PublicNavbar } from '@/components/vitrina/PublicNavbar'
 import { PublicFooter } from '@/components/vitrina/PublicFooter'
-import { SkeletonCards } from '@/components/ui/Skeleton'
 
 export const metadata: Metadata = {
   title: 'Vitrina de inmuebles — Cofianza',
@@ -55,7 +54,11 @@ export default function VitrinaPage() {
               <div className="space-y-6">
                 <div className="relative z-10 -mt-12 h-[7.5rem] rounded-2xl border border-gray-200 bg-white shadow-[0_18px_40px_-20px_rgba(2,44,34,0.35)] md:-mt-14 lg:h-[7.75rem]" aria-hidden />
                 <div className="h-10" aria-hidden />
-                <SkeletonCards cantidad={6} etiqueta="Cargando inmuebles…" />
+                {/* Las mismas tarjetas que pinta PropertyGrid en su primera carga. */}
+                <div role="status" aria-live="polite">
+                  <span className="sr-only">Cargando inmuebles…</span>
+                  <PropertyGridSkeleton />
+                </div>
               </div>
             }
           >
