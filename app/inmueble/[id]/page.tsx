@@ -7,10 +7,11 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
+import { Suspense } from 'react'
 import { getImageProps } from 'next/image'
 import { PublicNavbar } from '@/components/vitrina/PublicNavbar'
 import { PublicFooter } from '@/components/vitrina/PublicFooter'
-import { PropertyDetailClient } from './PropertyDetailClient'
+import { PropertyDetailClient, SimilarCard } from './PropertyDetailClient'
 import { getPublicPropertyById, getPublicProperties } from '@/services/publicPropertiesService'
 import type { PublicProperty } from '@/services/publicPropertiesService'
 import { esStorageSupabase } from '@/lib/imagenes'
@@ -81,19 +82,6 @@ export default async function PropertyDetailPage({ params }: PageProps) {
     throw err
   }
 
-  // Fetch similar properties (same tipo or ciudad, exclude current)
-  let similares: PublicProperty[] = []
-  try {
-    const result = await getPublicProperties({
-      ciudad: property.ciudad,
-      tipo: property.tipo,
-      limit: 5,
-    })
-    similares = result.data.filter((p) => p.id !== property.id).slice(0, 4)
-  } catch {
-    // silent — similares is optional
-  }
-
   return (
     // pb-24 en celular: la barra fija "Me interesa" tapaba el final del pie.
     // font-display: la misma letra (Outfit) de la portada y la vitrina.
@@ -112,10 +100,46 @@ export default async function PropertyDetailPage({ params }: PageProps) {
           </span>
         </nav>
 
-        <PropertyDetailClient property={property} similares={similares} />
+        <PropertyDetailClient
+          property={property}
+          similares={
+            <Suspense fallback={null}>
+              <Similares property={property} />
+            </Suspense>
+          }
+        />
       </main>
 
       <PublicFooter />
+    </div>
+  )
+}
+
+/**
+ * «Inmuebles similares» (mismo tipo y ciudad, sin el actual). Va aparte y en streaming: antes la
+ * ficha esperaba esta segunda llamada en serie. Se recuerda 60 s (es una sugerencia; la ficha misma
+ * no se guarda, para que un inmueble arrendado salga de inmediato). Opcional: si falla, no se muestra.
+ */
+async function Similares({ property }: { property: PublicProperty }) {
+  let similares: PublicProperty[] = []
+  try {
+    const result = await getPublicProperties(
+      { ciudad: property.ciudad, tipo: property.tipo, limit: 5 },
+      { revalidar: 60, esperaMs: 3000 },
+    )
+    similares = result.data.filter((p) => p.id !== property.id).slice(0, 4)
+  } catch {
+    return null
+  }
+  if (similares.length === 0) return null
+  return (
+    <div>
+      <h2 className="text-lg font-semibold text-gray-900 mb-4">Inmuebles similares</h2>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {similares.map((sim) => (
+          <SimilarCard key={sim.id} property={sim} />
+        ))}
+      </div>
     </div>
   )
 }

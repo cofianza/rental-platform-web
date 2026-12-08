@@ -68,8 +68,23 @@ interface PaginationMeta {
 
 // ── Fetch helper (no auth) ──────────────────
 
-async function publicFetch<T>(path: string): Promise<{ data: T; meta?: PaginationMeta }> {
-  const res = await fetch(`${API_BASE_URL}${path}`, { cache: 'no-store' })
+/**
+ * Opciones para leer desde el servidor (revisión de optimización 7-dic, D6 y D7):
+ * - `revalidar` (segundos): Next guarda la respuesta ese tiempo y la comparte entre visitas.
+ * - `esperaMs`: la página no espera a una API lenta; pasado ese tiempo la lectura falla y el
+ *   navegador la pide como siempre.
+ * Sin opciones, cada visita pregunta a la API (lo de siempre).
+ */
+export interface LecturaServidor {
+  revalidar?: number
+  esperaMs?: number
+}
+
+async function publicFetch<T>(path: string, opciones: LecturaServidor = {}): Promise<{ data: T; meta?: PaginationMeta }> {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    ...(opciones.revalidar ? { next: { revalidate: opciones.revalidar } } : { cache: 'no-store' as const }),
+    ...(opciones.esperaMs ? { signal: AbortSignal.timeout(opciones.esperaMs) } : {}),
+  })
   if (!res.ok) {
     // El status viaja en el error: el detalle distingue «ya no existe» (404)
     // de una falla pasajera (429/5xx), que no debe verse como «no existe».
@@ -81,7 +96,10 @@ async function publicFetch<T>(path: string): Promise<{ data: T; meta?: Paginatio
 
 // ── Service ─────────────────────────────────
 
-export async function getPublicProperties(query: PublicPropertiesQuery = {}): Promise<{
+export async function getPublicProperties(
+  query: PublicPropertiesQuery = {},
+  opciones: LecturaServidor = {},
+): Promise<{
   data: PublicProperty[]
   meta: PaginationMeta
 }> {
@@ -103,7 +121,7 @@ export async function getPublicProperties(query: PublicPropertiesQuery = {}): Pr
   if (query.sortOrder) params.set('sortOrder', query.sortOrder)
 
   const qs = params.toString()
-  const result = await publicFetch<PublicProperty[]>(`/public/properties${qs ? `?${qs}` : ''}`)
+  const result = await publicFetch<PublicProperty[]>(`/public/properties${qs ? `?${qs}` : ''}`, opciones)
   return {
     data: result.data ?? [],
     meta: result.meta ?? { total: 0, page: 1, limit: 12, totalPages: 0 },
@@ -149,8 +167,8 @@ export async function registrarInteresPublico(
   }
 }
 
-export async function getPublicPropertyFilters(): Promise<PublicPropertyFilters> {
-  const result = await publicFetch<PublicPropertyFilters>('/public/properties/filters')
+export async function getPublicPropertyFilters(opciones: LecturaServidor = {}): Promise<PublicPropertyFilters> {
+  const result = await publicFetch<PublicPropertyFilters>('/public/properties/filters', opciones)
   return result.data ?? { ciudades: [], tipos: [], estratos: [] }
 }
 

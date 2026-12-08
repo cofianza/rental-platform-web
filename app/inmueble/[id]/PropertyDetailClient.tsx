@@ -5,7 +5,7 @@
 
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { Lightbox } from '@/components/ui/Lightbox'
 import {
@@ -27,7 +27,11 @@ const TIPO_LABELS: Record<string, string> = {
 
 interface Props {
   property: PublicProperty
-  similares: PublicProperty[]
+  /**
+   * El bloque «Inmuebles similares», ya armado por el servidor dentro de un Suspense: llega
+   * después, sin demorar la ficha (revisión de optimización 7-dic, D7).
+   */
+  similares: ReactNode
 }
 
 export function PropertyDetailClient({ property, similares }: Props) {
@@ -166,16 +170,7 @@ export function PropertyDetailClient({ property, similares }: Props) {
           </div>
 
           {/* Similar properties */}
-          {similares.length > 0 && (
-            <div>
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">Inmuebles similares</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {similares.map((sim) => (
-                  <SimilarCard key={sim.id} property={sim} />
-                ))}
-              </div>
-            </div>
-          )}
+          {similares}
         </div>
 
         {/* Right column: info + CTA (sticky) */}
@@ -297,7 +292,7 @@ function SpecItem({ icon: Icon, label, value }: {
 
 // ── Similar Property Card ───────────────────
 
-function SimilarCard({ property }: { property: PublicProperty }) {
+export function SimilarCard({ property }: { property: PublicProperty }) {
   const tipoLabel = TIPO_LABELS[property.tipo] || property.tipo
   return (
     <Link

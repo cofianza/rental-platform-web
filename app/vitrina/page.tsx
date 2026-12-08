@@ -12,6 +12,7 @@ import type { Metadata } from 'next'
 import { PropertyGrid, PropertyGridSkeleton } from '@/components/vitrina/PropertyGrid'
 import { PublicNavbar } from '@/components/vitrina/PublicNavbar'
 import { PublicFooter } from '@/components/vitrina/PublicFooter'
+import { leerVitrinaInicial } from '@/lib/vitrinaInicial'
 
 export const metadata: Metadata = {
   title: 'Vitrina de inmuebles — Cofianza',
@@ -19,7 +20,9 @@ export const metadata: Metadata = {
     'Explore apartamentos, casas y oficinas disponibles para arrendar con respaldo de Cofianza — sin codeudor, 100% digital.',
 }
 
-export default function VitrinaPage() {
+export default async function VitrinaPage() {
+  // La primera página y los filtros llegan con la página (recordados 20 s), no después del JavaScript.
+  const inicial = await leerVitrinaInicial()
   return (
     // font-display: la misma letra (Outfit) de la portada, de donde llega el visitante.
     <div className="min-h-screen bg-white flex flex-col font-display">
@@ -62,7 +65,7 @@ export default function VitrinaPage() {
               </div>
             }
           >
-            <PropertyGrid />
+            <PropertyGrid inicial={inicial} />
           </Suspense>
         </div>
       </main>

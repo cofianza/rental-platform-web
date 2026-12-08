@@ -60,9 +60,13 @@ function esNuevo(createdAt: string): boolean {
 // (con tres en 768 px el botón «Me interesa» no cabía y quedaba cortado).
 const CARD_WIDTH = 'w-full sm:w-[calc((100%-1rem)/2)] lg:w-[calc((100%-2rem)/3)]'
 
-export function VitrinaPreview() {
-  const [items, setItems] = useState<PublicProperty[]>([])
-  const [loading, setLoading] = useState(true)
+/**
+ * `inicial`: los recientes que leyó el servidor (lib/vitrinaInicial.ts, recordados 20 s). Con ellos
+ * la sección llega llena; sin ellos (la API no respondió a tiempo) se piden como siempre.
+ */
+export function VitrinaPreview({ inicial = null }: { inicial?: PublicProperty[] | null } = {}) {
+  const [items, setItems] = useState<PublicProperty[]>(() => inicial ?? [])
+  const [loading, setLoading] = useState(inicial === null)
   // Una caída de la API no se pinta como «aún no hay inmuebles»: el visitante
   // creía que la plataforma estaba vacía y se iba.
   const [error, setError] = useState(false)
@@ -77,7 +81,11 @@ export function VitrinaPreview() {
       .catch(() => setError(true))
       .finally(() => setLoading(false))
   }
-  useEffect(cargar, [])
+  useEffect(() => {
+    if (inicial === null) cargar()
+    // Solo al montar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <section id="vitrina" className="bg-white py-16 md:py-[100px] px-5 sm:px-8 lg:px-12">
