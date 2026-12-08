@@ -131,7 +131,10 @@ export function PropiedadesInmobiliariaView() {
   const router = useRouter()
   const puedeEditar = usePuedeEditar()
   const { user } = useAuth()
-  const { inmuebles, meta, filters, isLoading, error, fetchInmuebles, setFilters, updateInmuebleInList } = useInmuebles()
+  // Esta vista filtra con los chips: no usa las opciones de filtro (ciudades…) y no las pide.
+  const { inmuebles, meta, filters, isLoading, error, fetchInmuebles, setFilters, updateInmuebleInList } = useInmuebles({
+    sinOpcionesFiltro: true,
+  })
 
   const { completitud } = usePerfilCompletitud()
   const perfilIncompleto =
