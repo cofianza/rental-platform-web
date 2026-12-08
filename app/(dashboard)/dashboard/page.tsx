@@ -34,7 +34,7 @@ import { AccionesPendientesWidget } from '@/components/dashboard/AccionesPendien
 import { TareasInicio } from '@/components/dashboard/TareasInicio'
 import { OficinaVirtualHero } from '@/components/dashboard/OficinaVirtualHero'
 import { MisInmueblesPropietario } from '@/components/dashboard/MisInmueblesPropietario'
-import { NotaApelacion } from '@/components/expedientes/ExpedienteRechazadoBanner'
+import { NotaApelacion } from '@/components/expedientes/NotaApelacion'
 // Vista "Centro de Control" (Resumen) del administrador, mockup
 // htmls/15_COFIANZA_Dashboard_Interno_v2.html. Las demás secciones se movieron
 // a rutas del sidebar; el dashboard del admin muestra solo el Resumen.

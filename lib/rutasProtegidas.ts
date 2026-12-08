@@ -4,7 +4,9 @@
  *
  * DASHBOARD_SEGMENTOS debe listar TODOS los segmentos de primer nivel de
  * app/(dashboard). La prueba lib/rutasProtegidas.test.ts lee esa carpeta y
- * falla si aparece uno nuevo sin agregarlo aquí.
+ * falla si aparece uno nuevo sin agregarlo aquí. Cada uno va también, escrito a
+ * mano, en el `matcher` de proxy.ts (Next solo acepta literales ahí): el proxy
+ * no corre en lo que el matcher no nombra. La misma prueba lo compara.
  *
  * El proxy solo mira si existe la cookie marcador; no es la barrera de
  * seguridad (la API valida el token en cada petición). Su trabajo es mandar al

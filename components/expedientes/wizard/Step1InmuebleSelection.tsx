@@ -668,6 +668,8 @@ export function Step1InmuebleSelection({
                   src={data.inmueble.foto_fachada_url}
                   alt={data.inmueble.direccion}
                   fill
+                  // La tarjeta nunca pasa del ancho del asistente (max-w-3xl menos su margen).
+                  sizes="(max-width: 768px) 100vw, 720px"
                   className="object-cover"
                 />
               ) : (

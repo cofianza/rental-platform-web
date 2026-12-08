@@ -11,6 +11,7 @@ import { mensajeParaProspecto } from '@/lib/errorMessages'
 import { useState, useEffect, useId, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
+import Image from 'next/image'
 import { toast } from 'sonner'
 import { IconLoader, IconHome, IconCheck, IconEye, IconEyeOff, IconMail } from '@/components/icons'
 import { PhoneInput } from '@/components/ui/PhoneInput'
@@ -19,6 +20,7 @@ import { formatCurrency, API_BASE_URL } from '@/lib/constants'
 import { authService } from '@/services/authService'
 import { idDeUrl, isValidEmail } from '@/lib/utils'
 import { guardarDestinoTrasVerificar, olvidarDestinoTrasVerificar } from '@/lib/destinoTrasVerificar'
+import { esStorageSupabase } from '@/lib/imagenes'
 
 // Registro liviano (H43, 2026-09-28): solo nombre, correo, celular y
 // contraseña. El documento se pide antes de la autorización del estudio
@@ -311,9 +313,10 @@ function RegistroSolicitanteContent() {
         )}
         {property && (
           <div className="bg-primary-50 border border-primary-200 rounded-lg p-4 mb-6 flex items-center gap-4">
-            <div className="w-16 h-14 rounded-lg bg-gray-100 overflow-hidden shrink-0">
+            <div className="relative w-16 h-14 rounded-lg bg-gray-100 overflow-hidden shrink-0">
               {property.foto_fachada_url ? (
-                <img src={property.foto_fachada_url} alt="" className="w-full h-full object-cover" />
+                // Miniatura de 64 px: sale del optimizador, no la foto original (hasta 5 MB).
+                <Image src={property.foto_fachada_url} alt="" fill sizes="64px" unoptimized={!esStorageSupabase(property.foto_fachada_url)} className="object-cover" />
               ) : (
                 <div className="w-full h-full flex items-center justify-center">
                   <IconHome size={20} className="text-gray-300" />

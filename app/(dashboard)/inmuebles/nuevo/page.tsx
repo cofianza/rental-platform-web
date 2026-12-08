@@ -10,7 +10,9 @@
  */
 
 import { Suspense } from 'react'
-import { InmuebleForm, PerfilIncompletoBanner } from '@/components/inmuebles'
+// Un import por archivo, no el barril '@/components/inmuebles': arrastraba la vista del listado.
+import { InmuebleForm } from '@/components/inmuebles/InmuebleForm'
+import { PerfilIncompletoBanner } from '@/components/inmuebles/PerfilIncompletoBanner'
 import { PageHeader } from '@/components/ui'
 import { SkeletonDetail } from '@/components/ui/Skeleton'
 import { useAuth } from '@/hooks/useAuth'
