@@ -6,15 +6,15 @@
 
 import Link from 'next/link'
 import { CONTACTO_COFIANZA } from '@/lib/constants'
+import { AnioActual } from './AnioActual'
 
 export function PublicFooter() {
-  const year = new Date().getFullYear()
   return (
     // font-display: mismo motivo que en PublicNavbar (el pie no cambia de letra entre páginas).
     <footer className="bg-ink-900 text-white/40 border-t border-white/[0.06] font-display">
       <div className="px-5 sm:px-8 lg:px-12 py-8 flex flex-col md:flex-row justify-between items-center gap-4">
         <p className="text-xs text-center md:text-left">
-          &copy; {year} Cofianza S.A.S. · NIT 902.038.122-7 · Itagüí, Antioquia ·{' '}
+          &copy; <AnioActual alConstruir={new Date().getFullYear()} /> Cofianza S.A.S. · NIT 902.038.122-7 · Itagüí, Antioquia ·{' '}
           <a href={`mailto:${CONTACTO_COFIANZA.emailProspectos}`} className="hover:text-white/80 transition-colors">
             {CONTACTO_COFIANZA.emailProspectos}
           </a>
