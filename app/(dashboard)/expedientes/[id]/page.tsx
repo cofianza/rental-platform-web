@@ -18,6 +18,7 @@ import { useState, useEffect, useCallback, useRef, Suspense, type ReactNode } fr
 import { ExpedienteRefrescoContext } from '@/components/expedientes/ExpedienteRefresco'
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { toast } from 'sonner'
 import { Tabs, Badge, Avatar } from '@/components/ui'
 import type { Tab } from '@/components/ui/Tabs'
@@ -38,30 +39,28 @@ import {
   IconBuilding2,
   IconEye,
 } from '@/components/icons'
-import {
-  ExpedienteProgressBar,
-  TransicionModal,
-  ComentariosSection,
-  TimelineSection,
-  WhatsappMensajesSection,
-  AsignacionResponsableModal,
-  DocumentosSection,
-  EstudiosSection,
-  AutorizacionSection,
-  ContratosSection,
-  CitasSection,
-  EstudioSolicitanteCard,
-  ContratoSolicitanteCard,
-  AccionContratoPendienteCard,
-  AccionHabilitarEstudioCard,
-  AprobarCondicionadoCard,
-  CoarrendatarioCard,
-  CoarrendatarioPropietarioCard,
-  ExpedienteRechazadoBanner,
-  miembroDebeCompletarPerfil,
-  ContratoEstadoCard,
-  EstudioEstadoCard,
-} from '@/components/expedientes'
+// Un import por archivo, no el barril '@/components/expedientes': el barril
+// arrastraba al detalle el asistente de creación y la tabla del listado.
+import { ExpedienteProgressBar } from '@/components/expedientes/ExpedienteProgressBar'
+import { ComentariosSection } from '@/components/expedientes/ComentariosSection'
+import { TimelineSection } from '@/components/expedientes/TimelineSection'
+import { WhatsappMensajesSection } from '@/components/expedientes/WhatsappMensajesSection'
+import { DocumentosSection } from '@/components/expedientes/DocumentosSection'
+import { EstudiosSection } from '@/components/expedientes/EstudiosSection'
+import { AutorizacionSection } from '@/components/expedientes/AutorizacionSection'
+import { ContratosSection } from '@/components/expedientes/ContratosSection'
+import { CitasSection } from '@/components/expedientes/CitasSection'
+import { EstudioSolicitanteCard } from '@/components/expedientes/EstudioSolicitanteCard'
+import { ContratoSolicitanteCard } from '@/components/expedientes/ContratoSolicitanteCard'
+import { AccionContratoPendienteCard } from '@/components/expedientes/AccionContratoPendienteCard'
+import { AccionHabilitarEstudioCard } from '@/components/expedientes/AccionHabilitarEstudioCard'
+import { AprobarCondicionadoCard } from '@/components/expedientes/AprobarCondicionadoCard'
+import { CoarrendatarioCard } from '@/components/expedientes/CoarrendatarioCard'
+import { CoarrendatarioPropietarioCard } from '@/components/expedientes/CoarrendatarioPropietarioCard'
+import { ExpedienteRechazadoBanner } from '@/components/expedientes/ExpedienteRechazadoBanner'
+import { miembroDebeCompletarPerfil } from '@/components/expedientes/PerfilPersonalIncompletoBanner'
+import { ContratoEstadoCard } from '@/components/expedientes/ContratoEstadoCard'
+import { EstudioEstadoCard } from '@/components/expedientes/EstudioEstadoCard'
 import { esCondicionadoSinInfo } from '@/components/expedientes/ReintentarEstudioForm'
 import { ResumenPorEtapa, Plegable } from '@/components/expedientes/ResumenPorEtapa'
 import { EvaluarEnEstudioNuevo } from '@/components/expedientes/EvaluarEnEstudioNuevo'
@@ -118,6 +117,19 @@ import { puedeMarcarPrueba } from '@/lib/marcaPrueba'
 import { salidaReasignarDisponible } from '@/lib/notariaSinMargen'
 import { EtiquetaPrueba } from '@/components/expedientes/EtiquetaPrueba'
 import { MarcaPruebaAviso, MarcaPruebaBoton } from '@/components/expedientes/MarcaPrueba'
+
+// Los dos modales de la página no pintan nada hasta abrirse: van en su propio
+// bloque de JS, que baja aparte en vez de ir en el de la página. Siguen
+// montados igual que antes (cerrados), así que conservan su estado entre una
+// apertura y otra.
+const TransicionModal = dynamic(
+  () => import('@/components/expedientes/TransicionModal').then((m) => ({ default: m.TransicionModal })),
+  { ssr: false },
+)
+const AsignacionResponsableModal = dynamic(
+  () => import('@/components/expedientes/AsignacionResponsableModal').then((m) => ({ default: m.AsignacionResponsableModal })),
+  { ssr: false },
+)
 
 function ExpedienteDetalleContenido() {
   const params = useParams()

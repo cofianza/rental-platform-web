@@ -1,6 +1,11 @@
 /**
  * Expedientes Components - HP-229, HP-243, HP-263, HP-270, HP-285, HP-295
  * Barrel export
+ *
+ * OJO: no importar de aquí desde una página. Quien importa un solo componente
+ * de este barril se lleva todos (el asistente de creación y la tabla del
+ * listado incluidos): así llegaron al detalle del estudio. Importe del archivo
+ * del componente ('@/components/expedientes/TimelineSection').
  */
 
 // HP-229: Listado + Bandejas
