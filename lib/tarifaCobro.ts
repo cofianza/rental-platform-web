@@ -51,6 +51,37 @@ export function mesCortado(hoy: string): string {
   return Date.parse(siguiente) - Date.parse(hoy) === 86_400_000 ? siguiente : `${hoy.slice(0, 7)}-01`
 }
 
+/** Último día del mes anterior a un periodo (AAAA-MM-01): el corte de su cuenta. */
+export function corteDeCuenta(periodo: string): string {
+  const [a, m] = periodo.split('-').map(Number)
+  return new Date(Date.UTC(a, m - 1, 0)).toISOString().slice(0, 10)
+}
+
+/** Vence el día 10 del mes de la cuenta (venceCuenta de la API). */
+export const venceDeCuenta = (periodo: string) => `${periodo.slice(0, 7)}-10`
+
+/**
+ * El vencimiento con que saldría una cuenta emitida hoy: el día 10, o 10 días
+ * desde la emisión si sale tarde (venceAlEmitir de la API).
+ */
+export function venceAlEmitir(venceEn: string, hoy: string): string {
+  const minimo = new Date(Date.parse(hoy) + 10 * 86_400_000).toISOString().slice(0, 10)
+  return venceEn > minimo ? venceEn : minimo
+}
+
+/**
+ * El calendario del cobro visto desde hoy (AAAA-MM-DD, Bogotá). La cuenta del
+ * mes M cobra la tarifa de M por adelantado: la API la arma el último día de
+ * M-1 (el corte, mesCortado) y la emite en esa misma pasada; vence el 10 de M.
+ * `actual` = la última cuenta ya cortada; `siguiente` = la próxima.
+ */
+export function calendarioCobro(hoy: string) {
+  const actual = mesCortado(hoy)
+  const siguiente = primerDiaMesSiguiente(actual)
+  const fechas = (periodo: string) => ({ periodo, corte: corteDeCuenta(periodo), vence: venceDeCuenta(periodo) })
+  return { actual: fechas(actual), siguiente: fechas(siguiente) }
+}
+
 /**
  * Emitir: solo el administrador, desde borrador y desde el corte de su mes (la
  * cuenta del mes siguiente que abrió una línea tardía espera su corte; la API
