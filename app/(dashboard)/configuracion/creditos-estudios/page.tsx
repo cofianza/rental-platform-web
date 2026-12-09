@@ -416,7 +416,7 @@ export default function CreditosEstudiosPage() {
                   <tr key={d.lote_id}>
                     <td className="px-4 py-3 text-sm text-gray-700 whitespace-nowrap">
                       {new Date(d.fecha_compra).toLocaleDateString('es-CO')}
-                      {d.origen !== 'compra' && <span className="ml-1 text-xs text-gray-500">(ajuste)</span>}
+                      {d.origen !== 'compra' && <span className="ml-1 text-xs text-gray-500">(cortesía de Cofianza)</span>}
                     </td>
                     <td className="px-4 py-3 text-sm text-right text-gray-900">{d.comprados}</td>
                     <td className="px-4 py-3 text-sm text-right text-gray-700">{d.consumidos}</td>

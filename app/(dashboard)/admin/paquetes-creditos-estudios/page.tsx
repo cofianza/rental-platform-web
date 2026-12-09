@@ -4,6 +4,7 @@
  * y cantidad) solo la Gerencia General (Adenda de precios §9.14; el API
  * responde 403 al resto). La vigencia ya no es del paquete: es el parámetro
  * VIGENCIA_PAQUETE_MESES de /admin/calibracion (§9.6).
+ * Debajo, los estudios de cortesía (CortesiaSection): cualquier administrador.
  */
 
 'use client'
@@ -28,6 +29,7 @@ import {
   IconRefresh,
 } from '@/components/icons'
 import { SkeletonPage } from '@/components/ui/Skeleton'
+import { CortesiaSection } from '@/components/configuracion/CortesiaSection'
 
 const formatCOP = (n: number) => `$${n.toLocaleString('es-CO')}`
 
@@ -180,7 +182,7 @@ export default function AdminPaquetesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Paquetes de cupos de estudios"
-        subtitle="Configure los paquetes que las inmobiliarias compran para liberar estudios"
+        subtitle="Configure los paquetes que las inmobiliarias compran para liberar estudios y regale estudios de cortesía"
         actions={
           esGerencia ? (
             <button
@@ -332,6 +334,8 @@ export default function AdminPaquetesPage() {
         </table>
       </div>
       )}
+
+      <CortesiaSection />
 
       <Modal
         isOpen={modalOpen}

@@ -113,7 +113,7 @@ const SECCIONES: Array<{
     id: 'paquetes-creditos',
     href: '/admin/paquetes-creditos-estudios',
     titulo: 'Paquetes de cupos de estudios',
-    descripcion: 'Precios, cantidades y vigencia de los paquetes que compran las inmobiliarias.',
+    descripcion: 'Precios, cantidades y vigencia de los paquetes que compran las inmobiliarias, y estudios de cortesía.',
     icon: IconCreditCard,
     color: 'bg-emerald-100 text-emerald-600',
     soloRoles: ['administrador'],
