@@ -74,3 +74,26 @@ test('aniversarioPorConfirmar: null si el mes desde el que rige ya está cortado
   assert.equal(aniversarioPorConfirmar('2025-11-01', '2026-10-31'), null) // día 1 del mes siguiente
   assert.equal(aniversarioPorConfirmar('2025-11-01', '2026-10-30'), '2026-11-01') // aún se puede
 })
+
+test('calendarioCobro: a mitad de mes, la cuenta del mes ya cortada y la del siguiente armándose', async () => {
+  const { calendarioCobro } = await import('./tarifaCobro')
+  assert.deepEqual(calendarioCobro('2026-12-09'), {
+    actual: { periodo: '2026-12-01', corte: '2026-11-30', vence: '2026-12-10' },
+    siguiente: { periodo: '2027-01-01', corte: '2026-12-31', vence: '2027-01-10' },
+  })
+})
+
+test('calendarioCobro: el último día del mes ya cuenta como corte de la del mes siguiente', async () => {
+  const { calendarioCobro } = await import('./tarifaCobro')
+  const c = calendarioCobro('2027-02-28')
+  assert.equal(c.actual.periodo, '2027-03-01')
+  assert.equal(c.actual.corte, '2027-02-28')
+  assert.equal(c.siguiente.periodo, '2027-04-01')
+  assert.equal(c.siguiente.corte, '2027-03-31')
+})
+
+test('venceAlEmitir: el 10 si alcanza, si no 10 días desde hoy', async () => {
+  const { venceAlEmitir } = await import('./tarifaCobro')
+  assert.equal(venceAlEmitir('2027-01-10', '2026-12-31'), '2027-01-10')
+  assert.equal(venceAlEmitir('2026-12-10', '2026-12-09'), '2026-12-19')
+})

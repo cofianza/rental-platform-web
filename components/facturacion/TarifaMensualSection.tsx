@@ -21,6 +21,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { MotivoDialog } from '@/components/ui/MotivoDialog'
 import {
   IconAlertTriangle,
+  IconCalendar,
   IconCheck,
   IconChevronDown,
   IconChevronRight,
@@ -30,7 +31,17 @@ import {
   IconRefresh,
 } from '@/components/icons'
 import { formatCurrency, formatDate, fechaCompleta } from '@/lib/constants'
-import { accionesDeCuenta, accionesDeLinea, contarCuentas, SITUACION_LABELS, SITUACIONES_FILTRO } from '@/lib/tarifaCobro'
+import {
+  accionesDeCuenta,
+  accionesDeLinea,
+  calendarioCobro,
+  contarCuentas,
+  corteDeCuenta,
+  mesCortado,
+  SITUACION_LABELS,
+  SITUACIONES_FILTRO,
+  venceAlEmitir,
+} from '@/lib/tarifaCobro'
 import { hoyBogota } from '@/hooks/useContratoV3'
 import { SkeletonTable, SkeletonText } from '@/components/ui/Skeleton'
 import { useCuentaCobro, useCuentasCobro } from '@/hooks/useTarifaCobro'
@@ -160,6 +171,7 @@ export function TarifaMensualSection() {
           {situaciones.map((s) => chip(s, SITUACION_LABELS[s], porSituacion[s]))}
           {chip('nota_credito', 'Nota crédito pendiente', notaCredito)}
         </div>
+        {!titular && <CalendarioCobro />}
         {titular && porSituacion.bloqueada_fiscal > 0 && <AvisoDatosFiscales />}
       </div>
 
@@ -252,7 +264,13 @@ function FilaCuenta({
             )}
           </div>
           <p className="mt-0.5 text-xs text-gray-500">
-            {c.lineas_n} {c.lineas_n === 1 ? 'contrato' : 'contratos'} · vence el {formatDate(c.vence_en)}
+            {c.lineas_n} {c.lineas_n === 1 ? 'contrato' : 'contratos'}
+            {c.estado === 'borrador'
+              ? c.periodo.slice(0, 10) <= mesCortado(hoyBogota())
+                ? ' · lista para emitir'
+                : ` · se emite el ${formatDate(corteDeCuenta(c.periodo.slice(0, 10)))}`
+              : ''}
+            {' · '}vence el {formatDate(c.estado === 'borrador' ? venceAlEmitir(c.vence_en.slice(0, 10), hoyBogota()) : c.vence_en)}
             {c.saldo_cop != null && c.saldo_cop > 0 ? ` · saldo ${pesos(c.saldo_cop)}` : ''}
           </p>
         </div>
@@ -654,6 +672,62 @@ function PagoTarifaModal({
         </div>
       </form>
     </Modal>
+  )
+}
+
+/**
+ * Para Cofianza: qué cuenta se cobra ahora, cuál sigue y cuándo se arma, se
+ * emite, vence y se recuerda. Fechas calculadas como la API (calendarioCobro).
+ */
+function CalendarioCobro() {
+  const hoy = hoyBogota()
+  const { actual, siguiente } = calendarioCobro(hoy)
+  return (
+    <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 sm:px-4 py-3 text-sm text-gray-700 space-y-3">
+      <p className="flex items-center gap-1.5 font-semibold text-gray-900">
+        <IconCalendar size={16} className="text-primary-700 shrink-0" />
+        Calendario del cobro
+      </p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="rounded-lg bg-white border border-gray-200 px-3 py-2">
+          <p className="text-xs font-medium text-gray-500">Cuenta del mes</p>
+          <p className="font-semibold text-gray-900 first-letter:uppercase">{mesTexto(actual.periodo)}</p>
+          <p className="text-xs text-gray-600 mt-0.5">
+            {hoy > actual.vence
+              ? `Se emitió el ${formatDate(actual.corte)} y venció el ${formatDate(actual.vence)}.`
+              : `Se emitió el ${formatDate(actual.corte)} y vence el ${formatDate(actual.vence)}.`}
+          </p>
+        </div>
+        <div className="rounded-lg bg-white border border-gray-200 px-3 py-2">
+          <p className="text-xs font-medium text-gray-500">Próxima cuenta</p>
+          <p className="font-semibold text-gray-900 first-letter:uppercase">{mesTexto(siguiente.periodo)}</p>
+          <p className="text-xs text-gray-600 mt-0.5">
+            {hoy === siguiente.corte ? 'Se arma y se emite hoy' : `Se arma y se emite el ${formatDate(siguiente.corte)}`}
+            {`; vence el ${formatDate(siguiente.vence)}.`}
+          </p>
+        </div>
+      </div>
+      <ul className="list-disc pl-5 space-y-1 text-xs text-gray-600">
+        <li>
+          Cada cuenta cobra por adelantado la tarifa de su mes. Se arma el último día del mes anterior (el corte) y se
+          emite ese mismo día; mientras no se emita, se recalcula. Si un contrato se activa cuando la cuenta del mes
+          ya salió, su primera tarifa va en la del mes siguiente.
+        </li>
+        <li>
+          Vence el día 10. Si se emite después (por ejemplo, por datos fiscales pendientes), vence 10 días después de
+          emitida.
+        </li>
+        <li>
+          Con saldo pendiente, se recuerda a los titulares 1, 7 y 15 días después del vencimiento (no a las cuentas en
+          sombra); a los 15 días se avisa también a los administradores. No se bloquea nada ni se cobran intereses.
+        </li>
+        <li>
+          Tarifa = porcentaje del contrato sobre el canon vigente el día 1, más IVA. El primer mes se cobra por los días
+          desde la activación; el mes en que termina, completo.
+        </li>
+        <li>Los contratos de propietario directo no pagan tarifa mensual. Las líneas Trasladada se cobran sin factura.</li>
+      </ul>
+    </div>
   )
 }
 
