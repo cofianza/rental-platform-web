@@ -298,7 +298,7 @@ class CreditosEstudiosService {
     await apiClient.delete(`/admin/paquetes-creditos-estudios/${id}`)
   }
 
-  /** Estudios de cortesía (Cofianza le regala 1, 5 o 10 cupos a una inmobiliaria). */
+  /** Estudios de cortesía (Cofianza le regala 1, 3, 5 o 10 cupos a una inmobiliaria). */
   async adminListCortesias(): Promise<ICortesia[]> {
     const res = (await apiClient.get('/admin/cupos-cortesia')) as unknown as { data: ICortesia[] }
     return res.data
@@ -310,7 +310,7 @@ class CreditosEstudiosService {
   }
 }
 
-export const CANTIDADES_CORTESIA = [1, 5, 10] as const
+export const CANTIDADES_CORTESIA = [1, 3, 5, 10] as const
 export type CantidadCortesia = (typeof CANTIDADES_CORTESIA)[number]
 
 export interface ICortesia {
