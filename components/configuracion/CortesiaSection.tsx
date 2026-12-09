@@ -2,7 +2,7 @@
 
 /**
  * Estudios de cortesía (reunión con Gerencia del 9-dic-2026): un administrador
- * le regala 1, 5 o 10 cupos a una inmobiliaria para que conozca la plataforma.
+ * le regala 1, 3, 5 o 10 cupos a una inmobiliaria para que conozca la plataforma.
  * Quedan en sus cupos con la vigencia de un paquete, no se facturan y a los
  * titulares les llega un aviso (campana y correo). El motivo solo lo ve
  * Cofianza. La API es /admin/cupos-cortesia.
