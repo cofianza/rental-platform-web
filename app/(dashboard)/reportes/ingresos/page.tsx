@@ -28,6 +28,8 @@ const CONCEPTO_LABELS: Record<string, string> = {
   primer_canon: 'Primer canon',
   deposito: 'Depósito',
   otro: 'Otro',
+  // No es de pagos.concepto: la API lo arma con las compras de paquetes de cupos.
+  paquete_cupos: 'Paquete de cupos',
 }
 
 function conceptoLabel(concepto: string): string {
@@ -270,7 +272,7 @@ export default function IngresosReportePage() {
       {/* Header */}
       <PageHeader
         title="Ingresos por Pagos"
-        subtitle="Pagos de estudios, primas y otros conceptos por periodo. Los estudios liberados con un cupo cuentan a precio de lista; no incluye las compras de paquetes de cupos ni la tarifa mensual."
+        subtitle="Pagos de estudios, primas, compras de paquetes de cupos y otros conceptos por periodo. Los estudios hechos con un cupo no se cuentan aparte (su dinero entró con el paquete, o no hubo si fue cortesía). No incluye la tarifa mensual."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <ExportButton
