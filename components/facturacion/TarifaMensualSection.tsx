@@ -128,8 +128,8 @@ export function TarifaMensualSection() {
             <h3 className="text-base font-semibold text-gray-900">{titular ? 'Cuentas de cobro Cofianza' : 'Tarifa mensual'}</h3>
             <p className="text-sm text-gray-500 mt-0.5">
               {titular
-                ? 'La tarifa mensual de sus contratos con Cofianza: una cuenta por mes, con una línea por contrato. Vence el día 10 y se paga por transferencia. En Trasladada, marque «No recaudada» si el arrendatario no le pagó la tarifa.'
-                : 'Una cuenta de cobro por inmobiliaria y mes, con una línea por contrato. Vence el día 10; la inmobiliaria la paga por transferencia. Las líneas Trasladada se cobran, pero no se facturan.'}
+                ? 'La tarifa mensual de sus contratos con Cofianza: una cuenta por mes, con una línea por contrato. Vence el día 10 (o 10 días después de emitida, si sale tarde) y se paga por transferencia. En Trasladada, marque «No recaudada» si el arrendatario no le pagó la tarifa.'
+                : 'Una cuenta de cobro por inmobiliaria y mes, con una línea por contrato. Vence el día 10 (o 10 días después de emitida, si sale tarde); la inmobiliaria la paga por transferencia. Las líneas Trasladada se cobran, pero no se facturan.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
