@@ -244,7 +244,7 @@ function FilaCuenta({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-sm font-semibold text-gray-900 break-words">{c.inmobiliarias?.nombre ?? 'Inmobiliaria'}</span>
-            <span className="text-sm text-gray-600 capitalize">{mesTexto(c.periodo)}</span>
+            <span className="inline-block text-sm text-gray-600 first-letter:uppercase">{mesTexto(c.periodo)}</span>
             <span className={`px-2 py-0.5 text-xs font-medium rounded-full ${SITUACION_CLASES[c.situacion]}`}>
               {SITUACION_LABELS[c.situacion]}
             </span>
@@ -528,7 +528,7 @@ function FilaLinea({
   return (
     <tr className={l.estado === 'anulada' ? 'text-gray-400' : 'text-gray-700'}>
       <td className={`px-3 py-2 ${l.contrato?.numero ? 'font-mono' : ''}`}>{numero}</td>
-      <td className="px-3 py-2 capitalize">{mesTexto(l.periodo)}</td>
+      <td className="px-3 py-2 first-letter:uppercase">{mesTexto(l.periodo)}</td>
       <td className="px-3 py-2 capitalize">
         {l.modalidad}
         {!l.facturable && <span className="block normal-case text-gray-500">sin factura</span>}
