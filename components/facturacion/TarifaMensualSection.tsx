@@ -172,6 +172,7 @@ export function TarifaMensualSection() {
           {chip('nota_credito', 'Nota crédito pendiente', notaCredito)}
         </div>
         {!titular && <CalendarioCobro />}
+        {titular && todas.length > 0 && <ProximaCuenta />}
         {titular && porSituacion.bloqueada_fiscal > 0 && <AvisoDatosFiscales />}
       </div>
 
@@ -728,6 +729,25 @@ function CalendarioCobro() {
         <li>Los contratos de propietario directo no pagan tarifa mensual. Las líneas Trasladada se cobran sin factura.</li>
       </ul>
     </div>
+  )
+}
+
+/**
+ * Para el titular de la inmobiliaria: cuándo sale y vence su próxima cuenta
+ * (solo si ya tiene cuentas, es decir, contratos que causan tarifa).
+ */
+function ProximaCuenta() {
+  const hoy = hoyBogota()
+  const { siguiente } = calendarioCobro(hoy)
+  return (
+    <p className="flex items-start gap-1.5 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
+      <IconCalendar size={16} className="text-primary-700 shrink-0 mt-0.5" />
+      <span>
+        Su próxima cuenta de cobro es la de <span className="font-medium">{mesTexto(siguiente.periodo)}</span>:{' '}
+        {hoy === siguiente.corte ? 'se emite hoy' : `se emite el ${formatDate(siguiente.corte)}`} y vence el{' '}
+        {formatDate(siguiente.vence)}. Cada cuenta cobra por adelantado la tarifa de su mes.
+      </span>
+    </p>
   )
 }
 
