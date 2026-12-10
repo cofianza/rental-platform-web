@@ -280,8 +280,8 @@ export function ContratoSolicitanteCard({ expedienteId, expedienteEstado }: Cont
   // Si el contrato ya dice notaría, manda SU motivo (por un cotejo no completado sigue siendo «a su costo», aunque el
   // cotejo de otra persona haya quedado sin pedirse).
   // Adenda 6 §2: sin el cotejo aprobado de todas las personas, el contrato se firma en notaría (no llega enlace).
-  // Decisión del 30-nov-2026: por falta de margen para la firma digital (con el cotejo aprobado o sin hacer): sin «a su
-  // costo», que es del cotejo no completado (quién paga en este caso no está decidido).
+  // Decisión del 30-nov-2026: por falta de margen para la firma digital (con el cotejo aprobado o sin hacer) el texto
+  // explica el motivo. Gerencia, 10-dic-2026: la notaría siempre la paga el arrendatario, también en este caso.
   const { enNotaria, sinMargen: notariaSinMargen } = notariaParaArrendatario({
     firmaNotaria: contrato.firma_notaria === true,
     motivo: contrato.firma_notaria_motivo,
@@ -298,7 +298,7 @@ export function ContratoSolicitanteCard({ expedienteId, expedienteEstado }: Cont
             <p className="text-sm font-semibold text-blue-900 mb-0.5">Preparando su contrato</p>
             <p className="text-sm text-blue-800">
               {notariaSinMargen
-                ? 'Quien tramita su arriendo está preparando su contrato de arrendamiento. Como al resultado del estudio le quedan menos de tres días y ya no alcanza el tiempo para la firma digital, se firmará con firma autenticada en notaría: quien tramita su arriendo le indicará cómo hacerlo. No le llegará un enlace de firma por WhatsApp.'
+                ? 'Quien tramita su arriendo está preparando su contrato de arrendamiento. Como al resultado del estudio le quedan menos de tres días y ya no alcanza el tiempo para la firma digital, se firmará con firma autenticada en notaría, a su costo: quien tramita su arriendo le indicará cómo hacerlo. No le llegará un enlace de firma por WhatsApp.'
                 : enNotaria
                 ? 'Quien tramita su arriendo está preparando su contrato de arrendamiento. Se firmará con firma autenticada en notaría, a su costo: quien tramita su arriendo le indicará cómo hacerlo. No le llegará un enlace de firma por WhatsApp.'
                 : 'Quien tramita su arriendo está preparando y revisando su contrato de arrendamiento. Le avisaremos por WhatsApp cuando esté listo para firmar.'}
@@ -319,7 +319,7 @@ export function ContratoSolicitanteCard({ expedienteId, expedienteEstado }: Cont
         </h3>
         <p className="text-sm text-gray-600 mb-4">
           {notariaSinMargen
-            ? 'Como al resultado del estudio le quedan menos de tres días y ya no alcanza el tiempo para la firma digital, su contrato se firma con firma autenticada en notaría. Quien tramita su arriendo le entregará el documento y le indicará cómo hacerlo; la fianza se activa cuando quien tramita su arriendo registre el contrato autenticado en la plataforma. No le llegará un enlace de firma por WhatsApp.'
+            ? 'Como al resultado del estudio le quedan menos de tres días y ya no alcanza el tiempo para la firma digital, su contrato se firma con firma autenticada en notaría, a su costo. Quien tramita su arriendo le entregará el documento y le indicará cómo hacerlo; la fianza se activa cuando quien tramita su arriendo registre el contrato autenticado en la plataforma. No le llegará un enlace de firma por WhatsApp.'
             : enNotaria
             ? 'Su contrato se firma con firma autenticada en notaría, a su costo. Quien tramita su arriendo le entregará el documento y le indicará cómo hacerlo; la fianza se activa cuando quien tramita su arriendo registre el contrato autenticado en la plataforma. No le llegará un enlace de firma por WhatsApp.'
             : (pasoIdentidad(verificaciones) ??
