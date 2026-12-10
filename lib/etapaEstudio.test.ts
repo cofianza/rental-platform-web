@@ -545,7 +545,7 @@ test('decisión del 30-nov-2026 (con la API que lo activa): sin margen para la f
   assert.equal(v?.texto, 'Irá a notaría · envíe a firma antes del 25 de noviembre, 10:00')
   assert.equal(v?.tono, 'ambar')
   assert.match(v?.titulo ?? '', /firma autenticada en notaría.*25 de noviembre de 2026 a las 10:00 \(hora de Colombia\)/)
-  assert.doesNotMatch(`${v?.texto} ${v?.titulo}`, /estudio nuevo|costo|cotejo|ya no alcanza para firmar|Vence en/)
+  assert.doesNotMatch(`${v?.texto} ${v?.titulo}`, /estudio nuevo|cotejo|ya no alcanza para firmar|Vence en/)
   // El último día: «envíe a firma hoy antes de las…».
   assert.equal(
     vigenciaResultado('contrato', { hasta: '2026-11-23T22:00:00Z', firmarHasta: '2026-11-23T22:00:00Z', notariaSinMargen: true, ahoraMs })?.texto,

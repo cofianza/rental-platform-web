@@ -5,13 +5,13 @@
  * firma digital: ya no se pide). No se cobra nada ni se pide un estudio nuevo. Textos puros (sin React) para el
  * asistente del contrato; la API dice cuándo aplica (`firmaNotariaSinMargenHasta` en el borrador,
  * `notariaSinMargenHasta` sin proceso vivo o con cotejos pendientes) y hasta cuándo se puede registrar (el fin del
- * resultado). `hasta` llega ya formateado (formatDateTime, hora de Colombia). No dicen quién paga la notaría (no está
- * decidido).
+ * resultado). `hasta` llega ya formateado (formatDateTime, hora de Colombia). La notaría la paga el
+ * arrendatario (Gerencia, 10-dic-2026).
  */
 
 /** Por qué va a notaría (sin nombrar a nadie ni el cotejo): lo mismo que dice la API en el motivo de la notaría. */
 export const MOTIVO_SIN_MARGEN =
-  'Al resultado del estudio le quedan menos de tres días de vigencia y ya no alcanza el tiempo para la firma digital: el contrato se firmará con firma autenticada en notaría.'
+  'Al resultado del estudio le quedan menos de tres días de vigencia y ya no alcanza el tiempo para la firma digital: el contrato se firmará con firma autenticada en notaría, a costo del arrendatario.'
 
 /** Qué hacer y hasta cuándo: descargarlo, autenticarlo y registrarlo con la fecha del sello antes del fin del resultado. */
 export function pasosNotariaSinMargen(hasta: string): string {

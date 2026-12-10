@@ -155,9 +155,9 @@ export function VerificacionIdentidadFirma({
               </p>
               {v.estado === 'pendiente' && v.no_requerida ? (
                 // Decisión del 30-nov-2026: sin margen para la firma digital el cotejo ya no se pide (en notaría la
-                // identidad la verifica el notario). Sin decir quién paga la notaría.
+                // identidad la verifica el notario). La notaría la paga el arrendatario (Gerencia, 10-dic-2026).
                 <p className="flex items-center gap-1 text-xs text-gray-600">
-                  <IconCheck size={11} /> Ya no hace falta: el contrato se firma con firma autenticada en notaría.
+                  <IconCheck size={11} /> Ya no hace falta: el contrato se firma con firma autenticada en notaría, a costo del arrendatario.
                 </p>
               ) : v.estado === 'pendiente' ? (
                 <p className="flex items-center gap-1 text-xs text-gray-500">
