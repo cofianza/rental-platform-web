@@ -464,9 +464,9 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
                 <p className="font-semibold text-gray-900">{textoAvanceCotejo(e.cotejo)}</p>
                 <p className="mt-1">
                   Cada persona arrendataria hace su cotejo de identidad con el enlace que le llegó por correo. Cuando todas lo
-                  aprueben, el contrato sale a firma digital por WhatsApp; si alguna no lo completa, se firma en notaría. Si al
-                  resultado del estudio le quedan menos de tres días antes de que todas terminen, el cotejo ya no se pide y el
-                  contrato se firma en notaría, sin estudio nuevo.
+                  aprueben, el contrato sale a firma digital por WhatsApp; si alguna no lo completa, se firma en notaría, a costo
+                  del arrendatario. Si al resultado del estudio le quedan menos de tres días antes de que todas terminen, el
+                  cotejo ya no se pide y el contrato se firma en notaría, también a costo del arrendatario, sin estudio nuevo.
                 </p>
               </>
             ) : (
