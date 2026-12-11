@@ -58,7 +58,13 @@ export const tarifaCobroService = {
     return (await apiClient.patch<{ lineas_anuladas: number }>(`${BASE}/contratos/${contratoId}/terminacion-efectiva`, { fecha })).data
   },
 
+  /** PDF de la cuenta de cobro emitida: el soporte del cobro, también sin factura electrónica (Trasladada). */
+  async descargarCuentaPdf(id: string, periodo: string): Promise<void> {
+    guardarArchivo(await descargar(`${BASE}/cuentas/${id}/pdf`, `cuenta-de-cobro-${periodo.slice(0, 7)}.pdf`))
+  },
+
   /** Excel con las líneas de las cuentas de un mes (AAAA-MM-01). */
+
   async descargarLiquidacion(periodo: string): Promise<void> {
     guardarArchivo(await descargar(`${BASE}/reportes/liquidacion.xlsx?periodo=${periodo}`, `tarifa-mensual-${periodo.slice(0, 7)}.xlsx`))
   },
