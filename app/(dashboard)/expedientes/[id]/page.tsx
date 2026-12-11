@@ -45,6 +45,7 @@ import { TransicionModal } from '@/components/expedientes/TransicionModal'
 import { ComentariosSection } from '@/components/expedientes/ComentariosSection'
 import { TimelineSection } from '@/components/expedientes/TimelineSection'
 import { WhatsappMensajesSection } from '@/components/expedientes/WhatsappMensajesSection'
+import { CorreoMensajesSection } from '@/components/expedientes/CorreoMensajesSection'
 import { AsignacionResponsableModal } from '@/components/expedientes/AsignacionResponsableModal'
 import { DocumentosSection } from '@/components/expedientes/DocumentosSection'
 import { EstudiosSection } from '@/components/expedientes/EstudiosSection'
@@ -1730,6 +1731,7 @@ function ExpedienteDetalleContenido() {
         {activeTab === 'timeline' && (
           <div className="p-4 sm:p-6">
             <WhatsappMensajesSection expedienteId={id} />
+            <CorreoMensajesSection expedienteId={id} />
             <TimelineSection expedienteId={id} />
           </div>
         )}

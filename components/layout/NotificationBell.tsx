@@ -57,6 +57,8 @@ const TIPO_ICON: Record<string, NotifIconEntry> = {
   'estudio.aprobado': { icon: IconShieldCheck, badge: 'bg-emerald-50 text-emerald-600' },
   'estudio.aprobado.propietario': { icon: IconShieldCheck, badge: 'bg-emerald-50 text-emerald-600' },
   'estudio.rechazado': { icon: IconAlertTriangle, badge: 'bg-amber-50 text-amber-600' },
+  'whatsapp.no_entregado': { icon: IconAlertTriangle, badge: 'bg-red-50 text-red-600' },
+  'correo.no_entregado': { icon: IconAlertTriangle, badge: 'bg-red-50 text-red-600' },
   'estudio.rechazado.propietario': { icon: IconAlertTriangle, badge: 'bg-amber-50 text-amber-600' },
   'estudio.condicionado': { icon: IconAlertTriangle, badge: 'bg-amber-50 text-amber-600' },
   'estudio.condicionado.propietario': { icon: IconAlertTriangle, badge: 'bg-amber-50 text-amber-600' },

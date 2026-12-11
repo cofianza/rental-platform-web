@@ -455,6 +455,11 @@ class ExpedienteService {
     return response.data ?? []
   }
 
+  async getCorreos(expedienteId: string): Promise<ICorreoMensaje[]> {
+    const response = (await apiClient.get(`/expedientes/${expedienteId}/correos`)) as unknown as { data: ICorreoMensaje[] }
+    return response.data ?? []
+  }
+
   /**
    * Obtiene el timeline unificado de eventos del expediente
    * Soporta paginación y filtro por tipo
@@ -783,5 +788,17 @@ export interface IWhatsappMensaje {
   enviado_en: string
   entregado_en: string | null
   leido_en: string | null
+  fallido_en: string | null
+}
+
+export interface ICorreoMensaje {
+  id: string
+  asunto: string | null
+  destino_mascara: string | null
+  estado: 'aceptado' | 'enviado' | 'demorado' | 'entregado' | 'rebotado' | 'fallido' | 'spam'
+  error_tipo: string | null
+  error_detalle: string | null
+  enviado_en: string
+  entregado_en: string | null
   fallido_en: string | null
 }
