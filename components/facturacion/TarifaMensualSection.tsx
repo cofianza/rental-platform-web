@@ -289,6 +289,7 @@ function DetalleCuenta({ id, rol, onCambio }: { id: string; rol: string | undefi
   const [confirmar, setConfirmar] = useState<'emitir' | 'reintentar' | null>(null)
   const [pagando, setPagando] = useState<Pagando | null>(null)
   const [anulando, setAnulando] = useState<ILineaCobro | null>(null)
+  const [descargandoPdf, setDescargandoPdf] = useState(false)
   const [anulandoEnCurso, setAnulandoEnCurso] = useState(false)
   const [noRecaudada, setNoRecaudada] = useState<ILineaCobro | null>(null)
 
@@ -324,6 +325,16 @@ function DetalleCuenta({ id, rol, onCambio }: { id: string; rol: string | undefi
     )
 
   const acciones = accionesDeCuenta(cuenta, rol, hoyBogota())
+  const descargarPdf = async () => {
+    setDescargandoPdf(true)
+    try {
+      await tarifaCobroService.descargarCuentaPdf(cuenta.id, cuenta.periodo)
+    } catch (err) {
+      toast.error(errorDe(err, 'No se pudo descargar la cuenta de cobro'))
+    } finally {
+      setDescargandoPdf(false)
+    }
+  }
 
   return (
     <div className="px-4 sm:px-6 pb-5 space-y-3 bg-gray-50/50">
@@ -404,6 +415,18 @@ function DetalleCuenta({ id, rol, onCambio }: { id: string; rol: string | undefi
       />
 
       <div className="flex flex-wrap items-center gap-2 pt-1">
+        {cuenta.estado === 'emitida' && cuenta.situacion !== 'anulada' && (
+          <button
+            type="button"
+            onClick={descargarPdf}
+            disabled={descargandoPdf}
+            aria-busy={descargandoPdf}
+            className="inline-flex min-h-10 items-center gap-1.5 text-xs font-medium text-primary-700 hover:text-primary-800 disabled:opacity-60 disabled:cursor-wait"
+          >
+            {descargandoPdf ? <IconLoader size={14} className="animate-spin" /> : <IconDownload size={14} />}
+            {descargandoPdf ? 'Descargando…' : 'Descargar cuenta de cobro'}
+          </button>
+        )}
         {cuenta.factura_id && (
           <Link
             href={`/facturacion/${cuenta.factura_id}`}
