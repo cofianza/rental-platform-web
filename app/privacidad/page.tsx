@@ -11,12 +11,20 @@
  * v1.3 (24-nov-2026): nueva sección 6, mensajes por WhatsApp (Meta pide que
  * la política de la app de WhatsApp Business lo explique). Describe lo que
  * hace la API (plantillas de aviso, estados del webhook) y la firma por Auco.
+ *
+ * v1.4 (14-dic-2026): revisión para la app de WhatsApp Business en Meta. La
+ * sección 5 deja fuera la información obtenida por WhatsApp/Meta; se publica
+ * el WhatsApp de atención (antes decía «publicado en www.cofianza.co» sin
+ * estarlo); la dirección lleva la ciudad (Itagüí, como el pie); la sección 8
+ * explica cómo pedir la eliminación de los datos (ancla #eliminacion, la URL
+ * que pide Meta).
  */
 
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PublicNavbar } from '@/components/vitrina/PublicNavbar'
 import { PublicFooter } from '@/components/vitrina/PublicFooter'
+import { CONTACTO_COFIANZA } from '@/lib/constants'
 
 export const metadata: Metadata = {
   title: 'Política de Tratamiento de Datos Personales — Cofianza',
@@ -33,7 +41,7 @@ export default function PrivacidadPage() {
         <header className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900">Política de Tratamiento de Datos Personales</h1>
           <p className="text-base text-gray-700 mt-1">COFIANZA S.A.S.</p>
-          <p className="text-sm text-gray-500 mt-2">Versión 1.3 · Actualizada el 24 de noviembre de 2026 · Conforme a la Ley 1581 de 2012 y Decreto 1377 de 2013</p>
+          <p className="text-sm text-gray-500 mt-2">Versión 1.4 · Actualizada el 14 de diciembre de 2026 · Conforme a la Ley 1581 de 2012 y Decreto 1377 de 2013</p>
         </header>
 
         <article className="prose prose-sm max-w-none text-gray-700 space-y-7 leading-relaxed">
@@ -43,7 +51,8 @@ export default function PrivacidadPage() {
               <li><strong>COFIANZA S.A.S.</strong></li>
               <li>NIT: 902.038.122-7</li>
               <li>Correo: <a href="mailto:hola@cofianza.co" className="text-primary-600 underline">hola@cofianza.co</a></li>
-              <li>Dirección: Calle 75ab sur 52d 336</li>
+              <li>WhatsApp de atención: <a href={`https://wa.me/${CONTACTO_COFIANZA.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-primary-600 underline">{CONTACTO_COFIANZA.whatsappVisible}</a></li>
+              <li>Dirección: Calle 75ab sur 52d 336, Itagüí, Antioquia, Colombia</li>
             </ul>
             <p className="mt-3">
               COFIANZA S.A.S. actúa como responsable del tratamiento de datos personales en el desarrollo de sus actividades de evaluación de riesgo, estructuración y gestión de soluciones financieras, tecnológicas y servicios asociados.
@@ -125,6 +134,9 @@ export default function PrivacidadPage() {
             <p className="mt-3">
               COFIANZA podrá utilizar la información para generar valor económico mediante modelos de analítica, segmentación, estructuración de portafolios o desarrollo de negocios basados en datos, siempre dentro del marco de la autorización otorgada por el titular y la normativa vigente.
             </p>
+            <p className="mt-3">
+              Lo dispuesto en esta sección no se aplica a la información que COFIANZA obtiene a través de WhatsApp o de otros servicios de Meta, descrita en la sección 6 (el estado de los mensajes enviados y lo que el titular escriba al WhatsApp de atención): esa información se usa solo para enviar los avisos del servicio y atender al titular. COFIANZA no la vende, no la cede ni la comparte con los terceros enumerados en esta sección, ni la usa para publicidad, segmentación o perfilamiento.
+            </p>
           </section>
 
           <section>
@@ -147,10 +159,10 @@ export default function PrivacidadPage() {
               Además, para la firma electrónica del contrato de arrendamiento, el proveedor de firma electrónica de COFIANZA envía por WhatsApp, desde su propia línea, el enlace para firmar y el código de verificación al celular de cada firmante, y actúa como encargado del tratamiento por cuenta de COFIANZA.
             </p>
             <p className="mt-3">
-              De los avisos que Meta le envía, COFIANZA solo usa y guarda el estado de cada mensaje (enviado, entregado, leído o fallido, con el código de error si falló), para confirmar que el aviso llegó y para que el equipo de COFIANZA sepa cuándo no se entregó. El número desde el que se envían estos avisos no recibe respuestas: lo que se escriba a ese número no se lee ni se guarda. Para consultas, el titular puede escribir a <a href="mailto:hola@cofianza.co" className="text-primary-600 underline">hola@cofianza.co</a> o al WhatsApp de atención publicado en www.cofianza.co; lo que escriba por ese canal lo atiende el equipo de COFIANZA y se trata conforme a esta política.
+              De los avisos que Meta le envía, COFIANZA solo usa y guarda el estado de cada mensaje (enviado, entregado, leído o fallido, con el código de error si falló), para confirmar que el aviso llegó y para que el equipo de COFIANZA sepa cuándo no se entregó. El número desde el que se envían estos avisos no recibe respuestas: lo que se escriba a ese número no se lee ni se guarda. Para consultas, el titular puede escribir a <a href="mailto:hola@cofianza.co" className="text-primary-600 underline">hola@cofianza.co</a> o al WhatsApp de atención <a href={`https://wa.me/${CONTACTO_COFIANZA.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-primary-600 underline">{CONTACTO_COFIANZA.whatsappVisible}</a>; lo que escriba por ese canal lo atiende el equipo de COFIANZA y se trata conforme a esta política.
             </p>
             <p className="mt-3">
-              El titular puede pedir en cualquier momento que no se le envíen avisos por WhatsApp escribiendo a <a href="mailto:hola@cofianza.co" className="text-primary-600 underline">hola@cofianza.co</a>. Los avisos que también se envían por correo electrónico o se muestran en la plataforma le seguirán llegando por esos medios. Algunos avisos y pasos solo se hacen por WhatsApp, como los recordatorios de cánones vencidos y la firma electrónica del contrato de arrendamiento; en ese caso, COFIANZA le indicará en su respuesta cómo continuar.
+              El titular puede pedir en cualquier momento que no se le envíen avisos por WhatsApp escribiendo a <a href="mailto:hola@cofianza.co" className="text-primary-600 underline">hola@cofianza.co</a> o al WhatsApp de atención <a href={`https://wa.me/${CONTACTO_COFIANZA.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-primary-600 underline">{CONTACTO_COFIANZA.whatsappVisible}</a>. Los avisos que también se envían por correo electrónico o se muestran en la plataforma le seguirán llegando por esos medios. Algunos avisos y pasos solo se hacen por WhatsApp, como los recordatorios de cánones vencidos y la firma electrónica del contrato de arrendamiento; en ese caso, COFIANZA le indicará en su respuesta cómo continuar.
             </p>
           </section>
 
@@ -173,7 +185,14 @@ export default function PrivacidadPage() {
               <li>Presentar quejas ante la Superintendencia de Industria y Comercio.</li>
             </ul>
             <p className="mt-3">
-              <strong>Canal de atención:</strong> Correo <a href="mailto:hola@cofianza.co" className="text-primary-600 underline">hola@cofianza.co</a>
+              <strong>Canales de atención:</strong> correo <a href="mailto:hola@cofianza.co" className="text-primary-600 underline">hola@cofianza.co</a> y WhatsApp <a href={`https://wa.me/${CONTACTO_COFIANZA.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-primary-600 underline">{CONTACTO_COFIANZA.whatsappVisible}</a>.
+            </p>
+            <h3 id="eliminacion" className="text-base font-semibold text-gray-900 mt-5 mb-1 scroll-mt-24">Cómo solicitar la eliminación (supresión) de sus datos</h3>
+            <p>
+              Para pedir que COFIANZA elimine sus datos personales, escriba a <a href="mailto:hola@cofianza.co" className="text-primary-600 underline">hola@cofianza.co</a> (asunto «Eliminación de datos») o al WhatsApp <a href={`https://wa.me/${CONTACTO_COFIANZA.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-primary-600 underline">{CONTACTO_COFIANZA.whatsappVisible}</a> indicando «Eliminación de datos», con su nombre completo, su tipo y número de documento y el correo o celular con el que figura en la plataforma. COFIANZA puede pedirle información adicional para confirmar su identidad antes de eliminar los datos.
+            </p>
+            <p className="mt-3">
+              COFIANZA responderá dentro de los quince (15) días hábiles siguientes a la solicitud y le confirmará qué datos eliminó. La eliminación incluye la información obtenida por WhatsApp. No se eliminarán los datos que COFIANZA deba conservar por una obligación legal o contractual, durante los plazos de conservación indicados en la autorización de tratamiento de datos (por ejemplo, mientras esté vigente un contrato de arrendamiento afianzado o un proceso de cobro, o lo que exija la Ley 1266 de 2008 para la información reportada a centrales de riesgo); en ese caso le indicará cuáles y hasta cuándo.
             </p>
           </section>
 
