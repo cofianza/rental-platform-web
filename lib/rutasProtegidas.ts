@@ -51,6 +51,7 @@ export const PUBLICO_SEGMENTOS = [
   'cargar-documentos',
   'coarrendatario',
   'estudio',
+  'inventario-firmante',
   'invitacion',
   'invitacion-miembro',
   'pago',

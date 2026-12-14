@@ -4,6 +4,7 @@
  * Página de captura de un inventario (módulo de inventario v1.1, numeral 5). Funciona sin conexión: lo que se toma se
  * guarda en el celular y se envía cuando vuelve la señal, con la página abierta. Cofianza y quien solo consulta la ven en lectura.
  * Al terminar, el asesor lo cierra; cerrado no se edita y una corrección es una versión nueva con su motivo (6.1).
+ * CAPTACION y ENTRADA se envían a firmar al cerrarlos, con el contrato del que son anexo y quién firma (6.2 a 6.5).
  */
 
 import { useCallback, useId, useMemo, useState } from 'react'
@@ -30,6 +31,8 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { CamaraInventario } from '@/components/inventario/CamaraInventario'
 import { ContadoresSeccion, LlavesSeccion } from '@/components/inventario/ContadoresLlaves'
 import { ElementoCaptura } from '@/components/inventario/ElementoCaptura'
+import { FirmaDialog } from '@/components/inventario/FirmaDialog'
+import { FirmaInventario } from '@/components/inventario/FirmaInventario'
 import { FotosFila, VisorFoto } from '@/components/inventario/FotosInventario'
 import {
   useCapturaInventario,
@@ -40,7 +43,7 @@ import {
   type VistaInventario,
 } from '@/hooks/useCapturaInventario'
 import { formatDateTime } from '@/lib/constants'
-import { NOMBRE_ESTADO_INVENTARIO, NOMBRE_TIPO_INVENTARIO, plural, rutaCaptura } from '@/lib/inventario/reglas'
+import { NOMBRE_ESTADO_INVENTARIO, NOMBRE_TIPO_INVENTARIO, plural, requiereFirma, rutaCaptura } from '@/lib/inventario/reglas'
 import { cn } from '@/lib/utils'
 import type { DestinoFoto, IPendiente } from '@/types/inventario'
 
@@ -376,6 +379,8 @@ export function CapturaInventario({ id }: { id: string }) {
   const [corrigiendo, setCorrigiendo] = useState(false)
   const [creandoVersion, setCreandoVersion] = useState(false)
   const [confirmarBorrarQuedo, setConfirmarBorrarQuedo] = useState(false)
+  // 6.2: al cerrar (CAPTACION y ENTRADA) o en «Corregir y reenviar».
+  const [firmaDialog, setFirmaDialog] = useState<'cerrar' | 'reenviar' | null>(null)
   const { vista, editable, guardarFoto } = c
 
   const pendientesPorEspacio = useMemo(() => {
@@ -465,7 +470,13 @@ export function CapturaInventario({ id }: { id: string }) {
           : c.envio.tipo === 'enviando'
             ? { texto: 'Revisando con Cofianza…' }
             : null
-  const cierre: Cierre | null = editable ? { motivo: motivoNoCierra, onCerrar: () => setConfirmarCierre(true) } : null
+  const seFirma = requiereFirma(vista.tipo)
+  const cierre: Cierre | null = editable
+    ? { motivo: motivoNoCierra, onCerrar: () => (seFirma ? setFirmaDialog('cerrar') : setConfirmarCierre(true)) }
+    : null
+  const avisoCierre = vista.reemplaza_a
+    ? `Después de cerrarlo ya no se puede cambiar, y la versión ${vista.reemplaza_a.version} queda reemplazada por esta. Las dos se conservan. Si luego hay que corregir algo, se hace otra versión con su motivo.`
+    : 'Después de cerrarlo ya no se puede cambiar. Si luego hay que corregir algo, se hace una versión nueva con su motivo, y esta se conserva.'
   // Cerrado (desde otro celular) con algo de este sin enviar: ya no puede llegar.
   const quedo = { cambios: c.porEnviar.cambios, fotos: c.porEnviar.fotos + c.porEnviar.rechazadas }
   const quedoTexto = vista.estado !== 'borrador' ? porEnviarTexto(quedo) : ''
@@ -524,6 +535,17 @@ export function CapturaInventario({ id }: { id: string }) {
               En captura. Lo toma el asesor de la inmobiliaria desde su celular; aquí lo ve tal como Cofianza lo ha recibido.
             </p>
           )
+        )}
+        {seFirma && vista.firma && vista.estado !== 'borrador' && vista.estado !== 'reemplazado' && (
+          <FirmaInventario
+            vista={vista}
+            firma={vista.firma}
+            puedeReenviar={c.puedeCapturar}
+            enLinea={c.enLinea}
+            onReenviar={() => setFirmaDialog('reenviar')}
+            onAbrirDocumento={() => void c.abrirDocumento()}
+            onVerFoto={setVisor}
+          />
         )}
         {vista.estado === 'borrador' && <CorreccionEnCaptura vista={vista} />}
         {quedoTexto && (
@@ -681,11 +703,7 @@ export function CapturaInventario({ id }: { id: string }) {
           setConfirmarCierre(false)
         }}
         title="¿Cerrar este inventario?"
-        message={
-          vista.reemplaza_a
-            ? `Después de cerrarlo ya no se puede cambiar, y la versión ${vista.reemplaza_a.version} queda reemplazada por esta. Las dos se conservan. Si luego hay que corregir algo, se hace otra versión con su motivo.`
-            : 'Después de cerrarlo ya no se puede cambiar. Si luego hay que corregir algo, se hace una versión nueva con su motivo, y esta se conserva.'
-        }
+        message={avisoCierre}
         confirmLabel="Cerrar inventario"
         isLoading={cerrando}
         focoEnCancelar
@@ -702,6 +720,14 @@ export function CapturaInventario({ id }: { id: string }) {
         confirmLabel="Borrar"
         variant="danger"
         focoEnCancelar
+      />
+      <FirmaDialog
+        isOpen={firmaDialog !== null}
+        onClose={() => setFirmaDialog(null)}
+        modo={firmaDialog ?? 'cerrar'}
+        avisoCierre={avisoCierre}
+        cargarDatos={c.datosFirma}
+        onEnviar={(firma) => (firmaDialog === 'reenviar' ? c.reenviarFirma(firma) : c.cerrar(firma))}
       />
       <MotivoDialog
         isOpen={corrigiendo}

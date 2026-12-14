@@ -1,5 +1,5 @@
 /**
- * Inventarios del inmueble, su captura y su cierre (módulo de inventario v1.1, numerales 4, 5 y 6.1).
+ * Inventarios del inmueble, su captura, su cierre y su firma (módulo de inventario v1.1, numerales 4, 5, 6.1 y 6.2).
  */
 
 import { apiClient, ApiClientError } from '@/lib/api'
@@ -7,6 +7,8 @@ import { ERROR_MESSAGES } from '@/lib/constants'
 import type {
   ICambiosInventario,
   ICrearInventario,
+  IDatosParaFirmar,
+  IFirmaPorEnviar,
   IFotoPorEnviar,
   IFotoSubida,
   IInventarioDetalle,
@@ -49,9 +51,27 @@ export const inventariosService = {
     await apiClient.delete(`/inventarios/${id}`)
   },
 
-  /** 6.1: desde aquí no se edita. Con algo pendiente o con cambios que llegaron mientras tanto, responde 409. */
-  async cerrar(id: string): Promise<IInventarioDetalle> {
-    return (await apiClient.post<IInventarioDetalle>(`/inventarios/${id}/cerrar`)).data
+  /**
+   * 6.1: desde aquí no se edita. Con algo pendiente o con cambios que llegaron mientras tanto, responde 409. CAPTACION y
+   * ENTRADA van con la firma (6.2): el contrato del anexo y quién firma; se envía a firmar al cerrar.
+   */
+  async cerrar(id: string, firma?: IFirmaPorEnviar): Promise<IInventarioDetalle> {
+    return (await apiClient.post<IInventarioDetalle>(`/inventarios/${id}/cerrar`, firma ? { firma } : undefined)).data
+  },
+
+  /** 6.2: los contratos del inmueble para elegir el del anexo, los datos del asesor y los del último envío. */
+  async datosFirma(id: string): Promise<IDatosParaFirmar> {
+    return (await apiClient.get<IDatosParaFirmar>(`/inventarios/${id}/firma/datos`)).data
+  },
+
+  /** «Corregir y reenviar»: anula el envío vivo (si lo hay) y envía otro con estos datos. */
+  async reenviarFirma(id: string, firma: IFirmaPorEnviar): Promise<IInventarioDetalle> {
+    return (await apiClient.post<IInventarioDetalle>(`/inventarios/${id}/firma`, firma)).data
+  },
+
+  /** Enlace firmado (corto) del PDF: el firmado o, mientras tanto, el que se envió a firmar. */
+  async documentoFirma(id: string): Promise<{ url: string; firmado: boolean }> {
+    return (await apiClient.get<{ url: string; firmado: boolean }>(`/inventarios/${id}/firma/documento`)).data
   },
 
   /** 6.1, caso 7: crea la versión nueva (en captura) que corrige esta, con su motivo. */

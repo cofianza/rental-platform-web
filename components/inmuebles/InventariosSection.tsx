@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Inventarios del inmueble (módulo de inventario v1.1, numerales 4, 5 y 6.1): la lista y el inicio de uno nuevo. La
+ * Inventarios del inmueble (módulo de inventario v1.1, numerales 4, 5, 6.1 y 6.4): la lista y el inicio de uno nuevo. La
  * captura se hace en el inmueble con el celular, en su propia página (abre sin conexión). Cada corrección de uno
  * cerrado es una versión nueva y aparece en la lista junto a la anterior.
  */
@@ -21,7 +21,9 @@ import type { EstadoInventario, TipoQueSeInicia } from '@/types/inventario'
 const COLOR_ESTADO: Partial<Record<EstadoInventario, string>> = {
   borrador: 'bg-amber-50 text-amber-800 ring-amber-200',
   en_firma: 'bg-sky-50 text-sky-800 ring-sky-200',
+  en_observaciones: 'bg-sky-50 text-sky-800 ring-sky-200',
   en_firme: 'bg-primary-50 text-primary-800 ring-primary-200',
+  sin_firma: 'bg-red-50 text-red-800 ring-red-200',
   cerrado: 'bg-primary-50 text-primary-800 ring-primary-200',
   reemplazado: 'bg-gray-50 text-gray-500 ring-gray-200',
 }

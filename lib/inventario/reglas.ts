@@ -7,6 +7,7 @@
 
 import type {
   EstadoElemento,
+  EstadoFirmante,
   EstadoInventario,
   IPendiente,
   Limpieza,
@@ -33,7 +34,7 @@ export const TIPOS_QUE_SE_INICIAN: Array<{ id: TipoQueSeInicia; nombre: string; 
 export const NOMBRE_ESTADO_INVENTARIO: Record<EstadoInventario, string> = {
   borrador: 'En captura',
   en_firma: 'En firma',
-  en_observaciones: 'Con observaciones',
+  en_observaciones: 'En observaciones',
   en_firme: 'En firme',
   sin_firma: 'Sin firma',
   cerrado: 'Cerrado',
@@ -135,3 +136,29 @@ export const plural = (n: number, uno: string, varios: string) => `${n} ${n === 
 
 /** La ruta de la captura de un inventario (fuera del panel, para abrir sin conexión). */
 export const rutaCaptura = (id: string) => `/captura-inventario/${id}`
+
+// ── Firma (6.2 a 6.5) ──
+
+/** 6.2: CAPTACION y ENTRADA (e INGRESO_TOTAL) se firman; INSPECCION y SALIDA no (hoy). Igual que la API. */
+export const requiereFirma = (tipo: TipoInventario): boolean => tipo === 'captacion' || tipo === 'entrada' || tipo === 'ingreso_total'
+
+export const NOMBRE_ESTADO_FIRMANTE: Record<EstadoFirmante, string> = {
+  pendiente: 'Pendiente',
+  notificado: 'Pendiente',
+  firmado: 'Firmó',
+  rechazado: 'Rechazó la firma',
+  bloqueado: 'Bloqueado en la plataforma de firma',
+}
+
+/** Qué es cada elemento, contador o llave, para nombrar las observaciones de quien firma. */
+export function nombresDeDestinos(inv: {
+  espacios: Array<{ nombre: string; elementos: Array<{ id: string; nombre: string }> }>
+  contadores: Array<{ id: string; tipo: TipoContador; numero_medidor: string | null }>
+  llaves: Array<{ id: string; tipo: TipoLlave; descripcion: string | null }>
+}): Map<string, string> {
+  const m = new Map<string, string>()
+  for (const e of inv.espacios) for (const el of e.elementos) m.set(el.id, `${e.nombre} · ${el.nombre}`)
+  for (const c of inv.contadores) m.set(c.id, `Contador de ${NOMBRE_CONTADOR[c.tipo].toLowerCase()}${c.numero_medidor ? ` (${c.numero_medidor})` : ''}`)
+  for (const l of inv.llaves) m.set(l.id, `${NOMBRE_LLAVE[l.tipo].varios}${l.descripcion ? ` · ${l.descripcion}` : ''}`)
+  return m
+}

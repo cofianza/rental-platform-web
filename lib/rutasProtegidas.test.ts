@@ -32,7 +32,7 @@ test('rutas del dashboard requieren sesión, incluidas las que antes faltaban', 
 })
 
 test('rutas públicas, de auth y top-level no requieren sesión', () => {
-  for (const p of ['/', '/vitrina', '/inmueble/123', '/privacidad', '/terminos', '/login', '/registro', '/registro/propietario', '/recuperar-contrasena', '/restablecer-contrasena', '/verificar-email', '/auth/confirmar', '/estudio/tok', '/autorizar/tok', '/firma/tok', '/pago/resultado', '/verificar/x', '/invitacion/x', '/invitacion-miembro/x', '/coarrendatario/x', '/visita/x', '/cargar-documentos/x', '/verificar-identidad/x']) {
+  for (const p of ['/', '/vitrina', '/inmueble/123', '/privacidad', '/terminos', '/login', '/registro', '/registro/propietario', '/recuperar-contrasena', '/restablecer-contrasena', '/verificar-email', '/auth/confirmar', '/estudio/tok', '/autorizar/tok', '/firma/tok', '/pago/resultado', '/verificar/x', '/invitacion/x', '/invitacion-miembro/x', '/coarrendatario/x', '/visita/x', '/cargar-documentos/x', '/verificar-identidad/x', '/inventario-firmante/x']) {
     assert.equal(esRutaProtegida(p), false, p)
   }
 })
