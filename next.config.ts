@@ -27,6 +27,12 @@ const nextConfig: NextConfig = {
           { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
         ],
       },
+      {
+        // Prueba sin conexión del inventario: el navegador revisa el service worker en cada visita (si no, una versión
+        // vieja podría seguir sirviendo la página guardada).
+        source: '/sw-inventario-prueba.js',
+        headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }],
+      },
     ]
   },
   async redirects() {

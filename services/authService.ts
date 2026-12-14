@@ -200,6 +200,14 @@ class AuthService {
   }
 
   /**
+   * Si este navegador guarda el token de renovación. Un refresh que falla por red lo conserva; uno que la API
+   * rechaza lo borra. Así se distingue «sin conexión con Cofianza» de «sin sesión».
+   */
+  tieneTokenDeRenovacion(): boolean {
+    return localStorage.getItem(REFRESH_TOKEN_KEY) !== null
+  }
+
+  /**
    * Refresca el token de acceso.
    * Usa deduplicacion: si ya hay un refresh en curso, reutiliza esa promesa
    * para evitar que dos llamadas simultáneas roten el token y una falle.

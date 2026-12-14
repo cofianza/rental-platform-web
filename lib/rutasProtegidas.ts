@@ -52,6 +52,7 @@ export const PUBLICO_SEGMENTOS = [
   'invitacion',
   'invitacion-miembro',
   'pago',
+  'prueba-inventario',
   'verificar',
   'verificar-identidad',
   'visita',
