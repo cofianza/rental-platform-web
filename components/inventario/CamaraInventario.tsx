@@ -1,0 +1,229 @@
+'use client'
+
+/**
+ * Cámara en vivo de la captura del inventario (5.2 a 5.4): nada de galería ni archivos. Cada foto se guarda en el
+ * teléfono con su huella, la hora, la ubicación y el dispositivo, y se envía cuando haya señal. Sin permiso de
+ * ubicación no se toma ninguna.
+ */
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { IconCamera, IconLoader, IconMapPin, IconRefresh } from '@/components/icons'
+import { Button } from '@/components/ui/Button'
+import {
+  SIN_PERMISO_UBICACION,
+  SIN_UBICACION,
+  encenderCamara,
+  mensajeCamara,
+  mensajeGuardado,
+  miniatura,
+  tomarCuadro,
+  vigilarUbicacion,
+} from '@/lib/inventario/camara'
+import { plural } from '@/lib/inventario/reglas'
+import type { NuevaFoto } from '@/hooks/useCapturaInventario'
+import { useTrampaFoco } from '@/hooks/useTrampaFoco'
+import type { IUbicacion } from '@/types/inventario'
+
+/** 'pausada': iOS la deja en negro o congelada (p. ej. al volver de otra aplicación); no se deja tomar la foto. */
+type EstadoCamara = 'encendiendo' | 'encendida' | 'pausada' | 'apagada'
+
+interface Props {
+  /** Qué se fotografía («Sala · fotos generales», «Sala · Piso»…). */
+  titulo: string
+  ladoMaximo: number
+  onGuardar: (foto: Omit<NuevaFoto, 'destino' | 'destino_id'>) => Promise<void>
+  onCerrar: () => void
+}
+
+export function CamaraInventario({ titulo, ladoMaximo, onGuardar, onCerrar }: Props) {
+  const raizRef = useRef<HTMLDivElement>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const disparadorRef = useRef<HTMLButtonElement>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+  const ubicacionRef = useRef<IUbicacion | null>(null)
+  // Candado contra el doble toque mientras se guarda la anterior.
+  const tomandoRef = useRef(false)
+  const [camara, setCamara] = useState<EstadoCamara>('encendiendo')
+  const [ubicacion, setUbicacion] = useState<IUbicacion | null>(null)
+  const [sinPermisoUbicacion, setSinPermisoUbicacion] = useState(false)
+  const [tomando, setTomando] = useState(false)
+  const [tomadas, setTomadas] = useState(0)
+  const [falla, setFalla] = useState<string | null>(null)
+  const [aviso, setAviso] = useState('')
+  const [intento, setIntento] = useState(0)
+
+  const apagar = useCallback(() => {
+    streamRef.current?.getTracks().forEach((t) => t.stop())
+    streamRef.current = null
+  }, [])
+
+  // La ubicación se sigue mientras la cámara está abierta: cada foto lleva la última.
+  useEffect(
+    () =>
+      vigilarUbicacion(
+        (u) => {
+          ubicacionRef.current = u
+          setUbicacion(u)
+        },
+        () => setSinPermisoUbicacion(true),
+      ),
+    [],
+  )
+
+  useEffect(() => {
+    let vivo = true
+    encenderCamara(ladoMaximo).then(
+      async (stream) => {
+        if (!vivo) {
+          stream.getTracks().forEach((t) => t.stop())
+          return
+        }
+        streamRef.current = stream
+        // iOS apaga la cámara al pasar a otra aplicación: se ofrece encenderla de nuevo.
+        const pista = stream.getVideoTracks()[0]
+        pista?.addEventListener('ended', () => setCamara('apagada'))
+        pista?.addEventListener('mute', () => setCamara((c) => (c === 'encendida' ? 'pausada' : c)))
+        pista?.addEventListener('unmute', () => setCamara((c) => (c === 'pausada' ? 'encendida' : c)))
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream
+          await videoRef.current.play().catch(() => undefined)
+        }
+        setCamara('encendida')
+        setFalla(null)
+        disparadorRef.current?.focus()
+      },
+      (e) => {
+        if (!vivo) return
+        setCamara('apagada')
+        setFalla(mensajeCamara(e))
+      },
+    )
+    return () => {
+      vivo = false
+      apagar()
+    }
+  }, [apagar, intento, ladoMaximo])
+
+  useTrampaFoco(raizRef, onCerrar)
+
+  useEffect(() => {
+    const alSalir = () => apagar()
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('pagehide', alSalir)
+    return () => {
+      document.body.style.overflow = overflow
+      window.removeEventListener('pagehide', alSalir)
+    }
+  }, [apagar])
+
+  const encenderDeNuevo = () => {
+    apagar()
+    setCamara('encendiendo')
+    setFalla(null)
+    setIntento((n) => n + 1)
+  }
+
+  const tomar = async () => {
+    const video = videoRef.current
+    if (!video || tomandoRef.current) return
+    const donde = ubicacionRef.current
+    if (!donde) {
+      setFalla(sinPermisoUbicacion ? SIN_PERMISO_UBICACION : SIN_UBICACION)
+      return
+    }
+    tomandoRef.current = true
+    setTomando(true)
+    setFalla(null)
+    try {
+      const capturada_en = new Date().toISOString()
+      const [cuadro, mini] = await Promise.all([tomarCuadro(video, ladoMaximo), miniatura(video)])
+      await onGuardar({ cuadro, miniatura: mini, ubicacion: donde, capturada_en })
+      setTomadas((n) => n + 1)
+      setAviso(`Foto guardada en el celular (${tomadas + 1}).`)
+    } catch (e) {
+      setFalla(mensajeGuardado(e))
+    } finally {
+      tomandoRef.current = false
+      setTomando(false)
+    }
+  }
+
+  const ubicacionTexto = sinPermisoUbicacion
+    ? 'Sin permiso de ubicación'
+    : ubicacion
+      ? `Ubicación lista (±${Math.round(ubicacion.precision)} m)`
+      : 'Buscando la ubicación…'
+
+  return (
+    <div
+      ref={raizRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Cámara: ${titulo}`}
+      className="fixed inset-0 z-50 flex flex-col bg-black text-white focus:outline-none"
+    >
+      <div className="flex items-center gap-3 px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium">{titulo}</p>
+          <p className="text-xs text-white/70">{tomadas > 0 ? `${plural(tomadas, 'foto tomada', 'fotos tomadas')}` : 'Apunte y toque el botón'}</p>
+        </div>
+        <Button variante="secondary" tamano="sm" className="min-h-11 px-4" onClick={onCerrar}>
+          Listo
+        </Button>
+      </div>
+
+      <div className="relative min-h-0 flex-1">
+        <video ref={videoRef} playsInline muted className="h-full w-full object-contain" />
+        {camara !== 'encendida' && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
+            {camara === 'encendiendo' ? (
+              <>
+                <IconLoader className="h-6 w-6 animate-spin" aria-hidden />
+                <p className="text-sm">Encendiendo la cámara…</p>
+              </>
+            ) : (
+              <>
+                <p className="text-sm">
+                  {camara === 'pausada' ? 'La cámara quedó en pausa.' : (falla ?? 'La cámara se apagó.')}
+                </p>
+                <Button variante="secondary" tamano="lg" onClick={encenderDeNuevo}>
+                  <IconRefresh className="h-5 w-5" aria-hidden />
+                  Encender la cámara
+                </Button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="space-y-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+        <p className={`flex items-center justify-center gap-1.5 text-xs ${sinPermisoUbicacion ? 'text-red-300' : 'text-white/80'}`}>
+          <IconMapPin className="h-4 w-4" aria-hidden />
+          {ubicacionTexto}
+        </p>
+        {falla && camara === 'encendida' && (
+          <p role="alert" className="text-center text-sm text-red-200">
+            {falla}
+          </p>
+        )}
+        <p aria-live="polite" className="sr-only">
+          {aviso}
+        </p>
+        <div className="flex justify-center">
+          <button
+            ref={disparadorRef}
+            type="button"
+            onClick={() => void tomar()}
+            disabled={camara !== 'encendida' || tomando}
+            aria-label="Tomar foto"
+            className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-white bg-white/20 transition active:scale-95 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-400"
+          >
+            {tomando ? <IconLoader className="h-7 w-7 animate-spin" aria-hidden /> : <IconCamera className="h-8 w-8" aria-hidden />}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

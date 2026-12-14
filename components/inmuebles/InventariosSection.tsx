@@ -1,0 +1,176 @@
+'use client'
+
+/**
+ * Inventarios del inmueble (módulo de inventario v1.1, numerales 4 y 5): la lista y el inicio de uno nuevo. La captura
+ * se hace en el inmueble con el celular, en su propia página (abre sin conexión).
+ */
+
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { IconCamera, IconChevronRight, IconClock, IconMapPin } from '@/components/icons'
+import { Button, buttonClasses } from '@/components/ui/Button'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { useInventarios } from '@/hooks/useInventarios'
+import { ApiClientError } from '@/lib/api'
+import { formatDateTime } from '@/lib/constants'
+import { NOMBRE_ESTADO_INVENTARIO, NOMBRE_TIPO_INVENTARIO, TIPOS_QUE_SE_INICIAN, rutaCaptura } from '@/lib/inventario/reglas'
+import { cn } from '@/lib/utils'
+import type { EstadoInventario, TipoQueSeInicia } from '@/types/inventario'
+
+const COLOR_ESTADO: Partial<Record<EstadoInventario, string>> = {
+  borrador: 'bg-amber-50 text-amber-800 ring-amber-200',
+  en_firme: 'bg-primary-50 text-primary-800 ring-primary-200',
+}
+
+interface Props {
+  inmuebleId: string
+  /** El asesor de la inmobiliaria (no quien solo consulta): inicia y captura. */
+  puedeCapturar: boolean
+}
+
+export function InventariosSection({ inmuebleId, puedeCapturar }: Props) {
+  const inv = useInventarios(inmuebleId)
+  const [eligiendo, setEligiendo] = useState(false)
+  const [tipo, setTipo] = useState<TipoQueSeInicia>('captacion')
+  const enCaptura = inv.inventarios.find((i) => i.estado === 'borrador')
+
+  const empezar = async () => {
+    try {
+      const id = await inv.crear(tipo)
+      // Carga completa (no navegación interna): así la página queda guardada entera para abrir sin señal.
+      window.location.assign(rutaCaptura(id))
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'No se pudo iniciar el inventario. Intente de nuevo.')
+      if (e instanceof ApiClientError && e.code === 'INVENTARIO_EN_BORRADOR') void inv.cargar()
+    }
+  }
+
+  return (
+    <section aria-labelledby="titulo-inventarios" className="space-y-3 border-t border-gray-200 pt-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 id="titulo-inventarios" className="text-sm font-medium text-gray-900">
+            Inventarios
+          </h3>
+          <p className="mt-0.5 text-sm text-gray-600">
+            Se toman en el inmueble con el celular: el estado de cada elemento, con fotos. Después de abrirlo una vez con
+            internet, funciona sin señal.
+          </p>
+        </div>
+        {puedeCapturar && !enCaptura && !eligiendo && !inv.cargando && !inv.error && (
+          <Button tamano="sm" className="min-h-10" onClick={() => setEligiendo(true)}>
+            <IconCamera className="h-4 w-4" aria-hidden />
+            Nuevo inventario
+          </Button>
+        )}
+      </div>
+
+      {eligiendo && (
+        <form
+          className="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void empezar()
+          }}
+        >
+          <fieldset>
+            <legend className="mb-2 block text-sm font-medium text-gray-700">¿Qué inventario va a tomar?</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {TIPOS_QUE_SE_INICIAN.map((t) => (
+                <label
+                  key={t.id}
+                  className={cn(
+                    'cursor-pointer rounded-lg border px-4 py-3 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-500',
+                    tipo === t.id ? 'border-primary-600 bg-primary-50' : 'border-gray-300 bg-white hover:bg-gray-50',
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="tipo-inventario"
+                    value={t.id}
+                    checked={tipo === t.id}
+                    onChange={() => setTipo(t.id)}
+                    className="sr-only"
+                  />
+                  <span className="block text-sm font-medium text-gray-900">{t.nombre}</span>
+                  <span className="mt-0.5 block text-xs text-gray-600">{t.ayuda}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <p className="flex items-start gap-2 text-xs text-gray-600">
+            <IconMapPin className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" aria-hidden />
+            Se le pedirá la ubicación del celular: queda registrada con el inventario y con cada foto. Empiece en el
+            inmueble.
+          </p>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variante="secondary" tamano="sm" className="min-h-10" onClick={() => setEligiendo(false)} disabled={inv.creando}>
+              Cancelar
+            </Button>
+            <Button type="submit" tamano="sm" className="min-h-10" disabled={inv.creando}>
+              {inv.creando ? 'Iniciando…' : 'Empezar'}
+            </Button>
+          </div>
+        </form>
+      )}
+
+      {inv.cargando ? (
+        <Skeleton className="h-16 w-full" />
+      ) : inv.error ? (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <p>{inv.error}</p>
+          <button type="button" onClick={() => void inv.cargar()} className="mt-1 min-h-10 font-medium underline underline-offset-2">
+            Reintentar
+          </button>
+        </div>
+      ) : inv.inventarios.length === 0 ? (
+        <p className="rounded-lg border border-dashed border-gray-300 px-4 py-6 text-center text-sm text-gray-600">
+          Este inmueble todavía no tiene inventarios.
+        </p>
+      ) : (
+        <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200">
+          {inv.inventarios.map((i) => {
+            const continuar = puedeCapturar && i.estado === 'borrador'
+            return (
+              <li key={i.id}>
+                {/* Carga completa: la página de captura funciona aparte del panel. */}
+                <a
+                  href={rutaCaptura(i.id)}
+                  className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:outline-none"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-medium text-gray-900">{NOMBRE_TIPO_INVENTARIO[i.tipo]}</span>
+                      <span
+                        className={cn(
+                          'rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset',
+                          COLOR_ESTADO[i.estado] ?? 'bg-gray-50 text-gray-700 ring-gray-200',
+                        )}
+                      >
+                        {NOMBRE_ESTADO_INVENTARIO[i.estado]}
+                      </span>
+                    </span>
+                    <span className="mt-0.5 block text-xs text-gray-600">
+                      Iniciado {formatDateTime(i.created_at)}
+                      {i.creado_por_nombre ? ` por ${i.creado_por_nombre}` : ''}
+                    </span>
+                    {inv.sinEnviar.has(i.id) && (
+                      <span className="mt-1 flex items-center gap-1 text-xs font-medium text-amber-800">
+                        <IconClock className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                        Tiene cambios o fotos sin enviar en este celular: ábralo con señal para enviarlos.
+                      </span>
+                    )}
+                  </span>
+                  <span className={cn(buttonClasses(continuar ? 'primary' : 'secondary', 'sm'), 'pointer-events-none shrink-0')}>
+                    {continuar ? 'Continuar' : 'Ver'}
+                    <IconChevronRight className="h-4 w-4" aria-hidden />
+                  </span>
+                </a>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
+  )
+}

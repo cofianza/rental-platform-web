@@ -46,6 +46,7 @@ export type SeccionId =
   | 'contratos'
   | 'migracion'
   | 'otros'
+  | 'inventario'
   // Adenda 5: un grupo propio en el menú.
   | 'a5d_motor'
   | 'a5d_score'
@@ -150,6 +151,11 @@ export const SECCIONES: Seccion[] = [
   },
   { id: 'contratos', titulo: 'Canon y contratos', ayuda: 'Hasta qué canon se afianza, cuánto puede subir y los plazos del contrato.' },
   { id: 'migracion', titulo: 'Migración de cartera', ayuda: 'Reglas para traer contratos que ya estaban afianzados por fuera de la plataforma.' },
+  {
+    id: 'inventario',
+    titulo: 'Inventario digital',
+    ayuda: 'Las fotos que se exigen en la captura del inventario del inmueble y cuándo una foto se marca como tomada lejos.',
+  },
   { id: 'otros', titulo: 'Otros', ayuda: 'Valores sin sección asignada.' },
   {
     id: 'a5d_motor',
@@ -394,6 +400,39 @@ const META_A5D: Record<string, MetaParametro> = {
       `Con ${v.MAX_INTENTOS_COTEJO}: si a la persona no le aprueban ${v.MAX_INTENTOS_COTEJO === 1 ? 'el primer intento' : `los ${v.MAX_INTENTOS_COTEJO} intentos`}, el contrato se firma en notaría.`,
     rige: 'parcial',
     notaRige: 'Rige con la Adenda 6.1 (autorización de datos versión 3.1), cuando Cofianza la active.',
+  },
+  // Módulo de inventario v1.1, numerales 5.5, 5.6, 5.9 y 12: parámetros operativos de la captura.
+  FOTOS_MINIMAS_ESPACIO: {
+    nombre: 'Fotos generales mínimas por espacio',
+    seccion: 'inventario',
+    unidad: 'num',
+    queHace:
+      'Fotos generales que necesita cada espacio (sala, cocina, cada alcoba…) para cerrar el inventario. Aparte de estas, cada elemento en estado regular, malo o que no funciona, o que requiere limpieza, necesita al menos una foto propia.',
+    ejemplo: (v) =>
+      `Con ${v.FOTOS_MINIMAS_ESPACIO}: un apartamento de 6 espacios necesita al menos ${6 * v.FOTOS_MINIMAS_ESPACIO} fotos generales.`,
+    rige: 'siempre',
+    nota: 'Cambia lo que les falta para cerrarse también a los inventarios que ya están en captura.',
+  },
+  FOTO_LADO_MAXIMO: {
+    nombre: 'Tamaño máximo de las fotos (píxeles del lado mayor)',
+    seccion: 'inventario',
+    unidad: 'num',
+    queHace:
+      'El celular reduce cada foto a este tamaño antes de guardarla. Más grande se ve con más detalle si la cámara del celular lo da, pero ocupa más espacio en el celular y tarda más en enviarse con mala señal.',
+    ejemplo: (v) => `Con ${fmt(v.FOTO_LADO_MAXIMO, true)}: una foto horizontal queda de ${fmt(v.FOTO_LADO_MAXIMO, true)} píxeles de ancho como mucho.`,
+    rige: 'siempre',
+    nota: 'Rige para las fotos que se tomen después del cambio. Las ya tomadas no se modifican y Cofianza las recibe aunque el valor haya bajado.',
+  },
+  DISTANCIA_MAXIMA_METROS: {
+    nombre: 'Distancia para marcar una foto como lejana (metros)',
+    seccion: 'inventario',
+    unidad: 'num',
+    queHace:
+      'Una foto tomada a más de esta distancia del punto donde se tomaron las demás del inventario se marca para que el analista la revise. No impide guardarla ni cerrar el inventario; la marca solo la ve Cofianza.',
+    ejemplo: (v) =>
+      `Con ${fmt(v.DISTANCIA_MAXIMA_METROS, true)}: una foto tomada a ${fmt(v.DISTANCIA_MAXIMA_METROS * 2, true)} metros de donde se tomaron las demás queda marcada.`,
+    rige: 'siempre',
+    nota: 'La marca se calcula cada vez que se consulta el inventario: el cambio también se ve en los ya tomados.',
   },
   SCORE_MINIMO_SOLO: {
     nombre: 'Puntaje mínimo en la central para ir sin segundo firmante',

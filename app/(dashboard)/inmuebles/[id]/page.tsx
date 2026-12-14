@@ -21,6 +21,7 @@ import { HistorialSection } from '@/components/inmuebles/HistorialSection'
 import { GaleriaSection } from '@/components/inmuebles/GaleriaSection'
 import { PlantillaContratoPreview } from '@/components/inmuebles/PlantillaContratoPreview'
 import { InventarioBaseSection } from '@/components/inmuebles/InventarioBaseSection'
+import { InventariosSection } from '@/components/inmuebles/InventariosSection'
 import type { IExpediente } from '@/types/expediente'
 import { TIPO_LABELS, ESTADO_LABELS, ESTADO_BADGE_CLASSES } from '@/components/inmuebles/constants'
 import { EstudiosActivosBadge } from '@/components/inmuebles/InmuebleBadges'
@@ -760,13 +761,17 @@ export default function InmuebleDetailPage() {
               )}
 
               {activeTab === 'inventario' && verInventario && inmueble.inmobiliaria_id && (
-                <InventarioBaseSection
-                  inmuebleId={inmueble.id}
-                  tipoInmueble={inmueble.tipo}
-                  habitaciones={inmueble.habitaciones}
-                  banos={inmueble.banos}
-                  puedeEditar={(isAdmin || isOperador || isInmobiliaria) && !isViewer}
-                />
+                <div className="space-y-6">
+                  <InventarioBaseSection
+                    inmuebleId={inmueble.id}
+                    tipoInmueble={inmueble.tipo}
+                    habitaciones={inmueble.habitaciones}
+                    banos={inmueble.banos}
+                    puedeEditar={(isAdmin || isOperador || isInmobiliaria) && !isViewer}
+                  />
+                  {/* Los toma el asesor de la inmobiliaria (2.4); Cofianza y Gerencia los consultan. */}
+                  <InventariosSection inmuebleId={inmueble.id} puedeCapturar={isInmobiliaria && !isViewer} />
+                </div>
               )}
 
               {activeTab === 'galeria' && (

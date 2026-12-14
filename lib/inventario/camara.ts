@@ -1,0 +1,125 @@
+/**
+ * Cámara y ubicación de la captura del inventario (módulo de inventario v1.1, 5.2 a 5.4 y 5.6): la foto sale del
+ * cuadro de la cámara en vivo (nada de galería ni archivos), reducida a FOTO_LADO_MAXIMO de lado mayor, y su huella
+ * SHA-256 se calcula al tomarla, antes de guardarla en el teléfono.
+ */
+
+import type { IUbicacion } from '@/types/inventario'
+
+const CALIDAD_JPEG = 0.85
+/** Lado mayor de la miniatura que se guarda para mostrar la foto sin conexión. */
+const LADO_MINIATURA = 320
+
+export interface CuadroTomado {
+  bytes: ArrayBuffer
+  ancho: number
+  alto: number
+  /** El FOTO_LADO_MAXIMO con que se redujo. */
+  lado_maximo: number
+}
+
+function lienzo(ancho: number, alto: number): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
+  const canvas = document.createElement('canvas')
+  canvas.width = ancho
+  canvas.height = alto
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('El navegador no pudo preparar la foto.')
+  return { canvas, ctx }
+}
+
+async function aJpeg(canvas: HTMLCanvasElement, calidad: number): Promise<ArrayBuffer> {
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', calidad))
+  if (!blob) throw new ErrorCaptura('El navegador no pudo preparar la foto. Vuelva a tomarla.')
+  return blob.arrayBuffer()
+}
+
+/** Toma el cuadro actual del video como JPEG, con el lado mayor en `ladoMaximo` como mucho. */
+export async function tomarCuadro(video: HTMLVideoElement, ladoMaximo: number): Promise<CuadroTomado> {
+  const anchoVideo = video.videoWidth
+  const altoVideo = video.videoHeight
+  if (!anchoVideo || !altoVideo) throw new ErrorCaptura('La cámara todavía no muestra imagen.')
+  const escala = Math.min(1, ladoMaximo / Math.max(anchoVideo, altoVideo))
+  const ancho = Math.round(anchoVideo * escala)
+  const alto = Math.round(altoVideo * escala)
+  const { canvas, ctx } = lienzo(ancho, alto)
+  ctx.drawImage(video, 0, 0, ancho, alto)
+  return { bytes: await aJpeg(canvas, CALIDAD_JPEG), ancho, alto, lado_maximo: ladoMaximo }
+}
+
+/** Miniatura de la foto para verla en el teléfono mientras no llega a Cofianza. */
+export async function miniatura(video: HTMLVideoElement): Promise<ArrayBuffer> {
+  const escala = Math.min(1, LADO_MINIATURA / Math.max(video.videoWidth, video.videoHeight))
+  const { canvas, ctx } = lienzo(Math.round(video.videoWidth * escala), Math.round(video.videoHeight * escala))
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+  return aJpeg(canvas, 0.7)
+}
+
+/** Huella SHA-256 en hexadecimal (la misma que recalcula la API). */
+export async function huellaSha256(bytes: ArrayBuffer): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', bytes)
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** Pide a la cámara trasera una imagen del tamaño que se va a guardar (`ladoMaximo`), si el celular la da. */
+export async function encenderCamara(ladoMaximo: number): Promise<MediaStream> {
+  if (!navigator.mediaDevices?.getUserMedia) throw new DOMException('Sin cámara', 'NotSupportedError')
+  return navigator.mediaDevices.getUserMedia({
+    video: { facingMode: { ideal: 'environment' }, width: { ideal: ladoMaximo }, height: { ideal: Math.round((ladoMaximo * 3) / 4) } },
+    audio: false,
+  })
+}
+
+export function mensajeCamara(e: unknown): string {
+  const nombre = e instanceof DOMException ? e.name : ''
+  if (nombre === 'NotAllowedError') return 'Sin permiso para usar la cámara. Actívelo en los ajustes del navegador y vuelva a intentarlo.'
+  if (nombre === 'NotFoundError' || nombre === 'OverconstrainedError') return 'Este celular no tiene una cámara disponible.'
+  if (nombre === 'NotReadableError') return 'Otra aplicación está usando la cámara. Ciérrela y vuelva a intentarlo.'
+  if (nombre === 'NotSupportedError') return 'Este navegador no permite usar la cámara en vivo. Abra la página en Safari (iPhone) o Chrome (Android).'
+  return 'No se pudo encender la cámara. Vuelva a intentarlo.'
+}
+
+/** Error propio con un texto para la persona (los del navegador vienen en inglés y no se muestran). */
+export class ErrorCaptura extends Error {}
+
+export function mensajeGuardado(e: unknown): string {
+  if (e instanceof DOMException && e.name === 'QuotaExceededError') {
+    return 'El celular no tiene espacio para guardar más fotos. Libere espacio o conéctese para enviar las que ya tomó.'
+  }
+  if (e instanceof ErrorCaptura) return e.message
+  return 'No se pudo guardar en el celular. Vuelva a intentarlo; si sigue pasando, cierre y abra de nuevo el navegador.'
+}
+
+export const SIN_PERMISO_UBICACION =
+  'Sin permiso de ubicación no se puede tomar el inventario. Actívelo en los ajustes del navegador y vuelva a intentarlo.'
+export const SIN_UBICACION = 'Todavía no hay ubicación. Espere unos segundos al aire libre o cerca de una ventana y vuelva a intentarlo.'
+
+/** Una posición, o por qué no la hay. Sin permiso no se empieza ni se toma ninguna foto (5.4, caso 2). */
+export async function ubicacionActual(): Promise<IUbicacion> {
+  if (!('geolocation' in navigator)) throw new Error('Este navegador no da la ubicación del celular.')
+  return new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, precision: p.coords.accuracy }),
+      (err) => reject(new Error(err.code === err.PERMISSION_DENIED ? SIN_PERMISO_UBICACION : SIN_UBICACION)),
+      { enableHighAccuracy: true, maximumAge: 30_000, timeout: 30_000 },
+    )
+  })
+}
+
+/**
+ * Sigue la ubicación mientras la cámara está encendida: cada foto se guarda con la última posición (5.3).
+ * `alNegar` avisa que se quitó el permiso.
+ */
+export function vigilarUbicacion(alMoverse: (u: IUbicacion) => void, alNegar: () => void): () => void {
+  if (!('geolocation' in navigator)) {
+    alNegar()
+    return () => {}
+  }
+  const id = navigator.geolocation.watchPosition(
+    (p) => alMoverse({ lat: p.coords.latitude, lng: p.coords.longitude, precision: p.coords.accuracy }),
+    (err) => {
+      if (err.code === err.PERMISSION_DENIED) alNegar()
+    },
+    { enableHighAccuracy: true, maximumAge: 30_000, timeout: 30_000 },
+  )
+  return () => navigator.geolocation.clearWatch(id)
+}
