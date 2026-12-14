@@ -4,7 +4,8 @@
  * Página de quien firma el inventario con el asesor (módulo de inventario v1.1, numeral 6.3), sin cuenta: ve el
  * inventario como lo cerró el asesor y, dentro del plazo, agrega observaciones con fotos en cada elemento, contador o
  * juego de llaves. Las observaciones son un anexo: no cambian lo que registró el asesor. Firmar se hace en Auco (la
- * plataforma de firma), con el enlace que le llega por WhatsApp; este enlace de Cofianza le llega por correo.
+ * plataforma de firma), con el enlace que le llega por WhatsApp; este enlace de Cofianza le llega por correo. En firme,
+ * desde aquí descarga el PDF definitivo (8.1) y ve la página para verificarlo (8.2).
  */
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -14,6 +15,9 @@ import {
   IconCamera,
   IconCheckCircle,
   IconClock,
+  IconDownload,
+  IconExternalLink,
+  IconFileCheck,
   IconImage,
   IconLoader,
   IconPlus,
@@ -317,6 +321,94 @@ function Cabecera({ v }: { v: IVistaFirmante }) {
   )
 }
 
+/** 8.1 y 8.2: el PDF definitivo, cuando el inventario quedó en firme. */
+function DocumentoDefinitivo({
+  d,
+  inmobiliaria,
+  onDescargar,
+}: {
+  d: NonNullable<IVistaFirmante['documento_en_firme']>
+  inmobiliaria: string
+  onDescargar: () => Promise<string | null>
+}) {
+  const [abriendo, setAbriendo] = useState(false)
+  // Sin nombre legible la API manda «La inmobiliaria»: en medio de la frase va en minúscula.
+  const aQuien = inmobiliaria === 'La inmobiliaria' ? 'la inmobiliaria' : inmobiliaria
+  const descargar = async () => {
+    setAbriendo(true)
+    try {
+      const aviso = await onDescargar()
+      if (aviso) toast.info(aviso)
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'No se pudo abrir el documento. Intente de nuevo.')
+    } finally {
+      setAbriendo(false)
+    }
+  }
+  return (
+    <section aria-labelledby="titulo-pdf" className="space-y-3 rounded-xl border border-primary-200 bg-primary-50 p-4 text-sm sm:p-6">
+      <h2 id="titulo-pdf" className="flex items-center gap-2 text-base font-semibold text-gray-900">
+        <IconFileCheck className="h-5 w-5 shrink-0 text-primary-700" aria-hidden />
+        PDF definitivo del inventario
+      </h2>
+      {d.listo ? (
+        <>
+          <p className="text-gray-700">
+            Es el inventario en firme, con las firmas que había al generarlo, las observaciones que usted haya agregado y
+            la huella de cada foto. Descárguelo y guárdelo.
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+            <Button className="min-h-11 w-full sm:w-auto" onClick={() => void descargar()} disabled={abriendo}>
+              {abriendo ? <IconLoader className="h-4 w-4 animate-spin" aria-hidden /> : <IconDownload className="h-4 w-4" aria-hidden />}
+              Descargar PDF
+            </Button>
+            {d.verificacion_url && (
+              <a
+                href={d.verificacion_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 font-medium text-primary-700 underline-offset-2 hover:underline"
+              >
+                Página para verificarlo
+                <IconExternalLink className="h-4 w-4" aria-hidden />
+                <span className="sr-only">(abre en otra pestaña)</span>
+              </a>
+            )}
+          </div>
+          {d.sha256 && (
+            <p className="text-xs text-gray-600">
+              Huella SHA-256: <span className="break-all font-mono text-gray-800">{d.sha256}</span>. En la página de
+              verificación puede cargar el PDF y comprobar que no fue alterado.
+            </p>
+          )}
+        </>
+      ) : (
+        <>
+          <p className="flex items-start gap-2 text-gray-700" role="status">
+            <IconClock className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" aria-hidden />
+            <span>
+              {d.espera === 'generando'
+                ? 'El PDF definitivo del inventario se está generando: toque «Descargar PDF» en un momento.'
+                : `Se está preparando el PDF definitivo del inventario.${
+                    d.espera_hasta ? ` Estará listo a más tardar el ${formatDateTime(d.espera_hasta)} (hora de Colombia).` : ''
+                  }`}{' '}
+              {d.enlace_vence
+                ? `Puede descargarlo desde este enlace hasta el ${formatDateTime(d.enlace_vence)} (hora de Colombia); después, pídaselo a ${aQuien}.`
+                : `Lo podrá descargar desde este enlace mientras siga vigente; también puede pedírselo a ${aQuien}.`}
+            </span>
+          </p>
+          {d.espera === 'generando' && (
+            <Button className="min-h-11 w-full sm:w-auto" onClick={() => void descargar()} disabled={abriendo}>
+              {abriendo ? <IconLoader className="h-4 w-4 animate-spin" aria-hidden /> : <IconDownload className="h-4 w-4" aria-hidden />}
+              Descargar PDF
+            </Button>
+          )}
+        </>
+      )}
+    </section>
+  )
+}
+
 export function InventarioFirmante({ token }: { token: string }) {
   const f = useInventarioFirmante(token)
   const [abierta, setAbierta] = useState<string | null>(null)
@@ -384,6 +476,9 @@ export function InventarioFirmante({ token }: { token: string }) {
   return (
     <div className="space-y-6">
       <Cabecera v={v} />
+      {v.documento_en_firme && (
+        <DocumentoDefinitivo d={v.documento_en_firme} inmobiliaria={inv.inmobiliaria} onDescargar={f.abrirDocumento} />
+      )}
       {lleno && firma.recibe_observaciones && (
         <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />

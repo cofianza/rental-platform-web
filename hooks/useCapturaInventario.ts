@@ -40,6 +40,7 @@ import { inventariosService } from '@/services/inventariosService'
 import { useAuthStore } from '@/stores/auth.store'
 import type { IUser } from '@/types/auth'
 import type {
+  CualDocumentoInventario,
   DestinoFoto,
   EstadoElemento,
   IContadorInventario,
@@ -712,14 +713,26 @@ export function useCapturaInventario(id: string) {
     [id, ponerCopia, sincronizar],
   )
 
-  /** Abre el PDF del inventario (el firmado o, mientras tanto, el que se envió a firmar). */
-  const abrirDocumento = useCallback(async () => {
-    try {
-      await abrirEnPestana(async () => (await inventariosService.documentoFirma(id)).url)
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'No se pudo abrir el documento. Intente de nuevo.')
-    }
-  }, [id])
+  /**
+   * Abre un PDF del inventario: el definitivo (8.1), el firmado en la plataforma de firma o el que se envió a firmar.
+   * Al pedir el definitivo se trae la copia al día: si no estaba listo, la API lo empieza a generar y la vista cambia.
+   */
+  const abrirDocumento = useCallback(
+    async (cual: CualDocumentoInventario) => {
+      try {
+        await abrirEnPestana(async () => (await inventariosService.documentoFirma(id, cual)).url)
+        if (cual === 'en_firme') void sincronizar()
+      } catch (e) {
+        if (e instanceof ApiClientError && e.code === 'DOCUMENTO_EN_FIRME_PENDIENTE') {
+          toast.info(e.message)
+          void sincronizar()
+          return
+        }
+        toast.error(e instanceof Error ? e.message : 'No se pudo abrir el documento. Intente de nuevo.')
+      }
+    },
+    [id, sincronizar],
+  )
 
   /** Borra lo que quedó en este celular de un inventario ya cerrado (no llegó a Cofianza y ya no puede llegar). */
   const borrarLoQueQuedo = useCallback(async (): Promise<boolean> => {

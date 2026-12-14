@@ -32,7 +32,7 @@ import { CamaraInventario } from '@/components/inventario/CamaraInventario'
 import { ContadoresSeccion, LlavesSeccion } from '@/components/inventario/ContadoresLlaves'
 import { ElementoCaptura } from '@/components/inventario/ElementoCaptura'
 import { FirmaDialog } from '@/components/inventario/FirmaDialog'
-import { FirmaInventario } from '@/components/inventario/FirmaInventario'
+import { DocumentoEnFirme, FirmaInventario, quienFirmaInventario } from '@/components/inventario/FirmaInventario'
 import { FotosFila, VisorFoto } from '@/components/inventario/FotosInventario'
 import {
   useCapturaInventario,
@@ -543,9 +543,20 @@ export function CapturaInventario({ id }: { id: string }) {
             puedeReenviar={c.puedeCapturar}
             enLinea={c.enLinea}
             onReenviar={() => setFirmaDialog('reenviar')}
-            onAbrirDocumento={() => void c.abrirDocumento()}
+            onAbrirDocumento={(cual) => c.abrirDocumento(cual)}
             onVerFoto={setVisor}
           />
+        )}
+        {/* La versión que estuvo en firme conserva su PDF definitivo (la lista también lo ofrece). */}
+        {seFirma && vista.estado === 'reemplazado' && vista.firma?.documento_en_firme && (
+          <div className="text-sm">
+            <DocumentoEnFirme
+              d={vista.firma.documento_en_firme}
+              quien={quienFirmaInventario(vista, vista.firma)}
+              enLinea={c.enLinea}
+              onAbrir={() => c.abrirDocumento('en_firme')}
+            />
+          </div>
         )}
         {vista.estado === 'borrador' && <CorreccionEnCaptura vista={vista} />}
         {quedoTexto && (

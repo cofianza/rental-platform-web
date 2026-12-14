@@ -7,9 +7,11 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { inventariosConPendientes } from '@/lib/inventario/almacen'
 import { ubicacionActual } from '@/lib/inventario/camara'
 import { esDeLaCuenta } from '@/lib/inventario/cuenta'
+import { abrirEnPestana } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth.store'
 import { inventariosService } from '@/services/inventariosService'
 import type { IInventarioResumen, TipoQueSeInicia } from '@/types/inventario'
@@ -81,5 +83,14 @@ export function useInventarios(inmuebleId: string) {
     [inmuebleId],
   )
 
-  return { inventarios, cargando, error, creando, sinEnviar, cargar, crear }
+  /** 8.1 y 10.1: abre el PDF definitivo de un inventario de la lista (enlace de 10 minutos). */
+  const abrirDocumento = useCallback(async (id: string) => {
+    try {
+      await abrirEnPestana(async () => (await inventariosService.documentoFirma(id, 'en_firme')).url)
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'No se pudo abrir el documento. Intente de nuevo.')
+    }
+  }, [])
+
+  return { inventarios, cargando, error, creando, sinEnviar, cargar, crear, abrirDocumento }
 }

@@ -1,14 +1,15 @@
 'use client'
 
 /**
- * Inventarios del inmueble (módulo de inventario v1.1, numerales 4, 5, 6.1 y 6.4): la lista y el inicio de uno nuevo. La
- * captura se hace en el inmueble con el celular, en su propia página (abre sin conexión). Cada corrección de uno
- * cerrado es una versión nueva y aparece en la lista junto a la anterior.
+ * Inventarios del inmueble (módulo de inventario v1.1, numerales 4, 5, 6.1, 6.4 y 10.1): la lista y el inicio de uno
+ * nuevo. La captura se hace en el inmueble con el celular, en su propia página (abre sin conexión). Cada corrección de
+ * uno cerrado es una versión nueva y aparece en la lista junto a la anterior; el que quedó en firme trae su PDF
+ * definitivo (8.1), también si después lo corrigió una versión nueva.
  */
 
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { IconCamera, IconChevronRight, IconClock, IconMapPin } from '@/components/icons'
+import { IconCamera, IconChevronRight, IconClock, IconDownload, IconLoader, IconMapPin } from '@/components/icons'
 import { Button, buttonClasses } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useInventarios } from '@/hooks/useInventarios'
@@ -38,6 +39,7 @@ export function InventariosSection({ inmuebleId, puedeCapturar }: Props) {
   const inv = useInventarios(inmuebleId)
   const [eligiendo, setEligiendo] = useState(false)
   const [tipo, setTipo] = useState<TipoQueSeInicia>('captacion')
+  const [abriendoPdf, setAbriendoPdf] = useState<string | null>(null)
   const enCaptura = inv.inventarios.find((i) => i.estado === 'borrador')
 
   const empezar = async () => {
@@ -180,6 +182,34 @@ export function InventariosSection({ inmuebleId, puedeCapturar }: Props) {
                     <IconChevronRight className="h-4 w-4" aria-hidden />
                   </span>
                 </a>
+                {/* Fuera del enlace: un botón dentro de un <a> no es válido. */}
+                {i.pdf_listo && (
+                  <div className="-mt-2 px-4 pb-3">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setAbriendoPdf(i.id)
+                        try {
+                          await inv.abrirDocumento(i.id)
+                        } finally {
+                          setAbriendoPdf(null)
+                        }
+                      }}
+                      disabled={abriendoPdf === i.id}
+                      aria-label={`PDF definitivo del inventario de ${NOMBRE_TIPO_INVENTARIO[i.tipo].toLowerCase().replace('cofianza', 'Cofianza')}${
+                        i.version > 1 || i.estado === 'reemplazado' ? `, versión ${i.version}` : ''
+                      }`}
+                      className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-primary-700 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-60"
+                    >
+                      {abriendoPdf === i.id ? (
+                        <IconLoader className="h-4 w-4 animate-spin" aria-hidden />
+                      ) : (
+                        <IconDownload className="h-4 w-4" aria-hidden />
+                      )}
+                      PDF definitivo
+                    </button>
+                  </div>
+                )}
               </li>
             )
           })}

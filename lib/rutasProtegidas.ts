@@ -57,6 +57,7 @@ export const PUBLICO_SEGMENTOS = [
   'pago',
   'verificar',
   'verificar-identidad',
+  'verificar-inventario',
   'visita',
 ] as const
 

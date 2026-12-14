@@ -19,6 +19,11 @@ export const inventarioFirmanteService = {
     return (await apiClient.get<IVistaFirmante>(base(token))).data
   },
 
+  /** 8.1: enlace firmado (10 minutos) del PDF definitivo. 409 si todavía no está. */
+  async documento(token: string): Promise<{ url: string }> {
+    return (await apiClient.get<{ url: string }>(`${base(token)}/documento`)).data
+  },
+
   /** Idempotente: la misma observación (mismo id y contenido) no se duplica al reintentar. */
   async observar(token: string, observacion: IObservacionPorEnviar): Promise<IObservacionFirmante> {
     return (await apiClient.post<IObservacionFirmante>(`${base(token)}/observaciones`, observacion)).data

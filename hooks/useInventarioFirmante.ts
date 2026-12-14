@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ApiClientError } from '@/lib/api'
 import { esErrorTransitorio, mensajeParaProspecto } from '@/lib/errorMessages'
 import { dispositivoId } from '@/lib/inventario/almacen'
+import { abrirEnPestana } from '@/lib/utils'
 import { inventarioFirmanteService } from '@/services/inventarioFirmanteService'
 import type { DestinoObservacion, IUbicacion, IVistaFirmante } from '@/types/inventario'
 
@@ -117,5 +118,17 @@ export function useInventarioFirmante(token: string) {
     [token, cargar],
   )
 
-  return { vista, cargando, error, cargar, guardarObservacion }
+  /** 8.1: abre el PDF definitivo (enlace de 10 minutos). Lanza con el mensaje para la persona si no se pudo. */
+  /** Abre el PDF definitivo. Si todavía se está generando, devuelve el aviso de la API (no es un error). */
+  const abrirDocumento = useCallback(async (): Promise<string | null> => {
+    try {
+      await abrirEnPestana(async () => (await inventarioFirmanteService.documento(token)).url)
+      return null
+    } catch (e) {
+      if (e instanceof ApiClientError && e.code === 'DOCUMENTO_EN_FIRME_PENDIENTE') return e.message
+      throw new Error(mensajeParaProspecto(e, 'No se pudo abrir el documento. Intente de nuevo.'))
+    }
+  }, [token])
+
+  return { vista, cargando, error, cargar, guardarObservacion, abrirDocumento }
 }

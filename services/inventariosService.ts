@@ -5,6 +5,7 @@
 import { apiClient, ApiClientError } from '@/lib/api'
 import { ERROR_MESSAGES } from '@/lib/constants'
 import type {
+  CualDocumentoInventario,
   ICambiosInventario,
   ICrearInventario,
   IDatosParaFirmar,
@@ -69,9 +70,17 @@ export const inventariosService = {
     return (await apiClient.post<IInventarioDetalle>(`/inventarios/${id}/firma`, firma)).data
   },
 
-  /** Enlace firmado (corto) del PDF: el firmado o, mientras tanto, el que se envió a firmar. */
-  async documentoFirma(id: string): Promise<{ url: string; firmado: boolean }> {
-    return (await apiClient.get<{ url: string; firmado: boolean }>(`/inventarios/${id}/firma/documento`)).data
+  /**
+   * Enlace firmado (10 minutos) de un PDF del inventario. Sin `cual`: el definitivo si ya está; si no, el firmado; si
+   * no, el que se envió a firmar. Con `cual = 'en_firme'` y el definitivo sin generar: 409 con lo que falta (y la API lo
+   * empieza a generar si nada lo espera).
+   */
+  async documentoFirma(
+    id: string,
+    cual?: CualDocumentoInventario,
+  ): Promise<{ url: string; firmado: boolean; documento?: CualDocumentoInventario }> {
+    const q = cual ? `?cual=${cual}` : ''
+    return (await apiClient.get<{ url: string; firmado: boolean; documento?: CualDocumentoInventario }>(`/inventarios/${id}/firma/documento${q}`)).data
   },
 
   /** 6.1, caso 7: crea la versión nueva (en captura) que corrige esta, con su motivo. */

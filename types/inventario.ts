@@ -137,6 +137,8 @@ export interface IInventarioResumen {
   created_at: string
   updated_at: string
   creado_por_nombre: string | null
+  /** 8.1: ya tiene su PDF definitivo (también una versión reemplazada que estuvo en firme). Ausente en una API anterior. */
+  pdf_listo?: boolean
 }
 
 export interface IUbicacion {
@@ -273,6 +275,45 @@ export interface IFirmaInventario {
   } | null
   puede_reenviar: boolean
   observaciones: IObservacionFirmante[]
+  /** 8.1 y 8.2: el PDF definitivo; null si el inventario todavía no está en firme. Ausente en una API anterior. */
+  documento_en_firme?: IDocumentoEnFirme | null
+}
+
+/**
+ * Por qué el PDF definitivo todavía no está: 'asesor' (se espera su firma hasta `espera_hasta`; después se genera sin
+ * ella), 'archivo' (se guarda el documento firmado, hasta `espera_hasta`) o 'generando'.
+ */
+export type EsperaDocumentoEnFirme = 'asesor' | 'archivo' | 'generando'
+
+export interface IDocumentoEnFirme {
+  listo: boolean
+  /** Huella SHA-256 del PDF (64 hexadecimales). */
+  sha256: string | null
+  generado_en: string | null
+  /** 8.2: la página pública donde cualquiera con el enlace compara la huella del archivo. */
+  verificacion_url: string | null
+  espera: EsperaDocumentoEnFirme | null
+  /** Hasta cuándo se espera la firma del asesor o el documento firmado; después se genera igual. */
+  espera_hasta?: string | null
+  /** Se generó sin la firma del asesor: si firma después, su firma queda solo en el documento de la plataforma. */
+  sin_firma_asesor?: boolean
+}
+
+/** Cuál PDF pedir: el definitivo, el firmado en la plataforma de firma o el que se envió a firmar. */
+export type CualDocumentoInventario = 'en_firme' | 'firmado' | 'enviado'
+
+/** 8.2: lo que muestra la página pública de verificación. Sin personas, dirección ni fotos. */
+export interface IVerificacionInventario {
+  tipo: TipoInventario
+  version: number
+  en_firme_en: string | null
+  generado_en: string
+  sha256: string
+  /** false = una versión nueva corrigió este inventario (el PDF sigue siendo el de la versión que estuvo en firme). */
+  vigente: boolean
+  reemplazado_en: string | null
+  inmobiliaria: string
+  ciudad: string | null
 }
 
 export interface IPersonaFirma {
@@ -339,6 +380,16 @@ export interface IVistaFirmante {
     ya_firmo: boolean
   }
   observaciones: IObservacionFirmante[]
+  /** 8.1: el PDF definitivo, para descargarlo desde este enlace; null si todavía no está en firme. */
+  documento_en_firme?: {
+    listo: boolean
+    sha256: string | null
+    verificacion_url: string | null
+    espera?: EsperaDocumentoEnFirme | null
+    espera_hasta?: string | null
+    /** Hasta cuándo sirve este enlace para descargarlo. */
+    enlace_vence?: string
+  } | null
   parametros: { foto_lado_maximo: number; max_fotos_por_observacion: number; max_observaciones: number }
 }
 

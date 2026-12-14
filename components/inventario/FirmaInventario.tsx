@@ -5,16 +5,34 @@
  * firma y cómo va, el plazo para firmar y agregar observaciones, el documento y lo que agregó quien firma desde su
  * enlace (anexo: no cambia lo del asesor). Si el envío falló o hay que corregir los datos: «Cambiar datos y reenviar».
  * El estado lo decide la firma del arrendatario o del propietario (6.4 y 6.5); la del asesor solo completa el documento.
+ * En firme, el PDF definitivo (8.1) con su huella y la página pública para verificarlo (8.2).
  */
 
-import { useMemo } from 'react'
-import { IconAlertTriangle, IconCheckCircle, IconClock, IconFileText, IconImage, IconPencil } from '@/components/icons'
+import { useMemo, useState } from 'react'
+import {
+  IconAlertTriangle,
+  IconCheckCircle,
+  IconClock,
+  IconDownload,
+  IconExternalLink,
+  IconFileCheck,
+  IconFileText,
+  IconImage,
+  IconLoader,
+  IconPencil,
+} from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import type { FotoVista, VistaInventario } from '@/hooks/useCapturaInventario'
 import { formatDate, formatDateTime } from '@/lib/constants'
 import { NOMBRE_ESTADO_FIRMANTE, nombresDeDestinos } from '@/lib/inventario/reglas'
 import { cn } from '@/lib/utils'
-import type { IFirmaInventario, IObservacionFirmante } from '@/types/inventario'
+import type {
+  CualDocumentoInventario,
+  EsperaDocumentoEnFirme,
+  IDocumentoEnFirme,
+  IFirmaInventario,
+  IObservacionFirmante,
+} from '@/types/inventario'
 
 const NOMBRE_CONTRATO = { arrendamiento: 'contrato de arrendamiento', mandato: 'contrato de mandato' } as const
 
@@ -24,16 +42,26 @@ const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 const elDia = (iso: string) => `el ${formatDateTime(iso)} (hora de Colombia)`
 
 /**
- * El estado de la firma en una línea. `quien` es el arrendatario o el propietario; `faltaAsesor`, si él ya firmó y el
- * asesor todavía no (su enlace le llega por WhatsApp cuando firma el otro).
+ * Lo que falta del asesor, si él ya firmó y el asesor todavía no (su enlace le llega por WhatsApp cuando firma el
+ * otro). Si el PDF definitivo ya salió sin su firma, firmar ahora solo completa el documento de la plataforma de firma.
  */
+function faltaElAsesor(faltaAsesor: boolean, d: IDocumentoEnFirme | null | undefined): string {
+  if (!faltaAsesor) return ''
+  const base = ' Falta la firma del asesor por la inmobiliaria, con el enlace que le llegó por WhatsApp.'
+  if (d?.listo && d.sin_firma_asesor)
+    return `${base} El PDF definitivo ya se generó sin ella: si firma ahora, su firma queda en el documento firmado de la plataforma de firma, no en el PDF definitivo.`
+  if (!d?.listo && d?.espera === 'asesor' && d.espera_hasta)
+    return `${base} Si firma antes del ${formatDateTime(d.espera_hasta)} (hora de Colombia), su firma queda en el PDF definitivo.`
+  return base
+}
+
+/** El estado de la firma en una línea. `quien` es el arrendatario o el propietario; `asesor`, lo que falta de él. */
 function situacion(
   estado: VistaInventario['estado'],
   f: IFirmaInventario,
   quien: string,
-  faltaAsesor: boolean,
+  asesor: string,
 ): { texto: string; tono: 'info' | 'ok' | 'alerta' } {
-  const asesor = faltaAsesor ? ' Falta la firma del asesor por la inmobiliaria, con el enlace que le llegó por WhatsApp.' : ''
   switch (estado) {
     case 'en_observaciones':
       return {
@@ -59,6 +87,104 @@ function situacion(
         tono: 'info',
       }
   }
+}
+
+/** Por qué el PDF definitivo todavía no está y hasta cuándo se espera (lo calcula la API). */
+function textoEspera(espera: EsperaDocumentoEnFirme, hasta: string | null | undefined): string {
+  const fecha = hasta ? `${formatDateTime(hasta)} (hora de Colombia)` : null
+  switch (espera) {
+    case 'asesor':
+      return fecha
+        ? `Se genera cuando el asesor firme por la inmobiliaria en la plataforma de firma. Si no ha firmado el ${fecha}, se genera sin su firma.`
+        : 'Se genera cuando el asesor firme por la inmobiliaria en la plataforma de firma; si no firma, se genera sin su firma un día después de quedar en firme.'
+    case 'archivo':
+      return fecha
+        ? `Se genera cuando Cofianza guarde el documento firmado que devuelve la plataforma de firma. Si no ha llegado el ${fecha}, se genera sin él.`
+        : 'Se genera cuando Cofianza guarde el documento firmado que devuelve la plataforma de firma; si no llega, se genera sin él un día después de la firma.'
+    default:
+      return 'Se está generando: toque «Descargar PDF definitivo» en un momento.'
+  }
+}
+
+/** 8.1 y 8.2: el PDF definitivo del inventario en firme, su huella y la página para verificarlo. */
+export function DocumentoEnFirme({
+  d,
+  quien,
+  enLinea,
+  onAbrir,
+}: {
+  d: IDocumentoEnFirme
+  quien: string
+  enLinea: boolean
+  onAbrir: () => Promise<void> | void
+}) {
+  const [abriendo, setAbriendo] = useState(false)
+  const abrir = async () => {
+    setAbriendo(true)
+    try {
+      await onAbrir()
+    } finally {
+      setAbriendo(false)
+    }
+  }
+  const descargable = d.listo || d.espera === 'generando'
+  return (
+    <div className="space-y-2 rounded-lg border border-primary-200 bg-primary-50 px-3 py-3">
+      <h3 className="flex items-center gap-2 font-medium text-gray-900">
+        <IconFileCheck className="h-4 w-4 shrink-0 text-primary-700" aria-hidden />
+        PDF definitivo
+      </h3>
+      {d.listo ? (
+        <>
+          <p className="text-gray-700">
+            {d.generado_en ? `Generado ${elDia(d.generado_en)}. ` : ''}Es el inventario en firme con las observaciones{' '}
+            {quien === 'el propietario' ? 'del propietario' : 'del arrendatario'}, las firmas que había al generarlo, la
+            huella de cada foto y el registro de auditoría.
+            {d.sin_firma_asesor &&
+              ' Se generó sin la firma del asesor: si firma después, su firma queda en el documento firmado de la plataforma de firma, no en este PDF.'}
+          </p>
+          {d.sha256 && (
+            <p className="text-xs text-gray-600">
+              Huella SHA-256 del PDF: <span className="break-all font-mono text-gray-800">{d.sha256}</span>
+            </p>
+          )}
+        </>
+      ) : (
+        <p className="flex items-start gap-2 text-gray-700" role="status">
+          <IconClock className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" aria-hidden />
+          <span>{textoEspera(d.espera ?? 'generando', d.espera_hasta)}</span>
+        </p>
+      )}
+      {(descargable || (d.listo && d.verificacion_url)) && (
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          {descargable && (
+            <Button className="min-h-11 w-full sm:w-auto" onClick={() => void abrir()} disabled={!enLinea || abriendo}>
+              {abriendo ? <IconLoader className="h-4 w-4 animate-spin" aria-hidden /> : <IconDownload className="h-4 w-4" aria-hidden />}
+              Descargar PDF definitivo
+            </Button>
+          )}
+          {d.listo && d.verificacion_url && (
+            <a
+              href={d.verificacion_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 text-sm font-medium text-primary-700 underline-offset-2 hover:underline"
+            >
+              Página para verificarlo
+              <IconExternalLink className="h-4 w-4" aria-hidden />
+              <span className="sr-only">(abre en otra pestaña)</span>
+            </a>
+          )}
+        </div>
+      )}
+      {d.listo && d.verificacion_url && (
+        <p className="text-xs text-gray-600">
+          Quien tenga el PDF puede cargarlo en esa página: compara su huella con la que guardó Cofianza y dice si fue
+          alterado. El enlace también va impreso en el PDF.
+        </p>
+      )}
+    </div>
+  )
 }
 
 function Observacion({
@@ -104,6 +230,10 @@ function Observacion({
   )
 }
 
+/** Quien firma con el asesor: el propietario (mandato o captación) o el arrendatario. */
+export const quienFirmaInventario = (vista: VistaInventario, firma: IFirmaInventario): string =>
+  (firma.intento ? firma.intento.anexo.contrato === 'mandato' : vista.tipo === 'captacion') ? 'el propietario' : 'el arrendatario'
+
 interface Props {
   vista: VistaInventario
   firma: IFirmaInventario
@@ -111,7 +241,7 @@ interface Props {
   puedeReenviar: boolean
   enLinea: boolean
   onReenviar: () => void
-  onAbrirDocumento: () => void
+  onAbrirDocumento: (cual: CualDocumentoInventario) => Promise<void> | void
   onVerFoto: (f: FotoVista) => void
 }
 
@@ -119,10 +249,10 @@ export function FirmaInventario({ vista, firma, puedeReenviar, enLinea, onReenvi
   const nombres = useMemo(() => nombresDeDestinos(vista), [vista])
   const intento = firma.intento
   const fallo = !intento || intento.estado === 'fallido' || intento.estado === 'incompleto' || intento.estado === 'cancelado'
-  const quien = (intento ? intento.anexo.contrato === 'mandato' : vista.tipo === 'captacion') ? 'el propietario' : 'el arrendatario'
+  const quien = quienFirmaInventario(vista, firma)
   const firmo = (q: 'firmante' | 'asesor') => intento?.firmantes.find((f) => f.quien === q)?.estado === 'firmado'
   const faltaAsesor = intento?.estado === 'en_firma' && firmo('firmante') && !firmo('asesor')
-  const s = situacion(vista.estado, firma, quien, faltaAsesor)
+  const s = situacion(vista.estado, firma, quien, faltaElAsesor(faltaAsesor, firma.documento_en_firme))
   const reenviable = puedeReenviar && firma.puede_reenviar
 
   return (
@@ -190,10 +320,24 @@ export function FirmaInventario({ vista, firma, puedeReenviar, enLinea, onReenvi
         </>
       )}
 
+      {firma.documento_en_firme && (
+        <DocumentoEnFirme
+          d={firma.documento_en_firme}
+          quien={quien}
+          enLinea={enLinea}
+          onAbrir={() => onAbrirDocumento('en_firme')}
+        />
+      )}
+
       {(intento?.documento || reenviable) && (
         <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:flex-wrap">
           {intento?.documento && (
-            <Button variante="secondary" className="min-h-11 w-full sm:w-auto" onClick={onAbrirDocumento} disabled={!enLinea}>
+            <Button
+              variante="secondary"
+              className="min-h-11 w-full sm:w-auto"
+              onClick={() => onAbrirDocumento(intento.firmado ? 'firmado' : 'enviado')}
+              disabled={!enLinea}
+            >
               <IconFileText className="h-4 w-4" aria-hidden />
               {intento.firmado ? 'Ver documento firmado' : 'Ver documento enviado a firmar'}
             </Button>
