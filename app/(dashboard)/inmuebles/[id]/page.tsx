@@ -20,6 +20,7 @@ import { ExpedientesSection } from '@/components/inmuebles/ExpedientesSection'
 import { HistorialSection } from '@/components/inmuebles/HistorialSection'
 import { GaleriaSection } from '@/components/inmuebles/GaleriaSection'
 import { PlantillaContratoPreview } from '@/components/inmuebles/PlantillaContratoPreview'
+import { InventarioBaseSection } from '@/components/inmuebles/InventarioBaseSection'
 import type { IExpediente } from '@/types/expediente'
 import { TIPO_LABELS, ESTADO_LABELS, ESTADO_BADGE_CLASSES } from '@/components/inmuebles/constants'
 import { EstudiosActivosBadge } from '@/components/inmuebles/InmuebleBadges'
@@ -47,6 +48,7 @@ import {
   IconFileText,
   IconLoader,
   IconRefresh,
+  IconClipboardList,
 } from '@/components/icons'
 import { inmuebleService } from '@/services/inmuebleService'
 import { contratoService } from '@/services/contratoService'
@@ -59,7 +61,7 @@ import type { EstadoContrato } from '@/types/contrato'
 import { cn } from '@/lib/utils'
 import { etiquetaMunicipio } from '@/lib/municipios'
 
-type TabId = 'info' | 'expedientes' | 'historial' | 'galeria' | 'contrato'
+type TabId = 'info' | 'expedientes' | 'historial' | 'galeria' | 'contrato' | 'inventario'
 
 export default function InmuebleDetailPage() {
   const params = useParams()
@@ -113,6 +115,8 @@ export default function InmuebleDetailPage() {
   const canEdit = (isAdmin || isOperador || isPropietario || isInmobiliaria) && !isViewer
   const canDeactivate = isAdmin
   const canCreate = (isAdmin || isOperador || isPropietario || isInmobiliaria) && !isViewer
+  // Inventario base: la inmobiliaria y Cofianza (Gerencia solo lee). La API decide; esto solo evita mostrar un 403.
+  const verInventario = isInmobiliaria || isAdmin || isOperador || user?.rol === 'gerencia_consulta'
 
   // Cargar inmueble.
   // opts.silent = refresco EN SITIO (p. ej. tras terminar el contrato): NO toca
@@ -488,6 +492,10 @@ export default function InmuebleDetailPage() {
     { id: 'expedientes' as TabId, label: 'Estudios', icon: IconFolderOpen },
     { id: 'historial' as TabId, label: 'Historial', icon: IconHistory },
     { id: 'galeria' as TabId, label: 'Galería', icon: IconImages },
+    // Inventario base (módulo de inventario v1.1, numeral 3). Fase 1: solo inmobiliarias; el propietario directo no lo ve.
+    ...(verInventario && inmueble?.inmobiliaria_id
+      ? [{ id: 'inventario' as TabId, label: 'Inventario', icon: IconClipboardList }]
+      : []),
   ]
 
   return (
@@ -749,6 +757,16 @@ export default function InmuebleDetailPage() {
 
               {activeTab === 'historial' && (
                 <HistorialSection inmuebleId={inmueble.id} />
+              )}
+
+              {activeTab === 'inventario' && verInventario && inmueble.inmobiliaria_id && (
+                <InventarioBaseSection
+                  inmuebleId={inmueble.id}
+                  tipoInmueble={inmueble.tipo}
+                  habitaciones={inmueble.habitaciones}
+                  banos={inmueble.banos}
+                  puedeEditar={(isAdmin || isOperador || isInmobiliaria) && !isViewer}
+                />
               )}
 
               {activeTab === 'galeria' && (
