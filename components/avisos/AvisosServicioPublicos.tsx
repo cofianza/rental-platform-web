@@ -16,9 +16,16 @@ import { useAvisosServicioStore } from '@/stores/avisosServicio.store'
 import type { IAvisoVisible } from '@/types/avisosServicio'
 import { AvisoServicioCard } from './AvisoServicioCard'
 
-/** Páginas por enlace que no abre un prospecto: la invitación a un miembro y la verificación de un certificado. */
+/**
+ * Páginas por enlace que no abre un prospecto: la invitación a un miembro, la verificación de un certificado y la
+ * prueba interna del inventario.
+ */
 function esPaginaDeProspecto(pathname: string): boolean {
-  return !pathname.startsWith('/invitacion-miembro') && !/^\/verificar(\/|$)/.test(pathname)
+  return (
+    !pathname.startsWith('/invitacion-miembro') &&
+    !/^\/verificar(\/|$)/.test(pathname) &&
+    !pathname.startsWith('/prueba-inventario')
+  )
 }
 
 export function AvisosServicioPublicos() {
