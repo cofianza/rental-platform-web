@@ -2,7 +2,7 @@
 
 /**
  * Datos de la firma del inventario (módulo de inventario v1.1, numeral 6.2): de qué contrato es anexo (número y fecha)
- * y quién firma con el asesor. Se piden al cerrarlo (CAPTACION y ENTRADA) y en «Corregir y reenviar». En ENTRADA se
+ * y quién firma con el asesor. Se piden al cerrarlo (CAPTACION y ENTRADA) y en «Cambiar datos y reenviar». En ENTRADA se
  * elige uno de los contratos firmados del inmueble y uno de sus arrendatarios; si el contrato no está en la plataforma,
  * se escriben su número y su fecha.
  */
@@ -11,7 +11,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import Link from 'next/link'
 import { IconAlertTriangle, IconLoader, IconRefresh } from '@/components/icons'
 import { Modal, ModalAcciones, botonModal } from '@/components/ui/Modal'
-import { formatDate } from '@/lib/constants'
+import { formatDate, formatDateTime } from '@/lib/constants'
 import { mensajeErrorFirma } from '@/hooks/useCapturaInventario'
 import { cn } from '@/lib/utils'
 import type { IContratoCandidato, IDatosParaFirmar, IFirmaPorEnviar, IPersonaFirma, TipoDocumentoFirmante } from '@/types/inventario'
@@ -28,6 +28,9 @@ const TIPOS_DOCUMENTO: Array<{ id: TipoDocumentoFirmante; nombre: string }> = [
 ]
 
 const NOMBRE_ESTADO_CONTRATO: Record<string, string> = { firmado: 'firmado', vigente: 'vigente', finalizado: 'finalizado' }
+
+/** «a», «a y b», «a, b y c». */
+const enumerar = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}` : (xs[0] ?? ''))
 
 /** Hoy en Colombia (AAAA-MM-DD): la fecha del contrato no puede ser posterior. */
 const hoyColombia = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date())
@@ -116,12 +119,14 @@ interface Props {
   modo: 'cerrar' | 'reenviar'
   /** Qué pasa al cerrar (lo de la versión que reemplaza, si aplica). Solo en 'cerrar'. */
   avisoCierre?: string
+  /** El plazo que ya corre (lo fijó el primer envío que salió). Solo en 'reenviar'; null si ninguno salió. */
+  plazoHasta?: string | null
   cargarDatos: () => Promise<IDatosParaFirmar>
   /** true si salió (el diálogo se cierra); false = se queda con lo escrito. */
   onEnviar: (firma: IFirmaPorEnviar) => Promise<boolean>
 }
 
-export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, cargarDatos, onEnviar }: Props) {
+export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, plazoHasta, cargarDatos, onEnviar }: Props) {
   const base = useId()
   const [datos, setDatos] = useState<IDatosParaFirmar | null>(null)
   const [errorCarga, setErrorCarga] = useState<string | null>(null)
@@ -172,7 +177,7 @@ export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, cargarDatos, o
   }, [isOpen, cargar])
 
   const mandato = datos?.contrato === 'mandato'
-  const quien = datos?.calidad_firmante === 'propietario' ? 'el propietario' : 'el arrendatario'
+  const quien = !datos ? 'quien firma con usted' : datos.calidad_firmante === 'propietario' ? 'el propietario' : 'el arrendatario'
   const contrato: IContratoCandidato | null = datos?.contratos.find((c) => c.id === contratoId) ?? null
   const conContrato = Boolean(contrato)
   const escribeContrato = mandato || contratoId === 'otro'
@@ -194,12 +199,16 @@ export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, cargarDatos, o
     if (!datos || enCurso.current) return
     if (!mandato && !contratoId) {
       setErrores({ contrato: 'Elija el contrato del que este inventario es anexo.' })
+      document.getElementById(`${base}-contrato`)?.focus()
       return
     }
     const e = validar(persona, conContrato, numero, fecha)
     setErrores(e)
     if (Object.keys(e).length) {
-      document.getElementById(`${base}-${Object.keys(e)[0]}`)?.focus()
+      // Con un contrato elegido, el nombre y el documento no se escriben: el foco va al contrato.
+      const primero = Object.keys(e)[0]
+      const campo = conContrato && ['nombre', 'tipo_documento', 'numero_documento'].includes(primero) ? 'contrato' : primero
+      document.getElementById(`${base}-${campo}`)?.focus()
       return
     }
     enCurso.current = true
@@ -225,7 +234,7 @@ export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, cargarDatos, o
   const describir = (campo: string, ayuda?: boolean) =>
     errores[campo as keyof Errores] ? `${base}-${campo}-error` : ayuda ? `${base}-${campo}-ayuda` : undefined
 
-  const titulo = modo === 'cerrar' ? 'Cerrar y enviar a firmar' : 'Corregir y reenviar a firmar'
+  const titulo = modo === 'cerrar' ? 'Cerrar y enviar a firmar' : 'Cambiar datos y reenviar a firmar'
   const accion = modo === 'cerrar' ? 'Cerrar y enviar a firmar' : 'Reenviar a firmar'
 
   return (
@@ -255,14 +264,18 @@ export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, cargarDatos, o
       <div className="space-y-4 text-sm text-gray-800">
         {modo === 'cerrar' ? (
           <p className="leading-relaxed">
-            {avisoCierre ?? 'Después de cerrarlo ya no se puede cambiar.'} Al cerrarlo se envía a firmar: usted firma por la
-            inmobiliaria y {quien} recibe por correo el enlace de la plataforma de firma y el de Cofianza para revisar el
-            inventario y agregar observaciones con fotos dentro del plazo.
+            {avisoCierre ?? 'Después de cerrarlo ya no se puede cambiar.'} Al cerrarlo se envía a firmar: {quien} recibe por
+            WhatsApp, desde Auco (la plataforma de firma), el enlace para firmar, y por correo el de Cofianza para revisar el
+            inventario y agregar observaciones con fotos dentro del plazo. Cuando {quien} firme, a usted le llega por WhatsApp
+            el enlace para firmar por la inmobiliaria.
           </p>
         ) : (
           <p className="leading-relaxed">
-            Se anula el envío anterior (sus enlaces dejan de servir) y se envía uno nuevo con estos datos. El plazo para
-            firmar y agregar observaciones no cambia.
+            Se anula el envío anterior (sus enlaces dejan de servir) y se envía uno nuevo con estos datos. Usted firma por la
+            inmobiliaria.{' '}
+            {plazoHasta
+              ? `El plazo para firmar y agregar observaciones sigue siendo hasta el ${formatDateTime(plazoHasta)} (hora de Colombia).`
+              : 'El plazo para firmar y agregar observaciones corre desde este envío.'}
           </p>
         )}
 
@@ -288,9 +301,9 @@ export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, cargarDatos, o
               <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900" role="alert">
                 <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                 <span>
-                  Usted firma por la inmobiliaria: complete {faltanAsesor.join(' y ')} en{' '}
+                  Usted firma por la inmobiliaria: complete {enumerar(faltanAsesor)} en{' '}
                   <Link href="/configuracion/cuenta" className="font-medium underline underline-offset-2">
-                    Configuración › Cuenta
+                    Mi cuenta
                   </Link>{' '}
                   y vuelva aquí.
                 </span>
@@ -447,7 +460,12 @@ export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, cargarDatos, o
                   </>
                 )}
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Campo id={`${base}-email`} etiqueta="Correo" error={errores.email} ayuda="Aquí le llegan los enlaces para firmar y revisar.">
+                  <Campo
+                    id={`${base}-email`}
+                    etiqueta="Correo"
+                    error={errores.email}
+                    ayuda="Aquí le llega el enlace de Cofianza para revisar el inventario y agregar observaciones."
+                  >
                     <input
                       id={`${base}-email`}
                       type="email"
@@ -461,7 +479,12 @@ export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, cargarDatos, o
                       className={claseCampo}
                     />
                   </Campo>
-                  <Campo id={`${base}-celular`} etiqueta="Celular" error={errores.celular}>
+                  <Campo
+                    id={`${base}-celular`}
+                    etiqueta="Celular"
+                    error={errores.celular}
+                    ayuda="Aquí le llegan por WhatsApp el enlace para firmar y el código."
+                  >
                     <input
                       id={`${base}-celular`}
                       type="tel"
@@ -471,7 +494,7 @@ export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, cargarDatos, o
                       maxLength={20}
                       onChange={(e) => cambiar('celular', e.target.value)}
                       aria-invalid={Boolean(errores.celular) || undefined}
-                      aria-describedby={describir('celular')}
+                      aria-describedby={describir('celular', true)}
                       className={claseCampo}
                     />
                   </Campo>

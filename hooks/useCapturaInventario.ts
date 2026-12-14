@@ -675,11 +675,12 @@ export function useCapturaInventario(id: string) {
     try {
       const cerrado = await inventariosService.cerrar(id, firma)
       await ponerCopia(cerrado)
+      // El envío a la plataforma de firma sigue en segundo plano: si falla, la API avisa (campana).
       toast.success(
         !firma
           ? 'Inventario cerrado.'
           : cerrado.firma?.intento
-            ? 'Inventario cerrado y enviado a firmar.'
+            ? 'Inventario cerrado. Se está enviando a firmar: si algo falla, le llega un aviso.'
             : 'Inventario cerrado. No se pudo enviar a firmar: reenvíelo desde aquí.',
       )
       return true
@@ -694,13 +695,13 @@ export function useCapturaInventario(id: string) {
   /** 6.2: los contratos para elegir el del anexo, los datos del asesor y los del último envío. Lanza si no se pudo. */
   const datosFirma = useCallback((): Promise<IDatosParaFirmar> => inventariosService.datosFirma(id), [id])
 
-  /** «Corregir y reenviar» (6.2): anula el envío vivo y envía otro con los datos corregidos. true si salió. */
+  /** «Cambiar datos y reenviar» (6.2): anula el envío vivo y envía otro con los datos corregidos. true si salió. */
   const reenviarFirma = useCallback(
     async (firma: IFirmaPorEnviar): Promise<boolean> => {
       try {
         const detalle = await inventariosService.reenviarFirma(id, firma)
         await ponerCopia(detalle)
-        toast.success(detalle.firma?.intento?.estado === 'fallido' ? 'No se pudo enviar a firmar.' : 'Enviado a firmar de nuevo.')
+        toast.success('Se está enviando a firmar de nuevo: si algo falla, le llega un aviso.')
         return true
       } catch (e) {
         toast.error(mensajeErrorFirma(e, 'No se pudo enviar a firmar. Intente de nuevo.'))

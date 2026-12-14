@@ -33,9 +33,11 @@ interface Props {
   ladoMaximo: number
   onGuardar: (foto: Omit<NuevaFoto, 'destino' | 'destino_id'>) => Promise<void>
   onCerrar: () => void
+  /** Lo que se anuncia al tomar una foto. En la captura queda guardada en el celular; en otros usos, solo tomada. */
+  textoTomada?: string
 }
 
-export function CamaraInventario({ titulo, ladoMaximo, onGuardar, onCerrar }: Props) {
+export function CamaraInventario({ titulo, ladoMaximo, onGuardar, onCerrar, textoTomada = 'Foto guardada en el celular' }: Props) {
   const raizRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const disparadorRef = useRef<HTMLButtonElement>(null)
@@ -140,7 +142,7 @@ export function CamaraInventario({ titulo, ladoMaximo, onGuardar, onCerrar }: Pr
       const [cuadro, mini] = await Promise.all([tomarCuadro(video, ladoMaximo), miniatura(video)])
       await onGuardar({ cuadro, miniatura: mini, ubicacion: donde, capturada_en })
       setTomadas((n) => n + 1)
-      setAviso(`Foto guardada en el celular (${tomadas + 1}).`)
+      setAviso(`${textoTomada} (${tomadas + 1}).`)
     } catch (e) {
       setFalla(mensajeGuardado(e))
     } finally {

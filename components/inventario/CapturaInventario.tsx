@@ -379,7 +379,7 @@ export function CapturaInventario({ id }: { id: string }) {
   const [corrigiendo, setCorrigiendo] = useState(false)
   const [creandoVersion, setCreandoVersion] = useState(false)
   const [confirmarBorrarQuedo, setConfirmarBorrarQuedo] = useState(false)
-  // 6.2: al cerrar (CAPTACION y ENTRADA) o en «Corregir y reenviar».
+  // 6.2: al cerrar (CAPTACION y ENTRADA) o en «Cambiar datos y reenviar».
   const [firmaDialog, setFirmaDialog] = useState<'cerrar' | 'reenviar' | null>(null)
   const { vista, editable, guardarFoto } = c
 
@@ -726,6 +726,7 @@ export function CapturaInventario({ id }: { id: string }) {
         onClose={() => setFirmaDialog(null)}
         modo={firmaDialog ?? 'cerrar'}
         avisoCierre={avisoCierre}
+        plazoHasta={vista.firma?.plazo_hasta ?? null}
         cargarDatos={c.datosFirma}
         onEnviar={(firma) => (firmaDialog === 'reenviar' ? c.reenviarFirma(firma) : c.cerrar(firma))}
       />

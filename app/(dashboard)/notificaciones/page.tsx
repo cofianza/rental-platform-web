@@ -103,6 +103,13 @@ const TIPO_ICON: Record<string, NotifIconEntry> = {
   'inmobiliaria.miembro_salio': { icon: IconUserX, badge: 'bg-amber-50 text-amber-600' },
   'inmobiliaria.miembro_acepto': { icon: IconUsers, badge: 'bg-emerald-50 text-emerald-600' },
   'solicitud.vitrina': { icon: IconHome, badge: 'bg-sky-50 text-sky-600' },
+  // Firma del inventario (módulo de inventario v1.1, 6.2 a 6.5).
+  'inventario.firma_fallida': { icon: IconAlertTriangle, badge: 'bg-red-50 text-red-600' },
+  'inventario.firma_incompleta': { icon: IconAlertTriangle, badge: 'bg-red-50 text-red-600' },
+  'inventario.sin_firma': { icon: IconAlertTriangle, badge: 'bg-amber-50 text-amber-600' },
+  'inventario.firma_asesor': { icon: IconPencil, badge: 'bg-violet-50 text-violet-600' },
+  'inventario.firmado': { icon: IconCheckCircle, badge: 'bg-emerald-50 text-emerald-600' },
+  'inventario.en_firme': { icon: IconFileCheck, badge: 'bg-emerald-50 text-emerald-600' },
 }
 
 const FALLBACK_ICON: NotifIconEntry = { icon: IconBell, badge: 'bg-slate-50 text-slate-500' }

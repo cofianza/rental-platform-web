@@ -3,11 +3,12 @@
 /**
  * Página de quien firma el inventario con el asesor (módulo de inventario v1.1, numeral 6.3), sin cuenta: ve el
  * inventario como lo cerró el asesor y, dentro del plazo, agrega observaciones con fotos en cada elemento, contador o
- * juego de llaves. Las observaciones son un anexo: no cambian lo que registró el asesor. Firmar se hace en la
- * plataforma de firma, con el enlace que le llegó por correo.
+ * juego de llaves. Las observaciones son un anexo: no cambian lo que registró el asesor. Firmar se hace en Auco (la
+ * plataforma de firma), con el enlace que le llega por WhatsApp; este enlace de Cofianza le llega por correo.
  */
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import {
   IconAlertTriangle,
   IconCamera,
@@ -80,12 +81,14 @@ function NuevaObservacion({
   ladoMaximo,
   onGuardar,
   onCancelar,
+  onVerFoto,
 }: {
   destino: Destino
   maxFotos: number
   ladoMaximo: number
   onGuardar: (texto: string, fotos: FotoObservacion[], id: string, creada_en: string, avance: AvanceObservacion) => Promise<void>
   onCancelar: () => void
+  onVerFoto: (f: FotoVista) => void
 }) {
   const campoId = useId()
   const [texto, setTexto] = useState('')
@@ -179,7 +182,14 @@ function NuevaObservacion({
           Fotos (opcional, hasta {maxFotos}): se toman con la cámara, con la hora y la ubicación.
         </p>
         {fotos.length > 0 && (
-          <FotosFila fotos={vistas} editable={!guardando} nombre="su observación" onVer={nada} onQuitar={quitar} />
+          // Con algo ya en Cofianza no se quita ninguna: reintentar envía las que faltan.
+          <FotosFila
+            fotos={vistas}
+            editable={!guardando && llegado.fotos.size === 0}
+            nombre="su observación"
+            onVer={onVerFoto}
+            onQuitar={quitar}
+          />
         )}
         {fotos.length < maxFotos && (
           <Button variante="secondary" tamano="sm" className="min-h-11" onClick={() => setCamara(true)} disabled={guardando}>
@@ -204,7 +214,13 @@ function NuevaObservacion({
         </Button>
       </div>
       {camara && (
-        <CamaraInventario titulo={`Observación · ${destino.titulo}`} ladoMaximo={ladoMaximo} onGuardar={tomar} onCerrar={() => setCamara(false)} />
+        <CamaraInventario
+          titulo={`Observación · ${destino.titulo}`}
+          ladoMaximo={ladoMaximo}
+          onGuardar={tomar}
+          onCerrar={() => setCamara(false)}
+          textoTomada="Foto tomada"
+        />
       )}
     </div>
   )
@@ -239,6 +255,7 @@ function ZonaObservacion({
             <button
               type="button"
               onClick={onAbrir}
+              aria-label={`Agregar observación sobre ${destino.titulo}`}
               className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary-700 underline-offset-2 hover:underline"
             >
               <IconPlus className="h-4 w-4" aria-hidden />
@@ -257,13 +274,15 @@ function Cabecera({ v }: { v: IVistaFirmante }) {
   return (
     <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
       <div>
-        <h1 className="font-display text-xl font-semibold text-gray-900">Inventario de {NOMBRE_TIPO_INVENTARIO[inv.tipo].toLowerCase()}</h1>
+        <h1 className="font-display text-xl font-semibold text-gray-900">
+          Inventario de {NOMBRE_TIPO_INVENTARIO[inv.tipo].toLowerCase().replace('cofianza', 'Cofianza')}
+        </h1>
         {donde && <p className="mt-0.5 break-words text-sm text-gray-700">{donde}</p>}
       </div>
-      <p className="text-sm text-gray-700">
+      <p className="break-words text-sm text-gray-700">
         {firma.firmante}: este es el inventario que tomó {inv.asesor ? `${inv.asesor}, de ` : ''}
         {inv.inmobiliaria}
-        {inv.cerrado_en ? `, el ${formatDateTime(inv.cerrado_en)}` : ''}. Es anexo del {NOMBRE_CONTRATO[firma.anexo.contrato]} N.º{' '}
+        {inv.cerrado_en ? `, el ${formatDateTime(inv.cerrado_en)} (hora de Colombia)` : ''}. Es anexo del {NOMBRE_CONTRATO[firma.anexo.contrato]} N.º{' '}
         {firma.anexo.numero}
         {firma.anexo.fecha ? ` del ${formatDate(firma.anexo.fecha)}` : ''}.
         {inv.version > 1 ? ` Versión ${inv.version}${inv.motivo_version ? ` (corrige la anterior: ${inv.motivo_version})` : ''}.` : ''}
@@ -279,8 +298,8 @@ function Cabecera({ v }: { v: IVistaFirmante }) {
             {firma.ya_firmo
               ? 'Ya lo firmó. Gracias.'
               : inv.estado === 'sin_firma'
-                ? 'Todavía no lo ha firmado. Puede firmarlo con el enlace de la plataforma de firma que le llegó por correo: queda en firme en el momento de su firma.'
-                : 'Fírmelo con el enlace de la plataforma de firma que le llegó por correo.'}
+                ? 'Todavía no lo ha firmado. Puede firmarlo con el enlace que le llegó por WhatsApp desde Auco, la plataforma de firma: queda en firme en el momento de su firma.'
+                : 'Fírmelo con el enlace que le llegó por WhatsApp desde Auco, la plataforma de firma. Para firmar le piden un código que llega a su celular.'}
           </span>
         </li>
         <li className="flex items-start gap-2">
@@ -338,10 +357,12 @@ export function InventarioFirmante({ token }: { token: string }) {
       maxFotos={parametros.max_fotos_por_observacion}
       ladoMaximo={parametros.foto_lado_maximo}
       onCancelar={cerrar}
+      onVerFoto={setVisor}
       onGuardar={async (texto, fotos, id, creada_en, avance) => {
         await f.guardarObservacion({ id, destino: d.destino, destino_id: d.destino_id, texto, creada_en, fotos }, avance)
         fotos.forEach((x) => URL.revokeObjectURL(x.vista))
         cerrar()
+        toast.success('Observación guardada.')
       }}
     />
   )
@@ -350,7 +371,8 @@ export function InventarioFirmante({ token }: { token: string }) {
     <ZonaObservacion
       destino={d}
       observaciones={porDestino.get(d.destino_id) ?? []}
-      puede={puede}
+      // Con un formulario abierto no se ofrece otro: cambiar de elemento perdería lo escrito y las fotos.
+      puede={puede && abierta === null}
       abierta={abierta === d.destino_id}
       onAbrir={() => setAbierta(d.destino_id)}
       onCerrar={() => setAbierta(null)}

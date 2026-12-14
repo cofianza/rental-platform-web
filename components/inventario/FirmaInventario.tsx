@@ -3,7 +3,8 @@
 /**
  * La firma de un inventario cerrado (módulo de inventario v1.1, numerales 6.2 a 6.5): de qué contrato es anexo, quién
  * firma y cómo va, el plazo para firmar y agregar observaciones, el documento y lo que agregó quien firma desde su
- * enlace (anexo: no cambia lo del asesor). Si el envío falló o hay que corregir los datos: «Corregir y reenviar».
+ * enlace (anexo: no cambia lo del asesor). Si el envío falló o hay que corregir los datos: «Cambiar datos y reenviar».
+ * El estado lo decide la firma del arrendatario o del propietario (6.4 y 6.5); la del asesor solo completa el documento.
  */
 
 import { useMemo } from 'react'
@@ -17,26 +18,43 @@ import type { IFirmaInventario, IObservacionFirmante } from '@/types/inventario'
 
 const NOMBRE_CONTRATO = { arrendamiento: 'contrato de arrendamiento', mandato: 'contrato de mandato' } as const
 
-/** El estado de la firma en una línea (con el plazo, en hora de Colombia). */
-function situacion(estado: VistaInventario['estado'], f: IFirmaInventario): { texto: string; tono: 'info' | 'ok' | 'alerta' } {
-  const plazo = f.plazo_hasta ? formatDateTime(f.plazo_hasta) : null
+const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+
+/** Fecha y hora en Colombia: «el 03/03/2026, 10:00 a. m. (hora de Colombia)» (el formato ya termina en punto). */
+const elDia = (iso: string) => `el ${formatDateTime(iso)} (hora de Colombia)`
+
+/**
+ * El estado de la firma en una línea. `quien` es el arrendatario o el propietario; `faltaAsesor`, si él ya firmó y el
+ * asesor todavía no (su enlace le llega por WhatsApp cuando firma el otro).
+ */
+function situacion(
+  estado: VistaInventario['estado'],
+  f: IFirmaInventario,
+  quien: string,
+  faltaAsesor: boolean,
+): { texto: string; tono: 'info' | 'ok' | 'alerta' } {
+  const asesor = faltaAsesor ? ' Falta la firma del asesor por la inmobiliaria, con el enlace que le llegó por WhatsApp.' : ''
   switch (estado) {
     case 'en_observaciones':
       return {
-        texto: `Firmado${f.firmado_en ? ` el ${formatDateTime(f.firmado_en)}` : ''}. ${plazo ? `Queda en firme el ${plazo} (hora de Colombia); hasta entonces quien firma puede agregar observaciones.` : ''}`,
+        texto: `${mayuscula(quien)} firmó${f.firmado_en ? ` ${elDia(f.firmado_en)}` : ''}.${
+          f.plazo_hasta ? ` Queda en firme ${elDia(f.plazo_hasta)}; hasta entonces puede agregar observaciones.` : ''
+        }${asesor}`,
         tono: 'ok',
       }
     case 'en_firme':
-      return { texto: `En firme${f.en_firme_en ? ` desde el ${formatDateTime(f.en_firme_en)}` : ''}.`, tono: 'ok' }
+      return { texto: `En firme${f.en_firme_en ? ` desde ${elDia(f.en_firme_en)}` : ''}.${asesor}`, tono: 'ok' }
     case 'sin_firma':
       return {
-        texto: `Venció el plazo${plazo ? ` (${plazo})` : ''} sin la firma de quien firma con usted. Si firma después, queda en firme en ese momento.`,
+        texto: `Venció el plazo${f.plazo_hasta ? ` (${formatDateTime(f.plazo_hasta)}, hora de Colombia)` : ''} sin la firma de ${quien}. Si firma después, queda en firme en ese momento.`,
         tono: 'alerta',
       }
     default:
+      if (f.intento?.estado === 'creando')
+        return { texto: 'Enviando a la plataforma de firma… Si algo falla, le llega un aviso.', tono: 'info' }
       return {
-        texto: plazo
-          ? `Enviado a firmar. Quien firma tiene hasta el ${plazo} (hora de Colombia) para firmar y agregar observaciones con fotos.`
+        texto: f.plazo_hasta
+          ? `Enviado a firmar. ${mayuscula(quien)} tiene hasta ${elDia(f.plazo_hasta)} para firmar y agregar observaciones con fotos; después firma el asesor por la inmobiliaria.`
           : 'Enviado a firmar.',
         tono: 'info',
       }
@@ -100,8 +118,11 @@ interface Props {
 export function FirmaInventario({ vista, firma, puedeReenviar, enLinea, onReenviar, onAbrirDocumento, onVerFoto }: Props) {
   const nombres = useMemo(() => nombresDeDestinos(vista), [vista])
   const intento = firma.intento
-  const fallo = !intento || intento.estado === 'fallido' || intento.estado === 'incompleto'
-  const s = situacion(vista.estado, firma)
+  const fallo = !intento || intento.estado === 'fallido' || intento.estado === 'incompleto' || intento.estado === 'cancelado'
+  const quien = (intento ? intento.anexo.contrato === 'mandato' : vista.tipo === 'captacion') ? 'el propietario' : 'el arrendatario'
+  const firmo = (q: 'firmante' | 'asesor') => intento?.firmantes.find((f) => f.quien === q)?.estado === 'firmado'
+  const faltaAsesor = intento?.estado === 'en_firma' && firmo('firmante') && !firmo('asesor')
+  const s = situacion(vista.estado, firma, quien, faltaAsesor)
   const reenviable = puedeReenviar && firma.puede_reenviar
 
   return (
@@ -118,9 +139,11 @@ export function FirmaInventario({ vista, firma, puedeReenviar, enLinea, onReenvi
             {!intento
               ? 'No se pudo enviar a firmar.'
               : intento.estado === 'fallido'
-                ? `No se pudo enviar a firmar${intento.motivo ? `: ${intento.motivo}` : '.'}`
-                : `La firma no se completó${intento.motivo ? `: ${intento.motivo}` : '.'}`}
-            {reenviable ? ' Revise los datos y reenvíelo.' : ''}
+                ? (intento.motivo ?? 'No se pudo enviar a firmar.')
+                : intento.estado === 'cancelado'
+                  ? (intento.motivo ?? 'El envío a firmar se anuló.')
+                  : `La firma no se completó.${intento.motivo ? ` ${intento.motivo}` : ''}`}
+            {reenviable ? ' Use «Cambiar datos y reenviar».' : ''}
           </span>
         </p>
       ) : (
@@ -153,7 +176,10 @@ export function FirmaInventario({ vista, firma, puedeReenviar, enLinea, onReenvi
               <li key={f.quien} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                 <span className="min-w-0 break-words">
                   {f.nombre}
-                  <span className="text-gray-500"> · {f.quien === 'asesor' ? 'por la inmobiliaria' : 'quien firma con usted'}</span>
+                  <span className="text-gray-500"> · {f.quien === 'asesor' ? 'asesor, por la inmobiliaria' : quien.replace('el ', '')}</span>
+                  {(f.celular || f.email) && (
+                    <span className="block text-xs text-gray-500">{[f.celular, f.email].filter(Boolean).join(' · ')}</span>
+                  )}
                 </span>
                 <span className={cn('text-xs font-medium', f.estado === 'firmado' ? 'text-primary-700' : f.estado === 'rechazado' || f.estado === 'bloqueado' ? 'text-red-700' : 'text-gray-600')}>
                   {NOMBRE_ESTADO_FIRMANTE[f.estado]}
@@ -175,7 +201,7 @@ export function FirmaInventario({ vista, firma, puedeReenviar, enLinea, onReenvi
           {reenviable && (
             <Button variante={fallo ? 'primary' : 'secondary'} className="min-h-11 w-full sm:w-auto" onClick={onReenviar} disabled={!enLinea}>
               <IconPencil className="h-4 w-4" aria-hidden />
-              Corregir y reenviar
+              Cambiar datos y reenviar
             </Button>
           )}
         </div>
@@ -184,7 +210,9 @@ export function FirmaInventario({ vista, firma, puedeReenviar, enLinea, onReenvi
 
       {firma.observaciones.length > 0 && (
         <div className="space-y-2 border-t border-gray-100 pt-3">
-          <h3 className="font-medium text-gray-900">Observaciones de quien firma ({firma.observaciones.length})</h3>
+          <h3 className="font-medium text-gray-900">
+            Observaciones {quien === 'el propietario' ? 'del propietario' : 'del arrendatario'} ({firma.observaciones.length})
+          </h3>
           <p className="text-xs text-gray-600">Son un anexo del inventario: no cambian lo que registró el asesor.</p>
           <ul className="space-y-2">
             {firma.observaciones.map((o) => (

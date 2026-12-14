@@ -90,7 +90,7 @@ export function mensajeGuardado(e: unknown): string {
 }
 
 export const SIN_PERMISO_UBICACION =
-  'Sin permiso de ubicación no se puede tomar el inventario. Actívelo en los ajustes del navegador y vuelva a intentarlo.'
+  'Sin permiso de ubicación no se pueden tomar fotos: cada una lleva la hora y la ubicación. Actívelo en los ajustes del navegador y vuelva a intentarlo.'
 export const SIN_UBICACION = 'Todavía no hay ubicación. Espere unos segundos al aire libre o cerca de una ventana y vuelva a intentarlo.'
 
 /** Una posición, o por qué no la hay. Sin permiso no se empieza ni se toma ninguna foto (5.4, caso 2). */
