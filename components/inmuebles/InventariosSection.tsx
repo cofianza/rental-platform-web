@@ -1,8 +1,9 @@
 'use client'
 
 /**
- * Inventarios del inmueble (módulo de inventario v1.1, numerales 4 y 5): la lista y el inicio de uno nuevo. La captura
- * se hace en el inmueble con el celular, en su propia página (abre sin conexión).
+ * Inventarios del inmueble (módulo de inventario v1.1, numerales 4, 5 y 6.1): la lista y el inicio de uno nuevo. La
+ * captura se hace en el inmueble con el celular, en su propia página (abre sin conexión). Cada corrección de uno
+ * cerrado es una versión nueva y aparece en la lista junto a la anterior.
  */
 
 import { useState } from 'react'
@@ -19,7 +20,10 @@ import type { EstadoInventario, TipoQueSeInicia } from '@/types/inventario'
 
 const COLOR_ESTADO: Partial<Record<EstadoInventario, string>> = {
   borrador: 'bg-amber-50 text-amber-800 ring-amber-200',
+  en_firma: 'bg-sky-50 text-sky-800 ring-sky-200',
   en_firme: 'bg-primary-50 text-primary-800 ring-primary-200',
+  cerrado: 'bg-primary-50 text-primary-800 ring-primary-200',
+  reemplazado: 'bg-gray-50 text-gray-500 ring-gray-200',
 }
 
 interface Props {
@@ -140,7 +144,12 @@ export function InventariosSection({ inmuebleId, puedeCapturar }: Props) {
                 >
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-medium text-gray-900">{NOMBRE_TIPO_INVENTARIO[i.tipo]}</span>
+                      <span className="text-sm font-medium text-gray-900">
+                        {NOMBRE_TIPO_INVENTARIO[i.tipo]}
+                        {(i.version > 1 || i.estado === 'reemplazado') && (
+                          <span className="font-normal text-gray-600"> · versión {i.version}</span>
+                        )}
+                      </span>
                       <span
                         className={cn(
                           'rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset',
@@ -153,11 +162,14 @@ export function InventariosSection({ inmuebleId, puedeCapturar }: Props) {
                     <span className="mt-0.5 block text-xs text-gray-600">
                       Iniciado {formatDateTime(i.created_at)}
                       {i.creado_por_nombre ? ` por ${i.creado_por_nombre}` : ''}
+                      {i.cerrado_en ? ` · cerrado ${formatDateTime(i.cerrado_en)}` : ''}
                     </span>
                     {inv.sinEnviar.has(i.id) && (
                       <span className="mt-1 flex items-center gap-1 text-xs font-medium text-amber-800">
                         <IconClock className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                        Tiene cambios o fotos sin enviar en este celular: ábralo con señal para enviarlos.
+                        {i.estado === 'borrador'
+                          ? 'Tiene cambios o fotos sin enviar en este celular: ábralo con señal para enviarlos.'
+                          : 'Quedaron en este celular cambios o fotos que no llegaron antes del cierre: ábralo para verlos.'}
                       </span>
                     )}
                   </span>

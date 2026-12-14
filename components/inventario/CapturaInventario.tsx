@@ -3,9 +3,10 @@
 /**
  * Página de captura de un inventario (módulo de inventario v1.1, numeral 5). Funciona sin conexión: lo que se toma se
  * guarda en el celular y se envía cuando vuelve la señal, con la página abierta. Cofianza y quien solo consulta la ven en lectura.
+ * Al terminar, el asesor lo cierra; cerrado no se edita y una corrección es una versión nueva con su motivo (6.1).
  */
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useId, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
   IconAlertTriangle,
@@ -13,14 +14,18 @@ import {
   IconCheckCircle,
   IconChevronDown,
   IconChevronUp,
+  IconChevronRight,
   IconClock,
+  IconHistory,
   IconInfo,
   IconLoader,
   IconLock,
+  IconPencil,
   IconRefresh,
 } from '@/components/icons'
 import { Button, buttonClasses } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { MotivoDialog } from '@/components/ui/MotivoDialog'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { CamaraInventario } from '@/components/inventario/CamaraInventario'
 import { ContadoresSeccion, LlavesSeccion } from '@/components/inventario/ContadoresLlaves'
@@ -32,8 +37,10 @@ import {
   type EstadoEnvio,
   type FotoVista,
   type NuevaFoto,
+  type VistaInventario,
 } from '@/hooks/useCapturaInventario'
-import { NOMBRE_ESTADO_INVENTARIO, NOMBRE_TIPO_INVENTARIO, plural } from '@/lib/inventario/reglas'
+import { formatDateTime } from '@/lib/constants'
+import { NOMBRE_ESTADO_INVENTARIO, NOMBRE_TIPO_INVENTARIO, plural, rutaCaptura } from '@/lib/inventario/reglas'
 import { cn } from '@/lib/utils'
 import type { DestinoFoto, IPendiente } from '@/types/inventario'
 
@@ -142,21 +149,27 @@ function Pendientes({
   pendientes,
   porEnviar,
   onIr,
+  cierre,
 }: {
   pendientes: IPendiente[]
   /** Lo que sigue en el celular sin enviar, en palabras (vacío = nada). */
   porEnviar: string
   onIr: (p: IPendiente) => void
+  /** Quien captura: el botón de cerrar y, si hoy no se puede, por qué. */
+  cierre: Cierre | null
 }) {
   const [todos, setTodos] = useState(false)
   if (pendientes.length === 0) {
     return (
-      <div className="flex items-start gap-2 rounded-lg border border-primary-200 bg-primary-50 px-4 py-3 text-sm text-primary-900">
-        <IconCheckCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-        <span>
-          No falta nada: cada elemento está revisado y con las fotos que necesita.
-          {porEnviar && ` Todavía hay ${porEnviar} por enviar a Cofianza.`}
-        </span>
+      <div className="space-y-3 rounded-lg border border-primary-200 bg-primary-50 px-4 py-3 text-sm text-primary-900">
+        <p className="flex items-start gap-2">
+          <IconCheckCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <span>
+            No falta nada: cada elemento está revisado y con las fotos que necesita.
+            {porEnviar && ` Todavía hay ${porEnviar} por enviar a Cofianza.`}
+          </span>
+        </p>
+        {cierre && <BotonCerrar cierre={cierre} />}
       </div>
     )
   }
@@ -188,6 +201,168 @@ function Pendientes({
   )
 }
 
+interface Cierre {
+  /** Por qué hoy no se puede cerrar (null = se puede). */
+  motivo: { texto: string; onVer?: () => void } | null
+  onCerrar: () => void
+}
+
+/** «Cerrar inventario» y, si hoy no se puede, por qué (va arriba, con lo que falta, y al final de la página). */
+function BotonCerrar({ cierre }: { cierre: Cierre }) {
+  const idMotivo = useId()
+  return (
+    <div>
+      <Button
+        className="min-h-11 w-full sm:w-auto"
+        onClick={cierre.onCerrar}
+        disabled={Boolean(cierre.motivo)}
+        aria-describedby={cierre.motivo ? idMotivo : undefined}
+      >
+        <IconLock className="h-4 w-4" aria-hidden />
+        Cerrar inventario
+      </Button>
+      {cierre.motivo && (
+        <p id={idMotivo} className="mt-1 text-xs text-gray-700">
+          {cierre.motivo.texto}
+          {cierre.motivo.onVer && (
+            <>
+              {' '}
+              <button type="button" onClick={cierre.motivo.onVer} className={ENLACE_LINEA}>
+                Ver dónde
+              </button>
+            </>
+          )}
+        </p>
+      )}
+    </div>
+  )
+}
+
+type Destino = Pick<IPendiente, 'espacio_id' | 'elemento_id' | 'contador_id' | 'llave_id'>
+
+/** Dónde está la primera foto que Cofianza no recibió (para llevar a ella). */
+function primeraRechazada(vista: VistaInventario): Destino | null {
+  const hay = (fotos: FotoVista[]) => fotos.some((f) => f.estado === 'rechazada')
+  for (const e of vista.espacios) {
+    if (hay(e.fotos)) return { espacio_id: e.id }
+    const el = e.elementos.find((x) => hay(x.fotos))
+    if (el) return { espacio_id: e.id, elemento_id: el.id }
+  }
+  const contador = vista.contadores.find((c) => hay(c.fotos))
+  if (contador) return { contador_id: contador.id }
+  const llave = vista.llaves.find((l) => hay(l.fotos))
+  return llave ? { llave_id: llave.id } : null
+}
+
+/** La versión se nombra cuando hay más de una: la corrección y la que fue corregida. */
+const conNumeroDeVersion = (v: { version: number; estado: string; correccion?: unknown }) =>
+  v.version > 1 || v.estado === 'reemplazado' || Boolean(v.correccion)
+
+const ENLACE_VERSION =
+  'inline-flex min-h-10 items-center gap-1 font-medium underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500'
+
+/** Enlace a otra versión (carga completa: cada versión es su propia página, que abre sin señal). */
+function EnlaceVersion({ id, children }: { id: string; children: React.ReactNode }) {
+  return (
+    <a href={rutaCaptura(id)} className={ENLACE_VERSION}>
+      {children}
+      <IconChevronRight className="h-4 w-4" aria-hidden />
+    </a>
+  )
+}
+
+/** Una corrección en captura: qué versión corrige y por qué. */
+function CorreccionEnCaptura({ vista }: { vista: VistaInventario }) {
+  if (!vista.reemplaza_a) return null
+  return (
+    <section aria-labelledby="titulo-version" className="rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800">
+      <h2 id="titulo-version" className="flex items-center gap-2 font-semibold text-gray-900">
+        <IconHistory className="h-4 w-4 shrink-0 text-gray-500" aria-hidden />
+        Versión {vista.version}: corrige la versión {vista.reemplaza_a.version}
+      </h2>
+      {vista.motivo_version && <p className="mt-1 break-words">Motivo: {vista.motivo_version}</p>}
+      <p className="mt-1 text-gray-600">
+        Al cerrar esta versión, la versión {vista.reemplaza_a.version} queda reemplazada. Las dos se conservan.
+      </p>
+      <EnlaceVersion id={vista.reemplaza_a.id}>Ver la versión {vista.reemplaza_a.version}</EnlaceVersion>
+    </section>
+  )
+}
+
+/** Un inventario cerrado (6.1): cuándo y quién lo cerró, de qué versión viene y la corrección, si la hay. */
+function InventarioCerrado({
+  vista,
+  puedeCorregir,
+  enLinea,
+  onCorregir,
+}: {
+  vista: VistaInventario
+  puedeCorregir: boolean
+  enLinea: boolean
+  onCorregir: () => void
+}) {
+  const reemplazado = vista.estado === 'reemplazado'
+  return (
+    <section aria-labelledby="titulo-cerrado" className="space-y-1 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800">
+      <h2 id="titulo-cerrado" className="flex items-center gap-2 font-semibold text-gray-900">
+        <IconLock className="h-4 w-4 shrink-0 text-gray-500" aria-hidden />
+        {NOMBRE_ESTADO_INVENTARIO[vista.estado]}
+        {conNumeroDeVersion(vista) && <span className="font-normal text-gray-600">· versión {vista.version}</span>}
+      </h2>
+      <p>
+        {vista.cerrado_en
+          ? `Cerrado (${formatDateTime(vista.cerrado_en)})${vista.cerrado_por ? ` por ${vista.cerrado_por.nombre}` : ''}. `
+          : ''}
+        Ya no se puede cambiar.
+      </p>
+      {vista.reemplaza_a && (
+        <>
+          <p className="break-words">
+            Corrige la versión {vista.reemplaza_a.version}
+            {vista.motivo_version ? `. Motivo: ${vista.motivo_version}` : '.'}
+          </p>
+          <EnlaceVersion id={vista.reemplaza_a.id}>Ver la versión {vista.reemplaza_a.version}</EnlaceVersion>
+        </>
+      )}
+      {vista.correccion &&
+        (reemplazado ? (
+          <>
+            <p className="font-medium text-gray-900">
+              Reemplazado por la versión {vista.correccion.version}
+              {vista.reemplazado_en ? ` (${formatDateTime(vista.reemplazado_en)})` : ''}. Esta versión se conserva como
+              estaba.
+            </p>
+            <EnlaceVersion id={vista.correccion.id}>Ver la versión {vista.correccion.version}</EnlaceVersion>
+          </>
+        ) : (
+          <>
+            <p className="font-medium text-gray-900">
+              {vista.correccion.estado === 'borrador'
+                ? `La versión ${vista.correccion.version} lo está corrigiendo (en captura). Mientras no se cierre, esta sigue vigente.`
+                : `La versión ${vista.correccion.version} lo corrige.`}
+            </p>
+            <EnlaceVersion id={vista.correccion.id}>
+              {vista.correccion.estado === 'borrador' ? 'Abrir' : 'Ver'} la versión {vista.correccion.version}
+            </EnlaceVersion>
+          </>
+        ))}
+      {puedeCorregir && (
+        <div className="pt-2">
+          <Button variante="secondary" className="min-h-11 w-full sm:w-auto" onClick={onCorregir} disabled={!enLinea}>
+            <IconPencil className="h-4 w-4" aria-hidden />
+            Corregir con una versión nueva
+          </Button>
+          <p className="mt-1 text-xs text-gray-600">
+            {enLinea
+              ? 'Se crea una versión nueva con todo lo de esta, para corregir lo que haga falta. Esta se conserva.'
+              : 'Para corregirlo necesita conexión.'}
+          </p>
+        </div>
+      )}
+    </section>
+  )
+}
+
 export function CapturaInventario({ id }: { id: string }) {
   const c = useCapturaInventario(id)
   const [camara, setCamara] = useState<CamaraAbierta | null>(null)
@@ -196,6 +371,11 @@ export function CapturaInventario({ id }: { id: string }) {
   const [abiertos, setAbiertos] = useState<Set<string>>(new Set())
   const [confirmarDescartar, setConfirmarDescartar] = useState(false)
   const [descartando, setDescartando] = useState(false)
+  const [confirmarCierre, setConfirmarCierre] = useState(false)
+  const [cerrando, setCerrando] = useState(false)
+  const [corrigiendo, setCorrigiendo] = useState(false)
+  const [creandoVersion, setCreandoVersion] = useState(false)
+  const [confirmarBorrarQuedo, setConfirmarBorrarQuedo] = useState(false)
   const { vista, editable, guardarFoto } = c
 
   const pendientesPorEspacio = useMemo(() => {
@@ -212,7 +392,7 @@ export function CapturaInventario({ id }: { id: string }) {
       return s
     })
 
-  const ir = (p: IPendiente) => {
+  const ir = (p: Destino) => {
     const destino = p.elemento_id
       ? `elemento-${p.elemento_id}`
       : p.contador_id
@@ -269,6 +449,26 @@ export function CapturaInventario({ id }: { id: string }) {
   }
 
   const verLejanas = Boolean(vista.ubicacion)
+  // Se cierra solo lo que ya llegó a Cofianza (6.1): con algo en el celular, primero se envía.
+  const rechazada = c.porEnviar.rechazadas > 0 ? primeraRechazada(vista) : null
+  const motivoNoCierra: Cierre['motivo'] = !c.enLinea
+    ? { texto: 'Para cerrarlo necesita conexión.' }
+    : c.envio.tipo === 'sin_sesion'
+      ? { texto: 'Inicie sesión para cerrarlo.' }
+      : c.porEnviar.rechazadas > 0
+        ? {
+            texto: 'Antes de cerrarlo, quite las fotos que Cofianza no recibió (con borde rojo) y, si hacen falta, tómelas de nuevo.',
+            onVer: rechazada ? () => ir(rechazada) : undefined,
+          }
+        : c.porEnviar.cambios + c.porEnviar.fotos > 0
+          ? { texto: 'Se puede cerrar cuando todo lo de este celular haya llegado a Cofianza.' }
+          : c.envio.tipo === 'enviando'
+            ? { texto: 'Revisando con Cofianza…' }
+            : null
+  const cierre: Cierre | null = editable ? { motivo: motivoNoCierra, onCerrar: () => setConfirmarCierre(true) } : null
+  // Cerrado (desde otro celular) con algo de este sin enviar: ya no puede llegar.
+  const quedo = { cambios: c.porEnviar.cambios, fotos: c.porEnviar.fotos + c.porEnviar.rechazadas }
+  const quedoTexto = vista.estado !== 'borrador' ? porEnviarTexto(quedo) : ''
   const fotoProps = {
     onVerFoto: setVisor,
     onQuitarFoto: setFotoAQuitar,
@@ -287,7 +487,10 @@ export function CapturaInventario({ id }: { id: string }) {
             <IconArrowLeft className="h-5 w-5" aria-hidden />
           </Link>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-base font-semibold text-gray-900">Inventario · {NOMBRE_TIPO_INVENTARIO[vista.tipo]}</h1>
+            <h1 className="truncate text-base font-semibold text-gray-900">
+              Inventario · {NOMBRE_TIPO_INVENTARIO[vista.tipo]}
+              {conNumeroDeVersion(vista) ? ` · versión ${vista.version}` : ''}
+            </h1>
             <p className="truncate text-xs text-gray-600">
               {[vista.inmueble?.codigo, vista.inmueble?.direccion, vista.inmueble?.ciudad].filter(Boolean).join(' · ') ||
                 NOMBRE_ESTADO_INVENTARIO[vista.estado]}
@@ -306,13 +509,36 @@ export function CapturaInventario({ id }: { id: string }) {
       </header>
 
       <main className="mx-auto max-w-2xl space-y-6 px-4 py-4">
-        {!editable && c.envio.tipo !== 'cerrado' && (
-          <p className="flex items-start gap-2 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700">
-            <IconInfo className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" aria-hidden />
-            {vista.estado === 'borrador'
-              ? 'En captura. Lo toma el asesor de la inmobiliaria desde su celular; aquí lo ve tal como Cofianza lo ha recibido.'
-              : `Este inventario está ${NOMBRE_ESTADO_INVENTARIO[vista.estado].toLowerCase()}: ya no se puede cambiar.`}
-          </p>
+        {vista.estado !== 'borrador' ? (
+          <InventarioCerrado
+            vista={vista}
+            puedeCorregir={c.puedeCorregir}
+            enLinea={c.enLinea}
+            onCorregir={() => setCorrigiendo(true)}
+          />
+        ) : (
+          !editable &&
+          c.envio.tipo !== 'cerrado' && (
+            <p className="flex items-start gap-2 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700">
+              <IconInfo className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" aria-hidden />
+              En captura. Lo toma el asesor de la inmobiliaria desde su celular; aquí lo ve tal como Cofianza lo ha recibido.
+            </p>
+          )
+        )}
+        {vista.estado === 'borrador' && <CorreccionEnCaptura vista={vista} />}
+        {quedoTexto && (
+          <section className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <p className="flex items-start gap-2">
+              <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+              <span>
+                Quedaron en este celular {quedoTexto} que no llegaron a Cofianza antes del cierre: no forman parte de
+                este inventario.{c.puedeCorregir ? ' Si hace falta, corríjalo con una versión nueva.' : ''}
+              </span>
+            </p>
+            <Button variante="secondary" tamano="sm" className="min-h-10" onClick={() => setConfirmarBorrarQuedo(true)}>
+              Borrar lo que quedó en este celular
+            </Button>
+          </section>
         )}
         {editable && (c.sinConexion === 'no_soportado' || c.sinConexion === 'no_disponible') && (
           <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -332,7 +558,14 @@ export function CapturaInventario({ id }: { id: string }) {
           </p>
         )}
 
-        <Pendientes pendientes={vista.pendientes} porEnviar={porEnviarTexto(c.porEnviar)} onIr={ir} />
+        {vista.estado === 'borrador' && (
+          <Pendientes
+            pendientes={vista.pendientes}
+            porEnviar={porEnviarTexto(c.porEnviar)}
+            onIr={ir}
+            cierre={cierre}
+          />
+        )}
 
         <section aria-labelledby="titulo-espacios" className="space-y-2">
           <h2 id="titulo-espacios" className="text-base font-semibold text-gray-900">
@@ -378,11 +611,14 @@ export function CapturaInventario({ id }: { id: string }) {
         />
 
         {editable && (
-          <div className="border-t border-gray-200 pt-6">
-            <Button variante="secondary" className="min-h-11 text-red-700" onClick={() => setConfirmarDescartar(true)} disabled={!c.enLinea}>
-              Descartar inventario
-            </Button>
-            {!c.enLinea && <p className="mt-1 text-xs text-gray-600">Para descartarlo necesita conexión.</p>}
+          <div className="space-y-4 border-t border-gray-200 pt-6">
+            {cierre && vista.pendientes.length === 0 && <BotonCerrar cierre={cierre} />}
+            <div>
+              <Button variante="secondary" className="min-h-11 text-red-700" onClick={() => setConfirmarDescartar(true)} disabled={!c.enLinea}>
+                {vista.reemplaza_a ? 'Descartar corrección' : 'Descartar inventario'}
+              </Button>
+              {!c.enLinea && <p className="mt-1 text-xs text-gray-600">Para descartarlo necesita conexión.</p>}
+            </div>
           </div>
         )}
       </main>
@@ -424,12 +660,66 @@ export function CapturaInventario({ id }: { id: string }) {
           if (listo) window.location.assign(`/inmuebles/${vista.inmueble_id}`)
           else setConfirmarDescartar(false)
         }}
-        title="¿Descartar este inventario?"
-        message="Se borra lo capturado con sus fotos, también lo que este celular no ha enviado. No se puede deshacer."
+        title={vista.reemplaza_a ? '¿Descartar esta corrección?' : '¿Descartar este inventario?'}
+        message={
+          vista.reemplaza_a
+            ? `Se borra la versión ${vista.version} con lo que se le cambió, también lo que este celular no ha enviado. La versión ${vista.reemplaza_a.version} sigue vigente, como estaba. No se puede deshacer.`
+            : 'Se borra lo capturado con sus fotos, también lo que este celular no ha enviado. No se puede deshacer.'
+        }
         confirmLabel="Descartar"
         variant="danger"
         isLoading={descartando}
         focoEnCancelar
+      />
+      <ConfirmDialog
+        isOpen={confirmarCierre}
+        onClose={() => setConfirmarCierre(false)}
+        onConfirm={async () => {
+          setCerrando(true)
+          await c.cerrar()
+          setCerrando(false)
+          setConfirmarCierre(false)
+        }}
+        title="¿Cerrar este inventario?"
+        message={
+          vista.reemplaza_a
+            ? `Después de cerrarlo ya no se puede cambiar, y la versión ${vista.reemplaza_a.version} queda reemplazada por esta. Las dos se conservan. Si luego hay que corregir algo, se hace otra versión con su motivo.`
+            : 'Después de cerrarlo ya no se puede cambiar. Si luego hay que corregir algo, se hace una versión nueva con su motivo, y esta se conserva.'
+        }
+        confirmLabel="Cerrar inventario"
+        isLoading={cerrando}
+        focoEnCancelar
+      />
+      <ConfirmDialog
+        isOpen={confirmarBorrarQuedo}
+        onClose={() => setConfirmarBorrarQuedo(false)}
+        onConfirm={async () => {
+          await c.borrarLoQueQuedo()
+          setConfirmarBorrarQuedo(false)
+        }}
+        title="¿Borrar lo que quedó en este celular?"
+        message={`Se borran de este celular ${quedoTexto || 'los cambios y las fotos que no llegaron'}. El inventario cerrado no cambia. No se puede deshacer.`}
+        confirmLabel="Borrar"
+        variant="danger"
+        focoEnCancelar
+      />
+      <MotivoDialog
+        isOpen={corrigiendo}
+        onClose={() => setCorrigiendo(false)}
+        onConfirm={async (motivo) => {
+          setCreandoVersion(true)
+          const lista = await c.corregir(motivo)
+          // Lista: la página se va a la versión nueva; el botón sigue ocupado hasta que cargue.
+          if (!lista) setCreandoVersion(false)
+          return lista
+        }}
+        title="Corregir con una versión nueva"
+        descripcion={`Se crea la versión ${vista.version + 1}, en captura, con todo lo de esta: corrija ahí lo que haga falta y ciérrela. Al cerrarla, esta queda reemplazada; las dos se conservan.`}
+        label="Motivo de la corrección"
+        placeholder="Ej.: la lectura del contador de agua quedó mal anotada."
+        confirmLabel="Crear versión nueva"
+        minLength={10}
+        isLoading={creandoVersion}
       />
     </div>
   )

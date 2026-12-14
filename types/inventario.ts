@@ -115,12 +115,23 @@ export interface IInventarioDetalle {
   pendientes: IPendiente[]
   /** Solo Cofianza (5.9). */
   ubicacion?: { fotos_lejanas: number; distancia_maxima_metros: number }
+  /** 6.1: una corrección es una versión nueva que referencia la anterior, con su motivo. La primera es la 1. */
+  version: number
+  reemplaza_a: { id: string; version: number } | null
+  motivo_version: string | null
+  /** La versión que corrige esta (en captura o ya cerrada); null si no tiene. */
+  correccion: { id: string; version: number; estado: EstadoInventario } | null
+  cerrado_en: string | null
+  cerrado_por: { id: string; nombre: string } | null
+  reemplazado_en: string | null
 }
 
 export interface IInventarioResumen {
   id: string
   tipo: TipoInventario
   estado: EstadoInventario
+  version: number
+  cerrado_en: string | null
   created_at: string
   updated_at: string
   creado_por_nombre: string | null

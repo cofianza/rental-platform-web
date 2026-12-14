@@ -1,5 +1,5 @@
 /**
- * Inventarios del inmueble y su captura (módulo de inventario v1.1, numerales 4 y 5).
+ * Inventarios del inmueble, su captura y su cierre (módulo de inventario v1.1, numerales 4, 5 y 6.1).
  */
 
 import { apiClient, ApiClientError } from '@/lib/api'
@@ -47,5 +47,15 @@ export const inventariosService = {
 
   async descartar(id: string): Promise<void> {
     await apiClient.delete(`/inventarios/${id}`)
+  },
+
+  /** 6.1: desde aquí no se edita. Con algo pendiente o con cambios que llegaron mientras tanto, responde 409. */
+  async cerrar(id: string): Promise<IInventarioDetalle> {
+    return (await apiClient.post<IInventarioDetalle>(`/inventarios/${id}/cerrar`)).data
+  },
+
+  /** 6.1, caso 7: crea la versión nueva (en captura) que corrige esta, con su motivo. */
+  async corregir(id: string, motivo: string): Promise<IInventarioDetalle> {
+    return (await apiClient.post<IInventarioDetalle>(`/inventarios/${id}/version`, { motivo })).data
   },
 }

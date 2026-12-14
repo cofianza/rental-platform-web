@@ -4,11 +4,14 @@
  * Captura de un inventario (módulo de inventario v1.1, numeral 5) que funciona sin conexión (2.2): cada cambio y cada
  * foto se guarda primero en el teléfono y se envía a Cofianza cuando hay señal. Lo que se ve es la última copia de
  * Cofianza con lo guardado encima; lo que falta para cerrar se calcula aquí con las mismas reglas de la API.
+ * Cerrar y corregir (6.1) necesitan conexión: se cierra solo lo que ya llegó a Cofianza.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import {
+  borrarCambiosEnviados,
+  borrarFotos,
   borrarInventarioLocal,
   cambiosDe,
   claveCambio,
@@ -30,6 +33,7 @@ import { cuentaAnotada, esDeLaCuenta } from '@/lib/inventario/cuenta'
 import { pendientesDeCierre, rutaCaptura } from '@/lib/inventario/reglas'
 import { pedirAlmacenamientoPersistente, prepararSinConexion, type PreparacionSinConexion } from '@/lib/inventario/sinConexion'
 import { enviarGuardado, type FinEnvio } from '@/lib/inventario/sincronizar'
+import { ApiClientError } from '@/lib/api'
 import { authService } from '@/services/authService'
 import { inventariosService } from '@/services/inventariosService'
 import { useAuthStore } from '@/stores/auth.store'
@@ -237,6 +241,21 @@ function conservarEnlaces(
   return resultado
 }
 
+/** Por qué no se pudo cerrar: el envío de lo guardado, que va antes, no terminó (null = ya había uno en curso). */
+function mensajeSinCerrar(fin: Exclude<FinEnvio, { tipo: 'listo' }> | null): string {
+  if (!fin) return 'Se está enviando a Cofianza lo que está en este celular. Ciérrelo cuando termine.'
+  switch (fin.tipo) {
+    case 'sin_red':
+      return 'No hay conexión con Cofianza en este momento. Intente cerrarlo de nuevo en un momento.'
+    case 'sin_sesion':
+      return 'Su sesión se cerró: inicie sesión y vuelva a cerrarlo.'
+    case 'otra_cuenta':
+      return mensajeSinCopia(fin)
+    default:
+      return fin.mensaje
+  }
+}
+
 function mensajeSinCopia(fin: Exclude<FinEnvio, { tipo: 'listo' }>): string {
   switch (fin.tipo) {
     case 'sin_red':
@@ -323,13 +342,15 @@ export function useCapturaInventario(id: string) {
       do {
         otraVez.current = false
         fin = await enviarGuardado(id, usuarioDeLaCopia.current, () => void releer())
-        if (fin.tipo === 'listo') {
+        // Listo, o cerrado desde otro celular con algo de este sin enviar: se muestra como lo tiene Cofianza.
+        const copia = fin.tipo === 'listo' || fin.tipo === 'cerrado' ? fin.detalle : undefined
+        if (copia) {
           const usuario = useAuthStore.getState().user
           const nuevo: InventarioGuardado = {
             id,
             usuario_id: usuario?.id ?? null,
-            detalle: conservarEnlaces(fin.detalle, enlaces.current),
-            editable: puedeCapturar(usuario) && fin.detalle.estado === 'borrador',
+            detalle: conservarEnlaces(copia, enlaces.current),
+            editable: puedeCapturar(usuario) && copia.estado === 'borrador',
             guardado_en: new Date().toISOString(),
           }
           await guardarInventario(nuevo)
@@ -345,8 +366,9 @@ export function useCapturaInventario(id: string) {
       return fin
     } catch (e) {
       // Falla del almacenamiento del teléfono: lo guardado sigue ahí.
-      setEnvio({ tipo: 'error', mensaje: mensajeGuardado(e) })
-      return null
+      const fin: FinEnvio = { tipo: 'error', mensaje: mensajeGuardado(e) }
+      setEnvio(fin)
+      return fin
     } finally {
       enviando.current = false
     }
@@ -416,6 +438,9 @@ export function useCapturaInventario(id: string) {
   const detalle = guardado && esDeLaCuenta(guardado.usuario_id, user?.id ?? cuentaSinSesion) ? guardado.detalle : null
   const editable =
     detalle?.estado === 'borrador' && (user ? puedeCapturar(user) : Boolean(guardado?.editable)) && envio.tipo !== 'cerrado'
+  // Se corrige la versión cerrada vigente, una vez: si ya tiene corrección, se sigue en esa.
+  const puedeCorregir =
+    puedeCapturar(user) && Boolean(detalle) && detalle?.estado !== 'borrador' && detalle?.estado !== 'reemplazado' && !detalle?.correccion
 
   // Con el inventario abierto para capturar, la página queda guardada para abrir sin señal. Se reintenta con cada
   // copia nueva de Cofianza mientras no haya quedado (p. ej. la sesión se renovó después de abrir).
@@ -577,6 +602,98 @@ export function useCapturaInventario(id: string) {
     }
   }, [id])
 
+  /** Guarda la copia que devolvió Cofianza (al cerrar ya no es editable). */
+  const ponerCopia = useCallback(
+    async (detalle: IInventarioDetalle) => {
+      const usuario = useAuthStore.getState().user
+      const nuevo: InventarioGuardado = {
+        id,
+        usuario_id: usuario?.id ?? null,
+        detalle: conservarEnlaces(detalle, enlaces.current),
+        editable: puedeCapturar(usuario) && detalle.estado === 'borrador',
+        guardado_en: new Date().toISOString(),
+      }
+      ponerGuardado(nuevo)
+      await guardarInventario(nuevo).catch(() => undefined)
+    },
+    [id, ponerGuardado],
+  )
+
+  /**
+   * Cierra el inventario (6.1). Antes envía lo guardado: lo que no llegó a Cofianza no queda en lo cerrado, así que con
+   * algo sin enviar no se cierra. true si quedó cerrado.
+   */
+  const cerrar = useCallback(async (): Promise<boolean> => {
+    if (!navigator.onLine) {
+      toast.error('Para cerrar el inventario necesita conexión.')
+      return false
+    }
+    const fin = await sincronizar()
+    if (fin?.tipo !== 'listo') {
+      toast.error(mensajeSinCerrar(fin))
+      return false
+    }
+    if (fin.detalle.estado !== 'borrador') {
+      toast.info('Este inventario ya estaba cerrado.')
+      return false
+    }
+    try {
+      const [cs, fs] = await Promise.all([cambiosDe(id), fotosDe(id)])
+      if (cs.length > 0 || fs.length > 0) {
+        toast.error(
+          fs.some((f) => f.estado === 'rechazada')
+            ? 'Antes de cerrarlo, quite las fotos que Cofianza no recibió (con borde rojo) y, si hacen falta, tómelas de nuevo.'
+            : 'Todavía hay algo de este celular por enviar. Ciérrelo cuando la línea de arriba diga «Todo enviado a Cofianza».',
+        )
+        return false
+      }
+    } catch (e) {
+      toast.error(mensajeGuardado(e))
+      return false
+    }
+    try {
+      await ponerCopia(await inventariosService.cerrar(id))
+      toast.success('Inventario cerrado.')
+      return true
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'No se pudo cerrar el inventario. Intente de nuevo.')
+      // Pendientes que llegaron de otro celular, o ya cerrado desde otro: se trae la copia al día.
+      if (e instanceof ApiClientError && e.statusCode === 409) void sincronizar()
+      return false
+    }
+  }, [id, ponerCopia, sincronizar])
+
+  /** Borra lo que quedó en este celular de un inventario ya cerrado (no llegó a Cofianza y ya no puede llegar). */
+  const borrarLoQueQuedo = useCallback(async (): Promise<boolean> => {
+    try {
+      const [cs, fs] = await Promise.all([cambiosDe(id), fotosDe(id)])
+      await borrarCambiosEnviados(cs)
+      await borrarFotos(fs.map((f) => f.id))
+      await releer()
+      return true
+    } catch (e) {
+      toast.error(mensajeGuardado(e))
+      return false
+    }
+  }, [id, releer])
+
+  /** Crea la versión que corrige esta (6.1, caso 7) y la abre para capturar. false si no se pudo. */
+  const corregir = useCallback(
+    async (motivo: string): Promise<boolean> => {
+      try {
+        const nueva = await inventariosService.corregir(id, motivo)
+        // Carga completa: la página de la versión nueva queda guardada entera para abrir sin señal.
+        window.location.assign(rutaCaptura(nueva.id))
+        return true
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : 'No se pudo crear la corrección. Intente de nuevo.')
+        if (e instanceof ApiClientError && e.statusCode === 409) void sincronizar()
+        return false
+      }
+    },
+    [id, sincronizar],
+  )
+
   /** La sesión se cerró: se sale del todo (si no, el ingreso devuelve al panel) y se vuelve aquí al entrar. */
   const iniciarSesion = useCallback(async () => {
     await authService.logout()
@@ -588,6 +705,7 @@ export function useCapturaInventario(id: string) {
     cargando,
     errorCarga,
     editable,
+    puedeCorregir,
     enLinea,
     envio,
     porEnviar,
@@ -601,6 +719,9 @@ export function useCapturaInventario(id: string) {
     guardarFoto,
     quitarFoto,
     descartar,
+    cerrar,
+    corregir,
+    borrarLoQueQuedo,
     iniciarSesion,
   }
 }

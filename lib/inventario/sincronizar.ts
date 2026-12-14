@@ -31,8 +31,11 @@ export type FinEnvio =
   | { tipo: 'sin_sesion' }
   /** Lo guardado sin enviar es de otra cuenta: no se envía con esta. */
   | { tipo: 'otra_cuenta' }
-  /** El inventario ya no se puede editar (se cerró, se descartó o ya no está al alcance de esta cuenta). */
-  | { tipo: 'cerrado'; mensaje: string }
+  /**
+   * El inventario ya no se puede editar (se cerró, se descartó o ya no está al alcance de esta cuenta). Si se cerró
+   * desde otro celular mientras este tenía algo por enviar, trae la copia de Cofianza para mostrarlo como quedó.
+   */
+  | { tipo: 'cerrado'; mensaje: string; detalle?: IInventarioDetalle }
   | { tipo: 'error'; mensaje: string }
 
 /** Espera a que AuthProvider termine de revisar la sesión al abrir (máximo 15 s). */
@@ -81,6 +84,16 @@ function clasificar(e: unknown): FinEnvio | null {
   }
   if (e.statusCode === 403) return { tipo: 'cerrado', mensaje: 'Su cuenta ya no puede cambiar este inventario.' }
   return null
+}
+
+/** Se cerró mientras había algo por enviar: se trae igual la copia (si no se puede, sin ella). */
+async function conLaCopia(id: string, fin: FinEnvio, e: unknown): Promise<FinEnvio> {
+  if (fin.tipo !== 'cerrado' || !(e instanceof ApiClientError) || e.code !== 'INVENTARIO_NO_EDITABLE') return fin
+  try {
+    return { ...fin, detalle: await inventariosService.obtener(id) }
+  } catch {
+    return fin
+  }
 }
 
 /** Los cambios guardados, en envíos que respetan los topes de la API. */
@@ -141,7 +154,8 @@ export async function enviarGuardado(id: string, usuarioDeLaCopia: string | null
     try {
       await inventariosService.enviarCambios(id, envio.cuerpo)
     } catch (e) {
-      return clasificar(e) ?? { tipo: 'error', mensaje: e instanceof Error ? e.message : 'No se pudieron enviar los cambios.' }
+      const fin = clasificar(e)
+      return fin ? conLaCopia(id, fin, e) : { tipo: 'error', mensaje: e instanceof Error ? e.message : 'No se pudieron enviar los cambios.' }
     }
     await borrarCambiosEnviados(envio.incluidos)
     alAvanzar()
@@ -176,7 +190,7 @@ export async function enviarGuardado(id: string, usuarioDeLaCopia: string | null
       await marcarFoto(foto.id, 'enviada')
     } catch (e) {
       const fin = clasificar(e)
-      if (fin) return fin
+      if (fin) return conLaCopia(id, fin, e)
       const error = e as ApiClientError
       // El elemento, contador o llave de la foto ya no existe: la foto no tiene a dónde ir.
       if (error.code === 'DESTINO_NO_ENCONTRADO') await borrarFotos([foto.id])
