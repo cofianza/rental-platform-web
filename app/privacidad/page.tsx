@@ -23,7 +23,8 @@
  * inventarios (fotos con hora y ubicación, observaciones) y su finalidad; el
  * enlace para revisar los inventarios y sus recordatorios por WhatsApp
  * (INVENTARIO_WHATSAPP_ENABLED en la API); la firma de los inventarios por el
- * proveedor de firma electrónica.
+ * proveedor de firma electrónica; su conservación (v1.1, 8.5). El estado del
+ * WhatsApp del enlace queda en el registro de auditoría del inventario (secciones 5 y 6).
  */
 
 import type { Metadata } from 'next'
@@ -82,7 +83,7 @@ export default function PrivacidadPage() {
               <li>Historial de pagos y comportamiento de obligaciones.</li>
               <li>Información de interacción digital, navegación o dispositivos.</li>
               <li>Número de celular y estado de los mensajes de WhatsApp que se le envían (ver sección 6).</li>
-              <li>Fotos del inmueble tomadas para los inventarios, con la hora y la ubicación del celular en el momento de tomarlas, y las observaciones que se agregan a esos inventarios.</li>
+              <li>Fotos del inmueble tomadas para los inventarios, con la fecha, la hora, la ubicación y el identificador del dispositivo con que se tomó cada una; la ubicación al iniciar el inventario; las observaciones que se agregan a esos inventarios, y la dirección IP y el navegador desde los que se hace cada acción sobre ellos.</li>
               <li>Datos biométricos o de validación de identidad, cuando sea necesario.</li>
             </ul>
           </section>
@@ -96,7 +97,9 @@ export default function PrivacidadPage() {
               <li>Evaluar el perfil de riesgo, comportamiento y capacidad de pago.</li>
               <li>Analizar, aprobar o rechazar solicitudes de productos o servicios.</li>
               <li>Administrar relaciones contractuales y obligaciones derivadas.</li>
-              <li>Elaborar, firmar y conservar los inventarios del inmueble (con sus fotos, la hora, la ubicación y las observaciones) como anexo del contrato, y comparar el estado del inmueble a la entrega y a la salida.</li>
+              <li>Elaborar, firmar y conservar los inventarios del inmueble (de captación, entrada, ingreso, inspección y salida) como anexo del contrato de arrendamiento o de mandato, con su registro de auditoría: quién hizo cada acción, cuándo y desde qué dirección IP y dispositivo.</li>
+              <li>Verificar, con la hora y la ubicación de cada foto, que las fotos de los inventarios se tomaron en el inmueble y en la fecha registrada, y que el documento no se alteró.</li>
+              <li>Entregar los inventarios a quienes los firman y a la inmobiliaria, y comparar el estado del inmueble durante el contrato y a la salida, para que las diferencias y las lecturas de los contadores sirvan de soporte en las reclamaciones por daños, faltantes, aseo o servicios pendientes.</li>
               <li>Realizar procesos de facturación, recaudo y gestión de cartera.</li>
             </ul>
 
@@ -143,7 +146,7 @@ export default function PrivacidadPage() {
               COFIANZA podrá utilizar la información para generar valor económico mediante modelos de analítica, segmentación, estructuración de portafolios o desarrollo de negocios basados en datos, siempre dentro del marco de la autorización otorgada por el titular y la normativa vigente.
             </p>
             <p className="mt-3">
-              Lo dispuesto en esta sección no se aplica a la información que COFIANZA obtiene a través de WhatsApp o de otros servicios de Meta, descrita en la sección 6 (el estado de los mensajes enviados y lo que el titular escriba al WhatsApp de atención): esa información se usa solo para enviar los avisos del servicio y atender al titular. COFIANZA no la vende, no la cede ni la comparte con los terceros enumerados en esta sección, ni la usa para publicidad, segmentación o perfilamiento.
+              Lo dispuesto en esta sección no se aplica a la información que COFIANZA obtiene a través de WhatsApp o de otros servicios de Meta, descrita en la sección 6 (el estado de los mensajes enviados y lo que el titular escriba al WhatsApp de atención): esa información se usa solo para enviar los avisos del servicio, dejar constancia de su envío y atender al titular. COFIANZA no la vende, no la cede ni la comparte con los terceros enumerados en esta sección, ni la usa para publicidad, segmentación o perfilamiento.
             </p>
           </section>
 
@@ -157,7 +160,7 @@ export default function PrivacidadPage() {
               <li>Enlaces para pagar el estudio y confirmación de otros pagos recibidos (por ejemplo, depósito o primer canon).</li>
               <li>Avisos sobre el avance y el resultado del estudio, incluida la invitación a un coarrendatario o segundo firmante.</li>
               <li>Citas para visitar inmuebles: solicitud, confirmación, reprogramación y cancelación.</li>
-              <li>Enlaces para revisar los inventarios del inmueble (de captación, de entrada o de ingreso) que el titular debe firmar y agregarles observaciones con fotos dentro del plazo, y recordatorios mientras no los firme.</li>
+              <li>Enlaces para revisar los inventarios del inmueble (de captación, de entrada o de ingreso) que el titular debe firmar y, si no está de acuerdo con algo, para agregarles observaciones con fotos dentro del plazo indicado en el mensaje; y recordatorios mientras no los firme.</li>
               <li>Avisos a propietarios e inmobiliarias sobre las personas interesadas en sus inmuebles, con el nombre, el celular, el correo y el mensaje que esa persona dejó, y sobre los estudios que gestionan.</li>
               <li>Recordatorios de cánones de arrendamiento vencidos (mora) y avisos sobre su cobro.</li>
             </ul>
@@ -168,7 +171,7 @@ export default function PrivacidadPage() {
               Además, para la firma electrónica del contrato de arrendamiento y de los inventarios del inmueble, el proveedor de firma electrónica de COFIANZA envía por WhatsApp, desde su propia línea, el enlace para firmar y el código de verificación al celular de cada firmante, y actúa como encargado del tratamiento por cuenta de COFIANZA.
             </p>
             <p className="mt-3">
-              De los avisos que Meta le envía, COFIANZA solo usa y guarda el estado de cada mensaje (enviado, entregado, leído o fallido, con el código de error si falló), para confirmar que el aviso llegó y para que el equipo de COFIANZA sepa cuándo no se entregó. El número desde el que se envían estos avisos no recibe respuestas: lo que se escriba a ese número no se lee ni se guarda. Para consultas, el titular puede escribir a <a href="mailto:hola@cofianza.co" className="text-primary-600 underline">hola@cofianza.co</a> o al WhatsApp de atención <a href={`https://wa.me/${CONTACTO_COFIANZA.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-primary-600 underline">{CONTACTO_COFIANZA.whatsappVisible}</a>; lo que escriba por ese canal lo atiende el equipo de COFIANZA y se trata conforme a esta política.
+              De los avisos que Meta le envía, COFIANZA solo usa y guarda el estado de cada mensaje (enviado, entregado, leído o fallido, con el código de error si falló), para confirmar que el aviso llegó, para que el equipo de COFIANZA sepa cuándo no se entregó y, en los inventarios del inmueble, para dejar constancia del envío en su registro de auditoría. El número desde el que se envían estos avisos no recibe respuestas: lo que se escriba a ese número no se lee ni se guarda. Para consultas, el titular puede escribir a <a href="mailto:hola@cofianza.co" className="text-primary-600 underline">hola@cofianza.co</a> o al WhatsApp de atención <a href={`https://wa.me/${CONTACTO_COFIANZA.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-primary-600 underline">{CONTACTO_COFIANZA.whatsappVisible}</a>; lo que escriba por ese canal lo atiende el equipo de COFIANZA y se trata conforme a esta política.
             </p>
             <p className="mt-3">
               El titular puede pedir en cualquier momento que no se le envíen avisos por WhatsApp escribiendo a <a href="mailto:hola@cofianza.co" className="text-primary-600 underline">hola@cofianza.co</a> o al WhatsApp de atención <a href={`https://wa.me/${CONTACTO_COFIANZA.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-primary-600 underline">{CONTACTO_COFIANZA.whatsappVisible}</a>. Los avisos que también se envían por correo electrónico o se muestran en la plataforma le seguirán llegando por esos medios. Algunos avisos y pasos solo se hacen por WhatsApp, como los recordatorios de cánones vencidos y la firma electrónica del contrato de arrendamiento y de los inventarios; en ese caso, COFIANZA le indicará en su respuesta cómo continuar.
@@ -201,7 +204,7 @@ export default function PrivacidadPage() {
               Para pedir que COFIANZA elimine sus datos personales, escriba a <a href="mailto:hola@cofianza.co" className="text-primary-600 underline">hola@cofianza.co</a> (asunto «Eliminación de datos») o al WhatsApp <a href={`https://wa.me/${CONTACTO_COFIANZA.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-primary-600 underline">{CONTACTO_COFIANZA.whatsappVisible}</a> indicando «Eliminación de datos», con su nombre completo, su tipo y número de documento y el correo o celular con el que figura en la plataforma. COFIANZA puede pedirle información adicional para confirmar su identidad antes de eliminar los datos.
             </p>
             <p className="mt-3">
-              COFIANZA responderá dentro de los quince (15) días hábiles siguientes a la solicitud y le confirmará qué datos eliminó. La eliminación incluye la información obtenida por WhatsApp. No se eliminarán los datos que COFIANZA deba conservar por una obligación legal o contractual, durante los plazos de conservación indicados en la autorización de tratamiento de datos (por ejemplo, mientras esté vigente un contrato de arrendamiento afianzado o un proceso de cobro, o lo que exija la Ley 1266 de 2008 para la información reportada a centrales de riesgo); en ese caso le indicará cuáles y hasta cuándo.
+              COFIANZA responderá dentro de los quince (15) días hábiles siguientes a la solicitud y le confirmará qué datos eliminó. La eliminación incluye la información obtenida por WhatsApp. No se eliminarán los datos que COFIANZA deba conservar por una obligación legal o contractual, durante los plazos de conservación indicados en la autorización de tratamiento de datos y, para los inventarios del inmueble, en la sección 10 (por ejemplo, mientras esté vigente un contrato de arrendamiento afianzado o un proceso de cobro, o lo que exija la Ley 1266 de 2008 para la información reportada a centrales de riesgo); en ese caso le indicará cuáles y hasta cuándo.
             </p>
           </section>
 
@@ -216,6 +219,9 @@ export default function PrivacidadPage() {
             <h2 className="text-xl font-semibold text-gray-900 mb-2">10. Vigencia de la información</h2>
             <p>
               Los datos personales serán conservados durante el tiempo necesario para el cumplimiento de las finalidades autorizadas, las obligaciones legales y la gestión de riesgos, incluso después de terminada la relación contractual, cuando sea necesario.
+            </p>
+            <p className="mt-3">
+              Los inventarios del inmueble (fotos, fecha, hora, ubicación, observaciones, firmas y registro de auditoría) se conservan mientras el inmueble esté en la plataforma y, como mínimo, durante la vigencia del contrato y cinco (5) años más, igual que los soportes de la fianza.
             </p>
           </section>
 

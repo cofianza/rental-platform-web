@@ -198,7 +198,12 @@ function NuevaObservacion({
       </div>
       <div className="space-y-2">
         <p className="text-xs text-gray-600">
-          Fotos (opcional, hasta {maxFotos}): se toman con la cámara, con la hora y la ubicación.
+          Fotos (opcional, hasta {maxFotos}): se toman con la cámara, con la hora y la ubicación. Vea cómo tratamos sus datos en
+          la{' '}
+          <a href="/privacidad" target="_blank" rel="noopener noreferrer" className="text-primary-700 underline">
+            Política de Tratamiento de Datos Personales
+          </a>
+          .
         </p>
         {fotos.length > 0 && (
           // Con algo ya en Cofianza no se quita ninguna: reintentar envía las que faltan.
