@@ -468,7 +468,7 @@ const META_A5D: Record<string, MetaParametro> = {
     seccion: 'inventario',
     unidad: 'cop',
     queHace:
-      'Lo que paga la inmobiliaria, más IVA, por cada inventario que compra suelto (menos del mínimo del paquete). Incluye la firma electrónica del inventario. Cada inventario que se inicia descuenta uno del saldo de la inmobiliaria.',
+      'Lo que paga la inmobiliaria, más IVA, por un inventario comprado suelto (la compra de uno). Incluye la firma electrónica del inventario. Cada inventario que se inicia descuenta uno del saldo de la inmobiliaria.',
     ejemplo: (v) => `Con IVA del ${fmt(v.TARIFA_IVA)} %, un inventario suelto cuesta ${pesos(v.PRECIO_INVENTARIO_SUELTO * (1 + v.TARIFA_IVA / 100))}.`,
     rige: 'siempre',
     nota: 'Rige para las compras que se abran desde el cambio: un pago ya abierto conserva su valor, y los inventarios ya comprados no cambian.',
@@ -478,7 +478,7 @@ const META_A5D: Record<string, MetaParametro> = {
     seccion: 'inventario',
     unidad: 'cop',
     queHace:
-      'Lo que paga la inmobiliaria, más IVA, por cada inventario cuando compra al menos el mínimo del paquete. No puede superar al precio del inventario suelto.',
+      'Lo que paga la inmobiliaria, más IVA, por cada inventario del paquete. No puede superar al precio del inventario suelto.',
     ejemplo: (v) =>
       `Con IVA del ${fmt(v.TARIFA_IVA)} %, un paquete de ${fmt(v.TAMANO_MINIMO_PAQUETE, true)} cuesta ${pesos(v.PRECIO_INVENTARIO_PAQUETE * v.TAMANO_MINIMO_PAQUETE * (1 + v.TARIFA_IVA / 100))}.`,
     rige: 'siempre',
@@ -488,9 +488,9 @@ const META_A5D: Record<string, MetaParametro> = {
     nombre: 'Inventarios mínimos para el precio de paquete',
     seccion: 'inventario',
     unidad: 'num',
-    queHace: 'Desde esta cantidad comprada a la vez, cada inventario va al precio de paquete. Es el paquete que se le ofrece a la inmobiliaria que no tiene saldo.',
-    ejemplo: (v) =>
-      `Con ${fmt(v.TAMANO_MINIMO_PAQUETE, true)}: a quien no tiene saldo se le ofrece un inventario suelto o un paquete de ${fmt(v.TAMANO_MINIMO_PAQUETE, true)}.`,
+    queHace:
+      'Cuántos inventarios trae el paquete. Al comprar, a la inmobiliaria se le ofrecen dos opciones: un inventario suelto o este paquete.',
+    ejemplo: (v) => `Con ${fmt(v.TAMANO_MINIMO_PAQUETE, true)}: se ofrece un inventario suelto o un paquete de ${fmt(v.TAMANO_MINIMO_PAQUETE, true)}.`,
     rige: 'siempre',
   },
   SCORE_MINIMO_SOLO: {
@@ -1242,7 +1242,8 @@ export const META: Record<string, MetaParametro> = {
     seccion: 'precios',
     sub: 'Estudio',
     unidad: 'pct',
-    queHace: 'Se suma al estudio, a los paquetes, a la prima de vinculación y a la tarifa mensual de la fianza, y con él se facturan esos cobros.',
+    queHace:
+      'Se suma al estudio, a los paquetes, a la prima de vinculación, a la tarifa mensual de la fianza y a las compras de inventarios, y con él se facturan esos cobros.',
     rige: 'siempre',
   },
   TARIFA_VIA_AUTOMATICA: {

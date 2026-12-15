@@ -20,7 +20,8 @@ interface Props {
   /** Se abrió al intentar iniciar un inventario sin saldo. */
   sinSaldo: boolean
   comprando: boolean
-  onComprar: (cantidad: number) => Promise<void>
+  /** `total`: lo que se le mostró (si la API cotiza otro, no se abre el pago). */
+  onComprar: (cantidad: number, total: number) => Promise<void>
 }
 
 export function ComprarInventariosDialog({ isOpen, onClose, oferta, sinSaldo, comprando, onComprar }: Props) {
@@ -43,7 +44,7 @@ export function ComprarInventariosDialog({ isOpen, onClose, oferta, sinSaldo, co
 
   const pagar = async () => {
     try {
-      await onComprar(elegida.cot.cantidad)
+      await onComprar(elegida.cot.cantidad, elegida.cot.total_cop)
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'No se pudo abrir el pago. Intente de nuevo.')
     }
@@ -56,7 +57,7 @@ export function ComprarInventariosDialog({ isOpen, onClose, oferta, sinSaldo, co
       title="Comprar inventarios"
       description={
         sinSaldo
-          ? 'No tiene inventarios disponibles. Compre uno o un paquete para iniciar este inventario.'
+          ? 'No tiene inventarios disponibles. Compre uno o un paquete; al volver del pago, inicie el inventario con «Nuevo inventario».'
           : 'Los inventarios comprados son de toda la inmobiliaria.'
       }
       size="md"
@@ -99,7 +100,17 @@ export function ComprarInventariosDialog({ isOpen, onClose, oferta, sinSaldo, co
                   disabled={comprando}
                   className="sr-only"
                 />
-                <span className="min-w-0">
+                {/* La opción elegida no se distingue solo por el color. */}
+                <span
+                  aria-hidden
+                  className={cn(
+                    'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border',
+                    eleccion === o.id ? 'border-primary-600' : 'border-gray-400',
+                  )}
+                >
+                  {eleccion === o.id && <span className="h-2 w-2 rounded-full bg-primary-600" />}
+                </span>
+                <span className="min-w-0 flex-1">
                   <span className="block font-medium text-gray-900">{o.nombre}</span>
                   <span className="mt-0.5 block text-xs text-gray-600">{o.precio}</span>
                 </span>

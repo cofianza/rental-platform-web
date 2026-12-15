@@ -782,7 +782,7 @@ export function CapturaInventario({ id }: { id: string }) {
         message={
           vista.reemplaza_a
             ? `Se borra la versión ${vista.version} con lo que se le cambió, también lo que este celular no ha enviado. La versión ${vista.reemplaza_a.version} sigue vigente, como estaba. No se puede deshacer.`
-            : 'Se borra lo capturado con sus fotos, también lo que este celular no ha enviado. No se puede deshacer.'
+            : 'Se borra lo capturado con sus fotos, también lo que este celular no ha enviado. No se puede deshacer. Si al iniciarlo se descontó de sus inventarios disponibles, se le devuelve.'
         }
         confirmLabel="Descartar"
         variant="danger"

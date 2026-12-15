@@ -9,7 +9,7 @@
  * Cada inventario que se inicia descuenta uno del saldo de la inmobiliaria (11.2); sin saldo, se ofrece comprar (caso 14).
  */
 
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import { IconCamera, IconChevronRight, IconClock, IconDownload, IconLoader, IconMapPin, IconWallet } from '@/components/icons'
 import { ComprarInventariosDialog } from '@/components/inmuebles/ComprarInventariosDialog'
@@ -57,6 +57,11 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo }: Prop
   // Diálogo de compra: `sinSaldo` cuando se abrió al intentar iniciar uno (caso 14).
   const [compra, setCompra] = useState<{ sinSaldo: boolean } | null>(null)
   const puedeComprar = puedeCapturar && cobro.saldo?.puede_comprar === true
+  // Al volver del pago, la confirmación se muestra aquí: en el celular la sección queda debajo del inventario base.
+  const { volvioDelPago } = cobro
+  useEffect(() => {
+    if (volvioDelPago) document.getElementById('titulo-inventarios')?.scrollIntoView({ block: 'start' })
+  }, [volvioDelPago])
   const [eligiendo, setEligiendo] = useState(false)
   const [tipo, setTipo] = useState<TipoQueSeInicia>('captacion')
   const [fechaRestitucion, setFechaRestitucion] = useState('')
@@ -115,6 +120,18 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo }: Prop
             Se toman en el inmueble con el celular: el estado de cada elemento, con fotos. Después de abrirlo una vez con
             internet, funciona sin señal.
           </p>
+          {!cobro.saldo && cobro.errorSaldo && (
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-700">
+              No pudimos cargar sus inventarios disponibles.
+              <button
+                type="button"
+                onClick={() => void cobro.cargarSaldo()}
+                className="inline-flex min-h-10 items-center font-medium text-primary-700 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+              >
+                Reintentar
+              </button>
+            </p>
+          )}
           {cobro.saldo && (
             <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-700">
               <span className="inline-flex items-center gap-1.5">
@@ -216,6 +233,14 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo }: Prop
                 </p>
               )}
             </div>
+          )}
+          {cobro.saldo && cobro.saldo.saldo > 0 && (
+            <p className="flex items-start gap-2 text-xs text-gray-600">
+              <IconWallet className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" aria-hidden />
+              {cobro.saldo.saldo === 1
+                ? 'Al empezar se descuenta su único inventario disponible. Si lo descarta antes de cerrarlo, se le devuelve.'
+                : `Al empezar se descuenta 1 de sus ${cobro.saldo.saldo} inventarios disponibles. Si lo descarta antes de cerrarlo, se le devuelve.`}
+            </p>
           )}
           <p className="flex items-start gap-2 text-xs text-gray-600">
             <IconMapPin className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" aria-hidden />
