@@ -1,6 +1,6 @@
 /**
  * Enlace de quien firma el inventario (módulo de inventario v1.1, numeral 6.3): ver el inventario y, dentro del plazo,
- * agregar observaciones con fotos. Sin sesión: el enlace (token) es la credencial.
+ * agregar observaciones con fotos. El de la SALIDA (7.6) es de solo lectura. Sin sesión: el enlace (token) es la credencial.
  */
 
 import { apiClient, ApiClientError } from '@/lib/api'
@@ -19,9 +19,12 @@ export const inventarioFirmanteService = {
     return (await apiClient.get<IVistaFirmante>(base(token))).data
   },
 
-  /** 8.1: enlace firmado (10 minutos) del PDF definitivo. 409 si todavía no está. */
-  async documento(token: string): Promise<{ url: string }> {
-    return (await apiClient.get<{ url: string }>(`${base(token)}/documento`)).data
+  /**
+   * 8.1: enlace firmado (10 minutos) del PDF definitivo. 409 si todavía no está. La SALIDA (7.6), mientras su PDF
+   * espera las firmas, entrega el documento que salió a firma (`definitivo: false`).
+   */
+  async documento(token: string): Promise<{ url: string; definitivo?: boolean }> {
+    return (await apiClient.get<{ url: string; definitivo?: boolean }>(`${base(token)}/documento`)).data
   },
 
   /** Idempotente: la misma observación (mismo id y contenido) no se duplica al reintentar. */

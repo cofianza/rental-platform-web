@@ -5,7 +5,8 @@
  * guarda en el celular y se envía cuando vuelve la señal, con la página abierta. Cofianza y quien solo consulta la ven en lectura.
  * Al terminar, el asesor lo cierra; cerrado no se edita y una corrección es una versión nueva con su motivo (6.1).
  * CAPTACION y ENTRADA se envían a firmar al cerrarlos, con el contrato del que son anexo y quién firma (6.2 a 6.5).
- * SALIDA e INSPECCION (7) se comparan con la entrada, no se firman y al cerrarlas quedan CERRADO con su PDF comparativo.
+ * SALIDA e INSPECCION (7) se comparan con la entrada y al cerrarlas quedan CERRADO con su PDF comparativo. La INSPECCION
+ * no se firma; la SALIDA la firman quien recibe y, si está presente, el arrendatario (7.6), y su PDF espera esas firmas.
  */
 
 import { useCallback, useId, useMemo, useState } from 'react'
@@ -35,7 +36,8 @@ import { ElementoCaptura } from '@/components/inventario/ElementoCaptura'
 import { FirmaDialog } from '@/components/inventario/FirmaDialog'
 import { DocumentoEnFirme, FirmaInventario, quienFirmaInventario } from '@/components/inventario/FirmaInventario'
 import { FotosFila, VisorFoto } from '@/components/inventario/FotosInventario'
-import { DiferenciasSalida, DocumentoComparativo, ResumenComparativo } from '@/components/inventario/SalidaInventario'
+import { RecepcionDialog } from '@/components/inventario/RecepcionDialog'
+import { DiferenciasSalida, DocumentoComparativo, FirmaSalida, ResumenComparativo } from '@/components/inventario/SalidaInventario'
 import {
   useCapturaInventario,
   type EspacioVista,
@@ -49,6 +51,7 @@ import {
   NOMBRE_ESTADO_INVENTARIO,
   NOMBRE_TIPO_INVENTARIO,
   esComparativo,
+  firmaDeRecepcion,
   plural,
   requiereFirma,
   rutaCaptura,
@@ -416,6 +419,8 @@ export function CapturaInventario({ id }: { id: string }) {
   const [confirmarBorrarQuedo, setConfirmarBorrarQuedo] = useState(false)
   // 6.2: al cerrar (CAPTACION y ENTRADA) o en «Cambiar datos y reenviar».
   const [firmaDialog, setFirmaDialog] = useState<'cerrar' | 'reenviar' | null>(null)
+  // 7.6: al cerrar la SALIDA o en su «Cambiar datos y reenviar».
+  const [recepcionDialog, setRecepcionDialog] = useState<'cerrar' | 'reenviar' | null>(null)
   const { vista, editable, guardarFoto } = c
 
   const pendientesPorEspacio = useMemo(() => {
@@ -513,13 +518,20 @@ export function CapturaInventario({ id }: { id: string }) {
   const seFirma = requiereFirma(vista.tipo)
   const comparativo = esComparativo(vista.tipo)
   const esSalida = vista.tipo === 'salida'
+  // 7.6: la salida la firman quien recibe y, si está presente, el arrendatario.
+  const conRecepcion = firmaDeRecepcion(vista.tipo)
   const cierre: Cierre | null = editable
-    ? { motivo: motivoNoCierra, onCerrar: () => (seFirma ? setFirmaDialog('cerrar') : setConfirmarCierre(true)) }
+    ? {
+        motivo: motivoNoCierra,
+        onCerrar: () => (seFirma ? setFirmaDialog('cerrar') : conRecepcion ? setRecepcionDialog('cerrar') : setConfirmarCierre(true)),
+      }
     : null
-  // 7.7 y 7.9: la salida y la inspección quedan cerradas (sin firma) y se genera su PDF comparativo.
-  const despuesDelCierre = comparativo
-    ? ` Se genera el PDF que compara cada foto con la de la entrada.${esSalida ? ' Las diferencias quedan registradas y después no se pueden agregar otras.' : ''}`
-    : ''
+  // 7.7 y 7.9: la salida y la inspección quedan cerradas con su PDF comparativo; el de la salida espera las firmas (7.6).
+  const despuesDelCierre = !comparativo
+    ? ''
+    : esSalida
+      ? ' Su PDF, que compara cada foto con la de la entrada, se genera cuando lo firmen. Las diferencias quedan registradas y después no se pueden agregar otras.'
+      : ' Se genera el PDF que compara cada foto con la de la entrada.'
   const avisoCierre = vista.reemplaza_a
     ? `Después de cerrarlo ya no se puede cambiar, y la versión ${vista.reemplaza_a.version} queda reemplazada por esta. Las dos se conservan.${despuesDelCierre} Si luego hay que corregir algo, se hace otra versión con su motivo.`
     : `Después de cerrarlo ya no se puede cambiar.${despuesDelCierre} Si luego hay que corregir algo, se hace una versión nueva con su motivo, y esta se conserva.`
@@ -603,6 +615,16 @@ export function CapturaInventario({ id }: { id: string }) {
               onAbrir={() => c.abrirDocumento('en_firme')}
             />
           </div>
+        )}
+        {conRecepcion && vista.firma && vista.estado === 'cerrado' && (
+          <FirmaSalida
+            firma={vista.firma}
+            documento={vista.documento}
+            puedeReenviar={c.puedeCapturar}
+            enLinea={c.enLinea}
+            onReenviar={() => setRecepcionDialog('reenviar')}
+            onAbrirDocumento={(cual) => c.abrirDocumento(cual)}
+          />
         )}
         {vista.estado === 'borrador' && <CorreccionEnCaptura vista={vista} />}
         {comparativo && <ResumenComparativo vista={vista} enLinea={c.enLinea} />}
@@ -796,7 +818,16 @@ export function CapturaInventario({ id }: { id: string }) {
         avisoCierre={avisoCierre}
         plazoHasta={vista.firma?.plazo_hasta ?? null}
         cargarDatos={c.datosFirma}
-        onEnviar={(firma) => (firmaDialog === 'reenviar' ? c.reenviarFirma(firma) : c.cerrar(firma))}
+        onEnviar={(firma) => (firmaDialog === 'reenviar' ? c.reenviarFirma(firma) : c.cerrar({ firma }))}
+      />
+      <RecepcionDialog
+        isOpen={recepcionDialog !== null}
+        onClose={() => setRecepcionDialog(null)}
+        modo={recepcionDialog ?? 'cerrar'}
+        avisoCierre={avisoCierre}
+        reenviarHasta={vista.firma?.reenviar_hasta ?? null}
+        cargarDatos={c.datosRecepcion}
+        onEnviar={(recepcion) => (recepcionDialog === 'reenviar' ? c.reenviarRecepcion(recepcion) : c.cerrar({ recepcion }))}
       />
       <MotivoDialog
         isOpen={corrigiendo}

@@ -55,6 +55,7 @@ import type {
   EstadoElemento,
   IContadorInventario,
   IDatosParaFirmar,
+  IDatosRecepcion,
   IFirmaPorEnviar,
   IElementoInventario,
   IEspacioInventario,
@@ -62,6 +63,7 @@ import type {
   IInventarioDetalle,
   ILlaveInventario,
   IPendiente,
+  IRecepcionPorEnviar,
   IUbicacion,
   Limpieza,
   TipoContador,
@@ -691,10 +693,10 @@ export function useCapturaInventario(id: string) {
 
   /**
    * Cierra el inventario (6.1). Antes envía lo guardado: lo que no llegó a Cofianza no queda en lo cerrado, así que con
-   * algo sin enviar no se cierra. CAPTACION y ENTRADA llevan la firma (6.2) y se envían a firmar al cerrar. true si
-   * quedó cerrado.
+   * algo sin enviar no se cierra. CAPTACION y ENTRADA llevan la firma (6.2) y la SALIDA la recepción (7.6): se envían a
+   * firmar al cerrar. true si quedó cerrado.
    */
-  const cerrar = useCallback(async (firma?: IFirmaPorEnviar): Promise<boolean> => {
+  const cerrar = useCallback(async (datos?: { firma?: IFirmaPorEnviar; recepcion?: IRecepcionPorEnviar }): Promise<boolean> => {
     if (!navigator.onLine) {
       toast.error('Para cerrar el inventario necesita conexión.')
       return false
@@ -723,11 +725,11 @@ export function useCapturaInventario(id: string) {
       return false
     }
     try {
-      const cerrado = await inventariosService.cerrar(id, firma)
+      const cerrado = await inventariosService.cerrar(id, datos)
       await ponerCopia(cerrado)
       // El envío a la plataforma de firma sigue en segundo plano: si falla, la API avisa (campana).
       toast.success(
-        !firma
+        !datos?.firma && !datos?.recepcion
           ? comparativo
             ? 'Inventario cerrado. Se está generando su PDF.'
             : 'Inventario cerrado.'
@@ -752,6 +754,26 @@ export function useCapturaInventario(id: string) {
     async (firma: IFirmaPorEnviar): Promise<boolean> => {
       try {
         const detalle = await inventariosService.reenviarFirma(id, firma)
+        await ponerCopia(detalle)
+        toast.success('Se está enviando a firmar de nuevo: si algo falla, le llega un aviso.')
+        return true
+      } catch (e) {
+        toast.error(mensajeErrorFirma(e, 'No se pudo enviar a firmar. Intente de nuevo.'))
+        if (e instanceof ApiClientError && e.statusCode === 409) void sincronizar()
+        return false
+      }
+    },
+    [id, ponerCopia, sincronizar],
+  )
+
+  /** 7.6: los datos de quien recibe la salida (el asesor) y, para precargar, los del arrendatario. Lanza si no se pudo. */
+  const datosRecepcion = useCallback((): Promise<IDatosRecepcion> => inventariosService.datosRecepcion(id), [id])
+
+  /** «Cambiar datos y reenviar» de la SALIDA (7.6): anula el envío vivo y envía otro. true si salió. */
+  const reenviarRecepcion = useCallback(
+    async (recepcion: IRecepcionPorEnviar): Promise<boolean> => {
+      try {
+        const detalle = await inventariosService.reenviarRecepcion(id, recepcion)
         await ponerCopia(detalle)
         toast.success('Se está enviando a firmar de nuevo: si algo falla, le llega un aviso.')
         return true
@@ -847,6 +869,8 @@ export function useCapturaInventario(id: string) {
     corregir,
     datosFirma,
     reenviarFirma,
+    datosRecepcion,
+    reenviarRecepcion,
     abrirDocumento,
     borrarLoQueQuedo,
     iniciarSesion,

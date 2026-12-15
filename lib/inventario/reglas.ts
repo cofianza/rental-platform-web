@@ -33,7 +33,11 @@ export const TIPOS_QUE_SE_INICIAN: Array<{ id: TipoQueSeInicia; nombre: string; 
   { id: 'captacion', nombre: 'Captación', ayuda: 'Al recibir el inmueble del propietario. Lo firma el propietario.' },
   { id: 'entrada', nombre: 'Entrada', ayuda: 'Al entregar el inmueble al arrendatario. Lo firma el arrendatario.' },
   { id: 'inspeccion', nombre: 'Inspección', ayuda: 'Durante el arrendamiento. Se compara con la entrada; no se firma.' },
-  { id: 'salida', nombre: 'Salida', ayuda: 'Cuando el arrendatario restituye el inmueble. Se compara con la entrada; no se firma.' },
+  {
+    id: 'salida',
+    nombre: 'Salida',
+    ayuda: 'Cuando el arrendatario restituye el inmueble. Se compara con la entrada. La firma quien la recibe y, si está presente, el arrendatario.',
+  },
 ]
 
 /** 4 y 7.1: SALIDA e INSPECCION se construyen sobre la última entrada en firme y cada elemento se compara con ella. */
@@ -277,8 +281,17 @@ export const rutaCaptura = (id: string) => `/captura-inventario/${id}`
 
 // ── Firma (6.2 a 6.5) ──
 
-/** 6.2: CAPTACION y ENTRADA (e INGRESO_TOTAL) se firman; INSPECCION y SALIDA se cierran sin firma (7.9). Igual que la API. */
+/**
+ * 6.2: CAPTACION y ENTRADA (e INGRESO_TOTAL) se firman como anexo del contrato, con plazo para observaciones. La SALIDA
+ * lleva otra firma (`firmaDeRecepcion`) y la INSPECCION ninguna (7.9). Igual que la API.
+ */
 export const requiereFirma = (tipo: TipoInventario): boolean => tipo === 'captacion' || tipo === 'entrada' || tipo === 'ingreso_total'
+
+/**
+ * 7.6: la SALIDA la firma quien recibe (el asesor que la cierra) y, si está presente, el arrendatario; si no, recibe el
+ * enlace para su conocimiento. No cambia su estado (7.9: queda CERRADO) ni abre plazo de observaciones. Igual que la API.
+ */
+export const firmaDeRecepcion = (tipo: TipoInventario): boolean => tipo === 'salida'
 
 export const NOMBRE_ESTADO_FIRMANTE: Record<EstadoFirmante, string> = {
   pendiente: 'Pendiente',

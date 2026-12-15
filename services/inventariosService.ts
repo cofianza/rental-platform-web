@@ -1,5 +1,5 @@
 /**
- * Inventarios del inmueble, su captura, su cierre y su firma (módulo de inventario v1.1, numerales 4, 5, 6.1 y 6.2).
+ * Inventarios del inmueble, su captura, su cierre y su firma (módulo de inventario v1.1, numerales 4, 5, 6.1, 6.2 y 7.6).
  */
 
 import { apiClient, ApiClientError } from '@/lib/api'
@@ -9,11 +9,13 @@ import type {
   ICambiosInventario,
   ICrearInventario,
   IDatosParaFirmar,
+  IDatosRecepcion,
   IFirmaPorEnviar,
   IFotoPorEnviar,
   IFotoSubida,
   IInventarioDetalle,
   IInventarioResumen,
+  IRecepcionPorEnviar,
   IResultadoCambios,
 } from '@/types/inventario'
 
@@ -54,10 +56,22 @@ export const inventariosService = {
 
   /**
    * 6.1: desde aquí no se edita. Con algo pendiente o con cambios que llegaron mientras tanto, responde 409. CAPTACION y
-   * ENTRADA van con la firma (6.2): el contrato del anexo y quién firma; se envía a firmar al cerrar.
+   * ENTRADA van con la firma (6.2): el contrato del anexo y quién firma. La SALIDA va con la recepción (7.6): si el
+   * arrendatario está presente y sus datos. Las dos se envían a firmar al cerrar.
    */
-  async cerrar(id: string, firma?: IFirmaPorEnviar): Promise<IInventarioDetalle> {
-    return (await apiClient.post<IInventarioDetalle>(`/inventarios/${id}/cerrar`, firma ? { firma } : undefined)).data
+  async cerrar(id: string, datos?: { firma?: IFirmaPorEnviar; recepcion?: IRecepcionPorEnviar }): Promise<IInventarioDetalle> {
+    const cuerpo = datos?.firma ? { firma: datos.firma } : datos?.recepcion ? { recepcion: datos.recepcion } : undefined
+    return (await apiClient.post<IInventarioDetalle>(`/inventarios/${id}/cerrar`, cuerpo)).data
+  },
+
+  /** 7.6: los datos del asesor que recibe y, para precargar, el arrendatario (del último envío o de la entrada). */
+  async datosRecepcion(id: string): Promise<IDatosRecepcion> {
+    return (await apiClient.get<IDatosRecepcion>(`/inventarios/${id}/firma/recepcion`)).data
+  },
+
+  /** 7.6, «Cambiar datos y reenviar» de la SALIDA: anula el envío vivo (si lo hay) y envía otro con estos datos. */
+  async reenviarRecepcion(id: string, recepcion: IRecepcionPorEnviar): Promise<IInventarioDetalle> {
+    return (await apiClient.post<IInventarioDetalle>(`/inventarios/${id}/firma/recepcion`, recepcion)).data
   },
 
   /** 6.2: los contratos del inmueble para elegir el del anexo, los datos del asesor y los del último envío. */
@@ -73,7 +87,7 @@ export const inventariosService = {
   /**
    * Enlace firmado (10 minutos) de un PDF del inventario. Sin `cual`: el definitivo si ya está; si no, el firmado; si
    * no, el que se envió a firmar. Con `cual = 'en_firme'` y el definitivo sin generar: 409 con lo que falta (y la API lo
-   * empieza a generar si nada lo espera).
+   * empieza a generar si nada lo espera; el de la SALIDA espera las firmas, 7.6).
    */
   async documentoFirma(
     id: string,

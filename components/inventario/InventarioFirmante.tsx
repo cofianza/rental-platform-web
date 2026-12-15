@@ -6,6 +6,9 @@
  * juego de llaves. Las observaciones son un anexo: no cambian lo que registró el asesor. Firmar se hace en Auco (la
  * plataforma de firma), con el enlace que le llega por WhatsApp; este enlace de Cofianza le llega por correo. En firme,
  * desde aquí descarga el PDF definitivo (8.1) y ve la página para verificarlo (8.2).
+ *
+ * La SALIDA (7.6) es de solo lectura: el arrendatario la ve comparada con la entrada, con sus diferencias, quién la firma
+ * y su PDF. Si estuvo presente la firma en Auco; si no, la recibe para su conocimiento. No recibe observaciones (7.7).
  */
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -19,6 +22,7 @@ import {
   IconExternalLink,
   IconFileCheck,
   IconImage,
+  IconInfo,
   IconLoader,
   IconPlus,
   IconRefresh,
@@ -39,12 +43,23 @@ import { ErrorCaptura, huellaSha256 } from '@/lib/inventario/camara'
 import {
   ESTADOS_ELEMENTO,
   LIMPIEZAS,
+  NOMBRE_COMPARACION,
   NOMBRE_CONTADOR,
   NOMBRE_LLAVE,
   NOMBRE_TIPO_INVENTARIO,
+  esDiferencia,
+  numeroCo,
   plural,
 } from '@/lib/inventario/reglas'
-import type { DestinoObservacion, IFotoInventario, IObservacionFirmante, IVistaFirmante } from '@/types/inventario'
+import { cn } from '@/lib/utils'
+import type {
+  DestinoObservacion,
+  IDiferenciaSalida,
+  IFotoInventario,
+  IObservacionFirmante,
+  IRecepcionFirmante,
+  IVistaFirmante,
+} from '@/types/inventario'
 
 const LARGO_OBSERVACION = 1000
 const NOMBRE_CONTRATO = { arrendamiento: 'contrato de arrendamiento', mandato: 'contrato de mandato' } as const
@@ -270,6 +285,213 @@ function ZonaObservacion({
   )
 }
 
+/** Sin nombre legible la API manda «La inmobiliaria»: en medio de la frase va en minúscula. */
+const enFrase = (inmobiliaria: string) => (inmobiliaria === 'La inmobiliaria' ? 'la inmobiliaria' : inmobiliaria)
+
+const ESTADO_FIRMA_SALIDA: Record<IRecepcionFirmante['firmantes'][number]['estado'], string> = {
+  pendiente: 'Pendiente',
+  firmado: 'Firmó',
+  rechazado: 'Rechazó la firma',
+}
+
+/** 7.6: la cabecera de la SALIDA. Solo lectura: qué es, quién la firma y cómo va. */
+function CabeceraSalida({ v, r }: { v: IVistaFirmante; r: IRecepcionFirmante }) {
+  const { inventario: inv, firma } = v
+  const donde = [inv.inmueble?.direccion, inv.inmueble?.ciudad].filter(Boolean).join(', ')
+  const aQuien = enFrase(inv.inmobiliaria)
+  const firmaUsted = r.papel === 'firma'
+  const pendiente = firmaUsted && !firma.ya_firmo
+  return (
+    <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+      <div>
+        <h1 className="font-display text-xl font-semibold text-gray-900">Inventario de salida</h1>
+        {donde && <p className="mt-0.5 break-words text-sm text-gray-700">{donde}</p>}
+      </div>
+      <p className="break-words text-sm text-gray-700">
+        {firma.firmante ? `${firma.firmante}: este` : 'Este'} es el inventario de salida que tomó {inv.asesor ? `${inv.asesor}, de ` : ''}
+        {inv.inmobiliaria}
+        {inv.cerrado_en ? `, el ${formatDateTime(inv.cerrado_en)} (hora de Colombia)` : ''}. Registra el estado en que se recibió
+        el inmueble y lo compara, elemento por elemento, con el inventario de entrada.
+        {inv.fecha_restitucion ? ` Restitución del inmueble: ${formatDate(inv.fecha_restitucion)}.` : ''}
+        {inv.version > 1 ? ` Versión ${inv.version}${inv.motivo_version ? ` (corrige la anterior: ${inv.motivo_version})` : ''}.` : ''}
+      </p>
+      <ul className="space-y-2 text-sm">
+        <li className="flex items-start gap-2">
+          {pendiente && r.estado === 'en_firma' ? (
+            <IconClock className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" aria-hidden />
+          ) : pendiente ? (
+            <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden />
+          ) : (
+            <IconCheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary-700" aria-hidden />
+          )}
+          <span>
+            {!firmaUsted
+              ? 'Se lo enviamos para su conocimiento: usted no tiene que firmarlo. Lo firma quien recibió el inmueble.'
+              : firma.ya_firmo
+                ? 'Ya lo firmó. Gracias.'
+                : r.estado === 'en_firma'
+                  ? 'Usted estuvo presente en la entrega y lo firma junto con quien recibió el inmueble. Fírmelo con el enlace que le llegó por WhatsApp desde Auco, la plataforma de firma: para firmar le piden un código que llega a su celular.'
+                  : `El proceso de firma se cerró sin su firma. Si tiene dudas, comuníquese con ${aQuien}.`}
+          </span>
+        </li>
+        <li className="flex items-start gap-2">
+          <IconInfo className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" aria-hidden />
+          <span>
+            Este inventario no recibe observaciones por este enlace. Si no está de acuerdo con algo de lo registrado,
+            comuníquese con {aQuien}
+            {pendiente && r.estado === 'en_firma' ? ' antes de firmar' : ''}.
+          </span>
+        </li>
+      </ul>
+      {r.firmantes.length > 0 && (
+        <div className="border-t border-gray-100 pt-3 text-sm">
+          <h2 className="font-medium text-gray-900">Firmas</h2>
+          <ul className="mt-1 space-y-1">
+            {r.firmantes.map((f) => (
+              <li key={f.quien} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                <span className="min-w-0 break-words text-gray-800">
+                  {f.nombre}
+                  <span className="text-gray-500"> · {f.quien === 'recibe' ? 'recibió el inmueble' : 'arrendatario'}</span>
+                </span>
+                <span
+                  className={cn(
+                    'text-xs font-medium',
+                    f.estado === 'firmado' ? 'text-primary-700' : f.estado === 'rechazado' ? 'text-red-700' : 'text-gray-600',
+                  )}
+                >
+                  {ESTADO_FIRMA_SALIDA[f.estado]}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  )
+}
+
+/** 7.8: las diferencias de la salida frente a la entrada, como quedaron al cerrarla. */
+function DiferenciasDeLaSalida({ diferencias }: { diferencias: IDiferenciaSalida[] }) {
+  return (
+    <section aria-labelledby="titulo-diferencias" className="space-y-2 rounded-xl border border-gray-200 bg-white p-4 text-sm">
+      <h2 id="titulo-diferencias" className="text-base font-semibold text-gray-900">
+        Diferencias con la entrada ({diferencias.length})
+      </h2>
+      {diferencias.length === 0 ? (
+        <p className="text-gray-700">La salida se cerró sin diferencias con la entrada.</p>
+      ) : (
+        <>
+          <ul className="space-y-1.5">
+            {diferencias.map((d) => (
+              <li key={`${d.tipo}-${d.id}`} className="break-words text-gray-800">
+                <span className="font-medium text-gray-900">{d.donde}:</span>{' '}
+                <span className="font-medium text-red-800">
+                  {NOMBRE_COMPARACION[d.comparacion]}
+                  {d.cantidad ? ` (${d.cantidad})` : ''}
+                </span>
+                {d.descripcion ? `. ${d.descripcion}` : ''}
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-gray-600">Quedaron registradas al cerrar la salida y no se pueden agregar otras después.</p>
+        </>
+      )}
+    </section>
+  )
+}
+
+/** 7.6 y 8.1: el PDF de la salida. Mientras espera las firmas se puede ver el documento que salió a firma. */
+function DocumentoSalida({
+  d,
+  r,
+  inmobiliaria,
+  onDescargar,
+}: {
+  d: NonNullable<IVistaFirmante['documento_en_firme']>
+  r: IRecepcionFirmante
+  inmobiliaria: string
+  onDescargar: () => Promise<string | null>
+}) {
+  const [abriendo, setAbriendo] = useState(false)
+  const aQuien = enFrase(inmobiliaria)
+  const descargar = async () => {
+    setAbriendo(true)
+    try {
+      const aviso = await onDescargar()
+      if (aviso) toast.info(aviso)
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'No se pudo abrir el documento. Intente de nuevo.')
+    } finally {
+      setAbriendo(false)
+    }
+  }
+  const hasta = d.espera_hasta ? `${formatDateTime(d.espera_hasta)} (hora de Colombia)` : null
+  const vence = d.enlace_vence
+    ? `Puede descargarlo desde este enlace hasta el ${formatDateTime(d.enlace_vence)} (hora de Colombia); después, pídaselo a ${aQuien}.`
+    : `Puede descargarlo desde este enlace mientras siga vigente; también puede pedírselo a ${aQuien}.`
+  // Mientras el PDF espera las firmas, el enlace entrega el documento que salió a firma (si ya se subió).
+  const enviado = !d.listo && d.espera !== 'generando' && r.documento
+  const boton = (texto: string) => (
+    <Button className="min-h-11 w-full sm:w-auto" onClick={() => void descargar()} disabled={abriendo}>
+      {abriendo ? <IconLoader className="h-4 w-4 animate-spin" aria-hidden /> : <IconDownload className="h-4 w-4" aria-hidden />}
+      {texto}
+    </Button>
+  )
+  return (
+    <section aria-labelledby="titulo-pdf" className="space-y-3 rounded-xl border border-primary-200 bg-primary-50 p-4 text-sm sm:p-6">
+      <h2 id="titulo-pdf" className="flex items-center gap-2 text-base font-semibold text-gray-900">
+        <IconFileCheck className="h-5 w-5 shrink-0 text-primary-700" aria-hidden />
+        PDF del inventario de salida
+      </h2>
+      {d.listo ? (
+        <>
+          <p className="text-gray-700">
+            Muestra la foto de la entrada junto a la de la salida, las diferencias, las firmas y la huella de cada foto.
+            {r.sin_firmas ? ' Se generó sin alguna de las firmas: las que lleguen después quedan en el documento de la plataforma de firma.' : ''}{' '}
+            {vence}
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+            {boton('Descargar PDF')}
+            {d.verificacion_url && (
+              <a
+                href={d.verificacion_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 font-medium text-primary-700 underline-offset-2 hover:underline"
+              >
+                Página para verificarlo
+                <IconExternalLink className="h-4 w-4" aria-hidden />
+                <span className="sr-only">(abre en otra pestaña)</span>
+              </a>
+            )}
+          </div>
+          {d.sha256 && (
+            <p className="text-xs text-gray-600">
+              Huella SHA-256: <span className="break-all font-mono text-gray-800">{d.sha256}</span>. En la página de
+              verificación puede cargar el PDF y comprobar que no fue alterado.
+            </p>
+          )}
+        </>
+      ) : (
+        <>
+          <p className="flex items-start gap-2 text-gray-700" role="status">
+            <IconClock className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" aria-hidden />
+            <span>
+              {d.espera === 'generando'
+                ? 'El PDF del inventario de salida se está generando: toque «Descargar PDF» en un momento.'
+                : d.espera === 'archivo'
+                  ? `Ya lo firmaron. El PDF del inventario de salida se está preparando${hasta ? `: estará listo a más tardar el ${hasta}` : ''}.`
+                  : `El PDF del inventario de salida se genera cuando lo firmen${hasta ? `; si el ${hasta} falta alguna firma, se genera con las que haya` : ''}.`}{' '}
+              {vence}
+            </span>
+          </p>
+          {d.espera === 'generando' ? boton('Descargar PDF') : enviado ? boton('Ver el documento enviado a firmar') : null}
+        </>
+      )}
+    </section>
+  )
+}
+
 function Cabecera({ v }: { v: IVistaFirmante }) {
   const { inventario: inv, firma } = v
   const donde = [inv.inmueble?.direccion, inv.inmueble?.ciudad].filter(Boolean).join(', ')
@@ -439,8 +661,10 @@ export function InventarioFirmante({ token }: { token: string }) {
   }
 
   const { inventario: inv, firma, parametros } = v
+  // 7.6: la SALIDA es de solo lectura (sin plazo ni observaciones) y se muestra comparada con la entrada.
+  const recepcion = v.recepcion ?? null
   const lleno = v.observaciones.length >= parametros.max_observaciones
-  const puede = firma.recibe_observaciones && !lleno
+  const puede = !recepcion && firma.recibe_observaciones && !lleno
 
   const formulario = (d: Destino, cerrar: () => void) => (
     <NuevaObservacion
@@ -475,11 +699,15 @@ export function InventarioFirmante({ token }: { token: string }) {
 
   return (
     <div className="space-y-6">
-      <Cabecera v={v} />
-      {v.documento_en_firme && (
-        <DocumentoDefinitivo d={v.documento_en_firme} inmobiliaria={inv.inmobiliaria} onDescargar={f.abrirDocumento} />
-      )}
-      {lleno && firma.recibe_observaciones && (
+      {recepcion ? <CabeceraSalida v={v} r={recepcion} /> : <Cabecera v={v} />}
+      {v.documento_en_firme &&
+        (recepcion ? (
+          <DocumentoSalida d={v.documento_en_firme} r={recepcion} inmobiliaria={inv.inmobiliaria} onDescargar={f.abrirDocumento} />
+        ) : (
+          <DocumentoDefinitivo d={v.documento_en_firme} inmobiliaria={inv.inmobiliaria} onDescargar={f.abrirDocumento} />
+        ))}
+      {recepcion && <DiferenciasDeLaSalida diferencias={inv.diferencias ?? []} />}
+      {lleno && firma.recibe_observaciones && !recepcion && (
         <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           Llegó al máximo de {parametros.max_observaciones} observaciones de este inventario.
@@ -498,6 +726,7 @@ export function InventarioFirmante({ token }: { token: string }) {
             {e.elementos.map((el) => {
               const estado = ESTADOS_ELEMENTO.find((x) => x.id === el.estado)?.nombre
               const limpieza = LIMPIEZAS.find((x) => x.id === el.limpieza)?.nombre
+              const enEntrada = recepcion ? el.entrada : null
               return (
                 <li key={el.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -505,8 +734,41 @@ export function InventarioFirmante({ token }: { token: string }) {
                       {el.nombre}
                       {el.cantidad > 1 ? <span className="font-normal text-gray-600"> · {el.cantidad}</span> : null}
                     </h3>
-                    <p className="text-xs text-gray-700">{[estado, limpieza].filter(Boolean).join(' · ') || 'Sin dato'}</p>
+                    {recepcion ? (
+                      // 7.2: en la salida cada elemento lleva su marca frente a la entrada (sin estado ni limpieza).
+                      <p className={cn('text-xs', esDiferencia(el.comparacion) ? 'font-medium text-red-800' : 'text-gray-700')}>
+                        Frente a la entrada: {el.comparacion ? NOMBRE_COMPARACION[el.comparacion] : 'sin dato'}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-gray-700">{[estado, limpieza].filter(Boolean).join(' · ') || 'Sin dato'}</p>
+                    )}
                   </div>
+                  {recepcion &&
+                    (enEntrada ? (
+                      <div className="space-y-2 rounded-lg bg-gray-50 px-3 py-2">
+                        <p className="break-words text-xs text-gray-700">
+                          <span className="font-medium text-gray-900">En la entrada:</span>{' '}
+                          {[
+                            ESTADOS_ELEMENTO.find((x) => x.id === enEntrada.estado)?.nombre,
+                            LIMPIEZAS.find((x) => x.id === enEntrada.limpieza)?.nombre?.toLowerCase(),
+                          ]
+                            .filter(Boolean)
+                            .join(', ') || 'sin dato'}
+                          {enEntrada.observacion ? `. ${enEntrada.observacion}` : ''}
+                        </p>
+                        {enEntrada.fotos.length > 0 && (
+                          <FotosFila
+                            fotos={aVista(enEntrada.fotos)}
+                            editable={false}
+                            nombre={`${el.nombre} en la entrada`}
+                            onVer={setVisor}
+                            onQuitar={nada}
+                          />
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-gray-600">No estaba en la entrada.</p>
+                    ))}
                   {el.observacion && (
                     <p className="whitespace-pre-line break-words text-sm text-gray-700">
                       <span className="text-gray-500">Del asesor: </span>
@@ -514,7 +776,13 @@ export function InventarioFirmante({ token }: { token: string }) {
                     </p>
                   )}
                   {el.fotos.length > 0 && (
-                    <FotosFila fotos={aVista(el.fotos)} editable={false} nombre={el.nombre} onVer={setVisor} onQuitar={nada} />
+                    <FotosFila
+                      fotos={aVista(el.fotos)}
+                      editable={false}
+                      nombre={recepcion ? `${el.nombre} en la salida` : el.nombre}
+                      onVer={setVisor}
+                      onQuitar={nada}
+                    />
                   )}
                   {zona({ destino: 'elemento', destino_id: el.id, titulo: `${e.nombre} · ${el.nombre}` })}
                 </li>
@@ -539,6 +807,21 @@ export function InventarioFirmante({ token }: { token: string }) {
                     {c.numero_medidor ? `Medidor ${c.numero_medidor}` : 'Sin número de medidor'} · Lectura{' '}
                     {c.lectura !== null ? c.lectura.toLocaleString('es-CO') : 'sin dato'}
                   </p>
+                  {recepcion &&
+                    (c.entrada ? (
+                      <p className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-700">
+                        <span className="font-medium text-gray-900">En la entrada:</span>{' '}
+                        {c.entrada.lectura === null ? 'sin lectura' : `lectura ${numeroCo(c.entrada.lectura)}`}
+                        {c.diferencia !== null && c.diferencia !== undefined && (
+                          <>
+                            {' · '}
+                            <span className="font-medium text-gray-900">Diferencia: {numeroCo(c.diferencia, true)}</span>
+                          </>
+                        )}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-gray-600">No estaba en la entrada.</p>
+                    ))}
                   {c.fotos.length > 0 && (
                     <FotosFila fotos={aVista(c.fotos)} editable={false} nombre={titulo} onVer={setVisor} onQuitar={nada} />
                   )}
@@ -557,13 +840,20 @@ export function InventarioFirmante({ token }: { token: string }) {
           </h2>
           <ul className="divide-y divide-gray-100">
             {inv.llaves.map((l) => {
-              const titulo = `${l.cantidad} ${l.cantidad === 1 ? NOMBRE_LLAVE[l.tipo].uno : NOMBRE_LLAVE[l.tipo].varios}`.toLowerCase()
+              const cantidad = l.cantidad ?? 0
+              const titulo = `${cantidad} ${cantidad === 1 ? NOMBRE_LLAVE[l.tipo].uno : NOMBRE_LLAVE[l.tipo].varios}`.toLowerCase()
               return (
                 <li key={l.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
                   <h3 className="text-sm font-medium text-gray-900">
-                    {l.cantidad} {l.cantidad === 1 ? NOMBRE_LLAVE[l.tipo].uno : NOMBRE_LLAVE[l.tipo].varios}
+                    {cantidad} {cantidad === 1 ? NOMBRE_LLAVE[l.tipo].uno : NOMBRE_LLAVE[l.tipo].varios}
                     {l.descripcion ? <span className="font-normal text-gray-600"> · {l.descripcion}</span> : null}
                   </h3>
+                  {recepcion && l.entrada && (
+                    <p className={cn('rounded-lg px-3 py-2 text-xs', l.faltan ? 'bg-red-50 text-red-800' : 'bg-gray-50 text-gray-700')}>
+                      Entregadas en la entrada: {l.entrada.cantidad}.{' '}
+                      {l.faltan ? `${l.faltan === 1 ? 'Falta 1' : `Faltan ${l.faltan}`}: queda como faltante.` : 'Se devolvieron todas.'}
+                    </p>
+                  )}
                   {l.fotos.length > 0 ? (
                     <FotosFila fotos={aVista(l.fotos)} editable={false} nombre={titulo} onVer={setVisor} onQuitar={nada} />
                   ) : (

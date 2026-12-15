@@ -16,10 +16,10 @@ import { mensajeErrorFirma } from '@/hooks/useCapturaInventario'
 import { cn } from '@/lib/utils'
 import type { IContratoCandidato, IDatosParaFirmar, IFirmaPorEnviar, IPersonaFirma, TipoDocumentoFirmante } from '@/types/inventario'
 
-const claseCampo =
+export const claseCampo =
   'mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-base focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30 disabled:bg-gray-50 sm:text-sm'
 
-const TIPOS_DOCUMENTO: Array<{ id: TipoDocumentoFirmante; nombre: string }> = [
+export const TIPOS_DOCUMENTO: Array<{ id: TipoDocumentoFirmante; nombre: string }> = [
   { id: 'cc', nombre: 'Cédula de ciudadanía' },
   { id: 'ce', nombre: 'Cédula de extranjería' },
   { id: 'ppt', nombre: 'Permiso por Protección Temporal (PPT)' },
@@ -30,12 +30,12 @@ const TIPOS_DOCUMENTO: Array<{ id: TipoDocumentoFirmante; nombre: string }> = [
 const NOMBRE_ESTADO_CONTRATO: Record<string, string> = { firmado: 'firmado', vigente: 'vigente', finalizado: 'finalizado' }
 
 /** «a», «a y b», «a, b y c». */
-const enumerar = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}` : (xs[0] ?? ''))
+export const enumerar = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}` : (xs[0] ?? ''))
 
 /** Hoy en Colombia (AAAA-MM-DD): la fecha del contrato no puede ser posterior. */
 const hoyColombia = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date())
 
-interface Persona {
+export interface Persona {
   nombre: string
   tipo_documento: TipoDocumentoFirmante | ''
   numero_documento: string
@@ -43,9 +43,9 @@ interface Persona {
   celular: string
 }
 
-const VACIA: Persona = { nombre: '', tipo_documento: '', numero_documento: '', email: '', celular: '' }
+export const VACIA: Persona = { nombre: '', tipo_documento: '', numero_documento: '', email: '', celular: '' }
 
-function deLaApi(p: IPersonaFirma): Persona {
+export function deLaApi(p: IPersonaFirma): Persona {
   const tipo = (p.tipo_documento ?? '').toLowerCase()
   return {
     nombre: p.nombre ?? '',
@@ -78,7 +78,7 @@ function validar(p: Persona, conContrato: boolean, numero: string, fecha: string
   return e
 }
 
-function Campo({
+export function Campo({
   id,
   etiqueta,
   error,

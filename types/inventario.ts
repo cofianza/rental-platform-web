@@ -146,7 +146,10 @@ export interface IInventarioDetalle {
   cerrado_en: string | null
   cerrado_por: { id: string; nombre: string } | null
   reemplazado_en: string | null
-  /** 6.2 a 6.5: la firma (CAPTACION y ENTRADA). null en los que no se firman o en captura; ausente en copias viejas. */
+  /**
+   * 6.2 a 6.5: la firma (CAPTACION y ENTRADA) y, en la SALIDA cerrada, la de quien recibe y el arrendatario (7.6). null en
+   * la INSPECCION o en captura; ausente en copias viejas.
+   */
   firma?: IFirmaInventario | null
   /** 7: SALIDA e INSPECCION (contra qué entrada se comparan y, en la SALIDA, su plazo); null en los demás. */
   comparativo?: IComparativo | null
@@ -326,8 +329,12 @@ export interface IFirmaInventario {
     firmantes: IFirmanteInventario[]
     documento: boolean
     firmado: boolean
+    /** SALIDA (7.6): el arrendatario que no estuvo presente y recibe el enlace para su conocimiento; null si firma. */
+    conocimiento?: { nombre: string; email: string; enviado_en: string | null } | null
   } | null
   puede_reenviar: boolean
+  /** SALIDA (7.6): hasta cuándo se puede reenviar (después su PDF se genera con las firmas que haya). */
+  reenviar_hasta?: string | null
   observaciones: IObservacionFirmante[]
   /** 8.1 y 8.2: el PDF definitivo; null si el inventario todavía no está en firme. Ausente en una API anterior. */
   documento_en_firme?: IDocumentoEnFirme | null
@@ -335,9 +342,10 @@ export interface IFirmaInventario {
 
 /**
  * Por qué el PDF definitivo todavía no está: 'asesor' (se espera su firma hasta `espera_hasta`; después se genera sin
- * ella), 'archivo' (se guarda el documento firmado, hasta `espera_hasta`) o 'generando'.
+ * ella), 'firmas' (SALIDA, 7.6: se esperan las firmas hasta `espera_hasta`; después se genera con las que haya),
+ * 'archivo' (se guarda el documento firmado, hasta `espera_hasta`) o 'generando'.
  */
-export type EsperaDocumentoEnFirme = 'asesor' | 'archivo' | 'generando'
+export type EsperaDocumentoEnFirme = 'asesor' | 'firmas' | 'archivo' | 'generando'
 
 export interface IDocumentoEnFirme {
   listo: boolean
@@ -351,6 +359,8 @@ export interface IDocumentoEnFirme {
   espera_hasta?: string | null
   /** Se generó sin la firma del asesor: si firma después, su firma queda solo en el documento de la plataforma. */
   sin_firma_asesor?: boolean
+  /** SALIDA (7.6): se generó sin alguna de las firmas (las que lleguen después quedan en el documento de la plataforma). */
+  sin_firmas?: boolean
 }
 
 /** Cuál PDF pedir: el definitivo, el firmado en la plataforma de firma o el que se envió a firmar. */
@@ -361,7 +371,7 @@ export interface IVerificacionInventario {
   tipo: TipoInventario
   version: number
   en_firme_en: string | null
-  /** SALIDA e INSPECCION: cuándo se cerró (no se firman). Ausente en una API anterior. */
+  /** SALIDA e INSPECCION: cuándo se cerró (no quedan «en firme»). Ausente en una API anterior. */
   cerrado_en?: string | null
   generado_en: string
   sha256: string
@@ -412,6 +422,38 @@ export interface IFirmaPorEnviar {
   }
 }
 
+// ── Firma de la SALIDA (7.6) ──
+
+/** GET /:id/firma/recepcion: lo que se necesita para pedir la firma de la salida (al cerrar o al reenviar). */
+export interface IDatosRecepcion {
+  /** Quien recibe el inmueble: el asesor que cierra (o reenvía), con lo que le falta en «Mi cuenta» para firmar. */
+  asesor: { nombre: string; faltan: string[] }
+  /** Para precargar: el arrendatario del último envío de esta salida o, si no hay, el que firmó la entrada. */
+  arrendatario: IPersonaFirma | null
+  /** Lo que se indicó en el último envío; null si todavía no se ha enviado. */
+  presente: boolean | null
+}
+
+/**
+ * Lo que se envía al cerrar la salida (o al reenviarla): si el arrendatario está presente firma con sus datos
+ * completos; si no, basta su nombre y el correo al que le llega el enlace para su conocimiento.
+ */
+export type IRecepcionPorEnviar =
+  | { presente: true; arrendatario: IFirmaPorEnviar['firmante'] }
+  | { presente: false; arrendatario: { nombre: string; email: string } }
+
+/** 7.6: lo que ve el arrendatario de la recepción de la salida en su enlace (solo lectura). */
+export interface IRecepcionFirmante {
+  /** 'firma': estuvo presente y la firma; 'conocimiento': no estuvo y la recibe para conocerla. */
+  papel: 'firma' | 'conocimiento'
+  estado: 'en_firma' | 'completo' | 'incompleto'
+  firmantes: Array<{ quien: 'arrendatario' | 'recibe'; nombre: string; estado: 'pendiente' | 'firmado' | 'rechazado' }>
+  /** Hay un documento para descargar: el PDF de la salida o, mientras espera las firmas, el que salió a firma. */
+  documento: boolean
+  /** El PDF de la salida se generó sin alguna firma. */
+  sin_firmas: boolean
+}
+
 // ── Enlace de quien firma (público, 6.3) ──
 
 export interface IVistaFirmante {
@@ -427,7 +469,13 @@ export interface IVistaFirmante {
     espacios: IEspacioInventario[]
     contadores: IContadorInventario[]
     llaves: ILlaveInventario[]
+    /** 7.8, solo SALIDA: las diferencias frente a la entrada. */
+    diferencias?: IDiferenciaSalida[]
+    /** Solo SALIDA: la fecha de restitución del inmueble (AAAA-MM-DD). */
+    fecha_restitucion?: string | null
   }
+  /** 7.6, solo SALIDA (null o ausente en los demás): con ella la página es de solo lectura, sin plazo ni observaciones. */
+  recepcion?: IRecepcionFirmante | null
   firma: {
     firmante: string
     anexo: { contrato: ContratoDelAnexo; numero: string; fecha: string }

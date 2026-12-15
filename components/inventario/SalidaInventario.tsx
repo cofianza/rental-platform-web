@@ -2,26 +2,37 @@
 
 /**
  * Lo propio de la SALIDA y la INSPECCION (módulo de inventario v1.1, numerales 7 y 8.1): contra qué entrada se comparan,
- * la fecha de restitución y el plazo de la salida (7.5, con la marca de fuera de plazo), sus diferencias (7.8) y, al
- * cerrar (7.9), el PDF comparativo con la foto de la entrada junto a la de hoy.
+ * la fecha de restitución y el plazo de la salida (7.5, con la marca de fuera de plazo), sus diferencias (7.8), la firma
+ * de la salida (7.6: quien recibe y, si está presente, el arrendatario) y, al cerrar (7.9), el PDF comparativo con la
+ * foto de la entrada junto a la de hoy. El de la salida espera las firmas; el de la inspección se genera al cerrarla.
  */
 
 import { useState } from 'react'
 import {
   IconAlertTriangle,
+  IconCheckCircle,
   IconChevronRight,
   IconClock,
   IconDownload,
   IconExternalLink,
   IconFileCheck,
+  IconFileText,
   IconCompare,
   IconLoader,
+  IconPencil,
 } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import type { VistaInventario } from '@/hooks/useCapturaInventario'
 import { formatDate, formatDateTime } from '@/lib/constants'
-import { NOMBRE_COMPARACION, rutaCaptura } from '@/lib/inventario/reglas'
-import type { IDiferenciaSalida, IDocumentoEnFirme } from '@/types/inventario'
+import { NOMBRE_COMPARACION, NOMBRE_ESTADO_FIRMANTE, rutaCaptura } from '@/lib/inventario/reglas'
+import { cn } from '@/lib/utils'
+import type {
+  CualDocumentoInventario,
+  EsperaDocumentoEnFirme,
+  IDiferenciaSalida,
+  IDocumentoEnFirme,
+  IFirmaInventario,
+} from '@/types/inventario'
 
 const ENLACE =
   'inline-flex min-h-10 items-center gap-1 font-medium underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500'
@@ -105,7 +116,190 @@ export function DiferenciasSalida({ diferencias, cerrada }: { diferencias: IDife
   )
 }
 
-/** 8.1 y 8.2: el PDF comparativo, que se genera al cerrar (sin firma), con su huella y la página para verificarlo. */
+const PLATAFORMA = 'con el enlace que le llegó por WhatsApp desde Auco, la plataforma de firma'
+
+/** Cómo va la firma de la salida, en una línea. Quien mira puede ser el asesor, otro miembro o Cofianza. */
+function situacionFirma(
+  firma: IFirmaInventario,
+  d: IDocumentoEnFirme | null | undefined,
+  reenviable: boolean,
+): { texto: string; tono: 'info' | 'ok' | 'error' | 'alerta' } {
+  const intento = firma.intento
+  const usar = reenviable ? ' Use «Cambiar datos y reenviar».' : ''
+  // Con el PDF ya generado, lo que firmen después queda solo en el documento de la plataforma de firma.
+  const tarde = d?.listo && d.sin_firmas
+  if (!intento) return { texto: `No se pudo enviar a firmar.${usar}`, tono: 'error' }
+  const firmo = (q: 'firmante' | 'asesor') => intento.firmantes.find((f) => f.quien === q)?.estado === 'firmado'
+  const conArrendatario = intento.firmantes.some((f) => f.quien === 'firmante')
+  switch (intento.estado) {
+    case 'creando':
+      return { texto: 'Enviando a la plataforma de firma… Si algo falla, le llega un aviso a quien la cerró.', tono: 'info' }
+    case 'completo':
+      return {
+        texto: `${conArrendatario ? 'Firmaron el arrendatario y quien recibe el inmueble' : 'Firmó quien recibe el inmueble'}${
+          firma.firmado_en ? ` (${formatDateTime(firma.firmado_en)}, hora de Colombia)` : ''
+        }.`,
+        tono: 'ok',
+      }
+    case 'fallido':
+      return { texto: `${intento.motivo ?? 'No se pudo enviar a firmar.'}${usar}`, tono: 'error' }
+    case 'cancelado':
+      return { texto: `${intento.motivo ?? 'El envío a firmar se anuló.'}${usar}`, tono: 'error' }
+    case 'incompleto':
+      return { texto: `La firma no se completó.${intento.motivo ? ` ${intento.motivo}` : ''}${usar}`, tono: 'error' }
+    default: {
+      const falta =
+        conArrendatario && !firmo('firmante')
+          ? `Falta la firma del arrendatario, ${PLATAFORMA}; después firma quien recibe el inmueble.`
+          : `${conArrendatario ? 'El arrendatario ya firmó. ' : ''}Falta la firma de quien recibe el inmueble, ${PLATAFORMA}.`
+      return tarde
+        ? { texto: `${falta} El PDF de la salida ya se generó: esa firma queda en el documento de la plataforma de firma, no en el PDF.`, tono: 'alerta' }
+        : { texto: `Enviada a firmar. ${falta}`, tono: 'info' }
+    }
+  }
+}
+
+/**
+ * 7.6: la firma de una SALIDA cerrada. Firma quien recibe (el asesor que la cerró) y, si estuvo presente, el
+ * arrendatario; si no estuvo, recibe por correo el enlace para conocerla. No cambia el estado de la salida ni abre plazo
+ * de observaciones. Se puede corregir y reenviar mientras su PDF espera las firmas (`reenviar_hasta`).
+ */
+export function FirmaSalida({
+  firma,
+  documento,
+  puedeReenviar,
+  enLinea,
+  onReenviar,
+  onAbrirDocumento,
+}: {
+  firma: IFirmaInventario
+  documento: IDocumentoEnFirme | null | undefined
+  /** El asesor de la inmobiliaria: puede corregir y reenviar. */
+  puedeReenviar: boolean
+  enLinea: boolean
+  onReenviar: () => void
+  onAbrirDocumento: (cual: CualDocumentoInventario) => Promise<void> | void
+}) {
+  const intento = firma.intento
+  const reenviable = puedeReenviar && firma.puede_reenviar
+  const s = situacionFirma(firma, documento, reenviable)
+  const conocimiento = intento?.conocimiento ?? null
+  const Icono = s.tono === 'ok' ? IconCheckCircle : s.tono === 'info' ? IconClock : IconAlertTriangle
+  return (
+    <section aria-labelledby="titulo-firma" className="space-y-3 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800">
+      <h2 id="titulo-firma" className="flex items-center gap-2 font-semibold text-gray-900">
+        <IconFileText className="h-4 w-4 shrink-0 text-gray-500" aria-hidden />
+        Firma de la salida
+      </h2>
+      <p
+        role="status"
+        className={cn(
+          'flex items-start gap-2',
+          s.tono === 'error'
+            ? 'rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-red-800'
+            : s.tono === 'alerta'
+              ? 'text-amber-900'
+              : s.tono === 'ok'
+                ? 'text-primary-800'
+                : 'text-gray-800',
+        )}
+      >
+        <Icono className={cn('mt-0.5 h-4 w-4 shrink-0', s.tono === 'info' && 'text-gray-500')} aria-hidden />
+        <span>{s.texto}</span>
+      </p>
+
+      {intento && intento.numero > 1 && <p className="text-gray-700">Envío {intento.numero}.</p>}
+      {intento && (
+        <ul className="space-y-1" aria-label="Quién firma">
+          {intento.firmantes.map((f) => (
+            <li key={f.quien} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+              <span className="min-w-0 break-words">
+                {f.nombre}
+                <span className="text-gray-500"> · {f.quien === 'asesor' ? 'recibe el inmueble' : 'arrendatario'}</span>
+                {(f.celular || f.email) && (
+                  <span className="block break-all text-xs text-gray-500">{[f.celular, f.email].filter(Boolean).join(' · ')}</span>
+                )}
+              </span>
+              <span
+                className={cn(
+                  'text-xs font-medium',
+                  f.estado === 'firmado' ? 'text-primary-700' : f.estado === 'rechazado' || f.estado === 'bloqueado' ? 'text-red-700' : 'text-gray-600',
+                )}
+              >
+                {NOMBRE_ESTADO_FIRMANTE[f.estado]}
+              </span>
+            </li>
+          ))}
+          {conocimiento && (
+            <li className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+              <span className="min-w-0 break-words">
+                {conocimiento.nombre}
+                <span className="text-gray-500"> · arrendatario, no estuvo presente</span>
+                <span className="block break-all text-xs text-gray-500">{conocimiento.email}</span>
+              </span>
+              <span className="text-xs font-medium text-gray-600">
+                {conocimiento.enviado_en
+                  ? `No firma · enlace enviado por correo (${formatDateTime(conocimiento.enviado_en)})`
+                  : 'No firma · el enlace todavía no ha salido por correo'}
+              </span>
+            </li>
+          )}
+        </ul>
+      )}
+
+      {(intento?.documento || reenviable) && (
+        <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:flex-wrap">
+          {intento?.documento && (
+            <Button
+              variante="secondary"
+              className="min-h-11 w-full sm:w-auto"
+              onClick={() => onAbrirDocumento(intento.firmado ? 'firmado' : 'enviado')}
+              disabled={!enLinea}
+            >
+              <IconFileText className="h-4 w-4" aria-hidden />
+              {intento.firmado ? 'Ver documento firmado' : 'Ver documento enviado a firmar'}
+            </Button>
+          )}
+          {reenviable && (
+            <Button variante={s.tono === 'error' ? 'primary' : 'secondary'} className="min-h-11 w-full sm:w-auto" onClick={onReenviar} disabled={!enLinea}>
+              <IconPencil className="h-4 w-4" aria-hidden />
+              Cambiar datos y reenviar
+            </Button>
+          )}
+        </div>
+      )}
+      {reenviable && firma.reenviar_hasta && (
+        <p className="text-xs text-gray-600">
+          Se puede reenviar hasta el {formatDateTime(firma.reenviar_hasta)} (hora de Colombia). Después, el PDF de la salida se
+          genera con las firmas que haya.
+        </p>
+      )}
+      {!enLinea && (intento?.documento || reenviable) && <p className="text-xs text-gray-600">Para esto necesita conexión.</p>}
+    </section>
+  )
+}
+
+/** Por qué el PDF de la salida todavía no está y hasta cuándo se espera (lo calcula la API). */
+function textoEsperaSalida(espera: EsperaDocumentoEnFirme, hasta: string | null | undefined): string {
+  const fecha = hasta ? `${formatDateTime(hasta)} (hora de Colombia)` : null
+  switch (espera) {
+    case 'firmas':
+      return fecha
+        ? `Se genera cuando firmen la salida. Si el ${fecha} falta alguna firma, se genera con las que haya.`
+        : 'Se genera cuando firmen la salida; si falta alguna firma, se genera con las que haya un día después del cierre.'
+    case 'archivo':
+      return fecha
+        ? `Ya firmaron. Se genera cuando Cofianza guarde el documento firmado que devuelve la plataforma de firma, a más tardar el ${fecha}.`
+        : 'Ya firmaron. Se genera cuando Cofianza guarde el documento firmado que devuelve la plataforma de firma.'
+    default:
+      return 'Se está generando: toque «Descargar PDF» en un momento.'
+  }
+}
+
+/**
+ * 8.1 y 8.2: el PDF comparativo, con su huella y la página para verificarlo. El de la inspección se genera al cerrarla
+ * (no se firma); el de la salida espera las firmas (7.6) y, si no llegan a tiempo, sale con las que haya.
+ */
 export function DocumentoComparativo({
   d,
   salida,
@@ -127,6 +321,8 @@ export function DocumentoComparativo({
       setAbriendo(false)
     }
   }
+  // Mientras espera las firmas (o el documento firmado) no hay PDF que pedir: el que salió a firma está en «Firma de la salida».
+  const descargable = d.listo || !d.espera || d.espera === 'generando'
   return (
     <section aria-labelledby="titulo-pdf" className="space-y-2 rounded-lg border border-primary-200 bg-primary-50 px-4 py-3 text-sm">
       <h2 id="titulo-pdf" className="flex items-center gap-2 font-semibold text-gray-900">
@@ -138,8 +334,10 @@ export function DocumentoComparativo({
           <p className="text-gray-700">
             {d.generado_en ? `Generado el ${formatDateTime(d.generado_en)} (hora de Colombia). ` : ''}
             {salida
-              ? 'Muestra la foto de la entrada junto a la de hoy, las diferencias, la huella de cada foto y el registro de auditoría.'
+              ? 'Muestra la foto de la entrada junto a la de hoy, las diferencias, las firmas, la huella de cada foto y el registro de auditoría.'
               : 'Muestra cada elemento como estaba en la entrada y como está hoy, con las fotos lado a lado, la huella de cada foto y el registro de auditoría.'}
+            {d.sin_firmas &&
+              ' Se generó sin alguna de las firmas: las que lleguen después quedan en el documento de la plataforma de firma, no en este PDF.'}
           </p>
           {d.sha256 && (
             <p className="text-xs text-gray-600">
@@ -150,14 +348,16 @@ export function DocumentoComparativo({
       ) : (
         <p className="flex items-start gap-2 text-gray-700" role="status">
           <IconClock className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" aria-hidden />
-          <span>Se está generando: toque «Descargar PDF» en un momento.</span>
+          <span>{textoEsperaSalida(d.espera ?? 'generando', d.espera_hasta)}</span>
         </p>
       )}
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <Button className="min-h-11 w-full sm:w-auto" onClick={() => void abrir()} disabled={!enLinea || abriendo}>
-          {abriendo ? <IconLoader className="h-4 w-4 animate-spin" aria-hidden /> : <IconDownload className="h-4 w-4" aria-hidden />}
-          Descargar PDF
-        </Button>
+        {descargable && (
+          <Button className="min-h-11 w-full sm:w-auto" onClick={() => void abrir()} disabled={!enLinea || abriendo}>
+            {abriendo ? <IconLoader className="h-4 w-4 animate-spin" aria-hidden /> : <IconDownload className="h-4 w-4" aria-hidden />}
+            Descargar PDF
+          </Button>
+        )}
         {d.listo && d.verificacion_url && (
           <a
             href={d.verificacion_url}
@@ -171,7 +371,7 @@ export function DocumentoComparativo({
           </a>
         )}
       </div>
-      {!enLinea && <p className="text-xs text-gray-600">Para descargarlo necesita conexión.</p>}
+      {!enLinea && descargable && <p className="text-xs text-gray-600">Para descargarlo necesita conexión.</p>}
       {d.listo && d.verificacion_url && (
         <p className="text-xs text-gray-600">
           Quien tenga el PDF puede cargarlo en esa página: compara su huella con la que guardó Cofianza y dice si fue alterado.
