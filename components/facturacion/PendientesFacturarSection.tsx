@@ -21,6 +21,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { facturacionService, type IPagoPendienteFacturar } from '@/services/facturacionService'
 import { creditosEstudiosService } from '@/services/creditosEstudiosService'
+import { inventariosService } from '@/services/inventariosService'
 import { formatCurrency, formatDate } from '@/lib/constants'
 import { IconLoader, IconCheck, IconAlertTriangle, IconRefresh } from '@/components/icons'
 import { cn, formatNumeroEstudio } from '@/lib/utils'
@@ -67,7 +68,9 @@ export function PendientesFacturarSection({
     const id = itemId(pago)
     setEmitiendo(id)
     try {
-      if (pago.compra_id) await creditosEstudiosService.facturarCompra(pago.compra_id)
+      // Las compras de inventarios (módulo de inventario, numeral 11) tienen su propia factura.
+      if (pago.compra_id && pago.concepto === 'inventarios') await inventariosService.facturarCompra(pago.compra_id)
+      else if (pago.compra_id) await creditosEstudiosService.facturarCompra(pago.compra_id)
       else await facturacionService.facturarPago(id)
       toast.success('Factura emitida correctamente')
       onFacturaEmitida?.()
@@ -259,6 +262,7 @@ function inferConceptoLabel(concepto: string): string {
     afianzamiento: 'Afianzamiento',
     garantia: 'Prima de vinculación de la fianza',
     creditos_estudios: 'Paquete de cupos de estudios',
+    inventarios: 'Compra de inventarios',
     tarifa_mensual: 'Tarifa mensual de la fianza',
     canon: 'Canon de arrendamiento',
     administracion: 'Cuota de administración',

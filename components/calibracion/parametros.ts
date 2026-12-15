@@ -462,6 +462,37 @@ const META_A5D: Record<string, MetaParametro> = {
     rige: 'siempre',
     nota: 'Rige para las salidas que se inicien desde el cambio: las ya iniciadas conservan la marca con que se iniciaron.',
   },
+  // Módulo de inventario v1.1, numerales 11.2, 11.3 y 12: precios del inventario (los fija la Gerencia).
+  PRECIO_INVENTARIO_SUELTO: {
+    nombre: 'Precio del inventario suelto',
+    seccion: 'inventario',
+    unidad: 'cop',
+    queHace:
+      'Lo que paga la inmobiliaria, más IVA, por cada inventario que compra suelto (menos del mínimo del paquete). Incluye la firma electrónica del inventario. Cada inventario que se inicia descuenta uno del saldo de la inmobiliaria.',
+    ejemplo: (v) => `Con IVA del ${fmt(v.TARIFA_IVA)} %, un inventario suelto cuesta ${pesos(v.PRECIO_INVENTARIO_SUELTO * (1 + v.TARIFA_IVA / 100))}.`,
+    rige: 'siempre',
+    nota: 'Rige para las compras que se abran desde el cambio: un pago ya abierto conserva su valor, y los inventarios ya comprados no cambian.',
+  },
+  PRECIO_INVENTARIO_PAQUETE: {
+    nombre: 'Precio de cada inventario en paquete',
+    seccion: 'inventario',
+    unidad: 'cop',
+    queHace:
+      'Lo que paga la inmobiliaria, más IVA, por cada inventario cuando compra al menos el mínimo del paquete. No puede superar al precio del inventario suelto.',
+    ejemplo: (v) =>
+      `Con IVA del ${fmt(v.TARIFA_IVA)} %, un paquete de ${fmt(v.TAMANO_MINIMO_PAQUETE, true)} cuesta ${pesos(v.PRECIO_INVENTARIO_PAQUETE * v.TAMANO_MINIMO_PAQUETE * (1 + v.TARIFA_IVA / 100))}.`,
+    rige: 'siempre',
+    nota: 'Rige para las compras que se abran desde el cambio: un pago ya abierto conserva su valor.',
+  },
+  TAMANO_MINIMO_PAQUETE: {
+    nombre: 'Inventarios mínimos para el precio de paquete',
+    seccion: 'inventario',
+    unidad: 'num',
+    queHace: 'Desde esta cantidad comprada a la vez, cada inventario va al precio de paquete. Es el paquete que se le ofrece a la inmobiliaria que no tiene saldo.',
+    ejemplo: (v) =>
+      `Con ${fmt(v.TAMANO_MINIMO_PAQUETE, true)}: a quien no tiene saldo se le ofrece un inventario suelto o un paquete de ${fmt(v.TAMANO_MINIMO_PAQUETE, true)}.`,
+    rige: 'siempre',
+  },
   SCORE_MINIMO_SOLO: {
     nombre: 'Puntaje mínimo en la central para ir sin segundo firmante',
     seccion: 'a5d_motor',
@@ -1734,6 +1765,8 @@ export function coherenciaA5d(clave: string, nuevo: number, v: Valores): string 
     return `${capital(nom('VIGENCIA_CONDICION_COARRENDATARIO_DIAS'))} no puede pasar de ${c.DIAS_VIGENCIA_RESULTADO - DIAS_MARGEN_FIRMA} días con ${nom('DIAS_VIGENCIA_RESULTADO')}: tiene que terminar al menos ${DIAS_MARGEN_FIRMA} días antes de que venza el resultado, que es lo que necesita el proceso de firma del contrato.`
   if (toca('TARIFA_VIA_AUTOMATICA', 'TARIFA_VIA_NO_AUTOMATICA') && hay('TARIFA_VIA_AUTOMATICA', 'TARIFA_VIA_NO_AUTOMATICA') && c.TARIFA_VIA_AUTOMATICA > c.TARIFA_VIA_NO_AUTOMATICA)
     return `${capital(nom('TARIFA_VIA_AUTOMATICA'))} no puede superar a ${nom('TARIFA_VIA_NO_AUTOMATICA')}.`
+  if (toca('PRECIO_INVENTARIO_PAQUETE', 'PRECIO_INVENTARIO_SUELTO') && hay('PRECIO_INVENTARIO_PAQUETE', 'PRECIO_INVENTARIO_SUELTO') && c.PRECIO_INVENTARIO_PAQUETE > c.PRECIO_INVENTARIO_SUELTO)
+    return `${capital(nom('PRECIO_INVENTARIO_PAQUETE'))} no puede superar al ${nom('PRECIO_INVENTARIO_SUELTO')}.`
   if (clave === 'ADENDA5_DEF' && nuevo === 1 && (c.ADENDA3_V2 !== 1 || c.ADENDA4 !== 1))
     return 'La Adenda 5 se enciende sobre las reglas de coarrendatarios e ingreso (Adenda 3) y las de capacidad de pago (Adenda 4): encienda primero esas.'
   if ((clave === 'ADENDA3_V2' || clave === 'ADENDA4') && nuevo !== 1 && c.ADENDA5_DEF === 1)

@@ -30,6 +30,8 @@ const CONCEPTO_LABELS: Record<string, string> = {
   otro: 'Otro',
   // No es de pagos.concepto: la API lo arma con las compras de paquetes de cupos.
   paquete_cupos: 'Paquete de cupos',
+  // Tampoco: las compras de inventarios (módulo de inventario, numeral 11).
+  compra_inventarios: 'Compra de inventarios',
 }
 
 function conceptoLabel(concepto: string): string {

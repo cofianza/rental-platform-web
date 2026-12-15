@@ -6,13 +6,16 @@
  * uno cerrado es una versión nueva y aparece en la lista junto a la anterior; el que quedó en firme trae su PDF
  * definitivo (8.1), también si después lo corrigió una versión nueva. La salida y la inspección (7) se comparan con la
  * última entrada en firme: sin ella no se ofrecen; la salida pide la fecha de restitución (7.5). Cerradas, traen su PDF.
+ * Cada inventario que se inicia descuenta uno del saldo de la inmobiliaria (11.2); sin saldo, se ofrece comprar (caso 14).
  */
 
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
-import { IconCamera, IconChevronRight, IconClock, IconDownload, IconLoader, IconMapPin } from '@/components/icons'
+import { IconCamera, IconChevronRight, IconClock, IconDownload, IconLoader, IconMapPin, IconWallet } from '@/components/icons'
+import { ComprarInventariosDialog } from '@/components/inmuebles/ComprarInventariosDialog'
 import { Button, buttonClasses } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { useCobroInventarios } from '@/hooks/useCobroInventarios'
 import { useInventarios } from '@/hooks/useInventarios'
 import { ApiClientError } from '@/lib/api'
 import { formatDateTime } from '@/lib/constants'
@@ -25,7 +28,7 @@ import {
   rutaCaptura,
 } from '@/lib/inventario/reglas'
 import { cn } from '@/lib/utils'
-import type { EstadoInventario, TipoQueSeInicia } from '@/types/inventario'
+import type { EstadoInventario, ISaldoInventarios, TipoQueSeInicia } from '@/types/inventario'
 
 const COLOR_ESTADO: Partial<Record<EstadoInventario, string>> = {
   borrador: 'bg-amber-50 text-amber-800 ring-amber-200',
@@ -44,10 +47,16 @@ interface Props {
   inmuebleId: string
   /** El asesor de la inmobiliaria (no quien solo consulta): inicia y captura. */
   puedeCapturar: boolean
+  /** Cualquier miembro de la inmobiliaria ve su saldo de inventarios; Cofianza no (el saldo es de cada inmobiliaria). */
+  verSaldo: boolean
 }
 
-export function InventariosSection({ inmuebleId, puedeCapturar }: Props) {
+export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo }: Props) {
   const inv = useInventarios(inmuebleId)
+  const cobro = useCobroInventarios(inmuebleId, verSaldo)
+  // Diálogo de compra: `sinSaldo` cuando se abrió al intentar iniciar uno (caso 14).
+  const [compra, setCompra] = useState<{ sinSaldo: boolean } | null>(null)
+  const puedeComprar = puedeCapturar && cobro.saldo?.puede_comprar === true
   const [eligiendo, setEligiendo] = useState(false)
   const [tipo, setTipo] = useState<TipoQueSeInicia>('captacion')
   const [fechaRestitucion, setFechaRestitucion] = useState('')
@@ -78,6 +87,16 @@ export function InventariosSection({ inmuebleId, puedeCapturar }: Props) {
         setErrorFecha(e.message)
         return
       }
+      // 11.2 y caso 14: sin saldo, se ofrece comprar uno suelto o el paquete antes de iniciar.
+      if (e instanceof ApiClientError && e.code === 'INVENTARIO_SIN_SALDO') {
+        const det = e.details as unknown as Partial<Pick<ISaldoInventarios, 'oferta'>> | undefined
+        const oferta = det?.oferta ?? cobro.saldo?.oferta
+        if (oferta) {
+          cobro.setSaldo({ saldo: 0, puede_comprar: true, oferta })
+          setCompra({ sinSaldo: true })
+          return
+        }
+      }
       toast.error(e instanceof Error ? e.message : 'No se pudo iniciar el inventario. Intente de nuevo.')
       if (e instanceof ApiClientError && (e.code === 'INVENTARIO_EN_BORRADOR' || e.code === 'SIN_ENTRADA_EN_FIRME')) void inv.cargar()
       // Sin entrada en firme, la salida y la inspección quedan deshabilitadas: no deja el tipo en una opción que no se puede.
@@ -96,6 +115,23 @@ export function InventariosSection({ inmuebleId, puedeCapturar }: Props) {
             Se toman en el inmueble con el celular: el estado de cada elemento, con fotos. Después de abrirlo una vez con
             internet, funciona sin señal.
           </p>
+          {cobro.saldo && (
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-700">
+              <span className="inline-flex items-center gap-1.5">
+                <IconWallet className="h-4 w-4 shrink-0 text-gray-500" aria-hidden />
+                Inventarios disponibles: <span className="font-semibold tabular-nums text-gray-900">{cobro.saldo.saldo}</span>
+              </span>
+              {puedeComprar && (
+                <button
+                  type="button"
+                  onClick={() => setCompra({ sinSaldo: false })}
+                  className="inline-flex min-h-10 items-center font-medium text-primary-700 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                >
+                  Comprar inventarios
+                </button>
+              )}
+            </p>
+          )}
         </div>
         {puedeCapturar && !enCaptura && !eligiendo && !inv.cargando && !inv.error && (
           <Button tamano="sm" className="min-h-10" onClick={() => setEligiendo(true)}>
@@ -204,6 +240,17 @@ export function InventariosSection({ inmuebleId, puedeCapturar }: Props) {
             </Button>
           </div>
         </form>
+      )}
+
+      {compra && cobro.saldo && (
+        <ComprarInventariosDialog
+          isOpen
+          onClose={() => setCompra(null)}
+          oferta={cobro.saldo.oferta}
+          sinSaldo={compra.sinSaldo}
+          comprando={cobro.comprando}
+          onComprar={cobro.comprar}
+        />
       )}
 
       {inv.cargando ? (

@@ -86,9 +86,10 @@ export default function InmuebleDetailPage() {
   // Al navegar detalle→detalle (mismo componente, id distinto) resetear el
   // keep-alive y el tab: si no, el preview del contrato se montaría (oculto)
   // para el inmueble nuevo aunque nunca se abra el tab.
+  // Al volver de pagar inventarios (`?compra_inventario=`), abre la pestaña Inventario: ahí se confirma la compra.
   useEffect(() => {
     setContratoTabVisitado(false)
-    setActiveTab('info')
+    setActiveTab(new URLSearchParams(window.location.search).has('compra_inventario') ? 'inventario' : 'info')
   }, [id])
   const [isTogglingVitrina, setIsTogglingVitrina] = useState(false)
   const [showDeactivateDialog, setShowDeactivateDialog] = useState(false)
@@ -770,7 +771,11 @@ export default function InmuebleDetailPage() {
                     puedeEditar={(isAdmin || isOperador || isInmobiliaria) && !isViewer}
                   />
                   {/* Los toma el asesor de la inmobiliaria (2.4); Cofianza y Gerencia los consultan. */}
-                  <InventariosSection inmuebleId={inmueble.id} puedeCapturar={isInmobiliaria && !isViewer} />
+                  <InventariosSection
+                    inmuebleId={inmueble.id}
+                    puedeCapturar={isInmobiliaria && !isViewer}
+                    verSaldo={isInmobiliaria}
+                  />
                 </div>
               )}
 

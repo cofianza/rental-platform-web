@@ -516,3 +516,40 @@ export interface IFotoObservacionPorEnviar {
   dispositivo_id: string
   lado_maximo?: number
 }
+
+// ── Cobro (numeral 11 y caso 14) ──
+
+/** Lo que cuesta una compra de inventarios, calculado por la API con los precios del panel. */
+export interface ICotizacionInventarios {
+  cantidad: number
+  /** 'paquete' desde el tamaño mínimo; por debajo, cada uno suelto. */
+  modalidad: 'suelto' | 'paquete'
+  precio_unitario_cop: number
+  /** Sin IVA. */
+  precio_cop: number
+  tarifa_iva: number
+  iva_cop: number
+  total_cop: number
+}
+
+export interface ISaldoInventarios {
+  /** Inventarios comprados sin usar, de la inmobiliaria. */
+  saldo: number
+  /** Quien solo consulta ve el saldo pero no compra. */
+  puede_comprar: boolean
+  oferta: { suelto: ICotizacionInventarios; paquete: ICotizacionInventarios; tamano_minimo_paquete: number }
+}
+
+export interface ICompraInventariosIniciada {
+  compra_id: string
+  checkout_url: string
+  cotizacion: ICotizacionInventarios
+}
+
+export interface IEstadoCompraInventarios {
+  id: string
+  estado: 'pendiente' | 'completado' | 'fallido' | 'cancelado'
+  cantidad: number
+  total_cop: number
+  saldo: number
+}

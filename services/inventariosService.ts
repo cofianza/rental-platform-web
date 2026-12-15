@@ -6,6 +6,9 @@ import { apiClient, ApiClientError } from '@/lib/api'
 import { ERROR_MESSAGES } from '@/lib/constants'
 import type {
   CualDocumentoInventario,
+  ICompraInventariosIniciada,
+  IEstadoCompraInventarios,
+  ISaldoInventarios,
   ICambiosInventario,
   ICrearInventario,
   IDatosParaFirmar,
@@ -100,5 +103,30 @@ export const inventariosService = {
   /** 6.1, caso 7: crea la versión nueva (en captura) que corrige esta, con su motivo. */
   async corregir(id: string, motivo: string): Promise<IInventarioDetalle> {
     return (await apiClient.post<IInventarioDetalle>(`/inventarios/${id}/version`, { motivo })).data
+  },
+
+  // ── 11: cobro ──
+
+  /** Saldo de inventarios de la inmobiliaria y lo que cuesta comprar (uno suelto o el paquete). */
+  async saldo(): Promise<ISaldoInventarios> {
+    return (await apiClient.get<ISaldoInventarios>('/inventarios/cobro/saldo')).data
+  },
+
+  /** Abre el pago en la pasarela; al terminar vuelve a la página de este inmueble. */
+  async comprar(cantidad: number, inmuebleId: string): Promise<ICompraInventariosIniciada> {
+    return (await apiClient.post<ICompraInventariosIniciada>('/inventarios/cobro/compras', { cantidad, inmueble_id: inmuebleId })).data
+  },
+
+  /** En qué quedó la compra al volver de la pasarela (si sigue pendiente, la API le pregunta a la pasarela). */
+  async estadoCompra(compraId: string): Promise<IEstadoCompraInventarios> {
+    return (await apiClient.get<IEstadoCompraInventarios>(`/inventarios/cobro/compras/${compraId}`)).data
+  },
+
+  /** Emite (o reintenta) la factura electrónica de una compra pagada. Solo Cofianza. */
+  async facturarCompra(compraId: string): Promise<{ id: string; factus_number: string | null; cufe: string | null; estado: string }> {
+    return (await apiClient.post<{ id: string; factus_number: string | null; cufe: string | null; estado: string }>(
+      `/inventarios/cobro/compras/${compraId}/facturar`,
+      {},
+    )).data
   },
 }
