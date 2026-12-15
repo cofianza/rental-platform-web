@@ -25,8 +25,11 @@
  * (INVENTARIO_WHATSAPP_ENABLED en la API); la firma de los inventarios por el
  * proveedor de firma electrónica; su conservación (v1.1, 8.5). El estado del
  * WhatsApp del enlace queda en el registro de auditoría del inventario (secciones 5 y 6).
- * La sección 5 excluye los datos de los inventarios de la circulación comercial (como
- * los de WhatsApp): solo para las finalidades del inventario.
+ * La sección 5 saca toda la información de los inventarios de la circulación comercial
+ * (como la de WhatsApp): solo para las finalidades del inventario y la prevención del
+ * fraude, con la lista cerrada de a quién se entrega (también la inmobiliaria que reciba
+ * el inmueble: el acceso sigue al inmueble) y los indicadores por inmobiliaria agregados.
+ * La sección 4 dice que las finalidades comerciales no se le aplican.
  */
 
 import type { Metadata } from 'next'
@@ -85,7 +88,7 @@ export default function PrivacidadPage() {
               <li>Historial de pagos y comportamiento de obligaciones.</li>
               <li>Información de interacción digital, navegación o dispositivos.</li>
               <li>Número de celular y estado de los mensajes de WhatsApp que se le envían (ver sección 6).</li>
-              <li>Fotos del inmueble tomadas para los inventarios, con la fecha, la hora, la ubicación y el identificador del dispositivo con que se tomó cada una; la ubicación al iniciar el inventario; las observaciones que se agregan a esos inventarios, y la dirección IP y el navegador desde los que se hace cada acción sobre ellos.</li>
+              <li>Fotos del inmueble tomadas para los inventarios, con la fecha, la hora, la ubicación y el identificador del dispositivo con que se tomó cada una; la ubicación al iniciar el inventario; las observaciones que se agregan a esos inventarios, y la dirección IP, el navegador y el dispositivo desde los que se hace cada acción sobre ellos.</li>
               <li>Datos biométricos o de validación de identidad, cuando sea necesario.</li>
             </ul>
           </section>
@@ -99,9 +102,10 @@ export default function PrivacidadPage() {
               <li>Evaluar el perfil de riesgo, comportamiento y capacidad de pago.</li>
               <li>Analizar, aprobar o rechazar solicitudes de productos o servicios.</li>
               <li>Administrar relaciones contractuales y obligaciones derivadas.</li>
-              <li>Elaborar, firmar y conservar los inventarios del inmueble (de captación, entrada, ingreso, inspección y salida) como anexo del contrato de arrendamiento o de mandato, con su registro de auditoría: quién hizo cada acción, cuándo y desde qué dirección IP y dispositivo.</li>
+              <li>Elaborar, firmar y conservar los inventarios del inmueble (de captación, entrada, ingreso, inspección y salida) como anexo del contrato de arrendamiento o de mandato, con su registro de auditoría: quién hizo cada acción, cuándo y desde qué dirección IP, navegador y dispositivo.</li>
               <li>Verificar, con la hora y la ubicación de cada foto, que las fotos de los inventarios se tomaron en el inmueble y en la fecha registrada, y que el documento no se alteró.</li>
-              <li>Entregar los inventarios a quienes los firman y a la inmobiliaria, y comparar el estado del inmueble durante el contrato y a la salida, para que las diferencias y las lecturas de los contadores sirvan de soporte en las reclamaciones por daños, faltantes, aseo o servicios pendientes.</li>
+              <li>Controlar que los inventarios se hagan a tiempo y medir, por inmobiliaria, las diferencias encontradas en las salidas.</li>
+              <li>Entregar los inventarios a las partes del contrato, a quienes los firman y a la inmobiliaria, y comparar el estado del inmueble durante el contrato y a la salida, para que las diferencias y las lecturas de los contadores sirvan de soporte en las reclamaciones por daños, faltantes, aseo o servicios pendientes.</li>
               <li>Realizar procesos de facturación, recaudo y gestión de cartera.</li>
             </ul>
 
@@ -122,6 +126,9 @@ export default function PrivacidadPage() {
               <li>Diseñar, estructurar y ofrecer productos o servicios propios.</li>
               <li>Enviar información comercial, promociones y ofertas.</li>
             </ul>
+            <p className="mt-2">
+              Estas finalidades comerciales y analíticas no se aplican a la información obtenida por WhatsApp ni a la de los inventarios del inmueble, en los términos de la sección 5.
+            </p>
           </section>
 
           <section>
@@ -151,7 +158,19 @@ export default function PrivacidadPage() {
               Lo dispuesto en esta sección no se aplica a la información que COFIANZA obtiene a través de WhatsApp o de otros servicios de Meta, descrita en la sección 6 (el estado de los mensajes enviados y lo que el titular escriba al WhatsApp de atención): esa información se usa solo para enviar los avisos del servicio, dejar constancia de su envío y atender al titular. COFIANZA no la vende, no la cede ni la comparte con los terceros enumerados en esta sección, ni la usa para publicidad, segmentación o perfilamiento.
             </p>
             <p className="mt-3">
-              Lo dispuesto en esta sección tampoco se aplica a la información de los inventarios del inmueble descrita en la sección 3 (las fotos con su fecha, hora, ubicación e identificador del dispositivo, las observaciones y el registro de auditoría con la dirección IP y el navegador): esa información se usa solo para las finalidades de los inventarios descritas en la sección 4. COFIANZA la entrega solo a las partes del contrato, a quienes firman el inventario y a la inmobiliaria, a los encargados que la tratan por su cuenta para prestar el servicio (como el proveedor de firma electrónica) y a las autoridades que la pidan conforme a la ley o ante quienes deba presentarse en una reclamación derivada del contrato. No la vende, no la cede ni la comparte con los demás terceros enumerados en esta sección, ni la usa para publicidad, segmentación o perfilamiento.
+              Lo dispuesto en esta sección tampoco se aplica a la información de los inventarios del inmueble: su contenido; las fotos con su fecha, hora, ubicación e identificador del dispositivo; la ubicación al iniciar cada inventario; las observaciones; las firmas; el registro de auditoría (la dirección IP, el navegador y el dispositivo de cada acción), y los datos de quienes los firman. Esa información se usa solo para las finalidades de los inventarios descritas en la sección 4 y para prevenir el fraude, y COFIANZA solo la entrega a:
+            </p>
+            <ul className="list-disc pl-5 space-y-1 mt-2">
+              <li>Las partes de los contratos de arrendamiento, de mandato o de fianza a los que se anexan los inventarios o que estos respaldan, y quienes firman los inventarios.</li>
+              <li>La inmobiliaria que administra el inmueble, incluida la que lo reciba si el inmueble pasa a otra inmobiliaria, porque los inventarios se conservan con el inmueble.</li>
+              <li>Los encargados que la tratan por cuenta de COFIANZA para prestar el servicio, como el proveedor de firma electrónica y el de almacenamiento en la nube, que pueden tratarla en servidores ubicados fuera de Colombia.</li>
+              <li>Las empresas de cobranza, los abogados, los centros de conciliación y los árbitros que intervengan en el cobro o en una reclamación derivada de esos contratos, y quienes respalden, auditen o revisen el pago de la fianza, solo para ese fin.</li>
+              <li>Las empresas de servicios públicos, solo para verificar los saldos pendientes al desocupar el inmueble.</li>
+              <li>Las autoridades que la pidan conforme a la ley, y las autoridades judiciales o administrativas ante las que COFIANZA deba presentar una denuncia, una queja o una reclamación.</li>
+              <li>Quien adquiera, en una cesión o venta de cartera o del negocio, los contratos que esos inventarios respaldan, con las mismas restricciones de uso.</li>
+            </ul>
+            <p className="mt-3">
+              Fuera de esos casos, COFIANZA no la vende, no la cede ni la comparte con los demás terceros enumerados en esta sección, ni la usa para publicidad, segmentación o perfilamiento. Los indicadores por inmobiliaria de la sección 4 (por ejemplo, el porcentaje de salidas con diferencias) se calculan con datos agregados y no identifican a las personas.
             </p>
           </section>
 
