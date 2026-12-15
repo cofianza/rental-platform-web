@@ -301,6 +301,8 @@ function CabeceraSalida({ v, r }: { v: IVistaFirmante; r: IRecepcionFirmante }) 
   const aQuien = enFrase(inv.inmobiliaria)
   const firmaUsted = r.papel === 'firma'
   const pendiente = firmaUsted && !firma.ya_firmo
+  // Firma primero quien recibió el inmueble: hasta entonces la plataforma de firma no le ha escrito al arrendatario.
+  const recibeFirmo = r.firmantes.some((f) => f.quien === 'recibe' && f.estado === 'firmado')
   return (
     <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
       <div>
@@ -309,7 +311,7 @@ function CabeceraSalida({ v, r }: { v: IVistaFirmante; r: IRecepcionFirmante }) 
       </div>
       <p className="break-words text-sm text-gray-700">
         {firma.firmante ? `${firma.firmante}: este` : 'Este'} es el inventario de salida que tomó {inv.asesor ? `${inv.asesor}, de ` : ''}
-        {inv.inmobiliaria}
+        {aQuien}
         {inv.cerrado_en ? `, el ${formatDateTime(inv.cerrado_en)} (hora de Colombia)` : ''}. Registra el estado en que se recibió
         el inmueble y lo compara, elemento por elemento, con el inventario de entrada.
         {inv.fecha_restitucion ? ` Restitución del inmueble: ${formatDate(inv.fecha_restitucion)}.` : ''}
@@ -317,7 +319,9 @@ function CabeceraSalida({ v, r }: { v: IVistaFirmante; r: IRecepcionFirmante }) 
       </p>
       <ul className="space-y-2 text-sm">
         <li className="flex items-start gap-2">
-          {pendiente && r.estado === 'en_firma' ? (
+          {!firmaUsted ? (
+            <IconInfo className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" aria-hidden />
+          ) : pendiente && r.estado === 'en_firma' ? (
             <IconClock className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" aria-hidden />
           ) : pendiente ? (
             <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden />
@@ -330,7 +334,9 @@ function CabeceraSalida({ v, r }: { v: IVistaFirmante; r: IRecepcionFirmante }) 
               : firma.ya_firmo
                 ? 'Ya lo firmó. Gracias.'
                 : r.estado === 'en_firma'
-                  ? 'Usted estuvo presente en la entrega y lo firma junto con quien recibió el inmueble. Fírmelo con el enlace que le llegó por WhatsApp desde Auco, la plataforma de firma: para firmar le piden un código que llega a su celular.'
+                  ? recibeFirmo
+                    ? 'Usted estuvo presente en la entrega y lo firma junto con quien recibió el inmueble, que ya lo firmó. Fírmelo con el enlace que le llegó por WhatsApp desde Auco, la plataforma de firma: para firmar le piden un código que llega a su celular.'
+                    : 'Usted estuvo presente en la entrega y lo firma junto con quien recibió el inmueble, que firma primero. Cuando lo haga, a usted le llega por WhatsApp, desde Auco (la plataforma de firma), el enlace para firmarlo: para firmar le piden un código que llega a su celular.'
                   : `El proceso de firma se cerró sin su firma. Si tiene dudas, comuníquese con ${aQuien}.`}
           </span>
         </li>
@@ -447,7 +453,12 @@ function DocumentoSalida({
         <>
           <p className="text-gray-700">
             Muestra la foto de la entrada junto a la de la salida, las diferencias, las firmas y la huella de cada foto.
-            {r.sin_firmas ? ' Se generó sin alguna de las firmas: las que lleguen después quedan en el documento de la plataforma de firma.' : ''}{' '}
+            {r.sin_firmas
+              ? ` Se generó sin alguna de las firmas${
+                  // Solo mientras el proceso de firma siga abierto puede llegar otra.
+                  r.estado === 'en_firma' ? ': las que lleguen después quedan en el documento de la plataforma de firma' : ''
+                }.`
+              : ''}{' '}
             {vence}
           </p>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">

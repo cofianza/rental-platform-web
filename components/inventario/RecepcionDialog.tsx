@@ -68,6 +68,8 @@ export function RecepcionDialog({ isOpen, onClose, modo, avisoCierre, reenviarHa
   const cargar = useCallback(async () => {
     setCargando(true)
     setErrorCarga(null)
+    // Cada apertura parte de lo que hay en Cofianza: mientras carga no se muestra el formulario anterior (lo pisaría).
+    setDatos(null)
     try {
       const d = await cargarDatos()
       setDatos(d)
@@ -140,7 +142,7 @@ export function RecepcionDialog({ isOpen, onClose, modo, avisoCierre, reenviarHa
       id: `${base}-presente-si`,
       nombre: 'Sí, está presente y firma',
       detalle:
-        'Le llega por WhatsApp, desde Auco (la plataforma de firma), el enlace para firmar y el código. Cuando firme, le llega a usted el suyo.',
+        'Usted firma primero, con el enlace que le llega enseguida por WhatsApp desde Auco (la plataforma de firma). Cuando usted firme, al arrendatario le llegan por WhatsApp su enlace y el código.',
     },
     {
       valor: false,
@@ -178,8 +180,8 @@ export function RecepcionDialog({ isOpen, onClose, modo, avisoCierre, reenviarHa
         {modo === 'cerrar' ? (
           <p className="leading-relaxed">
             {avisoCierre ?? 'Después de cerrarlo ya no se puede cambiar.'} Al cerrarlo se envía a firmar: lo firma usted, que
-            recibe el inmueble, y el arrendatario si está presente. Usted firma con el enlace que le llega por WhatsApp desde
-            Auco, la plataforma de firma.
+            recibe el inmueble, y el arrendatario si está presente. Usted firma primero, con el enlace que le llega por WhatsApp
+            desde Auco, la plataforma de firma.
           </p>
         ) : (
           <p className="leading-relaxed">
@@ -262,7 +264,7 @@ export function RecepcionDialog({ isOpen, onClose, modo, avisoCierre, reenviarHa
 
             {presente !== null && (
               <fieldset className="space-y-3">
-                <legend className="font-medium text-gray-900">{presente ? 'Arrendatario que firma' : 'Arrendatario que la recibe por correo'}</legend>
+                <legend className="font-medium text-gray-900">{presente ? 'Arrendatario que firma' : 'Arrendatario que recibe el enlace por correo'}</legend>
                 {presente && (
                   <p className="text-xs text-gray-600">
                     Tiene que ser un arrendatario del contrato de la entrada. Si quien entrega el inmueble es otra persona, marque
@@ -341,7 +343,7 @@ export function RecepcionDialog({ isOpen, onClose, modo, avisoCierre, reenviarHa
                       id={`${base}-celular`}
                       etiqueta="Celular"
                       error={errores.celular}
-                      ayuda="Aquí le llegan por WhatsApp el enlace para firmar y el código."
+                      ayuda="Aquí le llegan por WhatsApp el enlace para firmar y el código, cuando usted ya haya firmado."
                     >
                       <input
                         id={`${base}-celular`}

@@ -530,7 +530,7 @@ export function CapturaInventario({ id }: { id: string }) {
   const despuesDelCierre = !comparativo
     ? ''
     : esSalida
-      ? ' Su PDF, que compara cada foto con la de la entrada, se genera cuando lo firmen. Las diferencias quedan registradas y después no se pueden agregar otras.'
+      ? ' Su PDF, que compara cada foto con la de la entrada, se genera cuando lo firmen; si un día después del cierre falta alguna firma, se genera con las que haya. Las diferencias quedan registradas y después no se pueden agregar otras.'
       : ' Se genera el PDF que compara cada foto con la de la entrada.'
   const avisoCierre = vista.reemplaza_a
     ? `Después de cerrarlo ya no se puede cambiar, y la versión ${vista.reemplaza_a.version} queda reemplazada por esta. Las dos se conservan.${despuesDelCierre} Si luego hay que corregir algo, se hace otra versión con su motivo.`
@@ -629,7 +629,13 @@ export function CapturaInventario({ id }: { id: string }) {
         {vista.estado === 'borrador' && <CorreccionEnCaptura vista={vista} />}
         {comparativo && <ResumenComparativo vista={vista} enLinea={c.enLinea} />}
         {comparativo && vista.documento && vista.estado !== 'borrador' && (
-          <DocumentoComparativo d={vista.documento} salida={esSalida} enLinea={c.enLinea} onAbrir={() => c.abrirDocumento('en_firme')} />
+          <DocumentoComparativo
+            d={vista.documento}
+            salida={esSalida}
+            enFirma={vista.firma?.intento?.estado === 'en_firma'}
+            enLinea={c.enLinea}
+            onAbrir={() => c.abrirDocumento('en_firme')}
+          />
         )}
         {quedoTexto && (
           <section className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">

@@ -123,9 +123,15 @@ function situacionFirma(
   firma: IFirmaInventario,
   d: IDocumentoEnFirme | null | undefined,
   reenviable: boolean,
+  /** Quien podría reenviarla ya no puede (pasó el plazo o su PDF ya se generó): se le dice qué le queda. */
+  sinReenvio: boolean,
 ): { texto: string; tono: 'info' | 'ok' | 'error' | 'alerta' } {
   const intento = firma.intento
-  const usar = reenviable ? ' Use «Cambiar datos y reenviar».' : ''
+  const usar = reenviable
+    ? ' Use «Cambiar datos y reenviar».'
+    : sinReenvio
+      ? ' Ya no se puede reenviar: si hace falta, corríjala con una versión nueva.'
+      : ''
   // Con el PDF ya generado, lo que firmen después queda solo en el documento de la plataforma de firma.
   const tarde = d?.listo && d.sin_firmas
   if (!intento) return { texto: `No se pudo enviar a firmar.${usar}`, tono: 'error' }
@@ -133,10 +139,10 @@ function situacionFirma(
   const conArrendatario = intento.firmantes.some((f) => f.quien === 'firmante')
   switch (intento.estado) {
     case 'creando':
-      return { texto: 'Enviando a la plataforma de firma… Si algo falla, le llega un aviso a quien la cerró.', tono: 'info' }
+      return { texto: 'Enviando a la plataforma de firma… Si algo falla, le llega un aviso a quien la envió.', tono: 'info' }
     case 'completo':
       return {
-        texto: `${conArrendatario ? 'Firmaron el arrendatario y quien recibe el inmueble' : 'Firmó quien recibe el inmueble'}${
+        texto: `${conArrendatario ? 'Firmaron quien recibe el inmueble y el arrendatario' : 'Firmó quien recibe el inmueble'}${
           firma.firmado_en ? ` (${formatDateTime(firma.firmado_en)}, hora de Colombia)` : ''
         }.`,
         tono: 'ok',
@@ -148,10 +154,12 @@ function situacionFirma(
     case 'incompleto':
       return { texto: `La firma no se completó.${intento.motivo ? ` ${intento.motivo}` : ''}${usar}`, tono: 'error' }
     default: {
-      const falta =
-        conArrendatario && !firmo('firmante')
-          ? `Falta la firma del arrendatario, ${PLATAFORMA}; después firma quien recibe el inmueble.`
-          : `${conArrendatario ? 'El arrendatario ya firmó. ' : ''}Falta la firma de quien recibe el inmueble, ${PLATAFORMA}.`
+      // Firma primero quien recibe; solo entonces la plataforma de firma le escribe al arrendatario.
+      const falta = !firmo('asesor')
+        ? `Falta la firma de quien recibe el inmueble, ${PLATAFORMA}${
+            conArrendatario ? '; cuando firme, al arrendatario le llega el suyo' : ''
+          }.`
+        : `Quien recibe el inmueble ya firmó. Falta la firma del arrendatario, ${PLATAFORMA}.`
       return tarde
         ? { texto: `${falta} El PDF de la salida ya se generó: esa firma queda en el documento de la plataforma de firma, no en el PDF.`, tono: 'alerta' }
         : { texto: `Enviada a firmar. ${falta}`, tono: 'info' }
@@ -160,8 +168,8 @@ function situacionFirma(
 }
 
 /**
- * 7.6: la firma de una SALIDA cerrada. Firma quien recibe (el asesor que la cerró) y, si estuvo presente, el
- * arrendatario; si no estuvo, recibe por correo el enlace para conocerla. No cambia el estado de la salida ni abre plazo
+ * 7.6: la firma de una SALIDA cerrada. Firma quien recibe (el asesor que la cerró, primero) y, si estuvo presente, el
+ * arrendatario después; si no estuvo, recibe por correo el enlace para conocerla. No cambia el estado de la salida ni abre plazo
  * de observaciones. Se puede corregir y reenviar mientras su PDF espera las firmas (`reenviar_hasta`).
  */
 export function FirmaSalida({
@@ -182,7 +190,7 @@ export function FirmaSalida({
 }) {
   const intento = firma.intento
   const reenviable = puedeReenviar && firma.puede_reenviar
-  const s = situacionFirma(firma, documento, reenviable)
+  const s = situacionFirma(firma, documento, reenviable, puedeReenviar && !firma.puede_reenviar)
   const conocimiento = intento?.conocimiento ?? null
   const Icono = s.tono === 'ok' ? IconCheckCircle : s.tono === 'info' ? IconClock : IconAlertTriangle
   return (
@@ -303,12 +311,15 @@ function textoEsperaSalida(espera: EsperaDocumentoEnFirme, hasta: string | null 
 export function DocumentoComparativo({
   d,
   salida,
+  enFirma = false,
   enLinea,
   onAbrir,
 }: {
   d: IDocumentoEnFirme
   /** La inspección no tiene diferencias: su PDF no trae esa sección. */
   salida: boolean
+  /** SALIDA: su último envío a firma sigue abierto (todavía puede llegar una firma). */
+  enFirma?: boolean
   enLinea: boolean
   onAbrir: () => Promise<void> | void
 }) {
@@ -334,10 +345,12 @@ export function DocumentoComparativo({
           <p className="text-gray-700">
             {d.generado_en ? `Generado el ${formatDateTime(d.generado_en)} (hora de Colombia). ` : ''}
             {salida
-              ? 'Muestra la foto de la entrada junto a la de hoy, las diferencias, las firmas, la huella de cada foto y el registro de auditoría.'
+              ? 'Muestra la foto de la entrada junto a la de la salida, las diferencias, las firmas, la huella de cada foto y el registro de auditoría.'
               : 'Muestra cada elemento como estaba en la entrada y como está hoy, con las fotos lado a lado, la huella de cada foto y el registro de auditoría.'}
             {d.sin_firmas &&
-              ' Se generó sin alguna de las firmas: las que lleguen después quedan en el documento de la plataforma de firma, no en este PDF.'}
+              ` Se generó sin alguna de las firmas${
+                enFirma ? ': las que lleguen después quedan en el documento de la plataforma de firma, no en este PDF' : ''
+              }.`}
           </p>
           {d.sha256 && (
             <p className="text-xs text-gray-600">

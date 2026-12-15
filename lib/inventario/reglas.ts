@@ -36,7 +36,7 @@ export const TIPOS_QUE_SE_INICIAN: Array<{ id: TipoQueSeInicia; nombre: string; 
   {
     id: 'salida',
     nombre: 'Salida',
-    ayuda: 'Cuando el arrendatario restituye el inmueble. Se compara con la entrada. La firma quien la recibe y, si está presente, el arrendatario.',
+    ayuda: 'Cuando el arrendatario restituye el inmueble. Se compara con la entrada. Lo firma quien recibe el inmueble y, si está presente, el arrendatario.',
   },
 ]
 
