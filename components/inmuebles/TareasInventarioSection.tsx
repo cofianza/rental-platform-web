@@ -70,6 +70,19 @@ export function TareasInventarioSection({ inmuebleId, puedeGestionar }: Props) {
         <p className="mt-0.5 text-sm text-gray-600">
           Se crean al registrar el inmueble, al firmar el contrato, antes del fin de cada período del contrato y al
           registrarse su terminación. El plazo es para iniciar el inventario; la tarea se da por hecha al cerrarlo.
+          {puedeGestionar && t.tareas.some((x) => x.estado === 'pendiente') && (
+            <>
+              {' '}
+              Inícielo en{' '}
+              <a
+                href="#titulo-inventarios"
+                className="font-medium text-primary-700 underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+              >
+                Inventarios, más abajo
+              </a>
+              .
+            </>
+          )}
         </p>
       </div>
       <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200">

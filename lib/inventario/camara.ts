@@ -1,7 +1,7 @@
 /**
  * Cámara y ubicación de la captura del inventario (módulo de inventario v1.1, 5.2 a 5.4 y 5.6): la foto sale del
  * cuadro de la cámara en vivo (nada de galería ni archivos), reducida a FOTO_LADO_MAXIMO de lado mayor, y su huella
- * SHA-256 se calcula al tomarla, antes de guardarla en el teléfono.
+ * SHA-256 se calcula al tomarla, antes de guardarla en el celular.
  */
 
 import type { IUbicacion } from '@/types/inventario'
@@ -46,7 +46,7 @@ export async function tomarCuadro(video: HTMLVideoElement, ladoMaximo: number): 
   return { bytes: await aJpeg(canvas, CALIDAD_JPEG), ancho, alto, lado_maximo: ladoMaximo }
 }
 
-/** Miniatura de la foto para verla en el teléfono mientras no llega a Cofianza. */
+/** Miniatura de la foto para verla en el celular mientras no llega a Cofianza. */
 export async function miniatura(video: HTMLVideoElement): Promise<ArrayBuffer> {
   const escala = Math.min(1, LADO_MINIATURA / Math.max(video.videoWidth, video.videoHeight))
   const { canvas, ctx } = lienzo(Math.round(video.videoWidth * escala), Math.round(video.videoHeight * escala))
@@ -91,7 +91,12 @@ export function mensajeGuardado(e: unknown): string {
 
 export const SIN_PERMISO_UBICACION =
   'Sin permiso de ubicación no se pueden tomar fotos: cada una lleva la hora y la ubicación. Actívelo en los ajustes del navegador y vuelva a intentarlo.'
+/** En la cámara: el permiso se vuelve a pedir al abrirla de nuevo. */
+export const SIN_PERMISO_UBICACION_CAMARA =
+  'Sin permiso de ubicación no se pueden tomar fotos: cada una lleva la hora y la ubicación. Actívelo en los ajustes, toque «Listo» y vuelva a abrir la cámara.'
 export const SIN_UBICACION = 'Todavía no hay ubicación. Espere unos segundos al aire libre o cerca de una ventana y vuelva a intentarlo.'
+/** El celular no da la posición (casi siempre, la ubicación del celular está apagada). */
+export const SIN_POSICION = 'No se pudo obtener la ubicación. Revise que la ubicación del celular esté encendida.'
 
 /** Una posición, o por qué no la hay. Sin permiso no se empieza ni se toma ninguna foto (5.4, caso 2). */
 export async function ubicacionActual(): Promise<IUbicacion> {
@@ -99,7 +104,12 @@ export async function ubicacionActual(): Promise<IUbicacion> {
   return new Promise((resolve, reject) => {
     navigator.geolocation.getCurrentPosition(
       (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, precision: p.coords.accuracy }),
-      (err) => reject(new Error(err.code === err.PERMISSION_DENIED ? SIN_PERMISO_UBICACION : SIN_UBICACION)),
+      (err) =>
+        reject(
+          new Error(
+            err.code === err.PERMISSION_DENIED ? SIN_PERMISO_UBICACION : err.code === err.POSITION_UNAVAILABLE ? SIN_POSICION : SIN_UBICACION,
+          ),
+        ),
       { enableHighAccuracy: true, maximumAge: 30_000, timeout: 30_000 },
     )
   })
@@ -107,9 +117,15 @@ export async function ubicacionActual(): Promise<IUbicacion> {
 
 /**
  * Sigue la ubicación mientras la cámara está encendida: cada foto se guarda con la última posición (5.3).
- * `alNegar` avisa que se quitó el permiso.
+ * `alNegar` avisa que no hay permiso; `alFallar`, con el texto para la persona, que no hay posición: el celular no la da
+ * (casi siempre, la ubicación apagada) o todavía no llega (señal débil bajo techo). Si después llega una, `alMoverse` la
+ * trae.
  */
-export function vigilarUbicacion(alMoverse: (u: IUbicacion) => void, alNegar: () => void): () => void {
+export function vigilarUbicacion(
+  alMoverse: (u: IUbicacion) => void,
+  alNegar: () => void,
+  alFallar: (mensaje: string) => void,
+): () => void {
   if (!('geolocation' in navigator)) {
     alNegar()
     return () => {}
@@ -118,6 +134,7 @@ export function vigilarUbicacion(alMoverse: (u: IUbicacion) => void, alNegar: ()
     (p) => alMoverse({ lat: p.coords.latitude, lng: p.coords.longitude, precision: p.coords.accuracy }),
     (err) => {
       if (err.code === err.PERMISSION_DENIED) alNegar()
+      else alFallar(err.code === err.POSITION_UNAVAILABLE ? SIN_POSICION : SIN_UBICACION)
     },
     { enableHighAccuracy: true, maximumAge: 30_000, timeout: 30_000 },
   )

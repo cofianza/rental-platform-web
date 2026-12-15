@@ -11,6 +11,7 @@
 
 import { useCallback, useId, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { toast } from 'sonner'
 import {
   IconAlertTriangle,
   IconArrowLeft,
@@ -38,6 +39,7 @@ import { DocumentoEnFirme, FirmaInventario, quienFirmaInventario } from '@/compo
 import { FotosFila, VisorFoto } from '@/components/inventario/FotosInventario'
 import { RecepcionDialog } from '@/components/inventario/RecepcionDialog'
 import { DiferenciasSalida, DocumentoComparativo, FirmaSalida, ResumenComparativo } from '@/components/inventario/SalidaInventario'
+import { NOMBRE_SALIDA_ESPERANDO_FIRMAS, NOMBRE_SALIDA_PREPARANDO_PDF } from '@/components/inventarios/comunes'
 import {
   useCapturaInventario,
   type EspacioVista,
@@ -50,11 +52,14 @@ import { formatDate, formatDateTime } from '@/lib/constants'
 import {
   NOMBRE_ESTADO_INVENTARIO,
   NOMBRE_TIPO_INVENTARIO,
+  SIN_LLAVES_ENTRADA,
   esComparativo,
+  esDeEntrada,
   firmaDeRecepcion,
   plural,
   requiereFirma,
   rutaCaptura,
+  textoSinConexion,
 } from '@/lib/inventario/reglas'
 import { cn } from '@/lib/utils'
 import type { DestinoFoto, IEntradaTardia, IPendiente } from '@/types/inventario'
@@ -117,12 +122,11 @@ function LineaEnvio({
   let texto: React.ReactNode = porEnviar.rechazadas > 0 ? 'Lo demás ya está en Cofianza.' : 'Todo enviado a Cofianza.'
   let accion: React.ReactNode = null
 
+  // Sin conexión, una sola línea: la explicación va en la página (ExplicacionSinConexion).
   if (!enLinea) {
     icono = <IconClock className="h-4 w-4 shrink-0" aria-hidden />
     tono = 'bg-amber-50 text-amber-900'
-    texto = pendiente
-      ? `Sin conexión. En este celular hay ${pendiente} por enviar: salen cuando vuelva la señal, con esta página abierta. Si la cierra, ábrala de nuevo con señal.`
-      : 'Sin conexión. Lo que tome se guarda en este celular y sale cuando vuelva la señal, con esta página abierta.'
+    texto = textoSinConexion(porEnviar)
   } else if (envio.tipo === 'enviando') {
     icono = <IconLoader className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
     tono = 'bg-gray-100 text-gray-800'
@@ -145,10 +149,7 @@ function LineaEnvio({
   } else if (envio.tipo === 'sin_red' || envio.tipo === 'error') {
     icono = <IconAlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
     tono = 'bg-amber-50 text-amber-900'
-    texto =
-      envio.tipo === 'error'
-        ? envio.mensaje
-        : `No hay conexión con Cofianza en este momento.${pendiente ? ` Hay ${pendiente} por enviar: se reintenta mientras la página esté abierta.` : ''}`
+    texto = envio.tipo === 'error' ? envio.mensaje : textoSinConexion(porEnviar, 'Cofianza no responde')
     accion = (
       <button type="button" onClick={onReintentar} className={ENLACE_LINEA}>
         <IconRefresh className="h-3.5 w-3.5" aria-hidden />
@@ -178,6 +179,19 @@ function LineaEnvio({
         </p>
       )}
     </div>
+  )
+}
+
+/** Qué pasa con lo guardado mientras no hay conexión (la franja de arriba solo dice cuánto hay). */
+function ExplicacionSinConexion({ enLinea, envio }: { enLinea: boolean; envio: EstadoEnvio }) {
+  if (enLinea && envio.tipo !== 'sin_red') return null
+  return (
+    <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+      <IconInfo className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+      {enLinea
+        ? 'Cofianza no responde en este momento. Lo guardado en este celular se vuelve a enviar solo mientras esta página esté abierta.'
+        : 'Lo que tome se guarda en este celular y se envía a Cofianza cuando vuelva la señal, con esta página abierta. Si la cierra, ábrala de nuevo con señal.'}
+    </p>
   )
 }
 
@@ -383,11 +397,17 @@ function InventarioCerrado({
   onCorregir: () => void
 }) {
   const reemplazado = vista.estado === 'reemplazado'
+  // La salida cerrada cuyo PDF espera: el mismo nombre que en la lista y en el inmueble.
+  const espera = vista.tipo === 'salida' && vista.estado === 'cerrado' && vista.documento && !vista.documento.listo ? vista.documento.espera : null
   return (
     <section aria-labelledby="titulo-cerrado" className="space-y-1 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800">
       <h2 id="titulo-cerrado" className="flex items-center gap-2 font-semibold text-gray-900">
         <IconLock className="h-4 w-4 shrink-0 text-gray-500" aria-hidden />
-        {NOMBRE_ESTADO_INVENTARIO[vista.estado]}
+        {espera === 'firmas'
+          ? NOMBRE_SALIDA_ESPERANDO_FIRMAS
+          : espera === 'archivo'
+            ? NOMBRE_SALIDA_PREPARANDO_PDF
+            : NOMBRE_ESTADO_INVENTARIO[vista.estado]}
         {conNumeroDeVersion(vista) && <span className="font-normal text-gray-600">· versión {vista.version}</span>}
       </h2>
       <p>
@@ -572,12 +592,20 @@ export function CapturaInventario({ id }: { id: string }) {
     : esSalida
       ? ' Su PDF, que compara cada foto con la de la entrada, se genera cuando lo firmen; si un día después del cierre falta alguna firma, se genera con las que haya. Las diferencias quedan registradas y después no se pueden agregar otras.'
       : ' Se genera el PDF que compara cada foto con la de la entrada.'
-  const avisoCierre = vista.reemplaza_a
-    ? `Después de cerrarlo ya no se puede cambiar, y la versión ${vista.reemplaza_a.version} queda reemplazada por esta. Las dos se conservan.${despuesDelCierre} Si luego hay que corregir algo, se hace otra versión con su motivo.`
-    : `Después de cerrarlo ya no se puede cambiar.${despuesDelCierre} Si luego hay que corregir algo, se hace una versión nueva con su motivo, y esta se conserva.`
-  // Cerrado (desde otro celular) con algo de este sin enviar: ya no puede llegar.
+  // 7.4: una entrada sin llaves deja la salida sin con qué compararlas (se avisa; no impide cerrar).
+  const sinLlaves = esDeEntrada(vista.tipo) && vista.llaves.length === 0
+  // Lo de otro celular entra solo si llegó a Cofianza antes del cierre.
+  const otroCelular =
+    'Si tomó fotos o hizo cambios en otro celular, ábralo con señal antes de cerrar: lo que no haya llegado a Cofianza no queda en el inventario.'
+  const avisoCierre = `${
+    vista.reemplaza_a
+      ? `Después de cerrarlo ya no se puede cambiar, y la versión ${vista.reemplaza_a.version} queda reemplazada por esta. Las dos se conservan.${despuesDelCierre} Si luego hay que corregir algo, se hace otra versión con su motivo.`
+      : `Después de cerrarlo ya no se puede cambiar.${despuesDelCierre} Si luego hay que corregir algo, se hace una versión nueva con su motivo, y esta se conserva.`
+  } ${otroCelular}${sinLlaves ? ` ${SIN_LLAVES_ENTRADA}` : ''}`
+  // Cerrado o descartado desde otro lado (o ya fuera de su alcance) con algo de este celular sin enviar: ya no puede llegar.
+  const cerradoAfuera = c.envio.tipo === 'cerrado'
   const quedo = { cambios: c.porEnviar.cambios, fotos: c.porEnviar.fotos + c.porEnviar.rechazadas }
-  const quedoTexto = vista.estado !== 'borrador' ? porEnviarTexto(quedo) : ''
+  const quedoTexto = vista.estado !== 'borrador' || cerradoAfuera ? porEnviarTexto(quedo) : ''
   const fotoProps = {
     onVerFoto: setVisor,
     onQuitarFoto: setFotoAQuitar,
@@ -591,6 +619,12 @@ export function CapturaInventario({ id }: { id: string }) {
           <Link
             href={`/inmuebles/${vista.inmueble_id}`}
             aria-label="Volver al inmueble"
+            onClick={(e) => {
+              // El inmueble no abre sin señal (solo esta página queda guardada): se avisa en vez de dejar una página de error.
+              if (navigator.onLine) return
+              e.preventDefault()
+              toast.info('Sin conexión: el inmueble se abre con señal. Lo de este inventario queda guardado aquí.')
+            }}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-gray-700 hover:bg-gray-100"
           >
             <IconArrowLeft className="h-5 w-5" aria-hidden />
@@ -681,16 +715,21 @@ export function CapturaInventario({ id }: { id: string }) {
           <section className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <p className="flex items-start gap-2">
               <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-              <span>
-                Quedaron en este celular {quedoTexto} que no llegaron a Cofianza antes del cierre: no forman parte de
-                este inventario.{c.puedeCorregir ? ' Si hace falta, corríjalo con una versión nueva.' : ''}
-              </span>
+              {vista.estado !== 'borrador' ? (
+                <span>
+                  Quedaron en este celular {quedoTexto} que no llegaron a Cofianza antes del cierre: no forman parte de
+                  este inventario.{c.puedeCorregir ? ' Si hace falta, corríjalo con una versión nueva.' : ''}
+                </span>
+              ) : (
+                <span>Quedaron en este celular {quedoTexto} que no llegaron a Cofianza y ya no se pueden enviar.</span>
+              )}
             </p>
             <Button variante="secondary" tamano="sm" className="min-h-10" onClick={() => setConfirmarBorrarQuedo(true)}>
               Borrar lo que quedó en este celular
             </Button>
           </section>
         )}
+        {editable && <ExplicacionSinConexion enLinea={c.enLinea} envio={c.envio} />}
         {editable && (c.sinConexion === 'no_soportado' || c.sinConexion === 'no_disponible') && (
           <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
@@ -710,7 +749,7 @@ export function CapturaInventario({ id }: { id: string }) {
         )}
         {vista.entrada_tardia && vista.estado !== 'borrador' && <EntradaTardia t={vista.entrada_tardia} correccion={vista.version > 1} />}
 
-        {vista.estado === 'borrador' && (
+        {vista.estado === 'borrador' && !cerradoAfuera && (
           <Pendientes
             pendientes={vista.pendientes}
             porEnviar={porEnviarTexto(c.porEnviar)}
@@ -763,6 +802,7 @@ export function CapturaInventario({ id }: { id: string }) {
           editable={editable}
           onGuardar={(x) => void c.guardarLlave(x)}
           onQuitar={c.quitarLlave}
+          avisarSinLlaves={editable && esDeEntrada(vista.tipo)}
           onVerFoto={fotoProps.onVerFoto}
           onQuitarFoto={fotoProps.onQuitarFoto}
           onTomarFoto={fotoProps.onTomarFoto('llave')}
@@ -823,7 +863,7 @@ export function CapturaInventario({ id }: { id: string }) {
         message={
           vista.reemplaza_a
             ? `Se borra la versión ${vista.version} con lo que se le cambió, también lo que este celular no ha enviado. La versión ${vista.reemplaza_a.version} sigue vigente, como estaba. No se puede deshacer.`
-            : 'Se borra lo capturado con sus fotos, también lo que este celular no ha enviado. No se puede deshacer. Si al iniciarlo se descontó de sus inventarios disponibles, se le devuelve.'
+            : 'Se borra lo capturado con sus fotos, también lo que este celular no ha enviado. No se puede deshacer. Si al iniciarlo se descontó de sus inventarios disponibles, se le devuelve; si su inmobiliaria debe inventarios de una compra reembolsada, cubre uno de esos.'
         }
         confirmLabel="Descartar"
         variant="danger"
@@ -853,7 +893,9 @@ export function CapturaInventario({ id }: { id: string }) {
           setConfirmarBorrarQuedo(false)
         }}
         title="¿Borrar lo que quedó en este celular?"
-        message={`Se borran de este celular ${quedoTexto || 'los cambios y las fotos que no llegaron'}. El inventario cerrado no cambia. No se puede deshacer.`}
+        message={`Se borran de este celular ${quedoTexto || 'los cambios y las fotos que no llegaron'}.${
+          vista.estado !== 'borrador' ? ' El inventario cerrado no cambia.' : ''
+        } No se puede deshacer.`}
         confirmLabel="Borrar"
         variant="danger"
         focoEnCancelar

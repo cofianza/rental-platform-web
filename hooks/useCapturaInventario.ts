@@ -2,7 +2,7 @@
 
 /**
  * Captura de un inventario (módulo de inventario v1.1, numeral 5) que funciona sin conexión (2.2): cada cambio y cada
- * foto se guarda primero en el teléfono y se envía a Cofianza cuando hay señal. Lo que se ve es la última copia de
+ * foto se guarda primero en el celular y se envía a Cofianza cuando hay señal. Lo que se ve es la última copia de
  * Cofianza con lo guardado encima; lo que falta para cerrar se calcula aquí con las mismas reglas de la API.
  * Cerrar y corregir (6.1) necesitan conexión: se cierra solo lo que ya llegó a Cofianza. En la SALIDA y la INSPECCION
  * (7) cada elemento se marca frente a la entrada; la diferencia de la lectura, las llaves que faltan y las diferencias
@@ -39,6 +39,7 @@ import {
   llavesFaltantes,
   pendientesDeCierre,
   rutaCaptura,
+  textoDescartados,
 } from '@/lib/inventario/reglas'
 import { pedirAlmacenamientoPersistente, prepararSinConexion, type PreparacionSinConexion } from '@/lib/inventario/sinConexion'
 import { enviarGuardado, type FinEnvio } from '@/lib/inventario/sincronizar'
@@ -62,6 +63,7 @@ import type {
   IFotoInventario,
   IInventarioDetalle,
   ILlaveInventario,
+  IObservacionEntrada,
   IPendiente,
   IRecepcionPorEnviar,
   IUbicacion,
@@ -72,7 +74,7 @@ import type {
 
 export interface FotoVista {
   id: string
-  /** La foto de Cofianza (enlace por una hora) o la miniatura guardada en el teléfono. */
+  /** La foto de Cofianza (enlace por una hora) o la miniatura guardada en el celular. */
   url: string | null
   estado: 'en_cofianza' | EstadoFotoLocal
   motivo?: string
@@ -91,7 +93,7 @@ export interface EspacioVista extends Omit<IEspacioInventario, 'fotos' | 'elemen
 }
 export interface ContadorVista extends Omit<IContadorInventario, 'fotos'> {
   fotos: FotoVista[]
-  /** Cofianza ya lo tiene (si no, solo existe en el teléfono). */
+  /** Cofianza ya lo tiene (si no, solo existe en el celular). */
   enServidor: boolean
   sinEnviar: boolean
 }
@@ -182,7 +184,7 @@ function armarVista(d: IInventarioDetalle, cambios: CambioGuardado[], locales: F
       .map((c) => {
         const cambio = contadores.get(c.id)
         const v = { ...c, ...(cambio ? cambio.datos : {}), fotos: fotos(c.fotos, c.id), enServidor: true, sinEnviar: Boolean(cambio) }
-        // 7.3: con la lectura guardada en el teléfono, no con la que tenía Cofianza.
+        // 7.3: con la lectura guardada en el celular, no con la que tenía Cofianza.
         return comparativo && c.entrada ? { ...v, diferencia: diferenciaLectura(c.entrada.lectura, v.lectura) } : v
       }),
     ...nuevos(contadores, idsContadores).map((c) => ({ ...c.datos, fotos: fotos([], c.datos.id), enServidor: false, sinEnviar: true })),
@@ -210,7 +212,7 @@ function armarVista(d: IInventarioDetalle, cambios: CambioGuardado[], locales: F
         fotos: cuentan(e.fotos),
         elementos: e.elementos.map((el) => ({ ...el, fotos: cuentan(el.fotos) })),
       })),
-      contadores: vistaContadores.map((c) => ({ ...c, fotos: cuentan(c.fotos) })),
+      contadores: vistaContadores.map((c) => ({ ...c, fotos: cuentan(c.fotos), de_la_entrada: comparativo && Boolean(c.entrada) })),
       llaves: llavesParaReglas,
     },
     d.parametros.fotos_minimas_espacio,
@@ -222,7 +224,7 @@ function armarVista(d: IInventarioDetalle, cambios: CambioGuardado[], locales: F
     contadores: vistaContadores,
     llaves: vistaLlaves,
     pendientes,
-    // 7.8: en la SALIDA, con lo guardado en el teléfono (cerrada, son las mismas que calculó Cofianza).
+    // 7.8: en la SALIDA, con lo guardado en el celular (cerrada, son las mismas que calculó Cofianza).
     ...(d.tipo === 'salida' ? { diferencias: diferenciasDeSalida({ espacios, llaves: llavesParaReglas }) } : {}),
   }
 }
@@ -249,7 +251,7 @@ function conservarEnlaces(
 ): IInventarioDetalle {
   const ahora = Date.now()
   const vistas = new Set<string>()
-  const fijar = (fotos: IFotoInventario[]) =>
+  const fijar = <F extends { id: string; url: string | null }>(fotos: F[]) =>
     fotos.map((f) => {
       vistas.add(f.id)
       const previo = enlaces.get(f.id)
@@ -257,7 +259,10 @@ function conservarEnlaces(
       if (f.url) enlaces.set(f.id, { url: f.url, desde: ahora })
       return f
     })
-  // Las de la entrada (SALIDA e INSPECCION) también: son la referencia de la cámara.
+  // Las de la entrada (SALIDA e INSPECCION) también: son la referencia de la cámara. Y las de lo que anotó el
+  // arrendatario al firmar la entrada.
+  const observaciones = <T extends { observaciones_entrada?: IObservacionEntrada[] }>(x: T) =>
+    x.observaciones_entrada ? { observaciones_entrada: x.observaciones_entrada.map((o) => ({ ...o, fotos: fijar(o.fotos) })) } : {}
   const resultado: IInventarioDetalle = {
     ...detalle,
     espacios: detalle.espacios.map((e) => ({
@@ -268,17 +273,20 @@ function conservarEnlaces(
         ...el,
         fotos: fijar(el.fotos),
         ...(el.entrada ? { entrada: { ...el.entrada, fotos: fijar(el.entrada.fotos) } } : {}),
+        ...observaciones(el),
       })),
     })),
     contadores: detalle.contadores.map((c) => ({
       ...c,
       fotos: fijar(c.fotos),
       ...(c.entrada ? { entrada: { ...c.entrada, fotos: fijar(c.entrada.fotos) } } : {}),
+      ...observaciones(c),
     })),
     llaves: detalle.llaves.map((l) => ({
       ...l,
       fotos: fijar(l.fotos),
       ...(l.entrada ? { entrada: { ...l.entrada, fotos: fijar(l.entrada.fotos) } } : {}),
+      ...observaciones(l),
     })),
   }
   for (const id of enlaces.keys()) if (!vistas.has(id)) enlaces.delete(id)
@@ -324,7 +332,7 @@ function mensajeSinCopia(fin: Exclude<FinEnvio, { tipo: 'listo' }>): string {
     case 'sin_sesion':
       return 'Inicie sesión para ver este inventario.'
     case 'otra_cuenta':
-      return 'Este teléfono tiene fotos o cambios de este inventario sin enviar, tomados con otra cuenta. Para no mezclarlos, ingrese con esa cuenta y envíelos primero.'
+      return 'Este celular tiene fotos o cambios de este inventario sin enviar, de otra cuenta. Para no mezclarlos, entre con esa cuenta y envíelos, o abra el inventario desde otro celular.'
     default:
       return fin.mensaje
   }
@@ -350,13 +358,27 @@ export function useCapturaInventario(id: string) {
   const otraVez = useRef(false)
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null)
   const sinConexionLista = useRef(false)
+  // La copia de Cofianza ya guardada en el celular que se muestra en la siguiente relectura, junto con lo que quedó
+  // sin enviar (si se mostrara antes, sin haber borrado lo enviado, se vería igual; al revés, no).
+  const copiaPorMostrar = useRef<InventarioGuardado | null>(null)
+  // Los cambios al día, también entre una pantalla y la siguiente: cada cambio nuevo sale de lo último guardado.
+  const cambiosRef = useRef<CambioGuardado[]>([])
+  // Cambios que se están escribiendo en el celular: una lectura que empezó antes no los trae y no debe taparlos.
+  const escribiendo = useRef(new Map<string, CambioGuardado>())
+  // Cuántas escrituras han empezado: si empieza una mientras se lee, se lee de nuevo.
+  const escrituras = useRef(0)
 
   const ponerGuardado = useCallback((g: InventarioGuardado | null) => {
     usuarioDeLaCopia.current = g?.usuario_id ?? null
     setGuardado(g)
   }, [])
 
-  /** Las fotos del teléfono, con la miniatura lista para mostrar (un enlace por foto, liberado al quitarla). */
+  const ponerCambios = useCallback((cs: CambioGuardado[]) => {
+    cambiosRef.current = cs
+    setCambios(cs)
+  }, [])
+
+  /** Las fotos del celular, con la miniatura lista para mostrar (un enlace por foto, liberado al quitarla). */
   const ponerLocales = useCallback((fotos: FotoGuardada[]) => {
     const vigentes = new Set(fotos.map((f) => f.id))
     for (const [fid, url] of urls.current) {
@@ -384,11 +406,48 @@ export function useCapturaInventario(id: string) {
     }
   }, [])
 
+  /**
+   * Lo guardado en el celular, de nuevo en pantalla y todo junto: la copia de Cofianza recién guardada (si llegó), los
+   * cambios sin enviar y las fotos.
+   */
   const releer = useCallback(async () => {
-    const [cs, fs] = await Promise.all([cambiosDe(id), fotosDe(id)])
-    setCambios(cs)
-    ponerLocales(fs)
-  }, [id, ponerLocales])
+    for (let vuelta = 0; ; vuelta++) {
+      const desde = escrituras.current
+      const [cs, fs] = await Promise.all([
+        // Al terminar la lectura, lo que se está escribiendo (y la lectura no trae) va encima.
+        cambiosDe(id).then((leidos) => {
+          const enCurso = escribiendo.current
+          return [...leidos.filter((c) => !enCurso.has(c.clave)), ...enCurso.values()]
+        }),
+        fotosDe(id),
+      ])
+      // Empezó otra escritura mientras se leía: puede haber terminado sin quedar en esta lectura.
+      if (escrituras.current !== desde && vuelta < 5) continue
+      const copia = copiaPorMostrar.current
+      copiaPorMostrar.current = null
+      if (copia) ponerGuardado(copia)
+      ponerCambios(cs)
+      ponerLocales(fs)
+      return
+    }
+  }, [id, ponerCambios, ponerGuardado, ponerLocales])
+
+  /** Guarda en el celular la copia que trajo Cofianza; se muestra en la siguiente relectura. Lanza si no se pudo. */
+  const guardarCopia = useCallback(
+    async (copia: IInventarioDetalle) => {
+      const usuario = useAuthStore.getState().user
+      const nuevo: InventarioGuardado = {
+        id,
+        usuario_id: usuario?.id ?? null,
+        detalle: conservarEnlaces(copia, enlaces.current),
+        editable: puedeCapturar(usuario) && copia.estado === 'borrador',
+        guardado_en: new Date().toISOString(),
+      }
+      await guardarInventario(nuevo)
+      copiaPorMostrar.current = nuevo
+    },
+    [id],
+  )
 
   /** Envía lo guardado y trae la copia al día. Si algo cambia mientras envía, vuelve a enviar al terminar. */
   const sincronizar = useCallback(async (): Promise<FinEnvio | null> => {
@@ -402,23 +461,15 @@ export function useCapturaInventario(id: string) {
       let fin: FinEnvio
       do {
         otraVez.current = false
-        fin = await enviarGuardado(id, usuarioDeLaCopia.current, () => void releer())
-        // Listo, o cerrado desde otro celular con algo de este sin enviar: se muestra como lo tiene Cofianza.
-        const copia = fin.tipo === 'listo' || fin.tipo === 'cerrado' ? fin.detalle : undefined
-        if (copia) {
-          const usuario = useAuthStore.getState().user
-          const nuevo: InventarioGuardado = {
-            id,
-            usuario_id: usuario?.id ?? null,
-            detalle: conservarEnlaces(copia, enlaces.current),
-            editable: puedeCapturar(usuario) && copia.estado === 'borrador',
-            guardado_en: new Date().toISOString(),
-          }
-          await guardarInventario(nuevo)
-          ponerGuardado(nuevo)
-          setErrorCarga(null)
+        fin = await enviarGuardado(id, usuarioDeLaCopia.current, { guardarCopia, refrescar: releer })
+        // Cerrado desde otro celular con algo de este sin enviar: se muestra como lo tiene Cofianza.
+        if (fin.tipo === 'cerrado' && fin.detalle) {
+          await guardarCopia(fin.detalle)
           await releer()
         }
+        if (fin.tipo === 'listo' || (fin.tipo === 'cerrado' && fin.detalle)) setErrorCarga(null)
+        // Gana el último que se guardó: si fue otro celular, se dice.
+        if (fin.tipo === 'listo' && fin.descartados > 0) toast.warning(textoDescartados(fin.descartados))
       } while (fin.tipo === 'listo' && otraVez.current)
       setEnvio(fin.tipo === 'listo' ? { tipo: 'reposo' } : fin)
       // Sin una copia de esta cuenta no hay nada que mostrar: se dice por qué.
@@ -426,14 +477,14 @@ export function useCapturaInventario(id: string) {
       if (fin.tipo !== 'listo' && !esDeLaCuenta(usuarioDeLaCopia.current, cuenta)) setErrorCarga(mensajeSinCopia(fin))
       return fin
     } catch (e) {
-      // Falla del almacenamiento del teléfono: lo guardado sigue ahí.
+      // Falla del almacenamiento del celular: lo guardado sigue ahí.
       const fin: FinEnvio = { tipo: 'error', mensaje: mensajeGuardado(e) }
       setEnvio(fin)
       return fin
     } finally {
       enviando.current = false
     }
-  }, [id, releer, ponerGuardado])
+  }, [id, releer, guardarCopia])
 
   const programarEnvio = useCallback(() => {
     if (temporizador.current) clearTimeout(temporizador.current)
@@ -443,7 +494,7 @@ export function useCapturaInventario(id: string) {
     }, ESPERA_ENVIO_MS)
   }, [sincronizar])
 
-  // Al abrir: lo guardado en el teléfono primero (abre sin señal) y después, con conexión, la copia de Cofianza.
+  // Al abrir: lo guardado en el celular primero (abre sin señal) y después, con conexión, la copia de Cofianza.
   useEffect(() => {
     let vivo = true
     void (async () => {
@@ -454,11 +505,11 @@ export function useCapturaInventario(id: string) {
         cuentaLocal.current = local
         setCuentaSinSesion(local)
         ponerGuardado(g ?? null)
-        setCambios(cs)
+        ponerCambios(cs)
         ponerLocales(fs)
         if (g && esDeLaCuenta(g.usuario_id, useAuthStore.getState().user?.id ?? local)) setCargando(false)
       } catch {
-        // Sin almacenamiento en el teléfono (p. ej. navegación privada): solo funciona con conexión.
+        // Sin almacenamiento en el celular (p. ej. navegación privada): solo funciona con conexión.
       }
       await sincronizar()
       if (vivo) setCargando(false)
@@ -466,7 +517,7 @@ export function useCapturaInventario(id: string) {
     return () => {
       vivo = false
     }
-  }, [id, sincronizar, ponerLocales, ponerGuardado])
+  }, [id, sincronizar, ponerCambios, ponerLocales, ponerGuardado])
 
   // Al volver la señal o la página (iPhone la congela al pasar a otra aplicación), se envía lo guardado.
   useEffect(() => {
@@ -499,9 +550,15 @@ export function useCapturaInventario(id: string) {
   const detalle = guardado && esDeLaCuenta(guardado.usuario_id, user?.id ?? cuentaSinSesion) ? guardado.detalle : null
   const editable =
     detalle?.estado === 'borrador' && (user ? puedeCapturar(user) : Boolean(guardado?.editable)) && envio.tipo !== 'cerrado'
-  // Se corrige la versión cerrada vigente, una vez: si ya tiene corrección, se sigue en esa.
+  // Se corrige la versión cerrada vigente, una vez: si ya tiene corrección, se sigue en esa. Una entrada con otra más
+  // nueva ya no se corrige (la API responde HAY_UNA_ENTRADA_MAS_NUEVA).
   const puedeCorregir =
-    puedeCapturar(user) && Boolean(detalle) && detalle?.estado !== 'borrador' && detalle?.estado !== 'reemplazado' && !detalle?.correccion
+    puedeCapturar(user) &&
+    Boolean(detalle) &&
+    detalle?.estado !== 'borrador' &&
+    detalle?.estado !== 'reemplazado' &&
+    !detalle?.correccion &&
+    !detalle?.entrada_mas_nueva
 
   // Con el inventario abierto para capturar, la página queda guardada para abrir sin señal. Se reintenta con cada
   // copia nueva de Cofianza mientras no haya quedado (p. ej. la sesión se renovó después de abrir).
@@ -522,6 +579,11 @@ export function useCapturaInventario(id: string) {
   }, [editable, id, copia])
 
   const vista = useMemo(() => (detalle ? armarVista(detalle, cambios, locales) : null), [detalle, cambios, locales])
+  // La copia que se muestra, para tomar de ella lo que un cambio no toca.
+  const detalleRef = useRef<IInventarioDetalle | null>(null)
+  useEffect(() => {
+    detalleRef.current = detalle
+  })
 
   const porEnviar = useMemo(
     () => ({
@@ -534,16 +596,34 @@ export function useCapturaInventario(id: string) {
 
   const escribirCambio = useCallback(
     async (c: CambioGuardado) => {
-      setCambios((prev) => [...prev.filter((x) => x.clave !== c.clave), c])
+      escrituras.current++
+      escribiendo.current.set(c.clave, c)
+      ponerCambios([...cambiosRef.current.filter((x) => x.clave !== c.clave), c])
+      let fallo: unknown = null
       try {
         await ponerCambio(c)
-        programarEnvio()
       } catch (e) {
-        toast.error(mensajeGuardado(e))
-        void releer()
+        fallo = e ?? new Error('No se pudo guardar.')
       }
+      // Si mientras tanto se escribió otro del mismo elemento, ese sigue en curso.
+      if (escribiendo.current.get(c.clave) === c) escribiendo.current.delete(c.clave)
+      if (fallo) {
+        toast.error(mensajeGuardado(fallo))
+        void releer()
+        return
+      }
+      programarEnvio()
     },
-    [programarEnvio, releer],
+    [ponerCambios, programarEnvio, releer],
+  )
+
+  /** Lo último guardado de un elemento, contador o llave (lo de este celular sin enviar o, si no hay, la copia). */
+  const ultimo = useCallback(
+    <T extends 'elemento' | 'contador' | 'llave'>(tipo: T, hijoId: string) =>
+      cambiosRef.current.find(
+        (x): x is Extract<CambioGuardado, { tipo: T }> => x.clave === claveCambio(id, tipo, hijoId) && x.tipo === tipo,
+      ),
+    [id],
   )
 
   const comparativo = detalle ? esComparativo(detalle.tipo) : false
@@ -559,13 +639,15 @@ export function useCapturaInventario(id: string) {
         revisado: boolean
       }>,
     ) => {
+      // Lo que este cambio no toca sale de lo último guardado, no de lo que mostraba la pantalla al tocar.
+      const base = ultimo('elemento', el.id)?.datos ?? el
       const datos = {
         id: el.id,
-        estado: cambio.estado ?? el.estado,
-        limpieza: cambio.limpieza ?? el.limpieza,
-        comparacion: cambio.comparacion ?? el.comparacion ?? null,
-        cantidad: cambio.cantidad ?? el.cantidad,
-        observacion: cambio.observacion !== undefined ? cambio.observacion : el.observacion,
+        estado: cambio.estado ?? base.estado,
+        limpieza: cambio.limpieza ?? base.limpieza,
+        comparacion: cambio.comparacion ?? base.comparacion ?? null,
+        cantidad: cambio.cantidad ?? base.cantidad,
+        observacion: cambio.observacion !== undefined ? cambio.observacion : base.observacion,
         revisado: false,
         editado_en: new Date().toISOString(),
       }
@@ -575,37 +657,53 @@ export function useCapturaInventario(id: string) {
         cambio.revisado ?? (comparativo ? datos.comparacion !== null : datos.estado !== null && datos.limpieza !== null)
       return escribirCambio({ clave: claveCambio(id, 'elemento', el.id), inventario_id: id, tipo: 'elemento', datos })
     },
-    [comparativo, escribirCambio, id],
+    [comparativo, escribirCambio, id, ultimo],
   )
 
+  /** Un contador nuevo (sin `id`) o un cambio de uno: lo que no viene (número de medidor o lectura) queda como estaba. */
   const guardarContador = useCallback(
-    (c: { id?: string; tipo: TipoContador; numero_medidor: string | null; lectura: number | null }) => {
+    (c: { id?: string; tipo: TipoContador; numero_medidor?: string | null; lectura?: number | null }) => {
       const contadorId = c.id ?? crypto.randomUUID()
-      const previo = cambios.find((x) => x.clave === claveCambio(id, 'contador', contadorId))
+      const previo = ultimo('contador', contadorId)
+      const base = previo?.datos ?? detalleRef.current?.contadores.find((x) => x.id === contadorId)
       return escribirCambio({
         clave: claveCambio(id, 'contador', contadorId),
         inventario_id: id,
         tipo: 'contador',
         creado_en: previo?.creado_en ?? (c.id ? undefined : new Date().toISOString()),
-        datos: { id: contadorId, tipo: c.tipo, numero_medidor: c.numero_medidor, lectura: c.lectura, editado_en: new Date().toISOString() },
+        datos: {
+          id: contadorId,
+          tipo: c.tipo,
+          numero_medidor: c.numero_medidor !== undefined ? c.numero_medidor : (base?.numero_medidor ?? null),
+          lectura: c.lectura !== undefined ? c.lectura : (base?.lectura ?? null),
+          editado_en: new Date().toISOString(),
+        },
       })
     },
-    [cambios, escribirCambio, id],
+    [escribirCambio, id, ultimo],
   )
 
+  /** Un juego de llaves nuevo (sin `id`) o un cambio de uno: lo que no viene (para qué son o cantidad) queda como estaba. */
   const guardarLlave = useCallback(
-    (l: { id?: string; tipo: TipoLlave; descripcion: string | null; cantidad: number | null }) => {
+    (l: { id?: string; tipo: TipoLlave; descripcion?: string | null; cantidad?: number | null }) => {
       const llaveId = l.id ?? crypto.randomUUID()
-      const previo = cambios.find((x) => x.clave === claveCambio(id, 'llave', llaveId))
+      const previo = ultimo('llave', llaveId)
+      const base = previo?.datos ?? detalleRef.current?.llaves.find((x) => x.id === llaveId)
       return escribirCambio({
         clave: claveCambio(id, 'llave', llaveId),
         inventario_id: id,
         tipo: 'llave',
         creado_en: previo?.creado_en ?? (l.id ? undefined : new Date().toISOString()),
-        datos: { id: llaveId, tipo: l.tipo, descripcion: l.descripcion, cantidad: l.cantidad, editado_en: new Date().toISOString() },
+        datos: {
+          id: llaveId,
+          tipo: l.tipo,
+          descripcion: l.descripcion !== undefined ? l.descripcion : (base?.descripcion ?? null),
+          cantidad: l.cantidad !== undefined ? l.cantidad : (base?.cantidad ?? null),
+          editado_en: new Date().toISOString(),
+        },
       })
     },
-    [cambios, escribirCambio, id],
+    [escribirCambio, id, ultimo],
   )
 
   const quitar = useCallback(
@@ -621,7 +719,7 @@ export function useCapturaInventario(id: string) {
     [id, programarEnvio, releer],
   )
 
-  /** Guarda la foto en el teléfono. Lanza si no se pudo (la cámara muestra el mensaje). */
+  /** Guarda la foto en el celular. Lanza si no se pudo (la cámara muestra el mensaje). */
   const guardarFoto = useCallback(
     async (n: NuevaFoto) => {
       const foto: FotoGuardada = {
@@ -685,6 +783,8 @@ export function useCapturaInventario(id: string) {
         editable: puedeCapturar(usuario) && detalle.estado === 'borrador',
         guardado_en: new Date().toISOString(),
       }
+      // Esta es más nueva que una que hubiera quedado por mostrar.
+      copiaPorMostrar.current = null
       ponerGuardado(nuevo)
       await guardarInventario(nuevo).catch(() => undefined)
     },
@@ -875,4 +975,52 @@ export function useCapturaInventario(id: string) {
     borrarLoQueQuedo,
     iniciarSesion,
   }
+}
+
+/** Espera desde la última tecla antes de guardar lo escrito. */
+const ESPERA_ESCRITURA_MS = 800
+
+/**
+ * Guarda un campo de texto de la captura sin esperar a que se salga de él (con una mano, el asesor puede bloquear el
+ * celular o cambiar de aplicación con el teclado abierto): un momento después de la última tecla, al salir del campo y
+ * al ocultarse o cerrarse la página. `guardar` compara con lo guardado y no hace nada si no cambió.
+ * `programar` va en cada tecla; `ya` al salir del campo.
+ */
+export function useGuardadoAlEscribir(guardar: () => void): { programar: () => void; ya: () => void } {
+  const guardarRef = useRef(guardar)
+  useEffect(() => {
+    guardarRef.current = guardar
+  })
+  const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const ya = useCallback(() => {
+    if (temporizador.current) clearTimeout(temporizador.current)
+    temporizador.current = null
+    guardarRef.current()
+  }, [])
+
+  const programar = useCallback(() => {
+    if (temporizador.current) clearTimeout(temporizador.current)
+    temporizador.current = setTimeout(ya, ESPERA_ESCRITURA_MS)
+  }, [ya])
+
+  useEffect(() => {
+    // Solo si quedó algo por guardar (hay una espera en curso).
+    const siFalta = () => {
+      if (temporizador.current) ya()
+    }
+    const alOcultar = () => {
+      if (document.visibilityState === 'hidden') siFalta()
+    }
+    document.addEventListener('visibilitychange', alOcultar)
+    window.addEventListener('pagehide', siFalta)
+    return () => {
+      document.removeEventListener('visibilitychange', alOcultar)
+      window.removeEventListener('pagehide', siFalta)
+      // El campo se va de la pantalla (p. ej. se cerró el espacio) con algo por guardar.
+      siFalta()
+    }
+  }, [ya])
+
+  return { programar, ya }
 }

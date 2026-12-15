@@ -34,6 +34,7 @@ import { ContactoCofianza } from '@/components/public/ContactoCofianza'
 import { EsqueletoFlujo } from '@/components/public/EsqueletoFlujo'
 import type { FotoVista, NuevaFoto } from '@/hooks/useCapturaInventario'
 import {
+  ErrorObservacion,
   useInventarioFirmante,
   type AvanceObservacion,
   type FotoObservacion,
@@ -340,7 +341,7 @@ function CabeceraSalida({ v, r }: { v: IVistaFirmante; r: IRecepcionFirmante }) 
                 ? 'Ya lo firmó. Gracias.'
                 : r.estado === 'en_firma'
                   ? recibeFirmo
-                    ? 'Usted estuvo presente en la entrega y lo firma junto con quien recibió el inmueble, que ya lo firmó. Fírmelo con el enlace que le llegó por WhatsApp desde Auco, la plataforma de firma: para firmar le piden un código que llega a su celular.'
+                    ? `Usted estuvo presente en la entrega y lo firma junto con quien recibió el inmueble, que ya lo firmó. Fírmelo con el enlace que le llegó por WhatsApp desde Auco, la plataforma de firma: para firmar le piden un código que llega a su celular. ${r.reenviable ? `Si no le llegó, pídale a ${aQuien} que se lo reenvíe.` : `Si no le llegó, comuníquese con ${aQuien}.`}`
                     : 'Usted estuvo presente en la entrega y lo firma junto con quien recibió el inmueble, que firma primero. Cuando lo haga, a usted le llega por WhatsApp, desde Auco (la plataforma de firma), el enlace para firmarlo: para firmar le piden un código que llega a su celular.'
                   : `El proceso de firma se cerró sin su firma. Si tiene dudas, comuníquese con ${aQuien}.`}
           </span>
@@ -513,6 +514,7 @@ function Cabecera({ v }: { v: IVistaFirmante }) {
   const donde = [inv.inmueble?.direccion, inv.inmueble?.ciudad].filter(Boolean).join(', ')
   const plazo = formatDateTime(firma.plazo_hasta)
   const enFirme = inv.estado === 'en_firme'
+  const aQuien = enFrase(inv.inmobiliaria)
   return (
     <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
       <div>
@@ -540,8 +542,8 @@ function Cabecera({ v }: { v: IVistaFirmante }) {
             {firma.ya_firmo
               ? 'Ya lo firmó. Gracias.'
               : inv.estado === 'sin_firma'
-                ? 'Todavía no lo ha firmado. Puede firmarlo con el enlace que le llegó por WhatsApp desde Auco, la plataforma de firma: queda en firme en el momento de su firma.'
-                : 'Fírmelo con el enlace que le llegó por WhatsApp desde Auco, la plataforma de firma. Para firmar le piden un código que llega a su celular.'}
+                ? `Todavía no lo ha firmado. Puede firmarlo con el enlace que le llegó por WhatsApp desde Auco, la plataforma de firma: queda en firme en el momento de su firma. Si no le llegó, pídale a ${aQuien} que se lo reenvíe.`
+                : `Fírmelo con el enlace que le llegó por WhatsApp desde Auco, la plataforma de firma. Para firmar le piden un código que llega a su celular. Si no le llegó, pídale a ${aQuien} que se lo reenvíe.`}
           </span>
         </li>
         <li className="flex items-start gap-2">
@@ -691,7 +693,17 @@ export function InventarioFirmante({ token }: { token: string }) {
       onCancelar={cerrar}
       onVerFoto={setVisor}
       onGuardar={async (texto, fotos, id, creada_en, avance) => {
-        await f.guardarObservacion({ id, destino: d.destino, destino_id: d.destino_id, texto, creada_en, fotos }, avance)
+        try {
+          await f.guardarObservacion({ id, destino: d.destino, destino_id: d.destino_id, texto, creada_en, fotos }, avance)
+        } catch (e) {
+          // Venció el plazo: la página ya se recargó y lo dice; el formulario se cierra (reintentar volvería a fallar).
+          if (e instanceof ErrorObservacion && e.cerradas) {
+            cerrar()
+            toast.error(e.message)
+            return
+          }
+          throw e
+        }
         fotos.forEach((x) => URL.revokeObjectURL(x.vista))
         cerrar()
         toast.success('Observación guardada.')
@@ -866,8 +878,8 @@ export function InventarioFirmante({ token }: { token: string }) {
                   </h3>
                   {recepcion && l.entrada && (
                     <p className={cn('rounded-lg px-3 py-2 text-xs', l.faltan ? 'bg-red-50 text-red-800' : 'bg-gray-50 text-gray-700')}>
-                      Entregadas en la entrada: {l.entrada.cantidad}.{' '}
-                      {l.faltan ? `${l.faltan === 1 ? 'Falta 1' : `Faltan ${l.faltan}`}: queda como faltante.` : 'Se devolvieron todas.'}
+                      Cantidad en la entrada: {l.entrada.cantidad}.{' '}
+                      {l.faltan ? `${l.faltan === 1 ? 'Falta 1' : `Faltan ${l.faltan}`}: queda como faltante.` : 'Se devolvió completo.'}
                     </p>
                   )}
                   {l.fotos.length > 0 ? (

@@ -7,12 +7,14 @@
  * definitivo (8.1), también si después lo corrigió una versión nueva. La salida y la inspección (7) se comparan con la
  * última entrada en firme: sin ella no se ofrecen; la salida pide la fecha de restitución (7.5). Cerradas, traen su PDF.
  * Cada inventario que se inicia descuenta uno del saldo de la inmobiliaria (11.2); sin saldo, se ofrece comprar (caso 14).
+ * La captación y la entrada se arman con el inventario base (3): sin él no se ofrecen.
  */
 
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
-import { IconCamera, IconChevronRight, IconClock, IconDownload, IconLoader, IconMapPin, IconWallet } from '@/components/icons'
+import { IconCamera, IconCheck, IconChevronRight, IconClock, IconDownload, IconLoader, IconMapPin, IconWallet } from '@/components/icons'
 import { ComprarInventariosDialog } from '@/components/inmuebles/ComprarInventariosDialog'
+import { NOMBRE_SALIDA_ESPERANDO_FIRMAS, salidaEsperandoFirmas } from '@/components/inventarios/comunes'
 import { Button, buttonClasses } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useCobroInventarios } from '@/hooks/useCobroInventarios'
@@ -24,7 +26,7 @@ import {
   NOMBRE_TIPO_INVENTARIO,
   TIPOS_QUE_SE_INICIAN,
   esComparativo,
-  esDeEntrada,
+  ultimaEntradaCerrada,
   rutaCaptura,
 } from '@/lib/inventario/reglas'
 import { cn } from '@/lib/utils'
@@ -49,9 +51,16 @@ interface Props {
   puedeCapturar: boolean
   /** Cualquier miembro de la inmobiliaria ve su saldo de inventarios; Cofianza no (el saldo es de cada inmobiliaria). */
   verSaldo: boolean
+  /** Si el inmueble tiene inventario base con espacios (null: todavía no se sabe). */
+  hayBase?: boolean | null
+  /** La API dijo que no hay inventario base (409 INVENTARIO_SIN_BASE): la página lo vuelve a cargar. */
+  onSinBase?: () => void
 }
 
-export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo }: Props) {
+/** Dónde está el inventario base en la pestaña (lo pone la página del inmueble). */
+const ID_INVENTARIO_BASE = 'inventario-base'
+
+export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo, hayBase = null, onSinBase }: Props) {
   const inv = useInventarios(inmuebleId)
   const cobro = useCobroInventarios(inmuebleId, verSaldo)
   // Diálogo de compra: `sinSaldo` cuando se abrió al intentar iniciar uno (caso 14).
@@ -67,12 +76,46 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo }: Prop
   const [fechaRestitucion, setFechaRestitucion] = useState('')
   const [errorFecha, setErrorFecha] = useState<string | null>(null)
   const [abriendoPdf, setAbriendoPdf] = useState<string | null>(null)
+  const [revisandoSaldo, setRevisandoSaldo] = useState(false)
+  // La hora de la página: dice si una salida cerrada sigue esperando sus firmas.
+  const [ahora] = useState(() => Date.now())
   const idFecha = useId()
   const enCaptura = inv.inventarios.find((i) => i.estado === 'borrador')
-  // 7.1: la salida y la inspección se comparan con la última entrada en firme.
-  const hayEntradaEnFirme = inv.inventarios.some((i) => esDeEntrada(i.tipo) && i.estado === 'en_firme')
+  // 7.1: la salida y la inspección se comparan con la última entrada cerrada, y esa tiene que estar en firme (como la API).
+  const ultimaEntrada = ultimaEntradaCerrada(inv.inventarios)
+  const hayEntradaEnFirme = ultimaEntrada?.estado === 'en_firme'
+  // 3: la captación y la entrada se arman con el inventario base; la salida y la inspección, con la entrada.
+  const sinBase = hayBase === false
+  const bloqueado = (t: TipoQueSeInicia) => (esComparativo(t) ? !hayEntradaEnFirme : sinBase)
+  const primerTipo = TIPOS_QUE_SE_INICIAN.find((t) => !bloqueado(t.id))?.id ?? null
+
+  const abrirFormulario = () => {
+    if (bloqueado(tipo) && primerTipo) setTipo(primerTipo)
+    setEligiendo(true)
+  }
+
+  /** Sin inventario base: cierra el formulario y lleva a la sección del inventario base. */
+  const irALaBase = (mensaje: string) => {
+    setEligiendo(false)
+    setErrorFecha(null)
+    toast.error(mensaje)
+    onSinBase?.()
+    document.getElementById(ID_INVENTARIO_BASE)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }
 
   const empezar = async () => {
+    // 11.2 y caso 14: sin saldo se ofrece comprar enseguida, sin pedir la ubicación ni intentar iniciarlo. El saldo de
+    // la página puede estar viejo (un pago que se confirmó después): se vuelve a leer antes. Si no se puede leer, decide
+    // la API. (Si Cofianza Total deja tipos sin cobro, este atajo tendrá que mirar el tipo.)
+    if (cobro.saldo && cobro.saldo.saldo < 1 && cobro.saldo.puede_comprar) {
+      setRevisandoSaldo(true)
+      const s = await cobro.cargarSaldo()
+      setRevisandoSaldo(false)
+      if (s && s.saldo < 1) {
+        setCompra({ sinSaldo: true })
+        return
+      }
+    }
     if (tipo === 'salida') {
       const error = !fechaRestitucion
         ? 'Indique la fecha en que se restituyó el inmueble.'
@@ -90,6 +133,11 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo }: Prop
       // Los errores de la fecha van junto al campo (también el de la API: anterior a la entrada).
       if (e instanceof ApiClientError && e.code?.startsWith('FECHA_RESTITUCION_')) {
         setErrorFecha(e.message)
+        return
+      }
+      // 3: sin inventario base (p. ej. lo borraron en otra pestaña), se lleva a armarlo.
+      if (e instanceof ApiClientError && e.code === 'INVENTARIO_SIN_BASE') {
+        irALaBase(e.message)
         return
       }
       // 11.2 y caso 14: sin saldo, se ofrece comprar uno suelto o el paquete antes de iniciar.
@@ -113,7 +161,7 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo }: Prop
     <section aria-labelledby="titulo-inventarios" className="space-y-3 border-t border-gray-200 pt-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 id="titulo-inventarios" className="text-sm font-medium text-gray-900">
+          <h3 id="titulo-inventarios" className="scroll-mt-24 text-sm font-medium text-gray-900">
             Inventarios
           </h3>
           <p className="mt-0.5 text-sm text-gray-600">
@@ -150,12 +198,28 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo }: Prop
             </p>
           )}
         </div>
-        {puedeCapturar && !enCaptura && !eligiendo && !inv.cargando && !inv.error && (
-          <Button tamano="sm" className="min-h-10" onClick={() => setEligiendo(true)}>
-            <IconCamera className="h-4 w-4" aria-hidden />
-            Nuevo inventario
-          </Button>
-        )}
+        {puedeCapturar &&
+          !enCaptura &&
+          !eligiendo &&
+          !inv.cargando &&
+          !inv.error &&
+          (primerTipo ? (
+            <Button tamano="sm" className="min-h-10" onClick={abrirFormulario}>
+              <IconCamera className="h-4 w-4" aria-hidden />
+              Nuevo inventario
+            </Button>
+          ) : (
+            <p className="text-sm text-gray-700">
+              Primero arme el{' '}
+              <a
+                href={`#${ID_INVENTARIO_BASE}`}
+                className="font-medium text-primary-700 underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+              >
+                inventario base
+              </a>{' '}
+              (más arriba).
+            </p>
+          ))}
       </div>
 
       {eligiendo && (
@@ -170,15 +234,16 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo }: Prop
             <legend className="mb-2 block text-sm font-medium text-gray-700">¿Qué inventario va a tomar?</legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {TIPOS_QUE_SE_INICIAN.map((t) => {
-                const sinEntrada = esComparativo(t.id) && !hayEntradaEnFirme
+                const noSePuede = bloqueado(t.id)
+                const elegido = tipo === t.id && !noSePuede
                 return (
                   <label
                     key={t.id}
                     className={cn(
                       'rounded-lg border px-4 py-3 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-500',
-                      sinEntrada
+                      noSePuede
                         ? 'cursor-not-allowed border-gray-200 bg-gray-50'
-                        : tipo === t.id
+                        : elegido
                           ? 'cursor-pointer border-primary-600 bg-primary-50'
                           : 'cursor-pointer border-gray-300 bg-white hover:bg-gray-50',
                     )}
@@ -188,16 +253,26 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo }: Prop
                       name="tipo-inventario"
                       value={t.id}
                       checked={tipo === t.id}
-                      disabled={sinEntrada}
+                      disabled={noSePuede}
                       onChange={() => {
                         setTipo(t.id)
                         setErrorFecha(null)
                       }}
                       className="sr-only"
                     />
-                    <span className={cn('block text-sm font-medium', sinEntrada ? 'text-gray-500' : 'text-gray-900')}>{t.nombre}</span>
+                    <span className="flex items-start justify-between gap-2">
+                      <span className={cn('block text-sm font-medium', noSePuede ? 'text-gray-500' : 'text-gray-900')}>{t.nombre}</span>
+                      {/* La opción elegida no se distingue solo por el color. */}
+                      {elegido && <IconCheck size={16} className="mt-0.5 shrink-0 text-primary-700" aria-hidden />}
+                    </span>
                     <span className="mt-0.5 block text-xs text-gray-600">
-                      {sinEntrada ? 'Necesita una entrada en firme de este inmueble: es contra la que se compara.' : t.ayuda}
+                      {!noSePuede
+                        ? t.ayuda
+                        : esComparativo(t.id)
+                          ? ultimaEntrada
+                            ? 'La última entrada de este inmueble todavía no está en firme: es contra la que se compara.'
+                            : 'Necesita una entrada en firme de este inmueble: es contra la que se compara.'
+                          : 'Necesita el inventario base de este inmueble (arriba): es la lista que se revisa.'}
                     </span>
                   </label>
                 )
@@ -237,9 +312,14 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo }: Prop
           {cobro.saldo && cobro.saldo.saldo > 0 && (
             <p className="flex items-start gap-2 text-xs text-gray-600">
               <IconWallet className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" aria-hidden />
-              {cobro.saldo.saldo === 1
-                ? 'Al empezar se descuenta su único inventario disponible. Si lo descarta antes de cerrarlo, se le devuelve.'
-                : `Al empezar se descuenta 1 de sus ${cobro.saldo.saldo} inventarios disponibles. Si lo descarta antes de cerrarlo, se le devuelve.`}
+              <span>
+                {cobro.saldo.saldo === 1
+                  ? 'Al empezar se descuenta su único inventario disponible.'
+                  : `Al empezar se descuenta 1 de sus ${cobro.saldo.saldo} inventarios disponibles.`}{' '}
+                {(cobro.saldo.deuda ?? 0) > 0
+                  ? `Si lo descarta antes de cerrarlo, no vuelve a sus disponibles: cubre uno de los ${cobro.saldo.deuda} inventarios que su inmobiliaria debe de una compra reembolsada.`
+                  : 'Si lo descarta antes de cerrarlo, se le devuelve.'}
+              </span>
             </p>
           )}
           <p className="flex items-start gap-2 text-xs text-gray-600">
@@ -256,12 +336,12 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo }: Prop
                 setEligiendo(false)
                 setErrorFecha(null)
               }}
-              disabled={inv.creando}
+              disabled={inv.creando || revisandoSaldo}
             >
               Cancelar
             </Button>
-            <Button type="submit" tamano="sm" className="min-h-10" disabled={inv.creando}>
-              {inv.creando ? 'Iniciando…' : 'Empezar'}
+            <Button type="submit" tamano="sm" className="min-h-10" disabled={inv.creando || revisandoSaldo}>
+              {inv.creando || revisandoSaldo ? 'Iniciando…' : 'Empezar'}
             </Button>
           </div>
         </form>
@@ -296,6 +376,8 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo }: Prop
           {inv.inventarios.map((i) => {
             const continuar = puedeCapturar && i.estado === 'borrador'
             const nombrePdf = esComparativo(i.tipo) ? 'PDF del inventario' : 'PDF definitivo'
+            // 7.6: la salida cerrada cuyo PDF espera las firmas no se ve como terminada.
+            const esperandoFirmas = salidaEsperandoFirmas(i, ahora)
             return (
               <li key={i.id}>
                 {/* Carga completa: la página de captura funciona aparte del panel. */}
@@ -314,10 +396,10 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo }: Prop
                       <span
                         className={cn(
                           'rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset',
-                          COLOR_ESTADO[i.estado] ?? 'bg-gray-50 text-gray-700 ring-gray-200',
+                          COLOR_ESTADO[esperandoFirmas ? 'en_firma' : i.estado] ?? 'bg-gray-50 text-gray-700 ring-gray-200',
                         )}
                       >
-                        {NOMBRE_ESTADO_INVENTARIO[i.estado]}
+                        {esperandoFirmas ? NOMBRE_SALIDA_ESPERANDO_FIRMAS : NOMBRE_ESTADO_INVENTARIO[i.estado]}
                       </span>
                       {/* 6.7: solo Cofianza recibe el campo. */}
                       {i.entrada_tardia && (

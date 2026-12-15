@@ -1,24 +1,25 @@
 'use client'
 
 /**
- * Contadores (número de medidor, lectura y foto) y llaves (tipo, cantidad y foto) del inventario (5.7 y 5.8). Se guardan en
- * el teléfono al salir de cada campo. En la SALIDA y la INSPECCION (7.3 y 7.4) cada contador muestra la lectura de la
- * entrada y la diferencia, y cada juego de llaves de la entrada se cuenta (lo devuelto frente a lo entregado); lo que
- * venía de la entrada no se quita.
+ * Contadores (número de medidor, lectura y foto) y llaves (tipo, cantidad y foto) del inventario (5.7 y 5.8). Lo escrito
+ * se guarda en el celular mientras se escribe y al salir de cada campo. En la SALIDA y la INSPECCION (7.3 y 7.4) cada
+ * contador muestra la lectura de la entrada y la diferencia, y cada juego de llaves de la entrada se cuenta (lo devuelto
+ * frente a lo entregado); lo que venía de la entrada no se quita.
  */
 
 import { useId, useState } from 'react'
-import { toast } from 'sonner'
-import { IconMinus, IconPlus, IconTrash } from '@/components/icons'
+import { IconAlertTriangle, IconInfo, IconMinus, IconPlus, IconTrash } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { FotosFila } from '@/components/inventario/FotosInventario'
-import type { ContadorVista, FotoVista, LlaveVista } from '@/hooks/useCapturaInventario'
+import { ObservacionesEntrada } from '@/components/inventario/SalidaInventario'
+import { useGuardadoAlEscribir, type ContadorVista, type FotoVista, type LlaveVista } from '@/hooks/useCapturaInventario'
 import {
   MAX_CONTADORES,
   MAX_LLAVES,
   NOMBRE_CONTADOR,
   NOMBRE_LLAVE,
+  SIN_LLAVES_ENTRADA,
   TIPOS_CONTADOR,
   TIPOS_LLAVE,
   numeroCo,
@@ -37,11 +38,16 @@ interface FotosProps {
   onQuitarFoto: (f: FotoVista) => void
 }
 
-/** Un campo de texto que guarda al salir (no en cada tecla). */
+/**
+ * Un campo de texto que se guarda mientras se escribe (un momento después de la última tecla), al salir y al ocultarse
+ * la página. Lo que llega de Cofianza se muestra, salvo mientras se escribe aquí. Si lo escrito no vale (`validar`), no
+ * se borra: el aviso queda debajo hasta que se corrija.
+ */
 function CampoAlSalir({
   etiqueta,
   valor,
   onGuardar,
+  validar,
   maxLength,
   inputMode,
   placeholder,
@@ -49,7 +55,9 @@ function CampoAlSalir({
 }: {
   etiqueta: string
   valor: string
-  onGuardar: (v: string) => boolean | void
+  onGuardar: (v: string) => void
+  /** Por qué no se puede guardar lo escrito (null = se puede). */
+  validar?: (v: string) => string | null
   maxLength?: number
   inputMode?: 'text' | 'decimal'
   placeholder?: string
@@ -57,6 +65,24 @@ function CampoAlSalir({
 }) {
   const id = useId()
   const [texto, setTexto] = useState(valor)
+  const [error, setError] = useState<string | null>(null)
+  const [escribiendo, setEscribiendo] = useState(false)
+  const [visto, setVisto] = useState(valor)
+  if (valor !== visto) {
+    setVisto(valor)
+    if (!escribiendo) {
+      setTexto(valor)
+      setError(null)
+    }
+  }
+  const guardar = () => {
+    const limpio = texto.trim()
+    const motivo = validar?.(limpio) ?? null
+    setError(motivo)
+    if (!motivo && limpio !== valor) onGuardar(limpio)
+  }
+  const { programar, ya } = useGuardadoAlEscribir(guardar)
+  const describe = [ayuda ? `${id}-ayuda` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ')
   return (
     <div>
       <label htmlFor={id} className="mb-1 block text-xs font-medium text-gray-600">
@@ -69,18 +95,31 @@ function CampoAlSalir({
         maxLength={maxLength}
         inputMode={inputMode}
         placeholder={placeholder}
-        aria-describedby={ayuda ? `${id}-ayuda` : undefined}
+        aria-describedby={describe || undefined}
+        aria-invalid={error ? true : undefined}
         autoComplete="off"
-        onChange={(e) => setTexto(e.target.value)}
-        onBlur={() => {
-          if (texto.trim() === valor) return
-          if (onGuardar(texto.trim()) === false) setTexto(valor)
+        onFocus={() => setEscribiendo(true)}
+        onChange={(e) => {
+          setTexto(e.target.value)
+          // Ya corregido, el aviso se va enseguida (sin esperar a que se guarde).
+          if (error) setError(validar?.(e.target.value.trim()) ?? null)
+          programar()
         }}
-        className={claseCampo}
+        onBlur={() => {
+          setEscribiendo(false)
+          ya()
+        }}
+        className={cn(claseCampo, error && 'border-red-500 focus:border-red-500 focus:ring-red-500/30')}
       />
       {ayuda && (
         <p id={`${id}-ayuda`} className="mt-1 text-xs text-gray-600">
           {ayuda}
+        </p>
+      )}
+      {error && (
+        <p id={`${id}-error`} className="mt-1 flex items-start gap-1 text-xs font-medium text-red-700" role="alert">
+          <IconAlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+          {error}
         </p>
       )}
     </div>
@@ -118,7 +157,7 @@ function QuitarBoton({ etiqueta, aviso, onQuitar }: { etiqueta: string; aviso: s
 
 const lecturaTexto = (n: number | null) => (n === null ? '' : String(n).replace('.', ','))
 
-/** «12345,6» → 12345.6. Vacío = sin lectura. Con punto no se sabe si es de miles o decimal: se pide de nuevo. */
+/** «12345,6» → 12345.6. Vacío = sin lectura. Con punto no se sabe si es de miles o decimal: se pide corregirla. */
 function leerLectura(texto: string): number | null | undefined {
   if (texto === '') return null
   if (texto.includes('.')) return undefined
@@ -127,21 +166,27 @@ function leerLectura(texto: string): number | null | undefined {
   return n
 }
 
+const MENSAJE_LECTURA = 'Escriba la lectura solo con números, sin puntos y con coma para los decimales.'
+const validarLectura = (v: string) => (leerLectura(v) === undefined ? MENSAJE_LECTURA : null)
+
 /** 7.3: la lectura de la entrada y, con la de hoy, la diferencia (caso 13: 12.430 → 12.910 = 480). */
-function FrenteALaEntrada({ c }: { c: ContadorVista }) {
+function FrenteALaEntrada({ c, onVerFoto }: { c: ContadorVista; onVerFoto: (f: FotoVista) => void }) {
   if (!c.entrada) return <p className="text-xs text-gray-600">No estaba en la entrada.</p>
   return (
-    <p className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-700">
-      <span className="font-medium text-gray-900">En la entrada:</span>{' '}
-      {c.entrada.lectura === null ? 'sin lectura' : `lectura ${numeroCo(c.entrada.lectura)}`}
-      {c.entrada.numero_medidor ? ` · medidor ${c.entrada.numero_medidor}` : ''}
-      {c.diferencia !== null && c.diferencia !== undefined && (
-        <>
-          {' · '}
-          <span className="font-medium text-gray-900">Diferencia: {numeroCo(c.diferencia, true)}</span>
-        </>
-      )}
-    </p>
+    <div className="space-y-2 rounded-lg bg-gray-50 px-3 py-2">
+      <p className="text-xs text-gray-700">
+        <span className="font-medium text-gray-900">En la entrada:</span>{' '}
+        {c.entrada.lectura === null ? 'sin lectura' : `lectura ${numeroCo(c.entrada.lectura)}`}
+        {c.entrada.numero_medidor ? ` · medidor ${c.entrada.numero_medidor}` : ''}
+        {c.diferencia !== null && c.diferencia !== undefined && (
+          <>
+            {' · '}
+            <span className="font-medium text-gray-900">Diferencia: {numeroCo(c.diferencia, true)}</span>
+          </>
+        )}
+      </p>
+      <ObservacionesEntrada observaciones={c.observaciones_entrada} nombre={`Contador de ${NOMBRE_CONTADOR[c.tipo].toLowerCase()}`} onVerFoto={onVerFoto} />
+    </div>
   )
 }
 
@@ -157,7 +202,8 @@ export function ContadoresSeccion({
   /** SALIDA o INSPECCION (7.3). */
   comparativo?: boolean
   editable: boolean
-  onGuardar: (c: { id?: string; tipo: TipoContador; numero_medidor: string | null; lectura: number | null }) => void
+  /** Un contador nuevo (sin `id`) o un cambio: lo que no viene queda como estaba. */
+  onGuardar: (c: { id?: string; tipo: TipoContador; numero_medidor?: string | null; lectura?: number | null }) => void
   onQuitar: (c: ContadorVista) => Promise<void>
 }) {
   return (
@@ -169,48 +215,48 @@ export function ContadoresSeccion({
         <p className="text-sm text-gray-600">
           {comparativo
             ? 'La lectura de hoy y una foto del contador donde se lea: se compara con la de la entrada.'
-            : 'Número de medidor, lectura y una foto del contador donde se lea.'}
+            : editable
+              ? 'Número de medidor, lectura y una foto donde se lea. Si el inmueble no tiene alguno de estos contadores, quítelo con la papelera.'
+              : 'Número de medidor, lectura y una foto del contador donde se lea.'}
         </p>
       </div>
       {contadores.length === 0 && <p className="text-sm text-gray-600">Sin contadores.</p>}
       <ul className="space-y-2">
         {contadores.map((c) => {
-          const titulo = `Contador de ${NOMBRE_CONTADOR[c.tipo].toLowerCase()}`
+          const tipo = NOMBRE_CONTADOR[c.tipo].toLowerCase()
+          const titulo = `Contador de ${tipo}`
           return (
             <li key={c.id} id={`contador-${c.id}`} className="scroll-mt-40 space-y-3 rounded-lg border border-gray-200 bg-white p-3">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-sm font-medium text-gray-900">{titulo}</p>
                 {editable && !c.entrada && (
                   <QuitarBoton
-                    etiqueta={`Quitar ${titulo.toLowerCase()}`}
+                    etiqueta={`Quitar el contador de ${tipo}`}
                     aviso="Se quita el contador con sus fotos."
                     onQuitar={() => onQuitar(c)}
                   />
                 )}
               </div>
-              {comparativo && <FrenteALaEntrada c={c} />}
+              {comparativo && <FrenteALaEntrada c={c} onVerFoto={fotos.onVerFoto} />}
               {editable ? (
                 <div className="grid gap-3 sm:grid-cols-2">
+                  {/* Cada campo manda solo lo suyo: el otro queda como esté guardado (no como lo mostraba la pantalla). */}
                   <CampoAlSalir
-                    key={`n-${c.numero_medidor ?? ''}`}
                     etiqueta="Número de medidor"
                     valor={c.numero_medidor ?? ''}
                     maxLength={40}
-                    onGuardar={(v) => onGuardar({ id: c.id, tipo: c.tipo, numero_medidor: v || null, lectura: c.lectura })}
+                    onGuardar={(v) => onGuardar({ id: c.id, tipo: c.tipo, numero_medidor: v || null })}
                   />
                   <CampoAlSalir
-                    key={`l-${c.lectura ?? ''}`}
                     etiqueta={comparativo ? 'Lectura de hoy' : 'Lectura'}
                     valor={lecturaTexto(c.lectura)}
                     inputMode="decimal"
                     ayuda="Solo números, sin puntos; use coma para los decimales."
+                    validar={validarLectura}
                     onGuardar={(v) => {
                       const lectura = leerLectura(v)
-                      if (lectura === undefined) {
-                        toast.error('Escriba la lectura solo con números, sin puntos y con coma para los decimales.')
-                        return false
-                      }
-                      onGuardar({ id: c.id, tipo: c.tipo, numero_medidor: c.numero_medidor, lectura })
+                      // «12430,50» es la misma lectura que «12430,5»: no se guarda de nuevo.
+                      if (lectura !== undefined && lectura !== c.lectura) onGuardar({ id: c.id, tipo: c.tipo, lectura })
                     }}
                   />
                 </div>
@@ -351,6 +397,7 @@ export function LlavesSeccion({
   editable,
   onGuardar,
   onQuitar,
+  avisarSinLlaves = false,
   ...fotos
 }: FotosProps & {
   llaves: LlaveVista[]
@@ -359,8 +406,11 @@ export function LlavesSeccion({
   /** SALIDA: lo que falta queda como diferencia (7.8). */
   salida?: boolean
   editable: boolean
-  onGuardar: (l: { id?: string; tipo: TipoLlave; descripcion: string | null; cantidad: number | null }) => void
+  /** Un juego nuevo (sin `id`) o un cambio: lo que no viene queda como estaba. */
+  onGuardar: (l: { id?: string; tipo: TipoLlave; descripcion?: string | null; cantidad?: number | null }) => void
   onQuitar: (l: LlaveVista) => Promise<void>
+  /** 7.4: una ENTRADA (o ingreso) sin llaves no deja con qué comparar en la salida: se avisa, no se bloquea. */
+  avisarSinLlaves?: boolean
 }) {
   return (
     <section aria-labelledby="titulo-llaves" className="space-y-3">
@@ -376,7 +426,15 @@ export function LlavesSeccion({
               : 'Lo que se entrega para abrir el inmueble, con una foto de cada grupo.'}
         </p>
       </div>
-      {llaves.length === 0 && <p className="text-sm text-gray-600">Sin llaves registradas.</p>}
+      {llaves.length === 0 &&
+        (avisarSinLlaves ? (
+          <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <IconInfo className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            {SIN_LLAVES_ENTRADA}
+          </p>
+        ) : (
+          <p className="text-sm text-gray-600">Sin llaves registradas.</p>
+        ))}
       <ul className="space-y-2">
         {llaves.map((l) => {
           const nombre = NOMBRE_LLAVE[l.tipo].varios
@@ -400,20 +458,23 @@ export function LlavesSeccion({
                   {resumen}
                 </p>
               )}
+              {deLaEntrada && (
+                <ObservacionesEntrada observaciones={l.observaciones_entrada} nombre={titulo} onVerFoto={fotos.onVerFoto} />
+              )}
               {editable && deLaEntrada && l.entrada ? (
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                   <Contador
                     etiqueta={salida ? 'Devueltas' : 'Hoy'}
                     valor={l.cantidad}
                     minimo={0}
-                    onCambiar={(cantidad) => onGuardar({ id: l.id, tipo: l.tipo, descripcion: l.descripcion, cantidad })}
+                    onCambiar={(cantidad) => onGuardar({ id: l.id, tipo: l.tipo, cantidad })}
                   />
                   {l.cantidad !== l.entrada.cantidad && (
                     <Button
                       variante="secondary"
                       tamano="sm"
                       className="min-h-11"
-                      onClick={() => onGuardar({ id: l.id, tipo: l.tipo, descripcion: l.descripcion, cantidad: l.entrada?.cantidad ?? null })}
+                      onClick={() => onGuardar({ id: l.id, tipo: l.tipo, cantidad: l.entrada?.cantidad ?? null })}
                     >
                       {salida ? 'Se devolvieron todas' : 'Están todas'} ({l.entrada.cantidad})
                     </Button>
@@ -422,18 +483,17 @@ export function LlavesSeccion({
               ) : editable ? (
                 <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
                   <CampoAlSalir
-                    key={`d-${l.descripcion ?? ''}`}
                     etiqueta="Para qué son (opcional)"
                     valor={l.descripcion ?? ''}
                     maxLength={80}
                     placeholder="Puerta principal"
-                    onGuardar={(v) => onGuardar({ id: l.id, tipo: l.tipo, descripcion: v || null, cantidad: l.cantidad })}
+                    onGuardar={(v) => onGuardar({ id: l.id, tipo: l.tipo, descripcion: v || null })}
                   />
                   <Contador
                     etiqueta="Cantidad"
                     valor={l.cantidad ?? 1}
                     minimo={1}
-                    onCambiar={(cantidad) => onGuardar({ id: l.id, tipo: l.tipo, descripcion: l.descripcion, cantidad })}
+                    onCambiar={(cantidad) => onGuardar({ id: l.id, tipo: l.tipo, cantidad })}
                   />
                 </div>
               ) : deLaEntrada ? (

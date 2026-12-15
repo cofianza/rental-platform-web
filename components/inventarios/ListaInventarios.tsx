@@ -15,7 +15,16 @@ import { formatDateTime } from '@/lib/constants'
 import { NOMBRE_ESTADO_INVENTARIO, NOMBRE_TIPO_INVENTARIO, esComparativo, rutaCaptura } from '@/lib/inventario/reglas'
 import { cn } from '@/lib/utils'
 import type { EstadoInventario, IInventarioDeLista, TipoInventario } from '@/types/inventario'
-import { CLASE_CAMPO, Campo, ErrorConReintento, Paginador, Vacio, direccionInmueble } from './comunes'
+import {
+  CLASE_CAMPO,
+  Campo,
+  ErrorConReintento,
+  NOMBRE_SALIDA_ESPERANDO_FIRMAS,
+  Paginador,
+  Vacio,
+  direccionInmueble,
+  salidaEsperandoFirmas,
+} from './comunes'
 
 const POR_PAGINA = 20
 // INGRESO_TOTAL espera el documento de Cofianza Total: todavía no se puede iniciar ninguno.
@@ -58,6 +67,8 @@ export function ListaInventarios({
   const orgs = useInmobiliariasFiltro(esCofianza)
   const pdf = useAbrirPdfInventario()
   const [abiertos, setAbiertos] = useState(false)
+  // La hora de la página: dice si una salida cerrada sigue esperando sus firmas.
+  const [ahora] = useState(() => Date.now())
   const ids = { tipo: useId(), estado: useId(), asesor: useId(), desde: useId(), hasta: useId(), org: useId() }
   const cambiar = (f: Partial<FiltrosListaUrl>) => onCambiar({ ...filtros, ...f, page: f.page ?? 1 })
   const hayFiltros = !!(filtros.tipo || filtros.estado || filtros.asesor || filtros.desde || filtros.hasta || filtros.inmobiliaria_id)
@@ -192,7 +203,14 @@ export function ListaInventarios({
           {error && <ErrorConReintento mensaje={error} onReintentar={() => void cargar()} />}
           <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white">
             {pagina.filas.map((i) => (
-              <FilaInventario key={i.id} inv={i} esCofianza={esCofianza} abriendo={pdf.abriendo === i.id} onPdf={() => void pdf.abrir(i.id)} />
+              <FilaInventario
+                key={i.id}
+                inv={i}
+                esCofianza={esCofianza}
+                esperandoFirmas={salidaEsperandoFirmas(i, ahora)}
+                abriendo={pdf.abriendo === i.id}
+                onPdf={() => void pdf.abrir(i.id)}
+              />
             ))}
           </ul>
           <Paginador
@@ -211,11 +229,14 @@ export function ListaInventarios({
 function FilaInventario({
   inv,
   esCofianza,
+  esperandoFirmas,
   abriendo,
   onPdf,
 }: {
   inv: IInventarioDeLista
   esCofianza: boolean
+  /** 7.6: salida cerrada cuyo PDF todavía espera las firmas. */
+  esperandoFirmas: boolean
   abriendo: boolean
   onPdf: () => void
 }) {
@@ -234,8 +255,13 @@ function FilaInventario({
               {NOMBRE_TIPO_INVENTARIO[inv.tipo]}
               {version && <span className="font-normal text-gray-600"> · versión {inv.version}</span>}
             </span>
-            <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset', COLOR_ESTADO[inv.estado] ?? 'bg-gray-50 text-gray-700 ring-gray-200')}>
-              {NOMBRE_ESTADO_INVENTARIO[inv.estado]}
+            <span
+              className={cn(
+                'rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset',
+                COLOR_ESTADO[esperandoFirmas ? 'en_firma' : inv.estado] ?? 'bg-gray-50 text-gray-700 ring-gray-200',
+              )}
+            >
+              {esperandoFirmas ? NOMBRE_SALIDA_ESPERANDO_FIRMAS : NOMBRE_ESTADO_INVENTARIO[inv.estado]}
             </span>
             {/* 6.7: solo Cofianza recibe el campo. */}
             {inv.entrada_tardia && (

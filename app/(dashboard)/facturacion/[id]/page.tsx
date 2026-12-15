@@ -14,7 +14,7 @@ import { useAuthStore } from '@/stores/auth.store'
 import { facturacionService } from '@/services/facturacionService'
 import { formatCurrency } from '@/lib/constants'
 import { SkeletonDetail } from '@/components/ui/Skeleton'
-import { ESTADO_FACTURA_CONFIG } from '@/types/facturacion'
+import { ESTADO_FACTURA_CONFIG, nombreConceptoFactura } from '@/types/facturacion'
 import type { IFactura } from '@/types/facturacion'
 import {
   IconAlertTriangle,
@@ -247,7 +247,7 @@ export default function FacturaDetallePage() {
             <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-4">
               Concepto
             </h3>
-            <p className="text-gray-900 break-words">{factura.concepto}</p>
+            <p className="text-gray-900 break-words">{nombreConceptoFactura(factura.concepto)}</p>
           </div>
 
           {/* Desglose de montos */}

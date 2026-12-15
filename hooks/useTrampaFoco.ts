@@ -52,3 +52,34 @@ export function useTrampaFoco(raiz: RefObject<HTMLElement | null>, onCerrar: () 
     }
   }, [raiz])
 }
+
+/**
+ * Pantalla completa (cámara, foto en grande) que el botón atrás del celular cierra, en vez de sacar de la página: al
+ * abrirla se agrega una entrada al historial y «atrás» la quita y la cierra. Si se cierra con su botón, la entrada que
+ * se agregó se quita sin salir de la página.
+ */
+export function useCerrarConAtras(onCerrar: () => void): void {
+  const cerrar = useRef(onCerrar)
+  useEffect(() => {
+    cerrar.current = onCerrar
+  })
+
+  useEffect(() => {
+    let agregada = false
+    const alVolver = () => {
+      agregada = false
+      cerrar.current()
+    }
+    // Un momento después: en desarrollo React monta, desmonta y vuelve a montar, y así se agrega una sola.
+    const t = setTimeout(() => {
+      window.history.pushState(null, '')
+      agregada = true
+      window.addEventListener('popstate', alVolver)
+    }, 0)
+    return () => {
+      clearTimeout(t)
+      window.removeEventListener('popstate', alVolver)
+      if (agregada) window.history.back()
+    }
+  }, [])
+}

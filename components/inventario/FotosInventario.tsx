@@ -8,7 +8,7 @@
 import { useRef, useState } from 'react'
 import { IconAlertTriangle, IconCamera, IconClock, IconImage, IconMapPin, IconX } from '@/components/icons'
 import type { FotoVista } from '@/hooks/useCapturaInventario'
-import { useTrampaFoco } from '@/hooks/useTrampaFoco'
+import { useCerrarConAtras, useTrampaFoco } from '@/hooks/useTrampaFoco'
 import { MAX_FOTOS_POR_DESTINO } from '@/lib/inventario/reglas'
 import { formatDateTime } from '@/lib/constants'
 import { cn } from '@/lib/utils'
@@ -120,6 +120,7 @@ export function VisorFoto({ foto, onCerrar }: { foto: FotoVista; onCerrar: () =>
   const raizRef = useRef<HTMLDivElement>(null)
   const [rota, setRota] = useState(false)
   useTrampaFoco(raizRef, onCerrar)
+  useCerrarConAtras(onCerrar)
 
   return (
     <div

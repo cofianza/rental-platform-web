@@ -55,6 +55,18 @@ export interface IElementoInventario {
   entrada?: { estado: EstadoElemento | null; limpieza: Limpieza | null; cantidad: number; observacion: string | null; fotos: IFotoInventario[] } | null
   /** 7.7, corrección de una SALIDA: si la versión que corrige ya tenía una diferencia aquí. */
   diferencia_previa?: boolean | null
+  /** 7.7, corrección de una SALIDA: la marca que tenía en la versión que corrige (solo se deja igual o se quita). Ausente en una API anterior. */
+  comparacion_previa?: Comparacion | null
+  /** SALIDA e INSPECCION: lo que el arrendatario anotó de esto al firmar la entrada (6.3). Ausente en una API anterior. */
+  observaciones_entrada?: IObservacionEntrada[]
+}
+
+/** Una observación que el arrendatario dejó al firmar la entrada, con sus fotos (se muestra en la SALIDA y la INSPECCION). */
+export interface IObservacionEntrada {
+  id: string
+  texto: string
+  creada_en: string
+  fotos: Array<{ id: string; url: string | null }>
 }
 
 export interface IEspacioInventario {
@@ -78,6 +90,8 @@ export interface IContadorInventario {
   /** 7.3: el de la entrada (null si se agregó en este inventario) y la diferencia de la lectura frente a él. */
   entrada?: { numero_medidor: string | null; lectura: number | null; fotos: IFotoInventario[] } | null
   diferencia?: number | null
+  /** SALIDA e INSPECCION: lo que el arrendatario anotó de este contador al firmar la entrada. */
+  observaciones_entrada?: IObservacionEntrada[]
 }
 
 export interface ILlaveInventario {
@@ -93,6 +107,8 @@ export interface ILlaveInventario {
   faltan?: number | null
   /** 7.7, corrección de una SALIDA: las que faltaban en la versión que corrige. */
   faltan_previas?: number | null
+  /** SALIDA e INSPECCION: lo que el arrendatario anotó de estas llaves al firmar la entrada. */
+  observaciones_entrada?: IObservacionEntrada[]
 }
 
 export type TipoPendiente =
@@ -143,6 +159,8 @@ export interface IInventarioDetalle {
   motivo_version: string | null
   /** La versión que corrige esta (en captura o ya cerrada); null si no tiene. */
   correccion: { id: string; version: number; estado: EstadoInventario } | null
+  /** Solo entradas cerradas: el inmueble ya tiene otra entrada cerrada más reciente, así que esta ya no se corrige. */
+  entrada_mas_nueva?: boolean
   cerrado_en: string | null
   cerrado_por: { id: string; nombre: string } | null
   reemplazado_en: string | null
@@ -248,6 +266,8 @@ export interface ICambioContador {
   numero_medidor: string | null
   lectura: number | null
   editado_en: string
+  /** Creado en el celular: solo así la API crea un id que no existe. Se pone al enviar, no se guarda. */
+  nuevo?: boolean
 }
 
 export interface ICambioLlave {
@@ -257,6 +277,8 @@ export interface ICambioLlave {
   /** null = una llave de la entrada todavía sin contar (SALIDA e INSPECCION). */
   cantidad: number | null
   editado_en: string
+  /** Creado en el celular: solo así la API crea un id que no existe. Se pone al enviar, no se guarda. */
+  nuevo?: boolean
 }
 
 export interface ICambiosInventario {
@@ -268,8 +290,9 @@ export interface ICambiosInventario {
 
 export interface IResultadoCambios {
   elementos: { aplicados: number; descartados: string[]; no_encontrados: string[] }
-  contadores: { aplicados: number; descartados: string[] }
-  llaves: { aplicados: number; descartados: string[] }
+  /** `no_encontrados`: cambios de uno que otro celular quitó (no se revive). Ausente en una API anterior. */
+  contadores: { aplicados: number; descartados: string[]; no_encontrados?: string[] }
+  llaves: { aplicados: number; descartados: string[]; no_encontrados?: string[] }
   quitados: { contadores: number; llaves: number; fotos: number }
 }
 
@@ -427,6 +450,8 @@ export interface IDatosParaFirmar {
   contratos: IContratoCandidato[]
   asesor: { nombre: string; faltan: string[] }
   anterior: { contrato_id: string | null; numero: string; fecha: string; firmante: IPersonaFirma } | null
+  /** El contrato del anexo no se puede cambiar: reenvío de una ENTRADA o cierre de una corrección. Ausente en una API anterior. */
+  contrato_fijo?: boolean
 }
 
 /** Lo que se envía al cerrar (o al reenviar): el contrato del anexo y quién firma con el asesor. */
@@ -473,6 +498,8 @@ export interface IRecepcionFirmante {
   documento: boolean
   /** El PDF de la salida se generó sin alguna firma. */
   sin_firmas: boolean
+  /** La inmobiliaria todavía puede reenviarla a firma (solo mientras su PDF espera las firmas). */
+  reenviable?: boolean
 }
 
 // ── Enlace de quien firma (público, 6.3) ──
@@ -556,6 +583,8 @@ export interface ICotizacionInventarios {
 export interface ISaldoInventarios {
   /** Inventarios comprados sin usar, de la inmobiliaria. */
   saldo: number
+  /** Inventarios ya usados de una compra reembolsada: un borrador descartado cubre uno en vez de volver al saldo. */
+  deuda?: number
   /** Quien solo consulta ve el saldo pero no compra. */
   puede_comprar: boolean
   oferta: { suelto: ICotizacionInventarios; paquete: ICotizacionInventarios; tamano_minimo_paquete: number }

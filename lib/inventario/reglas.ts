@@ -45,6 +45,20 @@ export const esComparativo = (tipo: TipoInventario): boolean => tipo === 'inspec
 /** 7.1: contra cuáles se comparan. */
 export const esDeEntrada = (tipo: TipoInventario): boolean => tipo === 'entrada' || tipo === 'ingreso_total'
 
+/**
+ * 7.1, como la API (`ultimaEntrada`): la entrada contra la que se compara una salida o inspección es la de entrada
+ * cerrada más reciente que no fue reemplazada, esté o no en firme (nunca una anterior, que es la de otro arrendatario).
+ */
+export function ultimaEntradaCerrada<T extends { tipo: TipoInventario; estado: EstadoInventario; created_at: string }>(
+  inventarios: T[],
+): T | null {
+  return (
+    inventarios
+      .filter((i) => esDeEntrada(i.tipo) && i.estado !== 'borrador' && i.estado !== 'reemplazado')
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0] ?? null
+  )
+}
+
 /** 7.2: cómo está cada elemento frente a la entrada. */
 export const COMPARACIONES: Array<{ id: Comparacion; nombre: string }> = [
   { id: 'igual', nombre: 'Igual' },
@@ -62,11 +76,25 @@ export const esDiferencia = (c: Comparacion | null | undefined): c is 'dano' | '
   c === 'dano' || c === 'faltante' || c === 'suciedad'
 /** «el daño», «el faltante», «la suciedad». */
 export const NOMBRE_DIFERENCIA: Record<'dano' | 'faltante' | 'suciedad', string> = { dano: 'el daño', faltante: 'el faltante', suciedad: 'la suciedad' }
+/** «daño», «faltante», «suciedad» (la marca, sin artículo). */
+const MARCA_DIFERENCIA: Record<'dano' | 'faltante' | 'suciedad', string> = { dano: 'daño', faltante: 'faltante', suciedad: 'suciedad' }
+const BOTON_DIFERENCIA: Record<'dano' | 'faltante' | 'suciedad', string> = { dano: 'Daño', faltante: 'Faltante', suciedad: 'Suciedad' }
+
+/**
+ * 7.7, corrección de una SALIDA: la marca de un elemento que la versión que corrige ya tenía como diferencia solo se
+ * deja igual o se quita; cambiarla por otra diferencia es agregar una nueva. Devuelve el texto (sin el «dónde»), igual
+ * que la API, o null si la marca está bien.
+ */
+export function diferenciaCambiada(comparacion: Comparacion | null | undefined, previa: Comparacion | null | undefined): string | null {
+  if (!esDiferencia(comparacion) || !esDiferencia(previa) || previa === comparacion) return null
+  return `la salida que corrige lo tenía como ${MARCA_DIFERENCIA[previa]}: márquelo otra vez «${BOTON_DIFERENCIA[previa]}», o «Igual» o «Desgaste normal»`
+}
 
 export const NOMBRE_ESTADO_INVENTARIO: Record<EstadoInventario, string> = {
   borrador: 'En captura',
   en_firma: 'En firma',
-  en_observaciones: 'En observaciones',
+  // Firmado y dentro del plazo de observaciones (6.3); «En observaciones» se leía como «tiene observaciones».
+  en_observaciones: 'Firmado · plazo de observaciones',
   en_firme: 'En firme',
   sin_firma: 'Sin firma',
   cerrado: 'Cerrado',
@@ -105,6 +133,27 @@ export function necesitaFotoPropia(e: { estado: EstadoElemento | null; limpieza:
   return (e.estado !== null && e.estado !== 'bueno') || e.limpieza === 'requiere_limpieza'
 }
 
+/**
+ * Qué le falta a un elemento sin revisar (5.1 y 3.4), igual que la API: con estado y sin limpieza, la limpieza; con
+ * limpieza y sin estado, el estado; sin ninguno, o con los dos precargados sin confirmar, revisarlo. En la SALIDA y la
+ * INSPECCION (7.2) se marca frente a la entrada: sin marca, «sin revisar».
+ */
+export function faltaParaRevisar(
+  el: { estado: EstadoElemento | null; limpieza: Limpieza | null },
+  comparativo = false,
+): 'sin revisar' | 'falta la limpieza' | 'falta el estado' {
+  if (comparativo) return 'sin revisar'
+  if (el.estado !== null && el.limpieza === null) return 'falta la limpieza'
+  if (el.estado === null && el.limpieza !== null) return 'falta el estado'
+  return 'sin revisar'
+}
+
+/** 7.4: una ENTRADA sin llaves deja la salida sin con qué compararlas. Es un aviso: no impide cerrarla. */
+export const SIN_LLAVES_ENTRADA = 'Sin llaves registradas: en la salida no habrá con qué compararlas.'
+
+/** 5.7: lo que se le dice al asesor de un contador que el inmueble quizá no tiene (igual que la API). */
+export const SI_NO_TIENE_CONTADOR = 'Si el inmueble no tiene este contador, quítelo.'
+
 export interface InventarioParaCierre {
   /** SALIDA o INSPECCION (7): cada elemento se marca frente a la entrada. */
   comparativo?: boolean
@@ -123,9 +172,19 @@ export interface InventarioParaCierre {
       observacion?: string | null
       /** 7.7, solo la corrección de una SALIDA: si la versión que corrige ya tenía una diferencia aquí. */
       diferencia_previa?: boolean | null
+      /** 7.7, solo la corrección de una SALIDA: la marca que tenía en la versión que corrige. */
+      comparacion_previa?: Comparacion | null
     }>
   }>
-  contadores: Array<{ id: string; tipo: TipoContador; numero_medidor: string | null; lectura: number | null; fotos: number }>
+  contadores: Array<{
+    id: string
+    tipo: TipoContador
+    numero_medidor: string | null
+    lectura: number | null
+    fotos: number
+    /** 7.3: viene de la entrada (SALIDA e INSPECCION): no se quita, se registra su lectura de hoy. */
+    de_la_entrada?: boolean
+  }>
   llaves: Array<{
     id: string
     tipo: TipoLlave
@@ -171,16 +230,19 @@ export function pendientesDeCierre(inv: InventarioParaCierre, fotosMinimasEspaci
       const donde = `${espacio.nombre} · ${el.nombre}`
       const ids = { espacio_id: espacio.id, elemento_id: el.id }
       if (!el.revisado) {
-        pendientes.push({ tipo: 'elemento_sin_revisar', texto: `${donde}: sin revisar`, ...ids })
+        pendientes.push({ tipo: 'elemento_sin_revisar', texto: `${donde}: ${faltaParaRevisar(el, inv.comparativo)}`, ...ids })
       } else if (inv.comparativo) {
         if (esDiferencia(el.comparacion)) {
           const cual = NOMBRE_DIFERENCIA[el.comparacion]
+          const cambiada = diferenciaCambiada(el.comparacion, el.comparacion_previa)
           if (el.diferencia_previa === false) {
             pendientes.push({
               tipo: 'diferencia_nueva',
               texto: `${donde}: la corrección no puede agregar una diferencia que la salida que corrige no tenía`,
               ...ids,
             })
+          } else if (cambiada) {
+            pendientes.push({ tipo: 'diferencia_nueva', texto: `${donde}: ${cambiada}`, ...ids })
           }
           if (el.fotos === 0) pendientes.push({ tipo: 'elemento_sin_foto', texto: `${donde}: necesita una foto que muestre ${cual}`, ...ids })
           if (!el.observacion?.trim()) pendientes.push({ tipo: 'elemento_sin_descripcion', texto: `${donde}: describa ${cual}`, ...ids })
@@ -207,7 +269,8 @@ export function pendientesDeCierre(inv: InventarioParaCierre, fotosMinimasEspaci
     if (falta.length > 0) {
       pendientes.push({
         tipo: 'contador_incompleto',
-        texto: `Contador de ${NOMBRE_CONTADOR[c.tipo].toLowerCase()}: falta ${enumerar(falta)}`,
+        // El de la entrada no se quita: se registra su lectura de hoy.
+        texto: `Contador de ${NOMBRE_CONTADOR[c.tipo].toLowerCase()}: falta ${enumerar(falta)}${c.de_la_entrada ? '' : `. ${SI_NO_TIENE_CONTADOR}`}`,
         contador_id: c.id,
       })
     }
@@ -275,6 +338,45 @@ export function numeroCo(n: number, conSigno = false): string {
 
 /** «1 foto» / «3 fotos». */
 export const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
+
+/**
+ * La franja de arriba sin señal, en una línea: «Sin conexión · 2 cambios y 1 foto guardados en este celular». Sin nada
+ * por enviar, solo «Sin conexión».
+ */
+export function textoSinConexion(p: { cambios: number; fotos: number }, inicio = 'Sin conexión'): string {
+  const partes = [
+    ...(p.cambios > 0 ? [plural(p.cambios, 'cambio', 'cambios')] : []),
+    ...(p.fotos > 0 ? [plural(p.fotos, 'foto', 'fotos')] : []),
+  ]
+  if (partes.length === 0) return inicio
+  // Con cambios, o con varias cosas, va en masculino plural; solo fotos, en femenino.
+  const total = p.cambios + p.fotos
+  const guardados = p.cambios > 0 ? (total === 1 ? 'guardado' : 'guardados') : total === 1 ? 'guardada' : 'guardadas'
+  return `${inicio} · ${partes.join(' y ')} ${guardados} en este celular`
+}
+
+/**
+ * Cuántos elementos, contadores y llaves no se aplicaron porque otro celular los cambió después (gana el último) o
+ * quitó el contador o la llave.
+ */
+export function contarDescartados(r: {
+  elementos?: { descartados?: string[] }
+  contadores?: { descartados?: string[]; no_encontrados?: string[] }
+  llaves?: { descartados?: string[]; no_encontrados?: string[] }
+}): number {
+  const n = (x?: string[]) => x?.length ?? 0
+  return (
+    n(r.elementos?.descartados) +
+    n(r.contadores?.descartados) +
+    n(r.contadores?.no_encontrados) +
+    n(r.llaves?.descartados) +
+    n(r.llaves?.no_encontrados)
+  )
+}
+
+/** El aviso de los cambios de este celular que no quedaron porque otro los cambió o los quitó después. */
+export const textoDescartados = (n: number) =>
+  `Otro celular cambió o quitó ${plural(n, 'dato', 'datos')} después que este: quedó lo último que se guardó.`
 
 /** La ruta de la captura de un inventario (fuera del panel, para abrir sin conexión). */
 export const rutaCaptura = (id: string) => `/captura-inventario/${id}`

@@ -35,9 +35,12 @@ export const COLOR_SITUACION_TAREA: Record<SituacionTareaInventario, string> = {
   no_aplica: 'bg-gray-50 text-gray-600 ring-gray-200',
 }
 
-/** Las pestañas de la lista de tareas, en el orden en que se muestran. */
+/**
+ * Las pestañas de la lista de tareas, en el orden en que se muestran. «Por hacer» (las abiertas) incluye las vencidas:
+ * no se llama «Pendientes» porque al lado está «Vencidas».
+ */
 export const FILTROS_TAREAS: Array<{ id: FiltroTareasInventario; nombre: string }> = [
-  { id: 'abiertas', nombre: 'Pendientes' },
+  { id: 'abiertas', nombre: 'Por hacer' },
   { id: 'vencidas', nombre: 'Vencidas' },
   { id: 'hechas', nombre: 'Hechas' },
   { id: 'no_aplica', nombre: 'No aplica' },

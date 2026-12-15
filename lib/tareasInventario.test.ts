@@ -1,7 +1,15 @@
 /** Módulo de inventario v1.1, numerales 9 y 10.3: los textos de las tareas y del indicador (node:test). */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { esFiltroTareas, porcentaje, textoDiferenciaPromedio, textoOrigen, textoPlazo, tituloTarea } from './inventario/tareas'
+import {
+  FILTROS_TAREAS,
+  esFiltroTareas,
+  porcentaje,
+  textoDiferenciaPromedio,
+  textoOrigen,
+  textoPlazo,
+  tituloTarea,
+} from './inventario/tareas'
 
 test('el título y el origen de cada tarea, con la fecha de Colombia (sin correrse un día)', () => {
   assert.equal(tituloTarea({ tipo: 'captacion' }), 'Inventario de captación')
@@ -37,6 +45,19 @@ test('el plazo según la situación que manda la API', () => {
   )
   assert.equal(textoPlazo({ situacion: 'hecha', vence_el: '2026-12-03', iniciada_el: null, cerrada_en: '2026-12-04T15:00:00Z' }), 'Hecha el 04/12/2026')
   assert.equal(textoPlazo({ situacion: 'no_aplica', vence_el: '2026-12-03', iniciada_el: null, cerrada_en: null }), 'No aplica')
+})
+
+test('las pestañas: «Por hacer» (abiertas, incluye las vencidas) no se confunde con «Vencidas»', () => {
+  assert.deepEqual(
+    FILTROS_TAREAS.map((f) => [f.id, f.nombre]),
+    [
+      ['abiertas', 'Por hacer'],
+      ['vencidas', 'Vencidas'],
+      ['hechas', 'Hechas'],
+      ['no_aplica', 'No aplica'],
+      ['todas', 'Todas'],
+    ],
+  )
 })
 
 test('filtros de la URL: solo los que existen', () => {

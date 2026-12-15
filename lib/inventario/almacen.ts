@@ -1,5 +1,5 @@
 /**
- * Lo que la captura del inventario guarda en el teléfono (IndexedDB) para trabajar sin conexión y sobrevivir a cerrar
+ * Lo que la captura del inventario guarda en el celular (IndexedDB) para trabajar sin conexión y sobrevivir a cerrar
  * el navegador (módulo de inventario v1.1, 2.2): la última copia del inventario que dio Cofianza, los cambios sin
  * enviar y las fotos sin enviar. Cada escritura se da por hecha cuando termina su transacción.
  */
@@ -25,7 +25,7 @@ const CLAVE_DISPOSITIVO = 'cofianza-dispositivo'
 
 export interface InventarioGuardado {
   id: string
-  /** Quién lo abrió en este teléfono: la copia no se muestra a otra cuenta. */
+  /** Quién lo abrió en este celular: la copia no se muestra a otra cuenta. */
   usuario_id: string | null
   detalle: IInventarioDetalle
   /** Si esa cuenta podía capturarlo: sin conexión no se sabe quién tiene la sesión abierta. */
@@ -41,7 +41,7 @@ export type CambioGuardado = (
   | { clave: string; inventario_id: string; tipo: 'quitar_llave'; datos: { id: string } }
   | { clave: string; inventario_id: string; tipo: 'quitar_foto'; datos: { id: string } }
 ) & {
-  /** Contadores y llaves creados en el teléfono: para mostrarlos en el orden en que se agregaron. */
+  /** Contadores y llaves creados en el celular: para mostrarlos en el orden en que se agregaron. */
   creado_en?: string
 }
 
@@ -92,7 +92,7 @@ function abrir(): Promise<IDBDatabase> {
 }
 
 /**
- * Una transacción sobre `almacenes`. Se resuelve al terminar (con 'readwrite', lo escrito ya quedó en el teléfono)
+ * Una transacción sobre `almacenes`. Se resuelve al terminar (con 'readwrite', lo escrito ya quedó en el celular)
  * con lo que devuelva `fn` cuando sus lecturas terminen.
  */
 async function transaccion<T>(
@@ -239,7 +239,7 @@ export function quitarHijo(
   })
 }
 
-/** Quita una foto: la del teléfono se borra; la que Cofianza ya tiene se pide quitar. */
+/** Quita una foto: la del celular se borra; la que Cofianza ya tiene se pide quitar. */
 export function quitarFoto(inventarioId: string, fotoId: string, enServidor: boolean): Promise<void> {
   return transaccion([CAMBIOS, FOTOS, ARCHIVOS], 'readwrite', (tx) => {
     tx.objectStore(FOTOS).delete(fotoId)
@@ -314,7 +314,7 @@ export function borrarFotos(ids: string[]): Promise<void> {
   })
 }
 
-/** Identificación del dispositivo (5.3): un número al azar que se queda en este teléfono. */
+/** Identificación del dispositivo (5.3): un número al azar que se queda en este celular. */
 export function dispositivoId(): string {
   let id = localStorage.getItem(CLAVE_DISPOSITIVO)
   if (!id) {

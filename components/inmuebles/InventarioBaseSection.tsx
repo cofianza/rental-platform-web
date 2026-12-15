@@ -7,7 +7,7 @@
 
 'use client'
 
-import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react'
 import { toast } from 'sonner'
 import {
   IconCheck,
@@ -50,16 +50,23 @@ interface Props {
   habitaciones?: number | null
   banos?: number | null
   puedeEditar: boolean
+  /** Avisa si hay inventario base con espacios (sin él no se inicia una captación ni una entrada). */
+  onBase?: (hay: boolean) => void
 }
 
 type Confirmacion = { tipo: 'espacio'; espacio: IEspacioBase } | { tipo: 'base' } | null
 
 const plural = (n: number, uno: string, varios: string) => `${n.toLocaleString('es-CO')} ${n === 1 ? uno : varios}`
 
-export function InventarioBaseSection({ inmuebleId, tipoInmueble, habitaciones, banos, puedeEditar }: Props) {
+export function InventarioBaseSection({ inmuebleId, tipoInmueble, habitaciones, banos, puedeEditar, onBase }: Props) {
   const inv = useInventarioBase(inmuebleId)
   const [confirmar, setConfirmar] = useState<Confirmacion>(null)
   const [abiertos, setAbiertos] = useState<Set<string>>(new Set())
+  // Cargando o con error no se sabe: no se avisa nada.
+  const hayBase = inv.error || (inv.cargando && !inv.base) ? null : (inv.base?.espacios.length ?? 0) > 0
+  useEffect(() => {
+    if (hayBase !== null) onBase?.(hayBase)
+  }, [hayBase, onBase])
 
   if (inv.cargando && !inv.base) {
     return (
@@ -196,7 +203,7 @@ export function InventarioBaseSection({ inmuebleId, tipoInmueble, habitaciones, 
             ? confirmar.espacio.elementos.length > 0
               ? `También se quitan sus ${plural(confirmar.espacio.elementos.length, 'elemento', 'elementos')}.`
               : 'El espacio no tiene elementos.'
-            : 'Se borran todos los espacios y elementos de este inmueble. Después puede crearlo de nuevo desde una plantilla.'
+            : 'Se borran todos los espacios y elementos de este inmueble. Después puede crearlo de nuevo desde una plantilla. Los inventarios ya hechos no cambian, pero el próximo no traerá precargado el estado del anterior.'
         }
         confirmLabel={confirmar?.tipo === 'espacio' ? 'Quitar espacio' : 'Borrar inventario base'}
         onConfirm={async () => {

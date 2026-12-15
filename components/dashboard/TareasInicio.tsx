@@ -133,7 +133,8 @@ export function TareasInicio() {
           <div className="text-sm">
             <p className="font-semibold text-gray-900">{puedeEditar ? 'No tiene pendientes' : 'No hay pendientes'}</p>
             <p className="mt-0.5 text-gray-600">
-              Cuando una visita, un estudio, un contrato o un inventario necesite algo, aparecerá aquí.
+              Cuando una visita, un estudio o un contrato necesite algo, o un inventario tenga una tarea vencida,
+              aparecerá aquí.
             </p>
           </div>
         </div>

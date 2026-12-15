@@ -2,7 +2,7 @@
 
 /**
  * Cámara en vivo de la captura del inventario (5.2 a 5.4): nada de galería ni archivos. Cada foto se guarda en el
- * teléfono con su huella, la hora, la ubicación y el dispositivo, y se envía cuando haya señal. Sin permiso de
+ * celular con su huella, la hora, la ubicación y el dispositivo, y se envía cuando haya señal. Sin permiso de
  * ubicación no se toma ninguna. En la SALIDA y la INSPECCION se puede ver la foto de la entrada como referencia (7.1),
  * para tomar la nueva desde el mismo ángulo.
  */
@@ -11,7 +11,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { IconCamera, IconChevronLeft, IconChevronRight, IconImage, IconLoader, IconMapPin, IconRefresh } from '@/components/icons'
 import { Button, buttonClasses } from '@/components/ui/Button'
 import {
-  SIN_PERMISO_UBICACION,
+  SIN_PERMISO_UBICACION_CAMARA,
+  SIN_POSICION,
   SIN_UBICACION,
   encenderCamara,
   mensajeCamara,
@@ -22,7 +23,7 @@ import {
 } from '@/lib/inventario/camara'
 import { plural } from '@/lib/inventario/reglas'
 import type { NuevaFoto } from '@/hooks/useCapturaInventario'
-import { useTrampaFoco } from '@/hooks/useTrampaFoco'
+import { useCerrarConAtras, useTrampaFoco } from '@/hooks/useTrampaFoco'
 import type { IUbicacion } from '@/types/inventario'
 
 /** 'pausada': iOS la deja en negro o congelada (p. ej. al volver de otra aplicación); no se deja tomar la foto. */
@@ -123,6 +124,9 @@ export function CamaraInventario({
   const [camara, setCamara] = useState<EstadoCamara>('encendiendo')
   const [ubicacion, setUbicacion] = useState<IUbicacion | null>(null)
   const [sinPermisoUbicacion, setSinPermisoUbicacion] = useState(false)
+  // El celular no da la posición (la ubicación del celular apagada): se avisa hasta que llegue una.
+  // Por qué todavía no hay posición (ubicación apagada o señal débil), o null.
+  const [sinPosicion, setSinPosicion] = useState<string | null>(null)
   const [tomando, setTomando] = useState(false)
   const [tomadas, setTomadas] = useState(0)
   const [falla, setFalla] = useState<string | null>(null)
@@ -144,15 +148,19 @@ export function CamaraInventario({
     streamRef.current = null
   }, [])
 
-  // La ubicación se sigue mientras la cámara está abierta: cada foto lleva la última.
+  // La ubicación se sigue mientras la cámara está abierta: cada foto lleva la última. Al abrirla de nuevo se pide otra
+  // vez (si se dio el permiso o se encendió la ubicación en los ajustes, ya funciona).
   useEffect(
     () =>
       vigilarUbicacion(
         (u) => {
           ubicacionRef.current = u
           setUbicacion(u)
+          setSinPermisoUbicacion(false)
+          setSinPosicion(null)
         },
         () => setSinPermisoUbicacion(true),
+        (mensaje) => setSinPosicion(mensaje),
       ),
     [],
   )
@@ -192,6 +200,8 @@ export function CamaraInventario({
   }, [apagar, intento, ladoMaximo])
 
   useTrampaFoco(raizRef, onCerrar)
+  // El botón atrás del celular cierra la cámara (no saca de la captura).
+  useCerrarConAtras(onCerrar)
 
   useEffect(() => {
     const alSalir = () => apagar()
@@ -211,12 +221,16 @@ export function CamaraInventario({
     setIntento((n) => n + 1)
   }
 
+  // Sin permiso o con la ubicación del celular apagada no se puede tomar ninguna foto: se dice qué hacer.
+  const avisoUbicacion = sinPermisoUbicacion ? SIN_PERMISO_UBICACION_CAMARA : !ubicacion && sinPosicion ? sinPosicion : null
+
   const tomar = async () => {
     const video = videoRef.current
     if (!video || tomandoRef.current) return
     const donde = ubicacionRef.current
     if (!donde) {
-      setFalla(sinPermisoUbicacion ? SIN_PERMISO_UBICACION : SIN_UBICACION)
+      // Sin permiso o con la ubicación apagada, el aviso ya está a la vista.
+      setFalla(avisoUbicacion ? null : SIN_UBICACION)
       return
     }
     tomandoRef.current = true
@@ -240,7 +254,9 @@ export function CamaraInventario({
     ? 'Sin permiso de ubicación'
     : ubicacion
       ? `Ubicación lista (±${Math.round(ubicacion.precision)} m)`
-      : 'Buscando la ubicación…'
+      : sinPosicion === SIN_POSICION
+        ? 'Sin ubicación'
+        : 'Buscando la ubicación…'
 
   return (
     <div
@@ -297,10 +313,15 @@ export function CamaraInventario({
       </div>
 
       <div className="space-y-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
-        <p className={`flex items-center justify-center gap-1.5 text-xs ${sinPermisoUbicacion ? 'text-red-300' : 'text-white/80'}`}>
+        <p className={`flex items-center justify-center gap-1.5 text-xs ${avisoUbicacion ? 'text-red-300' : 'text-white/80'}`}>
           <IconMapPin className="h-4 w-4" aria-hidden />
           {ubicacionTexto}
         </p>
+        {avisoUbicacion && (
+          <p role="alert" className="text-center text-sm text-red-200">
+            {avisoUbicacion}
+          </p>
+        )}
         {falla && camara === 'encendida' && (
           <p role="alert" className="text-center text-sm text-red-200">
             {falla}

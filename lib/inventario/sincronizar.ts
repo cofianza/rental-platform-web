@@ -1,7 +1,11 @@
 /**
- * Envío a Cofianza de lo guardado en el teléfono (módulo de inventario v1.1, 2.2): primero los cambios (crean los
+ * Envío a Cofianza de lo guardado en el celular (módulo de inventario v1.1, 2.2): primero los cambios (crean los
  * contadores y llaves a los que van las fotos), después las fotos una por una y al final la copia al día del
  * inventario. Lo que no se pudo enviar queda guardado para el siguiente intento.
+ *
+ * Lo enviado se borra del celular solo cuando ya se guardó una copia de Cofianza que lo trae: la pantalla se arma con la
+ * copia y lo guardado encima, y si lo enviado se borrara antes, mostraría un momento los valores de antes (y lo que se
+ * tocara en ese rato saldría con ellos).
  */
 
 import { ApiClientError } from '@/lib/api'
@@ -9,6 +13,7 @@ import { authService } from '@/services/authService'
 import { inventariosService } from '@/services/inventariosService'
 import { useAuthStore } from '@/stores/auth.store'
 import type { ICambiosInventario, IInventarioDetalle } from '@/types/inventario'
+import { contarDescartados } from './reglas'
 import {
   borrarCambiosEnviados,
   borrarFotos,
@@ -25,7 +30,8 @@ const ELEMENTOS_POR_ENVIO = 300
 const FOTOS_QUITAR_POR_ENVIO = 100
 
 export type FinEnvio =
-  | { tipo: 'listo'; detalle: IInventarioDetalle }
+  /** `descartados`: elementos, contadores o llaves que otro celular cambió después que este (quedó lo de ese). */
+  | { tipo: 'listo'; detalle: IInventarioDetalle; descartados: number }
   /** Sin conexión con Cofianza (o la API ocupada): se reintenta después. */
   | { tipo: 'sin_red' }
   | { tipo: 'sin_sesion' }
@@ -119,8 +125,9 @@ export function armarEnvios(cambios: CambioGuardado[]): Array<{ cuerpo: ICambios
       incluidos,
       cuerpo: {
         elementos: els.map((c) => c.datos),
-        contadores: otros.flatMap((c) => (c.tipo === 'contador' ? [c.datos] : [])),
-        llaves: otros.flatMap((c) => (c.tipo === 'llave' ? [c.datos] : [])),
+        // `nuevo`: creado en este celular (lleva `creado_en`). Sin la marca, la API no revive uno que otro celular quitó.
+        contadores: otros.flatMap((c) => (c.tipo === 'contador' ? [{ ...c.datos, nuevo: c.creado_en !== undefined }] : [])),
+        llaves: otros.flatMap((c) => (c.tipo === 'llave' ? [{ ...c.datos, nuevo: c.creado_en !== undefined }] : [])),
         quitar: {
           contadores: otros.flatMap((c) => (c.tipo === 'quitar_contador' ? [c.datos.id] : [])),
           llaves: otros.flatMap((c) => (c.tipo === 'quitar_llave' ? [c.datos.id] : [])),
@@ -132,12 +139,22 @@ export function armarEnvios(cambios: CambioGuardado[]): Array<{ cuerpo: ICambios
   return envios
 }
 
+/** Lo que la pantalla hace con cada avance del envío. */
+export interface AvisosEnvio {
+  /**
+   * Guarda en el celular la copia al día que trajo Cofianza (con lo enviado ya adentro). Se llama antes de borrar lo
+   * enviado; la pantalla la muestra en el siguiente `refrescar`.
+   */
+  guardarCopia: (detalle: IInventarioDetalle) => Promise<void>
+  /** Lo guardado cambió (copia, cambios o fotos): la pantalla se arma de nuevo con todo, de una vez. */
+  refrescar: () => Promise<void>
+}
+
 /**
- * Envía lo guardado del inventario `id`. `alAvanzar` avisa cada vez que algo quedó enviado (para refrescar la
- * pantalla). Nunca borra algo del teléfono que Cofianza no haya recibido, salvo la foto de un elemento, contador o
- * llave que ya no existe.
+ * Envía lo guardado del inventario `id`. Nunca borra algo del celular que Cofianza no haya recibido, salvo la foto de
+ * un elemento, contador o llave que ya no existe.
  */
-export async function enviarGuardado(id: string, usuarioDeLaCopia: string | null, alAvanzar: () => void): Promise<FinEnvio> {
+export async function enviarGuardado(id: string, usuarioDeLaCopia: string | null, avisos: AvisosEnvio): Promise<FinEnvio> {
   if (!navigator.onLine) return { tipo: 'sin_red' }
   const sesion = await asegurarSesion()
   if (sesion !== 'ok') return { tipo: sesion }
@@ -150,24 +167,39 @@ export async function enviarGuardado(id: string, usuarioDeLaCopia: string | null
     await borrarInventarioLocal(id)
   }
 
+  let copia: IInventarioDetalle | null = null
+  let descartados = 0
+  const enviados: CambioGuardado[] = []
   for (const envio of armarEnvios(await cambiosDe(id))) {
     try {
-      await inventariosService.enviarCambios(id, envio.cuerpo)
+      descartados += contarDescartados(await inventariosService.enviarCambios(id, envio.cuerpo))
     } catch (e) {
+      // Lo ya enviado en este intento sigue guardado: se reenvía en el siguiente (Cofianza lo toma igual).
       const fin = clasificar(e)
       return fin ? conLaCopia(id, fin, e) : { tipo: 'error', mensaje: e instanceof Error ? e.message : 'No se pudieron enviar los cambios.' }
     }
-    await borrarCambiosEnviados(envio.incluidos)
-    alAvanzar()
+    enviados.push(...envio.incluidos)
+  }
+  if (enviados.length > 0) {
+    try {
+      copia = await inventariosService.obtener(id)
+      await avisos.guardarCopia(copia)
+    } catch (e) {
+      return clasificar(e) ?? { tipo: 'error', mensaje: e instanceof Error ? e.message : 'No se pudo leer el inventario.' }
+    }
+    // Salvo los que se volvieron a cambiar mientras tanto (esos salen en el siguiente envío).
+    await borrarCambiosEnviados(enviados)
+    await avisos.refrescar()
   }
 
   const pendientes = (await fotosDe(id)).filter((f) => f.estado === 'pendiente')
   pendientes.sort((a, b) => a.capturada_en.localeCompare(b.capturada_en))
+  let subidas = 0
   for (const foto of pendientes) {
     const bytes = await bytesDeFoto(foto.id)
     if (!bytes) {
       await marcarFoto(foto.id, 'rechazada', 'La foto no quedó guardada en el celular. Tómela de nuevo.')
-      alAvanzar()
+      await avisos.refrescar()
       continue
     }
     try {
@@ -187,7 +219,9 @@ export async function enviarGuardado(id: string, usuarioDeLaCopia: string | null
         },
         new Blob([bytes], { type: 'image/jpeg' }),
       )
+      // Queda su miniatura (marcada enviada) hasta que llegue la copia de Cofianza con ella.
       await marcarFoto(foto.id, 'enviada')
+      subidas++
     } catch (e) {
       const fin = clasificar(e)
       if (fin) return conLaCopia(id, fin, e)
@@ -196,15 +230,20 @@ export async function enviarGuardado(id: string, usuarioDeLaCopia: string | null
       if (error.code === 'DESTINO_NO_ENCONTRADO') await borrarFotos([foto.id])
       else await marcarFoto(foto.id, 'rechazada', error.message)
     }
-    alAvanzar()
+    await avisos.refrescar()
   }
 
   try {
-    const detalle = await inventariosService.obtener(id)
+    // Sin nada enviado (o solo cambios, ya con su copia) no hace falta pedirla de nuevo.
+    if (!copia || subidas > 0) {
+      copia = await inventariosService.obtener(id)
+      await avisos.guardarCopia(copia)
+    }
     // Las enviadas ya están en la copia de Cofianza (o se quitaron allá): no hace falta guardarlas más.
     const enviadas = (await fotosDe(id)).filter((f) => f.estado === 'enviada').map((f) => f.id)
     await borrarFotos(enviadas)
-    return { tipo: 'listo', detalle }
+    await avisos.refrescar()
+    return { tipo: 'listo', detalle: copia, descartados }
   } catch (e) {
     return clasificar(e) ?? { tipo: 'error', mensaje: e instanceof Error ? e.message : 'No se pudo leer el inventario.' }
   }

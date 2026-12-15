@@ -39,6 +39,22 @@ function consulta(params: object): string {
   return t ? `?${t}` : ''
 }
 
+/**
+ * Tiempo máximo de cada envío de la captura (cambios, foto y copia del inventario). Con señal débil una petición puede
+ * quedarse colgada sin fallar: al vencer, el navegador la corta y queda como sin red (se reintenta y muestra «Reintentar»).
+ */
+const LIMITE_ENVIO_MS = 60_000
+
+function conLimite(): RequestInit {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+    return { signal: AbortSignal.timeout(LIMITE_ENVIO_MS) }
+  }
+  // Navegadores sin AbortSignal.timeout (Safari anterior a la 16).
+  const control = new AbortController()
+  setTimeout(() => control.abort(), LIMITE_ENVIO_MS)
+  return { signal: control.signal }
+}
+
 async function pagina<T>(endpoint: string, limit: number): Promise<IPagina<T>> {
   const r = await apiClient.get<T[]>(endpoint)
   return { filas: r.data ?? [], ...leerPaginacion(r, limit) }
@@ -50,7 +66,7 @@ export const inventariosService = {
   },
 
   async obtener(id: string): Promise<IInventarioDetalle> {
-    return (await apiClient.get<IInventarioDetalle>(`/inventarios/${id}`)).data
+    return (await apiClient.get<IInventarioDetalle>(`/inventarios/${id}`, conLimite())).data
   },
 
   async crear(datos: ICrearInventario): Promise<IInventarioDetalle> {
@@ -58,7 +74,7 @@ export const inventariosService = {
   },
 
   async enviarCambios(id: string, cambios: ICambiosInventario): Promise<IResultadoCambios> {
-    return (await apiClient.post<IResultadoCambios>(`/inventarios/${id}/cambios`, cambios)).data
+    return (await apiClient.post<IResultadoCambios>(`/inventarios/${id}/cambios`, cambios, conLimite())).data
   },
 
   /** Una foto por petición: los campos y el archivo JPEG. El navegador lo dice la cabecera, no la página. */
@@ -66,11 +82,12 @@ export const inventariosService = {
     const form = new FormData()
     for (const [campo, valor] of Object.entries(foto)) if (valor !== undefined) form.append(campo, String(valor))
     form.append('foto', archivo, `${foto.id}.jpg`)
-    const respuesta = await apiClient.raw(`/inventarios/${id}/fotos`, { method: 'POST', body: form })
+    // El mismo límite cubre la subida y la lectura de la respuesta.
+    const respuesta = await apiClient.raw(`/inventarios/${id}/fotos`, { method: 'POST', body: form, ...conLimite() })
     try {
       return ((await respuesta.json()) as { data: IFotoSubida }).data
     } catch {
-      // La respuesta se cortó: se reintenta (la API reconoce la misma foto y no la duplica).
+      // La respuesta se cortó (o venció el límite): se reintenta (la API reconoce la misma foto y no la duplica).
       throw new ApiClientError(ERROR_MESSAGES.NETWORK_ERROR, 0, 'NETWORK_ERROR')
     }
   },

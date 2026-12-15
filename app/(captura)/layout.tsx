@@ -1,6 +1,6 @@
 /**
  * Captura del inventario en el inmueble (módulo de inventario v1.1, numeral 5): pide sesión (proxy.ts), pero va sin
- * el panel. La página se guarda en el teléfono para abrir sin señal, y el panel depende de la conexión.
+ * el panel. La página se guarda en el celular para abrir sin señal, y el panel depende de la conexión.
  */
 
 import type { Metadata } from 'next'

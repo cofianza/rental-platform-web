@@ -74,3 +74,24 @@ export const direccionInmueble = (i: { direccion: string | null; ciudad: string 
 
 /** La pestaña Inventario del inmueble. */
 export const rutaInventariosDelInmueble = (inmuebleId: string) => `/inmuebles/${inmuebleId}?tab=inventario`
+
+/** 7.6: el PDF de la SALIDA espera sus firmas hasta 24 horas desde el cierre; después se genera con las que haya. */
+const HORAS_ESPERA_FIRMAS_SALIDA = 24
+
+/**
+ * Una SALIDA cerrada cuyo PDF todavía espera las firmas: en la lista va como «Cerrado · esperando firmas» (no como
+ * terminada). Pasadas las 24 horas sin PDF, se está generando: va como «Cerrado».
+ */
+export const salidaEsperandoFirmas = (
+  i: { tipo: string; estado: string; pdf_listo?: boolean; cerrado_en: string | null },
+  ahoraMs: number,
+): boolean =>
+  i.tipo === 'salida' &&
+  i.estado === 'cerrado' &&
+  i.pdf_listo === false &&
+  !!i.cerrado_en &&
+  ahoraMs < Date.parse(i.cerrado_en) + HORAS_ESPERA_FIRMAS_SALIDA * 3_600_000
+
+export const NOMBRE_SALIDA_ESPERANDO_FIRMAS = 'Cerrado · esperando firmas'
+/** Ya firmaron todos y falta guardar el documento firmado para generar el PDF (espera 'archivo' de la API). */
+export const NOMBRE_SALIDA_PREPARANDO_PDF = 'Firmado · preparando el PDF'

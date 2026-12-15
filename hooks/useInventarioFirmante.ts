@@ -41,6 +41,16 @@ export interface AvanceObservacion {
   fotos: Set<string>
 }
 
+/** El error al guardar una observación. `cerradas`: venció el plazo (409 OBSERVACIONES_CERRADAS); la vista ya se recargó. */
+export class ErrorObservacion extends Error {
+  constructor(
+    message: string,
+    readonly cerradas: boolean,
+  ) {
+    super(message)
+  }
+}
+
 export function useInventarioFirmante(token: string) {
   const [vista, setVista] = useState<IVistaFirmante | null>(null)
   const [cargando, setCargando] = useState(true)
@@ -106,11 +116,16 @@ export function useInventarioFirmante(token: string) {
         }
       } catch (e) {
         const mensaje = mensajeParaProspecto(e, 'No se pudo guardar la observación. Intente de nuevo.')
-        throw new Error(
+        const error = new ErrorObservacion(
           avance.observacion && !esErrorTransitorio(e)
             ? `La observación quedó guardada, pero una foto no: ${mensaje}`
             : mensaje,
+          e instanceof ApiClientError && e.code === 'OBSERVACIONES_CERRADAS',
         )
+        // Venció el plazo: se recarga para que la página lo muestre (y lo que sí quedó guardado) en vez de un «Reintentar»
+        // que volvería a fallar.
+        if (error.cerradas) await cargar()
+        throw error
       }
       // Trae la observación con sus fotos como quedaron en Cofianza.
       await cargar()

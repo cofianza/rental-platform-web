@@ -109,3 +109,7 @@ export interface IDocumentoPresignedUrl {
   storage_key: string
   expires_in: number
 }
+
+/** Conceptos que llegan como clave: la compra de inventarios (módulo de inventario, numeral 11) con su nombre. */
+const NOMBRE_CONCEPTO_FACTURA: Record<string, string> = { inventarios: 'Compra de inventarios digitales' }
+export const nombreConceptoFactura = (concepto: string): string => NOMBRE_CONCEPTO_FACTURA[concepto] ?? concepto

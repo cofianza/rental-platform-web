@@ -2,8 +2,9 @@
  * Service worker de la captura del inventario (módulo de inventario v1.1, numeral 2.2).
  * Se registra con alcance /captura-inventario: no controla ninguna otra página del sitio.
  *
- * - La página de cada inventario: primero la red (para tener siempre la versión publicada) y, sin señal o si la red
- *   tarda, la copia guardada de esa misma dirección. Nunca se guarda una redirección (p. ej. al ingreso) ni un error.
+ * - La página de cada inventario: primero la red (para tener siempre la versión publicada). Con una copia guardada de esa
+ *   misma dirección, se usa la copia si no hay señal, si la red tarda más de 4 s o si el servidor falla (5xx); sin copia,
+ *   se espera a la red lo que tarde. Nunca se guarda una redirección (p. ej. al ingreso) ni un error.
  * - Los archivos de Next (/_next/static, con nombre único por versión): primero lo guardado; lo que falta se pide y se guarda.
  * - Todo lo demás (la API, las fotos, otros sitios) pasa directo.
  */
@@ -41,28 +42,42 @@ self.addEventListener('fetch', (event) => {
 
 const guardable = (respuesta) => respuesta.ok && !respuesta.redirected && respuesta.type === 'basic'
 
+const sinConexion = () =>
+  new Response(
+    '<!doctype html><html lang="es-CO"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Sin conexión | Cofianza</title><p style="font-family:sans-serif;padding:24px">No se pudo cargar la página. Revise la señal y vuelva a cargarla. Para usarla sin señal, ábrala una vez con internet.</p>',
+    { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
+  )
+
 async function paginaPrimeroRed(event, req, url) {
+  const red = fetch(req)
+  // Sin señal falla enseguida: se maneja más abajo (esto solo evita el aviso de rechazo sin atender mientras tanto).
+  red.catch(() => undefined)
   const cache = await caches.open(CACHE)
   const clave = url.origin + url.pathname
-  const red = fetch(req)
+  const guardada = await cache.match(clave)
   // Si la red responde después de la espera, la copia se actualiza igual.
   event.waitUntil(
     red
       .then((respuesta) => (guardable(respuesta) ? cache.put(clave, respuesta.clone()) : undefined))
       .catch(() => undefined),
   )
+  // Sin copia no hay con qué reemplazarla: se espera a la red (con señal débil puede tardar).
+  if (!guardada) {
+    try {
+      return await red.then((respuesta) => respuesta.clone())
+    } catch {
+      return sinConexion()
+    }
+  }
   try {
-    return await Promise.race([
-      red.then((respuesta) => respuesta.clone()),
+    const respuesta = await Promise.race([
+      red.then((r) => r.clone()),
       new Promise((_, reject) => setTimeout(() => reject(new Error('sin respuesta')), ESPERA_RED_MS)),
     ])
+    // El servidor falló: mejor la copia que una página de error.
+    return respuesta.status >= 500 ? guardada : respuesta
   } catch {
-    const guardada = await cache.match(clave)
-    if (guardada) return guardada
-    return new Response(
-      '<!doctype html><html lang="es-CO"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Sin conexión | Cofianza</title><p style="font-family:sans-serif;padding:24px">Sin conexión. Abra este inventario una vez con internet para poder usarlo sin señal.</p>',
-      { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
-    )
+    return guardada
   }
 }
 

@@ -22,7 +22,8 @@ import {
   IconPencil,
 } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
-import type { VistaInventario } from '@/hooks/useCapturaInventario'
+import { FotosFila } from '@/components/inventario/FotosInventario'
+import type { FotoVista, VistaInventario } from '@/hooks/useCapturaInventario'
 import { formatDate, formatDateTime } from '@/lib/constants'
 import { NOMBRE_COMPARACION, NOMBRE_ESTADO_FIRMANTE, rutaCaptura } from '@/lib/inventario/reglas'
 import { cn } from '@/lib/utils'
@@ -32,6 +33,7 @@ import type {
   IDiferenciaSalida,
   IDocumentoEnFirme,
   IFirmaInventario,
+  IObservacionEntrada,
 } from '@/types/inventario'
 
 const ENLACE =
@@ -77,6 +79,43 @@ export function ResumenComparativo({ vista, enLinea }: { vista: VistaInventario;
         </a>
       )}
     </section>
+  )
+}
+
+/**
+ * Lo que el arrendatario anotó de un elemento, contador o juego de llaves al firmar la entrada (6.3), con sus fotos:
+ * en la SALIDA y la INSPECCION se ve junto a cómo quedó en la entrada. Nada si no anotó nada (o la API es anterior).
+ */
+export function ObservacionesEntrada({
+  observaciones,
+  nombre,
+  onVerFoto,
+}: {
+  observaciones: IObservacionEntrada[] | undefined
+  /** Qué es, para los textos de lectura de pantalla de las fotos. */
+  nombre: string
+  onVerFoto: (f: FotoVista) => void
+}) {
+  if (!observaciones?.length) return null
+  return (
+    <ul className="space-y-2">
+      {observaciones.map((o) => (
+        <li key={o.id} className="space-y-1.5">
+          <p className="whitespace-pre-line break-words text-xs text-gray-700">
+            <span className="font-medium text-gray-900">Observación del arrendatario en la entrada:</span> {o.texto}
+          </p>
+          {o.fotos.length > 0 && (
+            <FotosFila
+              fotos={o.fotos.map((f) => ({ id: f.id, url: f.url, estado: 'en_cofianza', capturada_en: o.creada_en }))}
+              editable={false}
+              nombre={`la observación del arrendatario sobre ${nombre}`}
+              onVer={onVerFoto}
+              onQuitar={() => undefined}
+            />
+          )}
+        </li>
+      ))}
+    </ul>
   )
 }
 

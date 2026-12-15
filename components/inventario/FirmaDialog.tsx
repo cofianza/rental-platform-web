@@ -4,7 +4,9 @@
  * Datos de la firma del inventario (módulo de inventario v1.1, numeral 6.2): de qué contrato es anexo (número y fecha)
  * y quién firma con el asesor. Se piden al cerrarlo (CAPTACION y ENTRADA) y en «Cambiar datos y reenviar». En ENTRADA se
  * elige uno de los contratos firmados del inmueble y uno de sus arrendatarios; si el contrato no está en la plataforma,
- * se escriben su número y su fecha.
+ * se escriben su número y su fecha. El contrato no cambia al reenviar una ENTRADA ni al cerrar una corrección (6.1 y
+ * 6.2): la API lo exige (409 CONTRATO_NO_CAMBIA / CONTRATO_DE_LA_VERSION_ANTERIOR) y aquí queda fijo el que trae
+ * `anterior` (el contrato y su número; la fecha escrita a mano se puede corregir).
  */
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
@@ -182,6 +184,18 @@ export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, plazoHasta, ca
   const conContrato = Boolean(contrato)
   const escribeContrato = mandato || contratoId === 'otro'
   const faltanAsesor = datos?.asesor.faltan ?? []
+  // El contrato del anexo queda fijo al reenviar una ENTRADA y al cerrar una corrección: lo dice la API en `contrato_fijo`.
+  // Sin el campo (API anterior) se deduce: al cerrar, `anterior` solo llega en una corrección (el anexo de la versión que
+  // corrige).
+  const fijoDeLaApi = datos?.contrato_fijo
+  const contratoFijo = Boolean(datos?.anterior) && (fijoDeLaApi ?? (modo === 'cerrar' || !mandato))
+  const idFijo = `${base}-contrato-fijo`
+  // El contrato fijo (el del envío anterior) ya no aparece entre los firmados o vigentes del inmueble: la API respondería
+  // CONTRATO_NO_VALIDO o CONTRATO_DE_LA_VERSION_ANTERIOR con cualquier dato, así que no se ofrece el formulario.
+  const anteriorId = datos?.anterior?.contrato_id ?? null
+  const contratoFijoNoDisponible =
+    contratoFijo && !mandato && anteriorId !== null && !(datos?.contratos ?? []).some((c) => c.id === anteriorId)
+  const describirContrato = (campo: string) => [describir(campo), contratoFijo ? idFijo : undefined].filter(Boolean).join(' ') || undefined
 
   const elegirContrato = (id: string) => {
     setContratoId(id)
@@ -251,7 +265,7 @@ export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, plazoHasta, ca
           <button
             type="button"
             onClick={() => void enviar()}
-            disabled={!datos || enviando || faltanAsesor.length > 0}
+            disabled={!datos || enviando || faltanAsesor.length > 0 || contratoFijoNoDisponible}
             aria-busy={enviando || undefined}
             className={botonModal('primary')}
           >
@@ -295,7 +309,18 @@ export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, plazoHasta, ca
           </div>
         )}
 
-        {datos && (
+        {datos && contratoFijoNoDisponible && (
+          <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900" role="alert">
+            <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            <span>
+              {modo === 'reenviar'
+                ? `El contrato ${datos.anterior?.numero ? `${datos.anterior.numero} ` : ''}de este inventario ya no aparece entre los contratos firmados o vigentes del inmueble, y al reenviar el contrato no se cambia: no se puede reenviar. Si hace falta, inicie un inventario nuevo.`
+                : `El contrato ${datos.anterior?.numero ? `${datos.anterior.numero} ` : ''}de la versión que esta corrige ya no aparece entre los contratos firmados o vigentes del inmueble, y una corrección va anexa a ese mismo contrato: no se puede enviar a firmar. Si hace falta, descarte esta corrección e inicie un inventario nuevo.`}
+            </span>
+          </p>
+        )}
+
+        {datos && !contratoFijoNoDisponible && (
           <>
             {faltanAsesor.length > 0 && (
               <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900" role="alert">
@@ -320,8 +345,9 @@ export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, plazoHasta, ca
                     id={`${base}-contrato`}
                     value={contratoId}
                     onChange={(e) => elegirContrato(e.target.value)}
+                    disabled={contratoFijo}
                     aria-invalid={Boolean(errores.contrato) || undefined}
-                    aria-describedby={describir('contrato')}
+                    aria-describedby={describirContrato('contrato')}
                     className={claseCampo}
                   >
                     <option value="" disabled>
@@ -343,12 +369,13 @@ export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, plazoHasta, ca
                       id={`${base}-numero`}
                       value={numero}
                       maxLength={60}
+                      disabled={contratoFijo}
                       onChange={(e) => {
                         setNumero(e.target.value)
                         setErrores((x) => ({ ...x, numero: undefined }))
                       }}
                       aria-invalid={Boolean(errores.numero) || undefined}
-                      aria-describedby={describir('numero')}
+                      aria-describedby={describirContrato('numero')}
                       className={claseCampo}
                     />
                   </Campo>
@@ -368,6 +395,14 @@ export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, plazoHasta, ca
                     />
                   </Campo>
                 </div>
+              )}
+              {contratoFijo && (
+                <p id={idFijo} className="text-xs text-gray-600">
+                  {/* Una corrección tampoco cambia el contrato (409 CONTRATO_DE_LA_VERSION_ANTERIOR): con otro, es un inventario nuevo. */}
+                  {modo === 'reenviar'
+                    ? 'El contrato no se cambia al reenviar. Si este inventario es de otro contrato, inicie un inventario nuevo.'
+                    : 'Una corrección va anexa al mismo contrato que la versión que corrige. Si es otro contrato, descarte esta corrección e inicie un inventario nuevo.'}
+                </p>
               )}
             </fieldset>
 

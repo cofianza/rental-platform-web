@@ -10,14 +10,17 @@ import { useId, useState } from 'react'
 import { IconCheck, IconMinus, IconPlus } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import { FotosFila } from '@/components/inventario/FotosInventario'
-import type { ElementoVista, FotoVista } from '@/hooks/useCapturaInventario'
+import { ObservacionesEntrada } from '@/components/inventario/SalidaInventario'
+import { useGuardadoAlEscribir, type ElementoVista, type FotoVista } from '@/hooks/useCapturaInventario'
 import {
   COMPARACIONES,
   ESTADOS_ELEMENTO,
   LIMPIEZAS,
   NOMBRE_COMPARACION,
   NOMBRE_DIFERENCIA,
+  diferenciaCambiada,
   esDiferencia,
+  faltaParaRevisar,
   necesitaFotoPropia,
 } from '@/lib/inventario/reglas'
 import { cn } from '@/lib/utils'
@@ -58,6 +61,7 @@ function Opciones<T extends string>({
   opciones,
   valor,
   onElegir,
+  onTocarMarcada,
   columnas,
 }: {
   leyenda: string
@@ -65,6 +69,8 @@ function Opciones<T extends string>({
   opciones: Array<{ id: T; nombre: string }>
   valor: T | null
   onElegir: (v: T) => void
+  /** Se tocó la opción que ya estaba marcada (un radio marcado no avisa el cambio): en lo precargado, la confirma. */
+  onTocarMarcada?: () => void
   columnas: string
 }) {
   return (
@@ -79,7 +85,15 @@ function Opciones<T extends string>({
               valor === o.id ? 'border-primary-600 bg-primary-50 font-medium text-primary-800' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50',
             )}
           >
-            <input type="radio" name={nombre} value={o.id} checked={valor === o.id} onChange={() => onElegir(o.id)} className="sr-only" />
+            <input
+              type="radio"
+              name={nombre}
+              value={o.id}
+              checked={valor === o.id}
+              onChange={() => onElegir(o.id)}
+              onClick={() => valor === o.id && onTocarMarcada?.()}
+              className="sr-only"
+            />
             {o.nombre}
           </label>
         ))}
@@ -88,6 +102,10 @@ function Opciones<T extends string>({
   )
 }
 
+/**
+ * La observación (o la descripción de una diferencia). Se guarda mientras se escribe (un momento después de la última
+ * tecla), al salir y al ocultarse la página. Lo que llega de Cofianza se muestra, salvo mientras se escribe aquí.
+ */
 function Observacion({
   valor,
   onGuardar,
@@ -105,6 +123,20 @@ function Observacion({
   // Solo al abrirla con el botón: una observación que ya estaba no se roba el foco.
   const [enfocar, setEnfocar] = useState(false)
   const [texto, setTexto] = useState(valor ?? '')
+  const [escribiendo, setEscribiendo] = useState(false)
+  const [visto, setVisto] = useState(valor)
+  if (valor !== visto) {
+    setVisto(valor)
+    if (!escribiendo) {
+      setTexto(valor ?? '')
+      if (valor) setAbierta(true)
+    }
+  }
+  const guardar = () => {
+    const limpio = texto.trim() || null
+    if (limpio !== (valor ?? null)) onGuardar(limpio)
+  }
+  const { programar, ya } = useGuardadoAlEscribir(guardar)
   if (!abierta && !siempre) {
     return (
       <button
@@ -118,10 +150,6 @@ function Observacion({
       </button>
     )
   }
-  const guardar = () => {
-    const limpio = texto.trim() || null
-    if (limpio !== (valor ?? null)) onGuardar(limpio)
-  }
   return (
     <div>
       <label htmlFor={id} className="mb-1 block text-xs font-medium text-gray-600">
@@ -133,8 +161,15 @@ function Observacion({
         maxLength={LARGO_OBSERVACION}
         rows={2}
         autoFocus={enfocar}
-        onChange={(e) => setTexto(e.target.value)}
-        onBlur={guardar}
+        onFocus={() => setEscribiendo(true)}
+        onChange={(e) => {
+          setTexto(e.target.value)
+          programar()
+        }}
+        onBlur={() => {
+          setEscribiendo(false)
+          ya()
+        }}
         className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-base focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30 sm:text-sm"
       />
     </div>
@@ -158,6 +193,7 @@ function EnLaEntrada({ el, onVerFoto }: { el: ElementoVista; onVerFoto: (f: Foto
       {fotos.length > 0 && (
         <FotosFila fotos={fotos} editable={false} nombre={`${el.nombre} en la entrada`} onVer={onVerFoto} onQuitar={() => undefined} />
       )}
+      <ObservacionesEntrada observaciones={el.observaciones_entrada} nombre={el.nombre} onVerFoto={onVerFoto} />
     </div>
   )
 }
@@ -166,10 +202,18 @@ export function ElementoCaptura({ el, comparativo = false, editable, onCambiar, 
   const nombreGrupo = useId()
   const fotosQueCuentan = el.fotos.filter((f) => f.estado !== 'rechazada').length
   const diferencia = comparativo && esDiferencia(el.comparacion) ? el.comparacion : null
+  // 7.7: en la corrección de una SALIDA, una diferencia que ya estaba solo se deja igual o se quita.
+  const marcaCambiada = diferencia ? diferenciaCambiada(diferencia, el.comparacion_previa) : null
   const faltaFoto = el.revisado && (comparativo ? diferencia !== null : necesitaFotoPropia(el)) && fotosQueCuentan === 0
   const porConfirmar = !comparativo && el.precargado && !el.revisado && el.estado !== null && el.limpieza !== null
   const nombreEstado = ESTADOS_ELEMENTO.find((e) => e.id === el.estado)?.nombre
   const nombreLimpieza = LIMPIEZAS.find((l) => l.id === el.limpieza)?.nombre
+  const falta = faltaParaRevisar(el, comparativo)
+  // Tocar la opción ya marcada confirma lo que hay, si con eso queda completo (lo precargado, 3.4).
+  const confirmarMarcada = () => {
+    if (el.revisado) return
+    if (comparativo ? el.comparacion : el.estado !== null && el.limpieza !== null) onCambiar({ revisado: true })
+  }
 
   return (
     <li id={`elemento-${el.id}`} className="scroll-mt-40 space-y-3 rounded-lg border border-gray-200 bg-white p-3">
@@ -181,7 +225,9 @@ export function ElementoCaptura({ el, comparativo = false, editable, onCambiar, 
             Revisado
           </span>
         ) : (
-          <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">Sin revisar</span>
+          <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">
+            {falta.charAt(0).toUpperCase() + falta.slice(1)}
+          </span>
         )}
       </div>
 
@@ -195,15 +241,21 @@ export function ElementoCaptura({ el, comparativo = false, editable, onCambiar, 
             opciones={COMPARACIONES}
             valor={el.comparacion ?? null}
             onElegir={(comparacion) => onCambiar({ comparacion })}
+            onTocarMarcada={confirmarMarcada}
             columnas="grid-cols-2 sm:grid-cols-3"
           />
           {diferencia && el.diferencia_previa === false && (
-            <p className="text-xs font-medium text-red-700">
+            <p className="text-xs font-medium text-red-700" role="alert">
               La salida que esta versión corrige no tenía una diferencia aquí: una corrección no puede agregarla.
             </p>
           )}
+          {diferencia && el.diferencia_previa !== false && marcaCambiada && (
+            <p className="text-xs font-medium text-red-700" role="alert">
+              {marcaCambiada.charAt(0).toUpperCase() + marcaCambiada.slice(1)}.
+            </p>
+          )}
           <Observacion
-            key={`${el.observacion ?? ''}-${diferencia ?? ''}`}
+            key={diferencia ?? 'sin-diferencia'}
             valor={el.observacion}
             etiqueta={diferencia ? `Describa ${NOMBRE_DIFERENCIA[diferencia]}` : 'Observación'}
             siempre={diferencia !== null}
@@ -215,8 +267,8 @@ export function ElementoCaptura({ el, comparativo = false, editable, onCambiar, 
           {porConfirmar && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-50 px-3 py-2">
               <p className="text-xs text-gray-700">
-                Viene del último inventario en firme: {nombreEstado?.toLowerCase()}, {nombreLimpieza?.toLowerCase()}. Revíselo y
-                confírmelo, o cámbielo.
+                Viene del último inventario en firme: {nombreEstado?.toLowerCase()}, {nombreLimpieza?.toLowerCase()}. Si sigue
+                igual, toque «Sin cambios».
               </p>
               <Button variante="secondary" tamano="sm" className="min-h-10" onClick={() => onCambiar({ revisado: true })}>
                 Sin cambios
@@ -229,6 +281,7 @@ export function ElementoCaptura({ el, comparativo = false, editable, onCambiar, 
             opciones={ESTADOS_ELEMENTO}
             valor={el.estado}
             onElegir={(estado) => onCambiar({ estado })}
+            onTocarMarcada={confirmarMarcada}
             columnas="grid-cols-2 sm:grid-cols-4"
           />
           <Opciones
@@ -237,6 +290,7 @@ export function ElementoCaptura({ el, comparativo = false, editable, onCambiar, 
             opciones={LIMPIEZAS}
             valor={el.limpieza}
             onElegir={(limpieza) => onCambiar({ limpieza })}
+            onTocarMarcada={confirmarMarcada}
             columnas="grid-cols-2"
           />
           <div className="flex items-center gap-3">
@@ -267,7 +321,7 @@ export function ElementoCaptura({ el, comparativo = false, editable, onCambiar, 
               </button>
             </div>
           </div>
-          <Observacion key={el.observacion ?? ''} valor={el.observacion} onGuardar={(observacion) => onCambiar({ observacion })} />
+          <Observacion valor={el.observacion} onGuardar={(observacion) => onCambiar({ observacion })} />
         </>
       ) : comparativo ? (
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">

@@ -32,7 +32,7 @@ export const esDeLaCuenta = (usuarioId: string | null | undefined, cuenta: strin
 
 /**
  * Al cerrar sesión: nadie queda anotado, se borran las copias de los inventarios que no tienen nada por enviar y la
- * página guardada para abrir sin señal. Lo que falta por enviar se queda en el teléfono hasta que esa misma cuenta
+ * página guardada para abrir sin señal. Lo que falta por enviar se queda en el celular hasta que esa misma cuenta
  * vuelva a entrar; a otra no se le muestra ni se le envía. No tarda más de 2 s: cerrar sesión no espera más.
  */
 export async function limpiarInventariosAlSalir(): Promise<void> {

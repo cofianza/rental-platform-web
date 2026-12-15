@@ -41,6 +41,7 @@ export const ACTION_LABELS: Record<string, string> = {
   inventario_tarea_responsable: 'Responsable de una tarea de inventario cambiado',
   inventario_tarea_no_aplica: 'Tarea de inventario marcada «No aplica»',
   inventario_tarea_reabierta: 'Tarea de inventario reabierta',
+  inventario_descartado: 'Inventario en captura descartado',
   fotos_reordered: 'Fotos reordenadas',
 
   // Solicitantes
@@ -294,6 +295,7 @@ export const ENTITY_LABELS: Record<string, string> = {
   migracion_lote: 'Lote de migración',
   migracion_fila: 'Contrato migrado',
   inventario_tarea: 'Tarea de inventario',
+  inventario: 'Inventario',
 }
 
 function toOption(value: string): { value: string; label: string } {
@@ -353,6 +355,7 @@ export const ACTION_GROUPS: Array<{
       'inventario_tarea_responsable',
       'inventario_tarea_no_aplica',
       'inventario_tarea_reabierta',
+      'inventario_descartado',
     ].map(toOption),
   },
   {

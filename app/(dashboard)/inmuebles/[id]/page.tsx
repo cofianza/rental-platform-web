@@ -78,6 +78,10 @@ export default function InmuebleDetailPage() {
   const [expedientesError, setExpedientesError] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<TabId>('info')
+  // Pestaña Inventario: si hay inventario base (sin él no se ofrece iniciar captación ni entrada) y, si la API dice que
+  // falta, se vuelve a cargar la sección.
+  const [hayBaseInventario, setHayBaseInventario] = useState<boolean | null>(null)
+  const [recargaBase, setRecargaBase] = useState(0)
   // Keep-alive del tab Contrato: se monta en la primera visita y luego solo se
   // oculta con CSS — evita re-pedir el preview compilado en cada entrada al tab.
   const [contratoTabVisitado, setContratoTabVisitado] = useState(false)
@@ -91,6 +95,7 @@ export default function InmuebleDetailPage() {
   // tareas de inventario de la Oficina Virtual enlazan con `?tab=inventario`.
   useEffect(() => {
     setContratoTabVisitado(false)
+    setHayBaseInventario(null)
     const q = new URLSearchParams(window.location.search)
     setActiveTab(q.has('compra_inventario') || q.get('tab') === 'inventario' ? 'inventario' : 'info')
   }, [id])
@@ -768,18 +773,25 @@ export default function InmuebleDetailPage() {
                 <div className="space-y-6">
                   {/* 9 y 10.1: lo que falta por tomar (sin tareas, no aparece). */}
                   <TareasInventarioSection inmuebleId={inmueble.id} puedeGestionar={isInmobiliaria && !isViewer} />
-                  <InventarioBaseSection
-                    inmuebleId={inmueble.id}
-                    tipoInmueble={inmueble.tipo}
-                    habitaciones={inmueble.habitaciones}
-                    banos={inmueble.banos}
-                    puedeEditar={(isAdmin || isOperador || isInmobiliaria) && !isViewer}
-                  />
+                  {/* Aquí lleva «Nuevo inventario» cuando falta el inventario base. */}
+                  <div id="inventario-base" className="scroll-mt-24">
+                    <InventarioBaseSection
+                      key={`${inmueble.id}-${recargaBase}`}
+                      inmuebleId={inmueble.id}
+                      tipoInmueble={inmueble.tipo}
+                      habitaciones={inmueble.habitaciones}
+                      banos={inmueble.banos}
+                      puedeEditar={(isAdmin || isOperador || isInmobiliaria) && !isViewer}
+                      onBase={setHayBaseInventario}
+                    />
+                  </div>
                   {/* Los toma el asesor de la inmobiliaria (2.4); Cofianza y Gerencia los consultan. */}
                   <InventariosSection
                     inmuebleId={inmueble.id}
                     puedeCapturar={isInmobiliaria && !isViewer}
                     verSaldo={isInmobiliaria}
+                    hayBase={hayBaseInventario}
+                    onSinBase={() => setRecargaBase((n) => n + 1)}
                   />
                 </div>
               )}

@@ -61,6 +61,7 @@ function situacion(
   f: IFirmaInventario,
   quien: string,
   asesor: string,
+  reenviable: boolean,
 ): { texto: string; tono: 'info' | 'ok' | 'alerta' } {
   switch (estado) {
     case 'en_observaciones':
@@ -74,7 +75,16 @@ function situacion(
       return { texto: `En firme${f.en_firme_en ? ` desde ${elDia(f.en_firme_en)}` : ''}.${asesor}`, tono: 'ok' }
     case 'sin_firma':
       return {
-        texto: `Venció el plazo${f.plazo_hasta ? ` (${formatDateTime(f.plazo_hasta)}, hora de Colombia)` : ''} sin la firma de ${quien}. Si firma después, queda en firme en ese momento.`,
+        texto: `Venció el plazo${f.plazo_hasta ? ` (${formatDateTime(f.plazo_hasta)}, hora de Colombia)` : ''} sin la firma ${quien.replace(/^el /, 'del ')}. Si firma después, queda en firme en ese momento.${
+          // Los recordatorios (6.3) salen mientras el envío siga abierto en la plataforma de firma.
+          f.intento?.estado === 'en_firma'
+            ? ` El envío sigue abierto: ${quien.replace(/^el /, 'al ')} le siguen llegando recordatorios.`
+            : f.intento?.estado === 'creando'
+              ? ' Se está enviando a firma otra vez; espere un momento.'
+              : reenviable
+                ? ' Para enviárselo otra vez, use «Cambiar datos y reenviar».'
+                : ''
+        }`,
         tono: 'alerta',
       }
     default:
@@ -82,7 +92,7 @@ function situacion(
         return { texto: 'Enviando a la plataforma de firma… Si algo falla, le llega un aviso.', tono: 'info' }
       return {
         texto: f.plazo_hasta
-          ? `Enviado a firmar. ${mayuscula(quien)} tiene hasta ${elDia(f.plazo_hasta)} para firmar y agregar observaciones con fotos; después firma el asesor por la inmobiliaria.`
+          ? `Enviado a firmar. ${mayuscula(quien)} tiene hasta ${elDia(f.plazo_hasta)} para firmar y agregar observaciones con fotos; cuando firme, firma el asesor por la inmobiliaria.`
           : 'Enviado a firmar.',
         tono: 'info',
       }
@@ -248,12 +258,24 @@ interface Props {
 export function FirmaInventario({ vista, firma, puedeReenviar, enLinea, onReenviar, onAbrirDocumento, onVerFoto }: Props) {
   const nombres = useMemo(() => nombresDeDestinos(vista), [vista])
   const intento = firma.intento
-  const fallo = !intento || intento.estado === 'fallido' || intento.estado === 'incompleto' || intento.estado === 'cancelado'
   const quien = quienFirmaInventario(vista, firma)
   const firmo = (q: 'firmante' | 'asesor') => intento?.firmantes.find((f) => f.quien === q)?.estado === 'firmado'
+  // Un proceso que venció con la firma de quien recibe no es un fallo: esa firma cuenta (el inventario ya va en
+  // observaciones o en firme); solo faltó la del asesor.
+  const firmoSinAsesor = intento?.estado === 'incompleto' && firmo('firmante') && (vista.estado === 'en_observaciones' || vista.estado === 'en_firme')
+  const fallo =
+    !intento || intento.estado === 'fallido' || (intento.estado === 'incompleto' && !firmoSinAsesor) || intento.estado === 'cancelado'
   const faltaAsesor = intento?.estado === 'en_firma' && firmo('firmante') && !firmo('asesor')
-  const s = situacion(vista.estado, firma, quien, faltaElAsesor(faltaAsesor, firma.documento_en_firme))
   const reenviable = puedeReenviar && firma.puede_reenviar
+  const s = situacion(
+    vista.estado,
+    firma,
+    quien,
+    firmoSinAsesor && !firmo('asesor')
+      ? ' El proceso de firma venció sin la firma del asesor por la inmobiliaria.'
+      : faltaElAsesor(faltaAsesor, firma.documento_en_firme),
+    reenviable,
+  )
 
   return (
     <section aria-labelledby="titulo-firma" className="space-y-3 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800">

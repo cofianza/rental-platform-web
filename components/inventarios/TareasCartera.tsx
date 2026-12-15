@@ -26,7 +26,7 @@ import { CLASE_CAMPO, Campo, ErrorConReintento, Paginador, Vacio, direccionInmue
 const POR_PAGINA = 20
 
 const VACIO: Record<FiltroTareasInventario, string> = {
-  abiertas: 'No hay tareas de inventario pendientes.',
+  abiertas: 'No hay tareas de inventario por hacer.',
   vencidas: 'No hay tareas de inventario vencidas.',
   hechas: 'Todavía no hay tareas hechas.',
   no_aplica: 'No hay tareas marcadas «No aplica».',
