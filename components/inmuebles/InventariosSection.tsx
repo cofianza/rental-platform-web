@@ -319,6 +319,12 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo }: Prop
                       >
                         {NOMBRE_ESTADO_INVENTARIO[i.estado]}
                       </span>
+                      {/* 6.7: solo Cofianza recibe el campo. */}
+                      {i.entrada_tardia && (
+                        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200">
+                          Inicio tardío
+                        </span>
+                      )}
                     </span>
                     <span className="mt-0.5 block text-xs text-gray-600">
                       Iniciado {formatDateTime(i.created_at)}

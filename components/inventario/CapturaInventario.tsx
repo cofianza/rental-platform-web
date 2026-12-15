@@ -46,7 +46,7 @@ import {
   type NuevaFoto,
   type VistaInventario,
 } from '@/hooks/useCapturaInventario'
-import { formatDateTime } from '@/lib/constants'
+import { formatDate, formatDateTime } from '@/lib/constants'
 import {
   NOMBRE_ESTADO_INVENTARIO,
   NOMBRE_TIPO_INVENTARIO,
@@ -57,7 +57,7 @@ import {
   rutaCaptura,
 } from '@/lib/inventario/reglas'
 import { cn } from '@/lib/utils'
-import type { DestinoFoto, IPendiente } from '@/types/inventario'
+import type { DestinoFoto, IEntradaTardia, IPendiente } from '@/types/inventario'
 
 interface CamaraAbierta {
   destino: DestinoFoto
@@ -327,6 +327,46 @@ function CorreccionEnCaptura({ vista }: { vista: VistaInventario }) {
       </p>
       <EnlaceVersion id={vista.reemplaza_a.id}>Ver la versión {vista.reemplaza_a.version}</EnlaceVersion>
     </section>
+  )
+}
+
+/**
+ * 6.7, solo Cofianza (la API no la manda a la inmobiliaria): si la ENTRADA se inició después del plazo desde la entrega
+ * del contrato. Se evaluó al cerrarla, con el contrato elegido; con uno escrito a mano no hay fecha que comparar.
+ */
+function EntradaTardia({ t, correccion }: { t: IEntradaTardia; correccion: boolean }) {
+  if (!t.evaluada) {
+    return (
+      <p className="flex items-start gap-2 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700">
+        <IconInfo className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+        No se evaluó si la entrada se inició a tiempo. Lo usual es que al cerrarla se hayan escrito el número y la fecha
+        del contrato en vez de elegirlo de los contratos de la plataforma.
+      </p>
+    )
+  }
+  // Se evaluó con el contrato elegido al cerrar; si después se reenvió a firma con otro, la marca no cambia.
+  const contrato = t.contrato_numero ? `El contrato N.º ${t.contrato_numero}, elegido al cerrarla,` : 'El contrato elegido al cerrarla'
+  const entrega =
+    t.origen === 'entrega'
+      ? `${contrato} registra la entrega el ${formatDate(t.fecha_entrega)}.`
+      : `${contrato} no registra una fecha de entrega aparte: se tomó su fecha de inicio (${formatDate(t.fecha_entrega)}).`
+  // En una corrección cuenta el inicio de la versión 1: es la misma entrada.
+  const inicio = `La entrada se inició el ${formatDate(t.inicio)}${correccion ? ' (versión 1)' : ''}`
+  if (!t.tardia) {
+    return (
+      <p className="text-sm text-gray-600">
+        Entrada iniciada a tiempo. {inicio}, con plazo hasta el {formatDate(t.plazo_hasta)}. {entrega}
+      </p>
+    )
+  }
+  return (
+    <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+      <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+      <span>
+        <span className="font-medium">Inicio tardío.</span> {inicio}, y el plazo para iniciarla era hasta el{' '}
+        {formatDate(t.plazo_hasta)}. {entrega}
+      </span>
+    </p>
   )
 }
 
@@ -668,6 +708,7 @@ export function CapturaInventario({ id }: { id: string }) {
             Van con borde naranja.
           </p>
         )}
+        {vista.entrada_tardia && vista.estado !== 'borrador' && <EntradaTardia t={vista.entrada_tardia} correccion={vista.version > 1} />}
 
         {vista.estado === 'borrador' && (
           <Pendientes

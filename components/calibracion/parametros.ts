@@ -450,17 +450,17 @@ const META_A5D: Record<string, MetaParametro> = {
     nota: 'Rige para los inventarios que salgan a firma desde el cambio: los ya enviados conservan el plazo que dice su documento.',
   },
   PLAZO_INVENTARIO_DIAS_HABILES: {
-    nombre: 'Plazo para iniciar el inventario de salida',
+    nombre: 'Plazo para iniciar el inventario de salida o de entrada',
     seccion: 'inventario',
     unidad: 'dias_habiles',
     queHace:
-      'Días hábiles, contados desde el día siguiente a la restitución del inmueble, para iniciar el inventario de salida. Fuera de ese plazo se puede hacer, pero queda marcado como fuera de plazo.',
+      'Días hábiles para iniciar el inventario de salida, contados desde el día siguiente a la restitución del inmueble, y el de entrada, contados desde el día siguiente a la fecha de entrega del contrato. Fuera de ese plazo se puede hacer, pero la salida queda marcada como fuera de plazo y la entrada, como tardía para el analista.',
     ejemplo: (v) =>
       v.PLAZO_INVENTARIO_DIAS_HABILES === 2
-        ? 'Con 2: si el inmueble se restituye un viernes, la salida se inicia a más tardar el martes (sin festivos de por medio); iniciada el miércoles, queda fuera de plazo.'
-        : `Con ${v.PLAZO_INVENTARIO_DIAS_HABILES}: la salida se inicia a más tardar ${v.PLAZO_INVENTARIO_DIAS_HABILES} días hábiles después de la restitución.`,
+        ? 'Con 2: si el inmueble se restituye un viernes, la salida se inicia a más tardar el martes (sin festivos de por medio); iniciada el miércoles, queda fuera de plazo. Igual la entrada de un contrato con entrega el viernes (si el contrato no registra la entrega aparte, cuenta su fecha de inicio).'
+        : `Con ${v.PLAZO_INVENTARIO_DIAS_HABILES}: la salida se inicia a más tardar ${v.PLAZO_INVENTARIO_DIAS_HABILES} días hábiles después de la restitución, y la entrada, ${v.PLAZO_INVENTARIO_DIAS_HABILES} días hábiles después de la entrega del contrato.`,
     rige: 'siempre',
-    nota: 'Rige para las salidas que se inicien desde el cambio: las ya iniciadas conservan la marca con que se iniciaron.',
+    nota: 'Rige para las salidas que se inicien y las entradas que se cierren desde el cambio: las ya iniciadas o cerradas conservan su marca.',
   },
   // Módulo de inventario v1.1, numerales 11.2, 11.3 y 12: precios del inventario (los fija la Gerencia).
   PRECIO_INVENTARIO_SUELTO: {

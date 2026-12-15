@@ -157,7 +157,26 @@ export interface IInventarioDetalle {
   diferencias?: IDiferenciaSalida[]
   /** 8.1, SALIDA e INSPECCION cerradas: el PDF comparativo (los que se firman lo traen en `firma`). */
   documento?: IDocumentoEnFirme | null
+  /** 6.7, solo Cofianza y ENTRADA cerrada: si se inició después del plazo desde la entrega del contrato. */
+  entrada_tardia?: IEntradaTardia
 }
+
+/**
+ * 6.7: se evalúa al cerrar la ENTRADA con el contrato elegido (fechas AAAA-MM-DD, Colombia). `origen` 'inicio' = el
+ * contrato no registra la entrega aparte y se tomó su fecha de inicio. Sin evaluar = contrato escrito a mano o sin fecha.
+ */
+export type IEntradaTardia =
+  | {
+      evaluada: true
+      tardia: boolean
+      inicio: string
+      fecha_entrega: string
+      origen: 'entrega' | 'inicio'
+      plazo_hasta: string
+      /** El contrato con que se evaluó (el elegido al cerrar); null si no se pudo leer o en una API anterior. */
+      contrato_numero?: string | null
+    }
+  | { evaluada: false }
 
 export interface IComparativo {
   /** La entrada (o ingreso total) en firme contra la que se compara. */
@@ -191,6 +210,8 @@ export interface IInventarioResumen {
   creado_por_nombre: string | null
   /** 8.1: ya tiene su PDF definitivo (también una versión reemplazada que estuvo en firme). Ausente en una API anterior. */
   pdf_listo?: boolean
+  /** 6.7, solo Cofianza: ENTRADA marcada tardía. */
+  entrada_tardia?: boolean
 }
 
 export interface IUbicacion {
