@@ -18,6 +18,12 @@
  * estarlo); la dirección lleva la ciudad (Itagüí, como el pie); la sección 8
  * explica cómo pedir la eliminación de los datos (ancla #eliminacion, la URL
  * que pide Meta).
+ *
+ * v1.5 (15-dic-2026): módulo de inventario (v1.1, numerales 5 y 6.3). Datos de los
+ * inventarios (fotos con hora y ubicación, observaciones) y su finalidad; el
+ * enlace para revisar los inventarios y sus recordatorios por WhatsApp
+ * (INVENTARIO_WHATSAPP_ENABLED en la API); la firma de los inventarios por el
+ * proveedor de firma electrónica.
  */
 
 import type { Metadata } from 'next'
@@ -41,7 +47,7 @@ export default function PrivacidadPage() {
         <header className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900">Política de Tratamiento de Datos Personales</h1>
           <p className="text-base text-gray-700 mt-1">COFIANZA S.A.S.</p>
-          <p className="text-sm text-gray-500 mt-2">Versión 1.4 · Actualizada el 14 de diciembre de 2026 · Conforme a la Ley 1581 de 2012 y Decreto 1377 de 2013</p>
+          <p className="text-sm text-gray-500 mt-2">Versión 1.5 · Actualizada el 15 de diciembre de 2026 · Conforme a la Ley 1581 de 2012 y Decreto 1377 de 2013</p>
         </header>
 
         <article className="prose prose-sm max-w-none text-gray-700 space-y-7 leading-relaxed">
@@ -76,6 +82,7 @@ export default function PrivacidadPage() {
               <li>Historial de pagos y comportamiento de obligaciones.</li>
               <li>Información de interacción digital, navegación o dispositivos.</li>
               <li>Número de celular y estado de los mensajes de WhatsApp que se le envían (ver sección 6).</li>
+              <li>Fotos del inmueble tomadas para los inventarios, con la hora y la ubicación del celular en el momento de tomarlas, y las observaciones que se agregan a esos inventarios.</li>
               <li>Datos biométricos o de validación de identidad, cuando sea necesario.</li>
             </ul>
           </section>
@@ -89,6 +96,7 @@ export default function PrivacidadPage() {
               <li>Evaluar el perfil de riesgo, comportamiento y capacidad de pago.</li>
               <li>Analizar, aprobar o rechazar solicitudes de productos o servicios.</li>
               <li>Administrar relaciones contractuales y obligaciones derivadas.</li>
+              <li>Elaborar, firmar y conservar los inventarios del inmueble (con sus fotos, la hora, la ubicación y las observaciones) como anexo del contrato, y comparar el estado del inmueble a la entrega y a la salida.</li>
               <li>Realizar procesos de facturación, recaudo y gestión de cartera.</li>
             </ul>
 
@@ -149,20 +157,21 @@ export default function PrivacidadPage() {
               <li>Enlaces para pagar el estudio y confirmación de otros pagos recibidos (por ejemplo, depósito o primer canon).</li>
               <li>Avisos sobre el avance y el resultado del estudio, incluida la invitación a un coarrendatario o segundo firmante.</li>
               <li>Citas para visitar inmuebles: solicitud, confirmación, reprogramación y cancelación.</li>
+              <li>Enlaces para revisar los inventarios del inmueble (de captación, de entrada o de ingreso) que el titular debe firmar y agregarles observaciones con fotos dentro del plazo, y recordatorios mientras no los firme.</li>
               <li>Avisos a propietarios e inmobiliarias sobre las personas interesadas en sus inmuebles, con el nombre, el celular, el correo y el mensaje que esa persona dejó, y sobre los estudios que gestionan.</li>
               <li>Recordatorios de cánones de arrendamiento vencidos (mora) y avisos sobre su cobro.</li>
             </ul>
             <p className="mt-3">
-              Para entregar cada mensaje, Meta recibe el número de celular del destinatario y el contenido del mensaje, que puede incluir datos del destinatario y de otras personas del mismo trámite: nombres, la dirección del inmueble, la fecha de una cita, el valor de un canon vencido, el canon aprobado en un estudio, los datos de contacto que dejó una persona interesada en un inmueble o un enlace. Meta actúa como encargado del tratamiento por cuenta de COFIANZA y puede tratar esta información en servidores ubicados fuera de Colombia. El uso que el titular haga de WhatsApp se rige, además, por las condiciones y la política de privacidad de WhatsApp.
+              Para entregar cada mensaje, Meta recibe el número de celular del destinatario y el contenido del mensaje, que puede incluir datos del destinatario y de otras personas del mismo trámite: nombres, el nombre de la inmobiliaria, la dirección del inmueble, la fecha de una cita, el plazo para firmar un inventario, el valor de un canon vencido, el canon aprobado en un estudio, los datos de contacto que dejó una persona interesada en un inmueble o un enlace. Meta actúa como encargado del tratamiento por cuenta de COFIANZA y puede tratar esta información en servidores ubicados fuera de Colombia. El uso que el titular haga de WhatsApp se rige, además, por las condiciones y la política de privacidad de WhatsApp.
             </p>
             <p className="mt-3">
-              Además, para la firma electrónica del contrato de arrendamiento, el proveedor de firma electrónica de COFIANZA envía por WhatsApp, desde su propia línea, el enlace para firmar y el código de verificación al celular de cada firmante, y actúa como encargado del tratamiento por cuenta de COFIANZA.
+              Además, para la firma electrónica del contrato de arrendamiento y de los inventarios del inmueble, el proveedor de firma electrónica de COFIANZA envía por WhatsApp, desde su propia línea, el enlace para firmar y el código de verificación al celular de cada firmante, y actúa como encargado del tratamiento por cuenta de COFIANZA.
             </p>
             <p className="mt-3">
               De los avisos que Meta le envía, COFIANZA solo usa y guarda el estado de cada mensaje (enviado, entregado, leído o fallido, con el código de error si falló), para confirmar que el aviso llegó y para que el equipo de COFIANZA sepa cuándo no se entregó. El número desde el que se envían estos avisos no recibe respuestas: lo que se escriba a ese número no se lee ni se guarda. Para consultas, el titular puede escribir a <a href="mailto:hola@cofianza.co" className="text-primary-600 underline">hola@cofianza.co</a> o al WhatsApp de atención <a href={`https://wa.me/${CONTACTO_COFIANZA.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-primary-600 underline">{CONTACTO_COFIANZA.whatsappVisible}</a>; lo que escriba por ese canal lo atiende el equipo de COFIANZA y se trata conforme a esta política.
             </p>
             <p className="mt-3">
-              El titular puede pedir en cualquier momento que no se le envíen avisos por WhatsApp escribiendo a <a href="mailto:hola@cofianza.co" className="text-primary-600 underline">hola@cofianza.co</a> o al WhatsApp de atención <a href={`https://wa.me/${CONTACTO_COFIANZA.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-primary-600 underline">{CONTACTO_COFIANZA.whatsappVisible}</a>. Los avisos que también se envían por correo electrónico o se muestran en la plataforma le seguirán llegando por esos medios. Algunos avisos y pasos solo se hacen por WhatsApp, como los recordatorios de cánones vencidos y la firma electrónica del contrato de arrendamiento; en ese caso, COFIANZA le indicará en su respuesta cómo continuar.
+              El titular puede pedir en cualquier momento que no se le envíen avisos por WhatsApp escribiendo a <a href="mailto:hola@cofianza.co" className="text-primary-600 underline">hola@cofianza.co</a> o al WhatsApp de atención <a href={`https://wa.me/${CONTACTO_COFIANZA.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-primary-600 underline">{CONTACTO_COFIANZA.whatsappVisible}</a>. Los avisos que también se envían por correo electrónico o se muestran en la plataforma le seguirán llegando por esos medios. Algunos avisos y pasos solo se hacen por WhatsApp, como los recordatorios de cánones vencidos y la firma electrónica del contrato de arrendamiento y de los inventarios; en ese caso, COFIANZA le indicará en su respuesta cómo continuar.
             </p>
           </section>
 
