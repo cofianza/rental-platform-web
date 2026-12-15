@@ -25,6 +25,8 @@
  * (INVENTARIO_WHATSAPP_ENABLED en la API); la firma de los inventarios por el
  * proveedor de firma electrónica; su conservación (v1.1, 8.5). El estado del
  * WhatsApp del enlace queda en el registro de auditoría del inventario (secciones 5 y 6).
+ * La sección 5 excluye los datos de los inventarios de la circulación comercial (como
+ * los de WhatsApp): solo para las finalidades del inventario.
  */
 
 import type { Metadata } from 'next'
@@ -147,6 +149,9 @@ export default function PrivacidadPage() {
             </p>
             <p className="mt-3">
               Lo dispuesto en esta sección no se aplica a la información que COFIANZA obtiene a través de WhatsApp o de otros servicios de Meta, descrita en la sección 6 (el estado de los mensajes enviados y lo que el titular escriba al WhatsApp de atención): esa información se usa solo para enviar los avisos del servicio, dejar constancia de su envío y atender al titular. COFIANZA no la vende, no la cede ni la comparte con los terceros enumerados en esta sección, ni la usa para publicidad, segmentación o perfilamiento.
+            </p>
+            <p className="mt-3">
+              Lo dispuesto en esta sección tampoco se aplica a la información de los inventarios del inmueble descrita en la sección 3 (las fotos con su fecha, hora, ubicación e identificador del dispositivo, las observaciones y el registro de auditoría con la dirección IP y el navegador): esa información se usa solo para las finalidades de los inventarios descritas en la sección 4. COFIANZA la entrega solo a las partes del contrato, a quienes firman el inventario y a la inmobiliaria, a los encargados que la tratan por su cuenta para prestar el servicio (como el proveedor de firma electrónica) y a las autoridades que la pidan conforme a la ley o ante quienes deba presentarse en una reclamación derivada del contrato. No la vende, no la cede ni la comparte con los demás terceros enumerados en esta sección, ni la usa para publicidad, segmentación o perfilamiento.
             </p>
           </section>
 
