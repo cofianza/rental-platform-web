@@ -4,7 +4,9 @@
  * Captura de un inventario (módulo de inventario v1.1, numeral 5) que funciona sin conexión (2.2): cada cambio y cada
  * foto se guarda primero en el teléfono y se envía a Cofianza cuando hay señal. Lo que se ve es la última copia de
  * Cofianza con lo guardado encima; lo que falta para cerrar se calcula aquí con las mismas reglas de la API.
- * Cerrar y corregir (6.1) necesitan conexión: se cierra solo lo que ya llegó a Cofianza.
+ * Cerrar y corregir (6.1) necesitan conexión: se cierra solo lo que ya llegó a Cofianza. En la SALIDA y la INSPECCION
+ * (7) cada elemento se marca frente a la entrada; la diferencia de la lectura, las llaves que faltan y las diferencias
+ * de la salida también se calculan aquí con lo guardado.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
@@ -30,7 +32,14 @@ import {
 } from '@/lib/inventario/almacen'
 import { huellaSha256, mensajeGuardado, type CuadroTomado } from '@/lib/inventario/camara'
 import { cuentaAnotada, esDeLaCuenta } from '@/lib/inventario/cuenta'
-import { pendientesDeCierre, rutaCaptura } from '@/lib/inventario/reglas'
+import {
+  diferenciaLectura,
+  diferenciasDeSalida,
+  esComparativo,
+  llavesFaltantes,
+  pendientesDeCierre,
+  rutaCaptura,
+} from '@/lib/inventario/reglas'
 import { pedirAlmacenamientoPersistente, prepararSinConexion, type PreparacionSinConexion } from '@/lib/inventario/sinConexion'
 import { enviarGuardado, type FinEnvio } from '@/lib/inventario/sincronizar'
 import { ApiClientError } from '@/lib/api'
@@ -40,6 +49,7 @@ import { inventariosService } from '@/services/inventariosService'
 import { useAuthStore } from '@/stores/auth.store'
 import type { IUser } from '@/types/auth'
 import type {
+  Comparacion,
   CualDocumentoInventario,
   DestinoFoto,
   EstadoElemento,
@@ -147,6 +157,7 @@ function armarVista(d: IInventarioDetalle, cambios: CambioGuardado[], locales: F
     ]
   }
 
+  const comparativo = esComparativo(d.tipo)
   const espacios: EspacioVista[] = d.espacios.map((e) => ({
     ...e,
     fotos: fotos(e.fotos, e.id),
@@ -168,7 +179,9 @@ function armarVista(d: IInventarioDetalle, cambios: CambioGuardado[], locales: F
       .filter((c) => !quitarContadores.has(c.id))
       .map((c) => {
         const cambio = contadores.get(c.id)
-        return { ...c, ...(cambio ? cambio.datos : {}), fotos: fotos(c.fotos, c.id), enServidor: true, sinEnviar: Boolean(cambio) }
+        const v = { ...c, ...(cambio ? cambio.datos : {}), fotos: fotos(c.fotos, c.id), enServidor: true, sinEnviar: Boolean(cambio) }
+        // 7.3: con la lectura guardada en el teléfono, no con la que tenía Cofianza.
+        return comparativo && c.entrada ? { ...v, diferencia: diferenciaLectura(c.entrada.lectura, v.lectura) } : v
       }),
     ...nuevos(contadores, idsContadores).map((c) => ({ ...c.datos, fotos: fotos([], c.datos.id), enServidor: false, sinEnviar: true })),
   ]
@@ -179,13 +192,16 @@ function armarVista(d: IInventarioDetalle, cambios: CambioGuardado[], locales: F
       .filter((l) => !quitarLlaves.has(l.id))
       .map((l) => {
         const cambio = llaves.get(l.id)
-        return { ...l, ...(cambio ? cambio.datos : {}), fotos: fotos(l.fotos, l.id), enServidor: true, sinEnviar: Boolean(cambio) }
+        const v = { ...l, ...(cambio ? cambio.datos : {}), fotos: fotos(l.fotos, l.id), enServidor: true, sinEnviar: Boolean(cambio) }
+        return comparativo && l.entrada ? { ...v, faltan: llavesFaltantes(l.entrada.cantidad, v.cantidad) } : v
       }),
     ...nuevos(llaves, idsLlaves).map((l) => ({ ...l.datos, fotos: fotos([], l.datos.id), enServidor: false, sinEnviar: true })),
   ]
 
+  const llavesParaReglas = vistaLlaves.map((l) => ({ ...l, fotos: cuentan(l.fotos), entregada: l.entrada?.cantidad ?? null }))
   const pendientes = pendientesDeCierre(
     {
+      comparativo,
       espacios: espacios.map((e) => ({
         id: e.id,
         nombre: e.nombre,
@@ -193,12 +209,20 @@ function armarVista(d: IInventarioDetalle, cambios: CambioGuardado[], locales: F
         elementos: e.elementos.map((el) => ({ ...el, fotos: cuentan(el.fotos) })),
       })),
       contadores: vistaContadores.map((c) => ({ ...c, fotos: cuentan(c.fotos) })),
-      llaves: vistaLlaves.map((l) => ({ ...l, fotos: cuentan(l.fotos) })),
+      llaves: llavesParaReglas,
     },
     d.parametros.fotos_minimas_espacio,
   )
 
-  return { ...d, espacios, contadores: vistaContadores, llaves: vistaLlaves, pendientes }
+  return {
+    ...d,
+    espacios,
+    contadores: vistaContadores,
+    llaves: vistaLlaves,
+    pendientes,
+    // 7.8: en la SALIDA, con lo guardado en el teléfono (cerrada, son las mismas que calculó Cofianza).
+    ...(d.tipo === 'salida' ? { diferencias: diferenciasDeSalida({ espacios, llaves: llavesParaReglas }) } : {}),
+  }
 }
 
 export interface NuevaFoto {
@@ -231,15 +255,29 @@ function conservarEnlaces(
       if (f.url) enlaces.set(f.id, { url: f.url, desde: ahora })
       return f
     })
+  // Las de la entrada (SALIDA e INSPECCION) también: son la referencia de la cámara.
   const resultado: IInventarioDetalle = {
     ...detalle,
     espacios: detalle.espacios.map((e) => ({
       ...e,
       fotos: fijar(e.fotos),
-      elementos: e.elementos.map((el) => ({ ...el, fotos: fijar(el.fotos) })),
+      ...(e.entrada_fotos ? { entrada_fotos: fijar(e.entrada_fotos) } : {}),
+      elementos: e.elementos.map((el) => ({
+        ...el,
+        fotos: fijar(el.fotos),
+        ...(el.entrada ? { entrada: { ...el.entrada, fotos: fijar(el.entrada.fotos) } } : {}),
+      })),
     })),
-    contadores: detalle.contadores.map((c) => ({ ...c, fotos: fijar(c.fotos) })),
-    llaves: detalle.llaves.map((l) => ({ ...l, fotos: fijar(l.fotos) })),
+    contadores: detalle.contadores.map((c) => ({
+      ...c,
+      fotos: fijar(c.fotos),
+      ...(c.entrada ? { entrada: { ...c.entrada, fotos: fijar(c.entrada.fotos) } } : {}),
+    })),
+    llaves: detalle.llaves.map((l) => ({
+      ...l,
+      fotos: fijar(l.fotos),
+      ...(l.entrada ? { entrada: { ...l.entrada, fotos: fijar(l.entrada.fotos) } } : {}),
+    })),
   }
   for (const id of enlaces.keys()) if (!vistas.has(id)) enlaces.delete(id)
   return resultado
@@ -506,25 +544,36 @@ export function useCapturaInventario(id: string) {
     [programarEnvio, releer],
   )
 
+  const comparativo = detalle ? esComparativo(detalle.tipo) : false
   const cambiarElemento = useCallback(
     (
       el: ElementoVista,
-      cambio: Partial<{ estado: EstadoElemento; limpieza: Limpieza; cantidad: number; observacion: string | null; revisado: boolean }>,
+      cambio: Partial<{
+        estado: EstadoElemento
+        limpieza: Limpieza
+        comparacion: Comparacion
+        cantidad: number
+        observacion: string | null
+        revisado: boolean
+      }>,
     ) => {
       const datos = {
         id: el.id,
         estado: cambio.estado ?? el.estado,
         limpieza: cambio.limpieza ?? el.limpieza,
+        comparacion: cambio.comparacion ?? el.comparacion ?? null,
         cantidad: cambio.cantidad ?? el.cantidad,
         observacion: cambio.observacion !== undefined ? cambio.observacion : el.observacion,
         revisado: false,
         editado_en: new Date().toISOString(),
       }
-      // Revisado = con estado y limpieza; «Sin cambios» lo confirma con lo precargado (3.4).
-      datos.revisado = cambio.revisado ?? (datos.estado !== null && datos.limpieza !== null)
+      // Revisado = con estado y limpieza (en la SALIDA y la INSPECCION, con su marca frente a la entrada, 7.2);
+      // «Sin cambios» lo confirma con lo precargado (3.4).
+      datos.revisado =
+        cambio.revisado ?? (comparativo ? datos.comparacion !== null : datos.estado !== null && datos.limpieza !== null)
       return escribirCambio({ clave: claveCambio(id, 'elemento', el.id), inventario_id: id, tipo: 'elemento', datos })
     },
-    [escribirCambio, id],
+    [comparativo, escribirCambio, id],
   )
 
   const guardarContador = useCallback(
@@ -543,7 +592,7 @@ export function useCapturaInventario(id: string) {
   )
 
   const guardarLlave = useCallback(
-    (l: { id?: string; tipo: TipoLlave; descripcion: string | null; cantidad: number }) => {
+    (l: { id?: string; tipo: TipoLlave; descripcion: string | null; cantidad: number | null }) => {
       const llaveId = l.id ?? crypto.randomUUID()
       const previo = cambios.find((x) => x.clave === claveCambio(id, 'llave', llaveId))
       return escribirCambio({
@@ -679,7 +728,9 @@ export function useCapturaInventario(id: string) {
       // El envío a la plataforma de firma sigue en segundo plano: si falla, la API avisa (campana).
       toast.success(
         !firma
-          ? 'Inventario cerrado.'
+          ? comparativo
+            ? 'Inventario cerrado. Se está generando su PDF.'
+            : 'Inventario cerrado.'
           : cerrado.firma?.intento
             ? 'Inventario cerrado. Se está enviando a firmar: si algo falla, le llega un aviso.'
             : 'Inventario cerrado. No se pudo enviar a firmar: reenvíelo desde aquí.',
@@ -691,7 +742,7 @@ export function useCapturaInventario(id: string) {
       if (e instanceof ApiClientError && e.statusCode === 409) void sincronizar()
       return false
     }
-  }, [id, ponerCopia, sincronizar])
+  }, [comparativo, id, ponerCopia, sincronizar])
 
   /** 6.2: los contratos para elegir el del anexo, los datos del asesor y los del último envío. Lanza si no se pudo. */
   const datosFirma = useCallback((): Promise<IDatosParaFirmar> => inventariosService.datosFirma(id), [id])

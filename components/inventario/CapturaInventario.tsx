@@ -5,6 +5,7 @@
  * guarda en el celular y se envía cuando vuelve la señal, con la página abierta. Cofianza y quien solo consulta la ven en lectura.
  * Al terminar, el asesor lo cierra; cerrado no se edita y una corrección es una versión nueva con su motivo (6.1).
  * CAPTACION y ENTRADA se envían a firmar al cerrarlos, con el contrato del que son anexo y quién firma (6.2 a 6.5).
+ * SALIDA e INSPECCION (7) se comparan con la entrada, no se firman y al cerrarlas quedan CERRADO con su PDF comparativo.
  */
 
 import { useCallback, useId, useMemo, useState } from 'react'
@@ -34,6 +35,7 @@ import { ElementoCaptura } from '@/components/inventario/ElementoCaptura'
 import { FirmaDialog } from '@/components/inventario/FirmaDialog'
 import { DocumentoEnFirme, FirmaInventario, quienFirmaInventario } from '@/components/inventario/FirmaInventario'
 import { FotosFila, VisorFoto } from '@/components/inventario/FotosInventario'
+import { DiferenciasSalida, DocumentoComparativo, ResumenComparativo } from '@/components/inventario/SalidaInventario'
 import {
   useCapturaInventario,
   type EspacioVista,
@@ -43,7 +45,14 @@ import {
   type VistaInventario,
 } from '@/hooks/useCapturaInventario'
 import { formatDateTime } from '@/lib/constants'
-import { NOMBRE_ESTADO_INVENTARIO, NOMBRE_TIPO_INVENTARIO, plural, requiereFirma, rutaCaptura } from '@/lib/inventario/reglas'
+import {
+  NOMBRE_ESTADO_INVENTARIO,
+  NOMBRE_TIPO_INVENTARIO,
+  esComparativo,
+  plural,
+  requiereFirma,
+  rutaCaptura,
+} from '@/lib/inventario/reglas'
 import { cn } from '@/lib/utils'
 import type { DestinoFoto, IPendiente } from '@/types/inventario'
 
@@ -51,6 +60,27 @@ interface CamaraAbierta {
   destino: DestinoFoto
   destino_id: string
   titulo: string
+  /** 7.1: las fotos de la entrada de lo mismo (SALIDA e INSPECCION). */
+  referencias: Array<{ id: string; url: string | null }>
+}
+
+/** 7.1: las fotos de la entrada del espacio, elemento, contador o llaves que se va a fotografiar. */
+function referenciasDe(vista: VistaInventario, destino: DestinoFoto, destinoId: string): CamaraAbierta['referencias'] {
+  if (!esComparativo(vista.tipo)) return []
+  switch (destino) {
+    case 'espacio':
+      return vista.espacios.find((e) => e.id === destinoId)?.entrada_fotos ?? []
+    case 'elemento':
+      for (const e of vista.espacios) {
+        const el = e.elementos.find((x) => x.id === destinoId)
+        if (el) return el.entrada?.fotos ?? []
+      }
+      return []
+    case 'contador':
+      return vista.contadores.find((c) => c.id === destinoId)?.entrada?.fotos ?? []
+    default:
+      return vista.llaves.find((l) => l.id === destinoId)?.entrada?.fotos ?? []
+  }
 }
 
 /** Lo que queda en el celular sin enviar, en palabras: «1 cambio y 3 fotos». */
@@ -153,6 +183,7 @@ function Pendientes({
   porEnviar,
   onIr,
   cierre,
+  comparativo,
 }: {
   pendientes: IPendiente[]
   /** Lo que sigue en el celular sin enviar, en palabras (vacío = nada). */
@@ -160,6 +191,8 @@ function Pendientes({
   onIr: (p: IPendiente) => void
   /** Quien captura: el botón de cerrar y, si hoy no se puede, por qué. */
   cierre: Cierre | null
+  /** SALIDA o INSPECCION: cada elemento se marca frente a la entrada. */
+  comparativo: boolean
 }) {
   const [todos, setTodos] = useState(false)
   if (pendientes.length === 0) {
@@ -168,7 +201,9 @@ function Pendientes({
         <p className="flex items-start gap-2">
           <IconCheckCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <span>
-            No falta nada: cada elemento está revisado y con las fotos que necesita.
+            {comparativo
+              ? 'No falta nada: cada elemento está comparado con la entrada y cada diferencia tiene su foto y su descripción.'
+              : 'No falta nada: cada elemento está revisado y con las fotos que necesita.'}
             {porEnviar && ` Todavía hay ${porEnviar} por enviar a Cofianza.`}
           </span>
         </p>
@@ -418,6 +453,11 @@ export function CapturaInventario({ id }: { id: string }) {
     [camara, guardarFoto],
   )
   const cerrarCamara = useCallback(() => setCamara(null), [])
+  const abrirCamara = useCallback(
+    (destino: DestinoFoto, destinoId: string, titulo: string) =>
+      setCamara(vista ? { destino, destino_id: destinoId, titulo, referencias: referenciasDe(vista, destino, destinoId) } : null),
+    [vista],
+  )
   const cerrarVisor = useCallback(() => setVisor(null), [])
 
   if (c.cargando && !vista) {
@@ -471,19 +511,25 @@ export function CapturaInventario({ id }: { id: string }) {
             ? { texto: 'Revisando con Cofianza…' }
             : null
   const seFirma = requiereFirma(vista.tipo)
+  const comparativo = esComparativo(vista.tipo)
+  const esSalida = vista.tipo === 'salida'
   const cierre: Cierre | null = editable
     ? { motivo: motivoNoCierra, onCerrar: () => (seFirma ? setFirmaDialog('cerrar') : setConfirmarCierre(true)) }
     : null
+  // 7.7 y 7.9: la salida y la inspección quedan cerradas (sin firma) y se genera su PDF comparativo.
+  const despuesDelCierre = comparativo
+    ? ` Se genera el PDF que compara cada foto con la de la entrada.${esSalida ? ' Las diferencias quedan registradas y después no se pueden agregar otras.' : ''}`
+    : ''
   const avisoCierre = vista.reemplaza_a
-    ? `Después de cerrarlo ya no se puede cambiar, y la versión ${vista.reemplaza_a.version} queda reemplazada por esta. Las dos se conservan. Si luego hay que corregir algo, se hace otra versión con su motivo.`
-    : 'Después de cerrarlo ya no se puede cambiar. Si luego hay que corregir algo, se hace una versión nueva con su motivo, y esta se conserva.'
+    ? `Después de cerrarlo ya no se puede cambiar, y la versión ${vista.reemplaza_a.version} queda reemplazada por esta. Las dos se conservan.${despuesDelCierre} Si luego hay que corregir algo, se hace otra versión con su motivo.`
+    : `Después de cerrarlo ya no se puede cambiar.${despuesDelCierre} Si luego hay que corregir algo, se hace una versión nueva con su motivo, y esta se conserva.`
   // Cerrado (desde otro celular) con algo de este sin enviar: ya no puede llegar.
   const quedo = { cambios: c.porEnviar.cambios, fotos: c.porEnviar.fotos + c.porEnviar.rechazadas }
   const quedoTexto = vista.estado !== 'borrador' ? porEnviarTexto(quedo) : ''
   const fotoProps = {
     onVerFoto: setVisor,
     onQuitarFoto: setFotoAQuitar,
-    onTomarFoto: (destino: DestinoFoto) => (destinoId: string, titulo: string) => setCamara({ destino, destino_id: destinoId, titulo }),
+    onTomarFoto: (destino: DestinoFoto) => (destinoId: string, titulo: string) => abrirCamara(destino, destinoId, titulo),
   }
 
   return (
@@ -559,6 +605,10 @@ export function CapturaInventario({ id }: { id: string }) {
           </div>
         )}
         {vista.estado === 'borrador' && <CorreccionEnCaptura vista={vista} />}
+        {comparativo && <ResumenComparativo vista={vista} />}
+        {comparativo && vista.documento && vista.estado !== 'borrador' && (
+          <DocumentoComparativo d={vista.documento} enLinea={c.enLinea} onAbrir={() => c.abrirDocumento('en_firme')} />
+        )}
         {quedoTexto && (
           <section className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <p className="flex items-start gap-2">
@@ -597,8 +647,10 @@ export function CapturaInventario({ id }: { id: string }) {
             porEnviar={porEnviarTexto(c.porEnviar)}
             onIr={ir}
             cierre={cierre}
+            comparativo={comparativo}
           />
         )}
+        {esSalida && vista.diferencias && <DiferenciasSalida diferencias={vista.diferencias} cerrada={vista.estado !== 'borrador'} />}
 
         <section aria-labelledby="titulo-espacios" className="space-y-2">
           <h2 id="titulo-espacios" className="text-base font-semibold text-gray-900">
@@ -613,9 +665,10 @@ export function CapturaInventario({ id }: { id: string }) {
                 pendientes={pendientesPorEspacio.get(espacio.id) ?? 0}
                 fotosMinimas={vista.parametros.fotos_minimas_espacio}
                 editable={editable}
+                comparativo={comparativo}
                 onAlternar={() => alternar(espacio.id)}
                 onCambiarElemento={c.cambiarElemento}
-                onTomarFoto={(destino, destinoId, titulo) => setCamara({ destino, destino_id: destinoId, titulo })}
+                onTomarFoto={abrirCamara}
                 onVerFoto={setVisor}
                 onQuitarFoto={setFotoAQuitar}
               />
@@ -625,6 +678,7 @@ export function CapturaInventario({ id }: { id: string }) {
 
         <ContadoresSeccion
           contadores={vista.contadores}
+          comparativo={comparativo}
           editable={editable}
           onGuardar={(x) => void c.guardarContador(x)}
           onQuitar={c.quitarContador}
@@ -635,6 +689,8 @@ export function CapturaInventario({ id }: { id: string }) {
 
         <LlavesSeccion
           llaves={vista.llaves}
+          comparativo={comparativo}
+          salida={esSalida}
           editable={editable}
           onGuardar={(x) => void c.guardarLlave(x)}
           onQuitar={c.quitarLlave}
@@ -662,6 +718,7 @@ export function CapturaInventario({ id }: { id: string }) {
           ladoMaximo={vista.parametros.foto_lado_maximo}
           onGuardar={guardarDesdeCamara}
           onCerrar={cerrarCamara}
+          referencias={camara.referencias}
         />
       )}
       {visor && <VisorFoto foto={visor} onCerrar={cerrarVisor} />}
@@ -752,7 +809,9 @@ export function CapturaInventario({ id }: { id: string }) {
           return lista
         }}
         title="Corregir con una versión nueva"
-        descripcion={`Se crea la versión ${vista.version + 1}, en captura, con todo lo de esta: corrija ahí lo que haga falta y ciérrela. Al cerrarla, esta queda reemplazada; las dos se conservan.`}
+        descripcion={`Se crea la versión ${vista.version + 1}, en captura, con todo lo de esta: corrija ahí lo que haga falta y ciérrela. Al cerrarla, esta queda reemplazada; las dos se conservan.${
+          esSalida ? ' La corrección no puede agregar diferencias que esta salida no tenga.' : ''
+        }`}
         label="Motivo de la corrección"
         placeholder="Ej.: la lectura del contador de agua quedó mal anotada."
         confirmLabel="Crear versión nueva"
@@ -769,6 +828,7 @@ function EspacioCaptura({
   pendientes,
   fotosMinimas,
   editable,
+  comparativo,
   onAlternar,
   onCambiarElemento,
   onTomarFoto,
@@ -780,6 +840,7 @@ function EspacioCaptura({
   pendientes: number
   fotosMinimas: number
   editable: boolean
+  comparativo: boolean
   onAlternar: () => void
   onCambiarElemento: ReturnType<typeof useCapturaInventario>['cambiarElemento']
   onTomarFoto: (destino: DestinoFoto, destinoId: string, titulo: string) => void
@@ -787,6 +848,13 @@ function EspacioCaptura({
   onQuitarFoto: (f: FotoVista) => void
 }) {
   const revisados = espacio.elementos.filter((e) => e.revisado).length
+  // 7.1: las fotos generales del espacio en la entrada (solo para verlas).
+  const fotosEntrada: FotoVista[] = (espacio.entrada_fotos ?? []).map((f) => ({
+    id: f.id,
+    url: f.url,
+    estado: 'en_cofianza',
+    capturada_en: f.capturada_en,
+  }))
   const fotos = espacio.fotos.filter((f) => f.estado !== 'rechazada').length
   const panel = `espacio-panel-${espacio.id}`
   return (
@@ -801,7 +869,7 @@ function EspacioCaptura({
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium text-gray-900">{espacio.nombre}</span>
           <span className="block text-xs text-gray-600">
-            {revisados} de {plural(espacio.elementos.length, 'elemento revisado', 'elementos revisados')} ·{' '}
+            {revisados} de {plural(espacio.elementos.length, comparativo ? 'elemento comparado' : 'elemento revisado', comparativo ? 'elementos comparados' : 'elementos revisados')} ·{' '}
             {Math.min(fotos, fotosMinimas)} de {plural(fotosMinimas, 'foto general', 'fotos generales')}
           </span>
         </span>
@@ -834,6 +902,18 @@ function EspacioCaptura({
               onQuitar={onQuitarFoto}
             />
           </div>
+          {comparativo && fotosEntrada.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-gray-600">Fotos generales en la entrada</p>
+              <FotosFila
+                fotos={fotosEntrada}
+                editable={false}
+                nombre={`${espacio.nombre} en la entrada`}
+                onVer={onVerFoto}
+                onQuitar={() => undefined}
+              />
+            </div>
+          )}
           {espacio.elementos.length === 0 ? (
             <p className="text-sm text-gray-600">Este espacio no tiene elementos.</p>
           ) : (
@@ -842,6 +922,7 @@ function EspacioCaptura({
                 <ElementoCaptura
                   key={el.id}
                   el={el}
+                  comparativo={comparativo}
                   editable={editable}
                   onCambiar={(cambio) => void onCambiarElemento(el, cambio)}
                   onTomarFoto={() => onTomarFoto('elemento', el.id, `${espacio.nombre} · ${el.nombre}`)}

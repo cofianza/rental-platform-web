@@ -2,7 +2,8 @@
 
 /**
  * Un elemento del inventario (5.1): estado, limpieza, cantidad, observación y fotos. Lo precargado del último
- * inventario en firme se confirma con «Sin cambios» (3.4).
+ * inventario en firme se confirma con «Sin cambios» (3.4). En la SALIDA y la INSPECCION (7.2) se marca frente a la
+ * entrada, que se muestra con sus fotos: daño, faltante y suciedad piden una foto nueva y su descripción.
  */
 
 import { useId, useState } from 'react'
@@ -10,9 +11,17 @@ import { IconCheck, IconMinus, IconPlus } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import { FotosFila } from '@/components/inventario/FotosInventario'
 import type { ElementoVista, FotoVista } from '@/hooks/useCapturaInventario'
-import { ESTADOS_ELEMENTO, LIMPIEZAS, necesitaFotoPropia } from '@/lib/inventario/reglas'
+import {
+  COMPARACIONES,
+  ESTADOS_ELEMENTO,
+  LIMPIEZAS,
+  NOMBRE_COMPARACION,
+  NOMBRE_DIFERENCIA,
+  esDiferencia,
+  necesitaFotoPropia,
+} from '@/lib/inventario/reglas'
 import { cn } from '@/lib/utils'
-import type { EstadoElemento, Limpieza } from '@/types/inventario'
+import type { Comparacion, EstadoElemento, Limpieza } from '@/types/inventario'
 
 const MAX_CANTIDAD = 999
 /** Por qué el elemento necesita foto propia (5.5). */
@@ -23,10 +32,19 @@ const POR_ESTADO: Record<Exclude<EstadoElemento, 'bueno'>, string> = {
 }
 const LARGO_OBSERVACION = 1000
 
-type Cambio = Partial<{ estado: EstadoElemento; limpieza: Limpieza; cantidad: number; observacion: string | null; revisado: boolean }>
+type Cambio = Partial<{
+  estado: EstadoElemento
+  limpieza: Limpieza
+  comparacion: Comparacion
+  cantidad: number
+  observacion: string | null
+  revisado: boolean
+}>
 
 interface Props {
   el: ElementoVista
+  /** SALIDA o INSPECCION: se marca frente a la entrada (7.2). */
+  comparativo?: boolean
   editable: boolean
   onCambiar: (cambio: Cambio) => void
   onTomarFoto: () => void
@@ -70,13 +88,24 @@ function Opciones<T extends string>({
   )
 }
 
-function Observacion({ valor, onGuardar }: { valor: string | null; onGuardar: (v: string | null) => void }) {
+function Observacion({
+  valor,
+  onGuardar,
+  etiqueta = 'Observación',
+  siempre = false,
+}: {
+  valor: string | null
+  onGuardar: (v: string | null) => void
+  etiqueta?: string
+  /** Abierta aunque esté vacía (la descripción de una diferencia, 7.2). */
+  siempre?: boolean
+}) {
   const id = useId()
   const [abierta, setAbierta] = useState(Boolean(valor))
   // Solo al abrirla con el botón: una observación que ya estaba no se roba el foco.
   const [enfocar, setEnfocar] = useState(false)
   const [texto, setTexto] = useState(valor ?? '')
-  if (!abierta) {
+  if (!abierta && !siempre) {
     return (
       <button
         type="button"
@@ -96,7 +125,7 @@ function Observacion({ valor, onGuardar }: { valor: string | null; onGuardar: (v
   return (
     <div>
       <label htmlFor={id} className="mb-1 block text-xs font-medium text-gray-600">
-        Observación
+        {etiqueta}
       </label>
       <textarea
         id={id}
@@ -112,11 +141,33 @@ function Observacion({ valor, onGuardar }: { valor: string | null; onGuardar: (v
   )
 }
 
-export function ElementoCaptura({ el, editable, onCambiar, onTomarFoto, onVerFoto, onQuitarFoto }: Props) {
+/** 7.1: cómo quedó en la entrada («Bueno, limpio · 2»), con su observación y sus fotos. */
+function EnLaEntrada({ el, onVerFoto }: { el: ElementoVista; onVerFoto: (f: FotoVista) => void }) {
+  const e = el.entrada
+  if (!e) return <p className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">No estaba en la entrada.</p>
+  const estado = ESTADOS_ELEMENTO.find((x) => x.id === e.estado)?.nombre
+  const limpieza = LIMPIEZAS.find((x) => x.id === e.limpieza)?.nombre?.toLowerCase()
+  const fotos: FotoVista[] = e.fotos.map((f) => ({ id: f.id, url: f.url, estado: 'en_cofianza', capturada_en: f.capturada_en }))
+  return (
+    <div className="space-y-2 rounded-lg bg-gray-50 px-3 py-2">
+      <p className="text-xs text-gray-700">
+        <span className="font-medium text-gray-900">En la entrada:</span>{' '}
+        {[estado, limpieza].filter(Boolean).join(', ') || 'sin dato'} · cantidad {e.cantidad}
+        {e.observacion ? `. ${e.observacion}` : ''}
+      </p>
+      {fotos.length > 0 && (
+        <FotosFila fotos={fotos} editable={false} nombre={`${el.nombre} en la entrada`} onVer={onVerFoto} onQuitar={() => undefined} />
+      )}
+    </div>
+  )
+}
+
+export function ElementoCaptura({ el, comparativo = false, editable, onCambiar, onTomarFoto, onVerFoto, onQuitarFoto }: Props) {
   const nombreGrupo = useId()
   const fotosQueCuentan = el.fotos.filter((f) => f.estado !== 'rechazada').length
-  const faltaFoto = el.revisado && necesitaFotoPropia(el) && fotosQueCuentan === 0
-  const porConfirmar = el.precargado && !el.revisado && el.estado !== null && el.limpieza !== null
+  const diferencia = comparativo && esDiferencia(el.comparacion) ? el.comparacion : null
+  const faltaFoto = el.revisado && (comparativo ? diferencia !== null : necesitaFotoPropia(el)) && fotosQueCuentan === 0
+  const porConfirmar = !comparativo && el.precargado && !el.revisado && el.estado !== null && el.limpieza !== null
   const nombreEstado = ESTADOS_ELEMENTO.find((e) => e.id === el.estado)?.nombre
   const nombreLimpieza = LIMPIEZAS.find((l) => l.id === el.limpieza)?.nombre
 
@@ -134,7 +185,32 @@ export function ElementoCaptura({ el, editable, onCambiar, onTomarFoto, onVerFot
         )}
       </div>
 
-      {editable ? (
+      {comparativo && <EnLaEntrada el={el} onVerFoto={onVerFoto} />}
+
+      {editable && comparativo ? (
+        <>
+          <Opciones
+            leyenda="Frente a la entrada"
+            nombre={`${nombreGrupo}-comparacion`}
+            opciones={COMPARACIONES}
+            valor={el.comparacion ?? null}
+            onElegir={(comparacion) => onCambiar({ comparacion })}
+            columnas="grid-cols-2 sm:grid-cols-3"
+          />
+          {diferencia && el.diferencia_previa === false && (
+            <p className="text-xs font-medium text-red-700">
+              La salida que esta versión corrige no tenía una diferencia aquí: una corrección no puede agregarla.
+            </p>
+          )}
+          <Observacion
+            key={`${el.observacion ?? ''}-${diferencia ?? ''}`}
+            valor={el.observacion}
+            etiqueta={diferencia ? `Describa ${NOMBRE_DIFERENCIA[diferencia]}` : 'Observación'}
+            siempre={diferencia !== null}
+            onGuardar={(observacion) => onCambiar({ observacion })}
+          />
+        </>
+      ) : editable ? (
         <>
           {porConfirmar && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-50 px-3 py-2">
@@ -193,6 +269,19 @@ export function ElementoCaptura({ el, editable, onCambiar, onTomarFoto, onVerFot
           </div>
           <Observacion key={el.observacion ?? ''} valor={el.observacion} onGuardar={(observacion) => onCambiar({ observacion })} />
         </>
+      ) : comparativo ? (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+          <dt className="text-gray-600">Frente a la entrada</dt>
+          <dd className={cn(diferencia ? 'font-medium text-red-800' : 'text-gray-900')}>
+            {el.comparacion ? NOMBRE_COMPARACION[el.comparacion] : 'Sin dato'}
+          </dd>
+          {el.observacion && (
+            <>
+              <dt className="text-gray-600">{diferencia ? 'Descripción' : 'Observación'}</dt>
+              <dd className="whitespace-pre-line text-gray-900">{el.observacion}</dd>
+            </>
+          )}
+        </dl>
       ) : (
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
           <dt className="text-gray-600">Estado</dt>
@@ -218,11 +307,19 @@ export function ElementoCaptura({ el, editable, onCambiar, onTomarFoto, onVerFot
         onVer={onVerFoto}
         onQuitar={onQuitarFoto}
       />
-      {faltaFoto && (
-        <p className="text-xs font-medium text-amber-800">
-          Necesita al menos una foto porque{' '}
-          {[...(el.estado && el.estado !== 'bueno' ? [POR_ESTADO[el.estado]] : []), ...(el.limpieza === 'requiere_limpieza' ? ['requiere limpieza'] : [])].join(' y ')}.
-        </p>
+      {faltaFoto &&
+        (diferencia ? (
+          <p className="text-xs font-medium text-amber-800">
+            Necesita al menos una foto nueva de {NOMBRE_DIFERENCIA[diferencia]}.
+          </p>
+        ) : (
+          <p className="text-xs font-medium text-amber-800">
+            Necesita al menos una foto porque{' '}
+            {[...(el.estado && el.estado !== 'bueno' ? [POR_ESTADO[el.estado]] : []), ...(el.limpieza === 'requiere_limpieza' ? ['requiere limpieza'] : [])].join(' y ')}.
+          </p>
+        ))}
+      {editable && diferencia && !el.observacion?.trim() && (
+        <p className="text-xs font-medium text-amber-800">Falta describir {NOMBRE_DIFERENCIA[diferencia]}.</p>
       )}
     </li>
   )

@@ -3,12 +3,13 @@
 /**
  * Cámara en vivo de la captura del inventario (5.2 a 5.4): nada de galería ni archivos. Cada foto se guarda en el
  * teléfono con su huella, la hora, la ubicación y el dispositivo, y se envía cuando haya señal. Sin permiso de
- * ubicación no se toma ninguna.
+ * ubicación no se toma ninguna. En la SALIDA y la INSPECCION se puede ver la foto de la entrada como referencia (7.1),
+ * para tomar la nueva desde el mismo ángulo.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { IconCamera, IconLoader, IconMapPin, IconRefresh } from '@/components/icons'
-import { Button } from '@/components/ui/Button'
+import { IconCamera, IconChevronLeft, IconChevronRight, IconImage, IconLoader, IconMapPin, IconRefresh } from '@/components/icons'
+import { Button, buttonClasses } from '@/components/ui/Button'
 import {
   SIN_PERMISO_UBICACION,
   SIN_UBICACION,
@@ -35,9 +36,79 @@ interface Props {
   onCerrar: () => void
   /** Lo que se anuncia al tomar una foto. En la captura queda guardada en el celular; en otros usos, solo tomada. */
   textoTomada?: string
+  /** 7.1: las fotos de la entrada de lo mismo (SALIDA e INSPECCION). Necesitan conexión para verse. */
+  referencias?: Array<{ id: string; url: string | null }>
 }
 
-export function CamaraInventario({ titulo, ladoMaximo, onGuardar, onCerrar, textoTomada = 'Foto guardada en el celular' }: Props) {
+/** La foto de la entrada en grande, sobre la cámara (sin conexión no carga). */
+function Referencia({
+  fotos,
+  indice,
+  onCambiar,
+  onCerrar,
+}: {
+  fotos: Array<{ id: string; url: string | null }>
+  indice: number
+  onCambiar: (i: number) => void
+  onCerrar: () => void
+}) {
+  const [rota, setRota] = useState<string | null>(null)
+  const volverRef = useRef<HTMLButtonElement>(null)
+  const foto = fotos[indice]
+  // Al abrirla, el foco pasa aquí (el botón que la abrió desaparece).
+  useEffect(() => volverRef.current?.focus(), [])
+  return (
+    <div className="absolute inset-0 flex flex-col bg-black">
+      <p className="px-4 py-2 text-center text-sm">
+        Foto de la entrada{fotos.length > 1 ? ` (${indice + 1} de ${fotos.length})` : ''}
+      </p>
+      <div className="flex min-h-0 flex-1 items-center justify-center p-2">
+        {foto?.url && rota !== foto.id ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={foto.url} alt="Foto de la entrada" className="max-h-full max-w-full object-contain" onError={() => setRota(foto.id)} />
+        ) : (
+          <p className="px-6 text-center text-sm">La foto de la entrada no se puede mostrar sin conexión.</p>
+        )}
+      </div>
+      <div className="flex items-center justify-center gap-2 px-4 py-2">
+        {fotos.length > 1 && (
+          <Button
+            variante="secondary"
+            tamano="sm"
+            className="min-h-11"
+            onClick={() => onCambiar((indice + fotos.length - 1) % fotos.length)}
+            aria-label="Foto anterior de la entrada"
+          >
+            <IconChevronLeft className="h-4 w-4" aria-hidden />
+          </Button>
+        )}
+        <button ref={volverRef} type="button" className={buttonClasses('secondary', 'sm', 'min-h-11')} onClick={onCerrar}>
+          Volver a la cámara
+        </button>
+        {fotos.length > 1 && (
+          <Button
+            variante="secondary"
+            tamano="sm"
+            className="min-h-11"
+            onClick={() => onCambiar((indice + 1) % fotos.length)}
+            aria-label="Foto siguiente de la entrada"
+          >
+            <IconChevronRight className="h-4 w-4" aria-hidden />
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export function CamaraInventario({
+  titulo,
+  ladoMaximo,
+  onGuardar,
+  onCerrar,
+  textoTomada = 'Foto guardada en el celular',
+  referencias = [],
+}: Props) {
   const raizRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const disparadorRef = useRef<HTMLButtonElement>(null)
@@ -53,6 +124,8 @@ export function CamaraInventario({ titulo, ladoMaximo, onGuardar, onCerrar, text
   const [falla, setFalla] = useState<string | null>(null)
   const [aviso, setAviso] = useState('')
   const [intento, setIntento] = useState(0)
+  // 7.1: la foto de la entrada que se está viendo en grande (null = la cámara).
+  const [viendoEntrada, setViendoEntrada] = useState<number | null>(null)
 
   const apagar = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop())
@@ -178,6 +251,17 @@ export function CamaraInventario({ titulo, ladoMaximo, onGuardar, onCerrar, text
 
       <div className="relative min-h-0 flex-1">
         <video ref={videoRef} playsInline muted className="h-full w-full object-contain" />
+        {viendoEntrada !== null && referencias.length > 0 && (
+          <Referencia
+            fotos={referencias}
+            indice={Math.min(viendoEntrada, referencias.length - 1)}
+            onCambiar={setViendoEntrada}
+            onCerrar={() => {
+              setViendoEntrada(null)
+              disparadorRef.current?.focus()
+            }}
+          />
+        )}
         {camara !== 'encendida' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
             {camara === 'encendiendo' ? (
@@ -213,12 +297,22 @@ export function CamaraInventario({ titulo, ladoMaximo, onGuardar, onCerrar, text
         <p aria-live="polite" className="sr-only">
           {aviso}
         </p>
-        <div className="flex justify-center">
+        <div className="relative flex justify-center">
+          {referencias.length > 0 && viendoEntrada === null && (
+            <button
+              type="button"
+              onClick={() => setViendoEntrada(0)}
+              className="absolute left-0 top-1/2 flex min-h-11 -translate-y-1/2 items-center gap-1.5 rounded-lg bg-white/15 px-3 py-2 text-xs font-medium hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              <IconImage className="h-4 w-4" aria-hidden />
+              Ver entrada
+            </button>
+          )}
           <button
             ref={disparadorRef}
             type="button"
             onClick={() => void tomar()}
-            disabled={camara !== 'encendida' || tomando}
+            disabled={camara !== 'encendida' || tomando || viendoEntrada !== null}
             aria-label="Tomar foto"
             className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-white bg-white/20 transition active:scale-95 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-400"
           >

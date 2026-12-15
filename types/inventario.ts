@@ -1,13 +1,15 @@
 /**
- * Inventarios del inmueble y su captura (módulo de inventario, documento técnico v1.1, numerales 4 y 5).
+ * Inventarios del inmueble y su captura (módulo de inventario, documento técnico v1.1, numerales 4, 5 y 7).
  * Forma de las respuestas de `/inventarios` y de lo que el celular guarda sin conexión.
  */
 
 import type { TipoEspacio } from '@/types/inventarioBase'
 
 export type TipoInventario = 'captacion' | 'entrada' | 'ingreso_total' | 'inspeccion' | 'salida'
-/** Los que se pueden iniciar hoy. */
-export type TipoQueSeInicia = 'captacion' | 'entrada'
+/** Los que se pueden iniciar hoy (INGRESO_TOTAL espera el documento de Cofianza Total). */
+export type TipoQueSeInicia = 'captacion' | 'entrada' | 'inspeccion' | 'salida'
+/** 7.2: cómo está cada elemento de una SALIDA o INSPECCION frente a la entrada. */
+export type Comparacion = 'igual' | 'desgaste_normal' | 'dano' | 'faltante' | 'suciedad'
 export type EstadoInventario =
   | 'borrador'
   | 'en_firma'
@@ -47,6 +49,12 @@ export interface IElementoInventario {
   precargado: boolean
   editado_en: string | null
   fotos: IFotoInventario[]
+  /** 7.2, SALIDA e INSPECCION: la marca frente a la entrada (estado y limpieza quedan sin dato). */
+  comparacion?: Comparacion | null
+  /** 7.1, SALIDA e INSPECCION: cómo quedó en la entrada, con sus fotos (la referencia para la cámara). */
+  entrada?: { estado: EstadoElemento | null; limpieza: Limpieza | null; cantidad: number; observacion: string | null; fotos: IFotoInventario[] } | null
+  /** 7.7, corrección de una SALIDA: si la versión que corrige ya tenía una diferencia aquí. */
+  diferencia_previa?: boolean | null
 }
 
 export interface IEspacioInventario {
@@ -56,6 +64,8 @@ export interface IEspacioInventario {
   orden: number
   fotos: IFotoInventario[]
   elementos: IElementoInventario[]
+  /** SALIDA e INSPECCION: las fotos generales del espacio en la entrada. */
+  entrada_fotos?: IFotoInventario[]
 }
 
 export interface IContadorInventario {
@@ -65,23 +75,35 @@ export interface IContadorInventario {
   lectura: number | null
   editado_en: string | null
   fotos: IFotoInventario[]
+  /** 7.3: el de la entrada (null si se agregó en este inventario) y la diferencia de la lectura frente a él. */
+  entrada?: { numero_medidor: string | null; lectura: number | null; fotos: IFotoInventario[] } | null
+  diferencia?: number | null
 }
 
 export interface ILlaveInventario {
   id: string
   tipo: TipoLlave
   descripcion: string | null
-  cantidad: number
+  /** En SALIDA e INSPECCION, las devueltas (null = todavía sin contar). En los demás, las entregadas. */
+  cantidad: number | null
   editado_en: string | null
   fotos: IFotoInventario[]
+  /** 7.4: las que se entregaron en la entrada (null si se agregaron en este inventario) y cuántas faltan. */
+  entrada?: { cantidad: number; fotos: IFotoInventario[] } | null
+  faltan?: number | null
+  /** 7.7, corrección de una SALIDA: las que faltaban en la versión que corrige. */
+  faltan_previas?: number | null
 }
 
 export type TipoPendiente =
   | 'elemento_sin_revisar'
   | 'elemento_sin_foto'
+  | 'elemento_sin_descripcion'
   | 'espacio_sin_fotos'
   | 'contador_incompleto'
   | 'llave_sin_foto'
+  | 'llave_sin_contar'
+  | 'diferencia_nueva'
 
 export interface IPendiente {
   tipo: TipoPendiente
@@ -126,6 +148,33 @@ export interface IInventarioDetalle {
   reemplazado_en: string | null
   /** 6.2 a 6.5: la firma (CAPTACION y ENTRADA). null en los que no se firman o en captura; ausente en copias viejas. */
   firma?: IFirmaInventario | null
+  /** 7: SALIDA e INSPECCION (contra qué entrada se comparan y, en la SALIDA, su plazo); null en los demás. */
+  comparativo?: IComparativo | null
+  /** 7.8, solo SALIDA: las diferencias (daño, faltante, suciedad y llaves que faltan). */
+  diferencias?: IDiferenciaSalida[]
+  /** 8.1, SALIDA e INSPECCION cerradas: el PDF comparativo (los que se firman lo traen en `firma`). */
+  documento?: IDocumentoEnFirme | null
+}
+
+export interface IComparativo {
+  /** La entrada (o ingreso total) en firme contra la que se compara. */
+  entrada: { id: string; tipo: TipoInventario; version: number; en_firme_en: string | null } | null
+  /** 7.5, solo SALIDA (AAAA-MM-DD): el día en que se restituyó, el último para iniciarla y si se inició después. */
+  fecha_restitucion: string | null
+  plazo_inicio_hasta: string | null
+  fuera_de_plazo: boolean | null
+}
+
+/** 7.8: una diferencia de la SALIDA (lo que tomará la solicitud de pago de entrega en buen estado). */
+export interface IDiferenciaSalida {
+  tipo: 'elemento' | 'llave'
+  id: string
+  /** «Sala · Piso» o «Controles (portón)». */
+  donde: string
+  comparacion: 'dano' | 'faltante' | 'suciedad'
+  descripcion: string | null
+  /** Solo llaves: cuántas faltan. */
+  cantidad?: number
 }
 
 export interface IInventarioResumen {
@@ -151,6 +200,8 @@ export interface ICrearInventario {
   inmueble_id: string
   tipo: TipoQueSeInicia
   ubicacion: IUbicacion
+  /** 7.5, solo SALIDA: el día en que se restituyó el inmueble (AAAA-MM-DD, Colombia). */
+  fecha_restitucion?: string
 }
 
 // ── Cambios que se envían (también los guardados sin conexión) ──
@@ -163,6 +214,8 @@ export interface ICambioElemento {
   observacion: string | null
   revisado: boolean
   editado_en: string
+  /** 7.2, SALIDA e INSPECCION. Ausente en lo guardado antes (la API lo toma como null). */
+  comparacion?: Comparacion | null
 }
 
 export interface ICambioContador {
@@ -177,7 +230,8 @@ export interface ICambioLlave {
   id: string
   tipo: TipoLlave
   descripcion: string | null
-  cantidad: number
+  /** null = una llave de la entrada todavía sin contar (SALIDA e INSPECCION). */
+  cantidad: number | null
   editado_en: string
 }
 
@@ -307,6 +361,8 @@ export interface IVerificacionInventario {
   tipo: TipoInventario
   version: number
   en_firme_en: string | null
+  /** SALIDA e INSPECCION: cuándo se cerró (no se firman). Ausente en una API anterior. */
+  cerrado_en?: string | null
   generado_en: string
   sha256: string
   /** false = una versión nueva corrigió este inventario (el PDF sigue siendo el de la versión que estuvo en firme). */

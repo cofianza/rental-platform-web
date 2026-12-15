@@ -96,6 +96,7 @@ export function VerificacionInventario({ codigo }: { codigo: string }) {
           <Fila etiqueta="Inmobiliaria" valor={d.inmobiliaria} />
           {d.ciudad && <Fila etiqueta="Ciudad" valor={d.ciudad} />}
           {d.en_firme_en && <Fila etiqueta="En firme desde" valor={enColombia(d.en_firme_en)} />}
+          {!d.en_firme_en && d.cerrado_en && <Fila etiqueta="Cerrado" valor={enColombia(d.cerrado_en)} />}
           <Fila etiqueta="PDF generado" valor={enColombia(d.generado_en)} />
         </dl>
       </section>
@@ -105,7 +106,7 @@ export function VerificacionInventario({ codigo }: { codigo: string }) {
           <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <span>
             Una versión nueva corrigió este inventario{d.reemplazado_en ? ` el ${enColombia(d.reemplazado_en)}` : ''}. Este PDF
-            es el de la versión que estuvo en firme.
+            es el de la versión que {d.en_firme_en ? 'estuvo en firme' : 'se cerró'}.
           </span>
         </p>
       )}

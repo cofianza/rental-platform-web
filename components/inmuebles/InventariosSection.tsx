@@ -4,10 +4,11 @@
  * Inventarios del inmueble (módulo de inventario v1.1, numerales 4, 5, 6.1, 6.4 y 10.1): la lista y el inicio de uno
  * nuevo. La captura se hace en el inmueble con el celular, en su propia página (abre sin conexión). Cada corrección de
  * uno cerrado es una versión nueva y aparece en la lista junto a la anterior; el que quedó en firme trae su PDF
- * definitivo (8.1), también si después lo corrigió una versión nueva.
+ * definitivo (8.1), también si después lo corrigió una versión nueva. La salida y la inspección (7) se comparan con la
+ * última entrada en firme: sin ella no se ofrecen; la salida pide la fecha de restitución (7.5). Cerradas, traen su PDF.
  */
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { IconCamera, IconChevronRight, IconClock, IconDownload, IconLoader, IconMapPin } from '@/components/icons'
 import { Button, buttonClasses } from '@/components/ui/Button'
@@ -15,7 +16,14 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { useInventarios } from '@/hooks/useInventarios'
 import { ApiClientError } from '@/lib/api'
 import { formatDateTime } from '@/lib/constants'
-import { NOMBRE_ESTADO_INVENTARIO, NOMBRE_TIPO_INVENTARIO, TIPOS_QUE_SE_INICIAN, rutaCaptura } from '@/lib/inventario/reglas'
+import {
+  NOMBRE_ESTADO_INVENTARIO,
+  NOMBRE_TIPO_INVENTARIO,
+  TIPOS_QUE_SE_INICIAN,
+  esComparativo,
+  esDeEntrada,
+  rutaCaptura,
+} from '@/lib/inventario/reglas'
 import { cn } from '@/lib/utils'
 import type { EstadoInventario, TipoQueSeInicia } from '@/types/inventario'
 
@@ -29,6 +37,9 @@ const COLOR_ESTADO: Partial<Record<EstadoInventario, string>> = {
   reemplazado: 'bg-gray-50 text-gray-500 ring-gray-200',
 }
 
+/** Hoy en Colombia (AAAA-MM-DD): la restitución no puede ser posterior. */
+const hoyColombia = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date())
+
 interface Props {
   inmuebleId: string
   /** El asesor de la inmobiliaria (no quien solo consulta): inicia y captura. */
@@ -39,17 +50,31 @@ export function InventariosSection({ inmuebleId, puedeCapturar }: Props) {
   const inv = useInventarios(inmuebleId)
   const [eligiendo, setEligiendo] = useState(false)
   const [tipo, setTipo] = useState<TipoQueSeInicia>('captacion')
+  const [fechaRestitucion, setFechaRestitucion] = useState('')
+  const [errorFecha, setErrorFecha] = useState<string | null>(null)
   const [abriendoPdf, setAbriendoPdf] = useState<string | null>(null)
+  const idFecha = useId()
   const enCaptura = inv.inventarios.find((i) => i.estado === 'borrador')
+  // 7.1: la salida y la inspección se comparan con la última entrada en firme.
+  const hayEntradaEnFirme = inv.inventarios.some((i) => esDeEntrada(i.tipo) && i.estado === 'en_firme')
 
   const empezar = async () => {
+    if (tipo === 'salida') {
+      const error = !fechaRestitucion
+        ? 'Indique la fecha en que se restituyó el inmueble.'
+        : fechaRestitucion > hoyColombia()
+          ? 'La fecha de restitución no puede ser posterior a hoy.'
+          : null
+      setErrorFecha(error)
+      if (error) return
+    }
     try {
-      const id = await inv.crear(tipo)
+      const id = await inv.crear(tipo, fechaRestitucion)
       // Carga completa (no navegación interna): así la página queda guardada entera para abrir sin señal.
       window.location.assign(rutaCaptura(id))
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'No se pudo iniciar el inventario. Intente de nuevo.')
-      if (e instanceof ApiClientError && e.code === 'INVENTARIO_EN_BORRADOR') void inv.cargar()
+      if (e instanceof ApiClientError && (e.code === 'INVENTARIO_EN_BORRADOR' || e.code === 'SIN_ENTRADA_EN_FIRME')) void inv.cargar()
     }
   }
 
@@ -84,35 +109,87 @@ export function InventariosSection({ inmuebleId, puedeCapturar }: Props) {
           <fieldset>
             <legend className="mb-2 block text-sm font-medium text-gray-700">¿Qué inventario va a tomar?</legend>
             <div className="grid gap-2 sm:grid-cols-2">
-              {TIPOS_QUE_SE_INICIAN.map((t) => (
-                <label
-                  key={t.id}
-                  className={cn(
-                    'cursor-pointer rounded-lg border px-4 py-3 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-500',
-                    tipo === t.id ? 'border-primary-600 bg-primary-50' : 'border-gray-300 bg-white hover:bg-gray-50',
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="tipo-inventario"
-                    value={t.id}
-                    checked={tipo === t.id}
-                    onChange={() => setTipo(t.id)}
-                    className="sr-only"
-                  />
-                  <span className="block text-sm font-medium text-gray-900">{t.nombre}</span>
-                  <span className="mt-0.5 block text-xs text-gray-600">{t.ayuda}</span>
-                </label>
-              ))}
+              {TIPOS_QUE_SE_INICIAN.map((t) => {
+                const sinEntrada = esComparativo(t.id) && !hayEntradaEnFirme
+                return (
+                  <label
+                    key={t.id}
+                    className={cn(
+                      'rounded-lg border px-4 py-3 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-500',
+                      sinEntrada
+                        ? 'cursor-not-allowed border-gray-200 bg-gray-50'
+                        : tipo === t.id
+                          ? 'cursor-pointer border-primary-600 bg-primary-50'
+                          : 'cursor-pointer border-gray-300 bg-white hover:bg-gray-50',
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="tipo-inventario"
+                      value={t.id}
+                      checked={tipo === t.id}
+                      disabled={sinEntrada}
+                      onChange={() => {
+                        setTipo(t.id)
+                        setErrorFecha(null)
+                      }}
+                      className="sr-only"
+                    />
+                    <span className={cn('block text-sm font-medium', sinEntrada ? 'text-gray-500' : 'text-gray-900')}>{t.nombre}</span>
+                    <span className="mt-0.5 block text-xs text-gray-600">
+                      {sinEntrada ? 'Necesita una entrada en firme de este inmueble: es contra la que se compara.' : t.ayuda}
+                    </span>
+                  </label>
+                )
+              })}
             </div>
           </fieldset>
+          {tipo === 'salida' && (
+            <div>
+              <label htmlFor={idFecha} className="block text-sm font-medium text-gray-700">
+                Fecha en que se restituyó el inmueble
+              </label>
+              <input
+                id={idFecha}
+                type="date"
+                value={fechaRestitucion}
+                max={hoyColombia()}
+                onChange={(e) => {
+                  setFechaRestitucion(e.target.value)
+                  setErrorFecha(null)
+                }}
+                aria-invalid={Boolean(errorFecha) || undefined}
+                aria-describedby={`${idFecha}-${errorFecha ? 'error' : 'ayuda'}`}
+                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-base focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30 sm:w-56 sm:text-sm"
+              />
+              {errorFecha ? (
+                <p id={`${idFecha}-error`} className="mt-1 text-xs text-red-700">
+                  {errorFecha}
+                </p>
+              ) : (
+                <p id={`${idFecha}-ayuda`} className="mt-1 text-xs text-gray-600">
+                  Desde esta fecha corre el plazo para iniciar la salida; si se inicia después, queda marcada como fuera de
+                  plazo.
+                </p>
+              )}
+            </div>
+          )}
           <p className="flex items-start gap-2 text-xs text-gray-600">
             <IconMapPin className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" aria-hidden />
             Se le pedirá la ubicación del celular: queda registrada con el inventario y con cada foto. Empiece en el
             inmueble.
           </p>
           <div className="flex flex-wrap justify-end gap-2">
-            <Button variante="secondary" tamano="sm" className="min-h-10" onClick={() => setEligiendo(false)} disabled={inv.creando}>
+            <Button
+              variante="secondary"
+              tamano="sm"
+              className="min-h-10"
+              onClick={() => {
+                setEligiendo(false)
+                setErrorFecha(null)
+              }}
+              disabled={inv.creando}
+            >
               Cancelar
             </Button>
             <Button type="submit" tamano="sm" className="min-h-10" disabled={inv.creando}>
@@ -139,6 +216,7 @@ export function InventariosSection({ inmuebleId, puedeCapturar }: Props) {
         <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200">
           {inv.inventarios.map((i) => {
             const continuar = puedeCapturar && i.estado === 'borrador'
+            const nombrePdf = esComparativo(i.tipo) ? 'PDF del inventario' : 'PDF definitivo'
             return (
               <li key={i.id}>
                 {/* Carga completa: la página de captura funciona aparte del panel. */}
@@ -196,7 +274,7 @@ export function InventariosSection({ inmuebleId, puedeCapturar }: Props) {
                         }
                       }}
                       disabled={abriendoPdf === i.id}
-                      aria-label={`PDF definitivo del inventario de ${NOMBRE_TIPO_INVENTARIO[i.tipo].toLowerCase().replace('cofianza', 'Cofianza')}${
+                      aria-label={`${nombrePdf}: inventario de ${NOMBRE_TIPO_INVENTARIO[i.tipo].toLowerCase().replace('cofianza', 'Cofianza')}${
                         i.version > 1 || i.estado === 'reemplazado' ? `, versión ${i.version}` : ''
                       }`}
                       className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-primary-700 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-60"
@@ -206,7 +284,7 @@ export function InventariosSection({ inmuebleId, puedeCapturar }: Props) {
                       ) : (
                         <IconDownload className="h-4 w-4" aria-hidden />
                       )}
-                      PDF definitivo
+                      {nombrePdf}
                     </button>
                   </div>
                 )}

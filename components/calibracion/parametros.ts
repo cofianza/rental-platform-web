@@ -154,7 +154,8 @@ export const SECCIONES: Seccion[] = [
   {
     id: 'inventario',
     titulo: 'Inventario digital',
-    ayuda: 'Las fotos que se exigen en la captura del inventario del inmueble y cuándo una foto se marca como tomada lejos.',
+    ayuda:
+      'Las fotos que se exigen en la captura del inventario del inmueble, cuándo una foto se marca como tomada lejos y los plazos para firmarlo y para iniciar la salida.',
   },
   { id: 'otros', titulo: 'Otros', ayuda: 'Valores sin sección asignada.' },
   {
@@ -433,6 +434,33 @@ const META_A5D: Record<string, MetaParametro> = {
       `Con ${fmt(v.DISTANCIA_MAXIMA_METROS, true)}: una foto tomada a ${fmt(v.DISTANCIA_MAXIMA_METROS * 2, true)} metros de donde se tomaron las demás queda marcada.`,
     rige: 'siempre',
     nota: 'La marca se calcula cada vez que se consulta el inventario: el cambio también se ve en los ya tomados.',
+  },
+  // Módulo de inventario v1.1, numerales 6.3, 7.5 y 12: plazos (los fija la Gerencia).
+  PLAZO_FIRMA_OBSERVACIONES_DIAS: {
+    nombre: 'Plazo para firmar el inventario y agregarle observaciones',
+    seccion: 'inventario',
+    unidad: 'dias',
+    queHace:
+      'Días calendario, contados desde el envío a firma, que tiene el arrendatario o el propietario para firmar un inventario de captación o de entrada y para agregarle observaciones y fotos. Vence al final de ese día (hora de Colombia). Si firmó, al vencer el inventario queda en firme; si no, queda sin firma.',
+    ejemplo: (v) =>
+      v.PLAZO_FIRMA_OBSERVACIONES_DIAS === 5
+        ? 'Con 5: un inventario enviado a firma un lunes 1 vence al final del sábado 6 (hora de Colombia).'
+        : `Con ${v.PLAZO_FIRMA_OBSERVACIONES_DIAS}: vence al final del día ${v.PLAZO_FIRMA_OBSERVACIONES_DIAS} después del envío a firma (hora de Colombia).`,
+    rige: 'siempre',
+    nota: 'Rige para los inventarios que salgan a firma desde el cambio: los ya enviados conservan el plazo que dice su documento.',
+  },
+  PLAZO_INVENTARIO_DIAS_HABILES: {
+    nombre: 'Plazo para iniciar el inventario de salida',
+    seccion: 'inventario',
+    unidad: 'dias_habiles',
+    queHace:
+      'Días hábiles, contados desde el día siguiente a la restitución del inmueble, para iniciar el inventario de salida. Fuera de ese plazo se puede hacer, pero queda marcado como fuera de plazo.',
+    ejemplo: (v) =>
+      v.PLAZO_INVENTARIO_DIAS_HABILES === 2
+        ? 'Con 2: si el inmueble se restituye un viernes, la salida se inicia a más tardar el martes (sin festivos de por medio); iniciada el miércoles, queda fuera de plazo.'
+        : `Con ${v.PLAZO_INVENTARIO_DIAS_HABILES}: la salida se inicia a más tardar ${v.PLAZO_INVENTARIO_DIAS_HABILES} días hábiles después de la restitución.`,
+    rige: 'siempre',
+    nota: 'Rige para las salidas que se inicien desde el cambio: las ya iniciadas conservan la marca con que se iniciaron.',
   },
   SCORE_MINIMO_SOLO: {
     nombre: 'Puntaje mínimo en la central para ir sin segundo firmante',

@@ -66,13 +66,21 @@ export function useInventarios(inmuebleId: string) {
     return traer(++carga.current)
   }, [traer])
 
-  /** Inicia un inventario y devuelve su id. Lanza con el mensaje para la persona si no se pudo. */
+  /**
+   * Inicia un inventario y devuelve su id. Lanza con el mensaje para la persona si no se pudo. La SALIDA lleva la fecha
+   * en que se restituyó el inmueble (7.5).
+   */
   const crear = useCallback(
-    async (tipo: TipoQueSeInicia): Promise<string> => {
+    async (tipo: TipoQueSeInicia, fechaRestitucion?: string): Promise<string> => {
       setCreando(true)
       try {
         const ubicacion = await ubicacionActual()
-        const detalle = await inventariosService.crear({ inmueble_id: inmuebleId, tipo, ubicacion })
+        const detalle = await inventariosService.crear({
+          inmueble_id: inmuebleId,
+          tipo,
+          ubicacion,
+          ...(tipo === 'salida' && fechaRestitucion ? { fecha_restitucion: fechaRestitucion } : {}),
+        })
         // Sigue «creando» hasta que la página de captura cargue: un segundo toque no inicia otro.
         return detalle.id
       } catch (e) {
@@ -83,7 +91,7 @@ export function useInventarios(inmuebleId: string) {
     [inmuebleId],
   )
 
-  /** 8.1 y 10.1: abre el PDF definitivo de un inventario de la lista (enlace de 10 minutos). */
+  /** 8.1 y 10.1: abre el PDF definitivo (o el comparativo de una salida o inspección) de la lista (enlace de 10 minutos). */
   const abrirDocumento = useCallback(async (id: string) => {
     try {
       await abrirEnPestana(async () => (await inventariosService.documentoFirma(id, 'en_firme')).url)
