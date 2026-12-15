@@ -53,13 +53,15 @@ const delContrato = (t: Pick<ITareaInventario, 'contrato'>) => (t.contrato?.nume
  * De dónde salió la tarea, con su fecha: «Inmueble registrado el 01/12/2026», «Entrega del contrato CTO-1 el
  * 05/12/2026», «El período del contrato CTO-1 termina el 31/12/2026», «Terminación del contrato CTO-1 el 10/12/2026».
  */
-export function textoOrigen(t: Pick<ITareaInventario, 'origen' | 'fecha_referencia' | 'contrato'>): string {
+export function textoOrigen(t: Pick<ITareaInventario, 'origen' | 'fecha_referencia' | 'contrato' | 'fecha_de'>): string {
   const fecha = formatDate(t.fecha_referencia)
   switch (t.origen) {
     case 'inmueble_registrado':
       return `Inmueble registrado el ${fecha}`
     case 'contrato_firmado':
-      // Sin fecha de entrega ni de inicio, la API usa la de la firma: «entrega» la describe igual (el plazo corre desde ahí).
+      // 9.2: la entrega registrada en el contrato o su inicio; sin ninguna, la API usa la firma y lo dice en `fecha_de`.
+      if (t.fecha_de === 'firma') return `Firma ${delContrato(t)} el ${fecha}`
+      if (t.fecha_de === 'inicio') return `Inicio ${delContrato(t)} el ${fecha}`
       return `Entrega ${delContrato(t)} el ${fecha}`
     case 'fin_de_periodo':
       return `El período ${delContrato(t)} termina el ${fecha}`

@@ -237,6 +237,12 @@ function FilaInventario({
             <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset', COLOR_ESTADO[inv.estado] ?? 'bg-gray-50 text-gray-700 ring-gray-200')}>
               {NOMBRE_ESTADO_INVENTARIO[inv.estado]}
             </span>
+            {/* 6.7: solo Cofianza recibe el campo. */}
+            {inv.entrada_tardia && (
+              <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200">
+                Inicio tardío
+              </span>
+            )}
           </span>
           <span className="block break-words text-sm text-gray-700">
             {direccionInmueble(inv.inmueble)}

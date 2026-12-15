@@ -9,6 +9,18 @@ test('el título y el origen de cada tarea, con la fecha de Colombia (sin correr
   const contrato = { id: 'c1', numero: 'CTO-2026-0001' }
   assert.equal(textoOrigen({ origen: 'contrato_firmado', fecha_referencia: '2026-12-05', contrato }), 'Entrega del contrato CTO-2026-0001 el 05/12/2026')
   assert.equal(
+    textoOrigen({ origen: 'contrato_firmado', fecha_referencia: '2026-12-05', contrato, fecha_de: 'entrega' }),
+    'Entrega del contrato CTO-2026-0001 el 05/12/2026',
+  )
+  assert.equal(
+    textoOrigen({ origen: 'contrato_firmado', fecha_referencia: '2026-12-05', contrato, fecha_de: 'inicio' }),
+    'Inicio del contrato CTO-2026-0001 el 05/12/2026',
+  )
+  assert.equal(
+    textoOrigen({ origen: 'contrato_firmado', fecha_referencia: '2026-12-05', contrato, fecha_de: 'firma' }),
+    'Firma del contrato CTO-2026-0001 el 05/12/2026',
+  )
+  assert.equal(
     textoOrigen({ origen: 'fin_de_periodo', fecha_referencia: '2026-12-31', contrato }),
     'El período del contrato CTO-2026-0001 termina el 31/12/2026',
   )

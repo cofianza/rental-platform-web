@@ -594,6 +594,8 @@ export interface ITareaInventario {
   en_curso: boolean
   /** AAAA-MM-DD: el registro del inmueble, la entrega del contrato, el fin del período o la terminación. */
   fecha_referencia: string
+  /** Solo ENTRADA: de dónde sale la fecha (la entrega del contrato, su inicio o, sin ninguna, la firma). Ausente en una API anterior. */
+  fecha_de?: 'entrega' | 'inicio' | 'firma'
   /** AAAA-MM-DD: el último día para INICIAR el inventario (6.7 y 7.5). */
   vence_el: string
   /** AAAA-MM-DD: el día en que se inició el inventario que cuenta para la tarea (null: ninguno). */
@@ -641,6 +643,8 @@ export interface IInventarioDeLista {
   asesor: IPersonaInventario | null
   /** Solo Cofianza. */
   inmobiliaria?: { id: string; nombre: string | null }
+  /** 6.7, solo Cofianza: ENTRADA marcada tardía. */
+  entrada_tardia?: boolean
 }
 
 export interface IFiltrosListaInventarios {

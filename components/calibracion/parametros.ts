@@ -469,8 +469,10 @@ const META_A5D: Record<string, MetaParametro> = {
     unidad: 'dias',
     queHace:
       'Días calendario antes del fin del período del contrato en que aparece la tarea de inventario de salida para la inmobiliaria. Si el contrato se prorroga, la tarea se cierra sola («No aplica») y vuelve a aparecer antes del fin del período siguiente. Si se registra la terminación del contrato, la tarea toma esa fecha.',
-    ejemplo: (v) =>
-      `Con ${fmt(v.DIAS_ALERTA_SALIDA, true)}: para un período que termina el 30 de junio, la tarea de salida aparece ${fmt(v.DIAS_ALERTA_SALIDA, true)} días antes.`,
+    ejemplo: (v) => {
+      const aparece = new Date(Date.UTC(2026, 5, 30 - Math.round(v.DIAS_ALERTA_SALIDA)))
+      return `Con ${fmt(v.DIAS_ALERTA_SALIDA, true)}: para un período que termina el 30 de junio, la tarea de salida aparece el ${aparece.getUTCDate()} de ${MESES[aparece.getUTCMonth()]}.`
+    },
     rige: 'siempre',
     nota: 'Rige desde el siguiente ciclo (cada 15 minutos): las tareas ya creadas siguen abiertas.',
   },

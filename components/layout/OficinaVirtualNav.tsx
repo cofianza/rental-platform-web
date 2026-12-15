@@ -104,7 +104,8 @@ export function OficinaVirtualNav() {
                     href={sub.href}
                     aria-current={esta ? 'page' : undefined}
                     className={cn(
-                      'inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold whitespace-nowrap transition-colors',
+                      // px-3 en el celular: las cinco de Inmuebles caben en dos filas desde 360 px (con px-3.5, en tres).
+                      'inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold whitespace-nowrap transition-colors sm:px-3.5',
                       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-500',
                       esta ? 'bg-white text-coral-700 shadow-sm ring-1 ring-coral-200' : 'text-gray-600 hover:bg-white hover:text-coral-700',
                     )}

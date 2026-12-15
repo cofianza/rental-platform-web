@@ -38,6 +38,9 @@ export const ACTION_LABELS: Record<string, string> = {
   foto_updated: 'Foto editada',
   foto_deleted: 'Foto eliminada',
   foto_set_fachada: 'Foto marcada como fachada',
+  inventario_tarea_responsable: 'Responsable de una tarea de inventario cambiado',
+  inventario_tarea_no_aplica: 'Tarea de inventario marcada «No aplica»',
+  inventario_tarea_reabierta: 'Tarea de inventario reabierta',
   fotos_reordered: 'Fotos reordenadas',
 
   // Solicitantes
@@ -254,6 +257,7 @@ export const ACTION_PREFIX_COLORS: Array<[string, { bg: string; text: string }]>
   ['migracion_', { bg: 'bg-teal-100', text: 'text-teal-800' }],
   ['mora_', { bg: 'bg-orange-100', text: 'text-orange-800' }],
   ['inmueble_', { bg: 'bg-cyan-100', text: 'text-cyan-800' }],
+  ['inventario_', { bg: 'bg-cyan-100', text: 'text-cyan-800' }],
   ['foto_', { bg: 'bg-cyan-100', text: 'text-cyan-800' }],
   ['solicitante_', { bg: 'bg-cyan-100', text: 'text-cyan-800' }],
   ['whatsapp_', { bg: 'bg-gray-100', text: 'text-gray-800' }],
@@ -289,6 +293,7 @@ export const ENTITY_LABELS: Record<string, string> = {
   migracion_habilitacion: 'Habilitación de migración',
   migracion_lote: 'Lote de migración',
   migracion_fila: 'Contrato migrado',
+  inventario_tarea: 'Tarea de inventario',
 }
 
 function toOption(value: string): { value: string; label: string } {
@@ -345,6 +350,9 @@ export const ACTION_GROUPS: Array<{
       'foto_created',
       'foto_deleted',
       'foto_set_fachada',
+      'inventario_tarea_responsable',
+      'inventario_tarea_no_aplica',
+      'inventario_tarea_reabierta',
     ].map(toOption),
   },
   {
