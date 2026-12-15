@@ -92,6 +92,17 @@ export const NAV_ITEMS: NavItem[] = [
     group: 'Operación',
   },
   {
+    // Módulo de inventario v1.1, numerales 9 y 10: tareas, lista e indicador. La inmobiliaria entra por la Oficina
+    // Virtual (Inmuebles › Inventarios); el propietario no tiene el módulo.
+    label: 'Inventarios',
+    href: '/inventarios',
+    icon: 'ClipboardList',
+    description: 'Inventarios de los inmuebles, sus tareas y el indicador de daños',
+    resource: 'inmuebles',
+    requiredRoles: ['administrador', 'operador_analista', 'gerencia_consulta'],
+    group: 'Operación',
+  },
+  {
     label: 'Estudios',
     href: '/expedientes',
     icon: 'FolderOpen',

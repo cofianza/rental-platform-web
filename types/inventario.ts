@@ -574,3 +574,112 @@ export interface IEstadoCompraInventarios {
   total_cop: number
   saldo: number
 }
+
+// ── Tareas (numeral 9), lista con filtros (10.2) e indicador de daños (10.3) ──
+
+export type TipoTareaInventario = 'captacion' | 'entrada' | 'salida'
+export type OrigenTareaInventario = 'inmueble_registrado' | 'contrato_firmado' | 'fin_de_periodo' | 'terminacion'
+export type EstadoTareaInventario = 'pendiente' | 'hecha' | 'no_aplica'
+/** «vencida» = pendiente con el plazo pasado (la calcula la API con el día de Colombia). */
+export type SituacionTareaInventario = 'pendiente' | 'vencida' | 'hecha' | 'no_aplica'
+export type FiltroTareasInventario = 'abiertas' | 'vencidas' | 'hechas' | 'no_aplica' | 'todas'
+
+export interface ITareaInventario {
+  id: string
+  tipo: TipoTareaInventario
+  origen: OrigenTareaInventario
+  estado: EstadoTareaInventario
+  situacion: SituacionTareaInventario
+  /** Hay un inventario de ese tipo en captura para el inmueble. */
+  en_curso: boolean
+  /** AAAA-MM-DD: el registro del inmueble, la entrega del contrato, el fin del período o la terminación. */
+  fecha_referencia: string
+  /** AAAA-MM-DD: el último día para INICIAR el inventario (6.7 y 7.5). */
+  vence_el: string
+  /** AAAA-MM-DD: el día en que se inició el inventario que cuenta para la tarea (null: ninguno). */
+  iniciada_el: string | null
+  inmueble: { id: string; direccion: string | null; ciudad: string | null }
+  contrato: { id: string; numero: string | null } | null
+  responsable: { id: string; nombre: string } | null
+  inventario_id: string | null
+  motivo_no_aplica: string | null
+  cerrada_en: string | null
+  /** La marcó «No aplica» la inmobiliaria: se puede reabrir (la que cerró el sistema por prórroga, no). */
+  reabrible: boolean
+  /** Solo Cofianza. */
+  inmobiliaria?: { id: string; nombre: string | null }
+}
+
+export type CambioTareaInventario =
+  | { accion: 'responsable'; responsable_perfil_id: string | null }
+  | { accion: 'no_aplica'; motivo: string }
+  | { accion: 'reabrir' }
+
+export interface IPersonaInventario {
+  id: string
+  nombre: string
+}
+
+export interface IFiltrosTareasInventario {
+  filtro: FiltroTareasInventario
+  tipo?: TipoTareaInventario
+  /** Un perfil o 'sin' (sin responsable). */
+  responsable?: string
+  page: number
+  limit: number
+}
+
+export interface IInventarioDeLista {
+  id: string
+  tipo: TipoInventario
+  estado: EstadoInventario
+  version: number
+  created_at: string
+  cerrado_en: string | null
+  pdf_listo: boolean
+  inmueble: { id: string; direccion: string | null; ciudad: string | null }
+  asesor: IPersonaInventario | null
+  /** Solo Cofianza. */
+  inmobiliaria?: { id: string; nombre: string | null }
+}
+
+export interface IFiltrosListaInventarios {
+  tipo?: TipoInventario
+  estado?: EstadoInventario
+  asesor?: string
+  /** AAAA-MM-DD, día en que se inició (Colombia), inclusivos. */
+  desde?: string
+  hasta?: string
+  /** Solo Cofianza. */
+  inmobiliaria_id?: string
+  page: number
+  limit: number
+}
+
+export interface IPagina<T> {
+  filas: T[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+}
+
+export interface IIndicadorInmobiliaria {
+  inmobiliaria: { id: string; nombre: string | null }
+  salidas: number
+  con_diferencias: number
+  /** Con un decimal. */
+  porcentaje: number
+  /** porcentaje − el de todas las inmobiliarias, en puntos (un decimal). */
+  diferencia_puntos: number
+  muestra_suficiente: boolean
+  /** Llega con la solicitud de pago de Cofianza Total. */
+  valor_promedio_solicitado: number | null
+  alerta: string | null
+}
+
+export interface IIndicadorDanos {
+  general: { salidas: number; con_diferencias: number; porcentaje: number; valor_promedio_solicitado: number | null }
+  minimo_salidas: number
+  inmobiliarias: IIndicadorInmobiliaria[]
+}

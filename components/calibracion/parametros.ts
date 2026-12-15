@@ -454,13 +454,36 @@ const META_A5D: Record<string, MetaParametro> = {
     seccion: 'inventario',
     unidad: 'dias_habiles',
     queHace:
-      'Días hábiles para iniciar el inventario de salida, contados desde el día siguiente a la restitución del inmueble, y el de entrada, contados desde el día siguiente a la fecha de entrega del contrato. Fuera de ese plazo se puede hacer, pero la salida queda marcada como fuera de plazo y la entrada, como tardía para el analista.',
+      'Días hábiles para iniciar el inventario de salida, contados desde el día siguiente a la restitución del inmueble, y el de entrada, contados desde el día siguiente a la fecha de entrega del contrato. Fuera de ese plazo se puede hacer, pero la salida queda marcada como fuera de plazo y la entrada, como tardía para el analista. También fija hasta cuándo está en plazo cada tarea de inventario (captación, entrada y salida), contado desde su fecha.',
     ejemplo: (v) =>
       v.PLAZO_INVENTARIO_DIAS_HABILES === 2
         ? 'Con 2: si el inmueble se restituye un viernes, la salida se inicia a más tardar el martes (sin festivos de por medio); iniciada el miércoles, queda fuera de plazo. Igual la entrada de un contrato con entrega el viernes (si el contrato no registra la entrega aparte, cuenta su fecha de inicio).'
         : `Con ${v.PLAZO_INVENTARIO_DIAS_HABILES}: la salida se inicia a más tardar ${v.PLAZO_INVENTARIO_DIAS_HABILES} días hábiles después de la restitución, y la entrada, ${v.PLAZO_INVENTARIO_DIAS_HABILES} días hábiles después de la entrega del contrato.`,
     rige: 'siempre',
-    nota: 'Rige para las salidas que se inicien y las entradas que se cierren desde el cambio: las ya iniciadas o cerradas conservan su marca.',
+    nota: 'Rige para las salidas que se inicien y las entradas que se cierren desde el cambio: las ya iniciadas o cerradas conservan su marca, y las tareas ya creadas conservan su vencimiento.',
+  },
+  // Módulo de inventario v1.1, numerales 9.4 y 10.3.
+  DIAS_ALERTA_SALIDA: {
+    nombre: 'Aviso de la salida antes del fin del período',
+    seccion: 'inventario',
+    unidad: 'dias',
+    queHace:
+      'Días calendario antes del fin del período del contrato en que aparece la tarea de inventario de salida para la inmobiliaria. Si el contrato se prorroga, la tarea se cierra sola («No aplica») y vuelve a aparecer antes del fin del período siguiente. Si se registra la terminación del contrato, la tarea toma esa fecha.',
+    ejemplo: (v) =>
+      `Con ${fmt(v.DIAS_ALERTA_SALIDA, true)}: para un período que termina el 30 de junio, la tarea de salida aparece ${fmt(v.DIAS_ALERTA_SALIDA, true)} días antes.`,
+    rige: 'siempre',
+    nota: 'Rige desde el siguiente ciclo (cada 15 minutos): las tareas ya creadas siguen abiertas.',
+  },
+  MINIMO_SALIDAS_INDICADOR: {
+    nombre: 'Salidas mínimas para comparar el indicador de daños',
+    seccion: 'inventario',
+    unidad: 'num',
+    queHace:
+      'Mínimo de inventarios de salida cerrados que necesita una inmobiliaria para que su indicador de daños se compare contra el promedio de todas. Con menos, el indicador se muestra marcado como muestra insuficiente. Solo lo ve Cofianza.',
+    ejemplo: (v) =>
+      `Con ${fmt(v.MINIMO_SALIDAS_INDICADOR, true)}: una inmobiliaria con menos de ${fmt(v.MINIMO_SALIDAS_INDICADOR, true)} salidas cerradas aparece con «muestra insuficiente».`,
+    rige: 'siempre',
+    nota: 'Se aplica cada vez que se consulta el indicador: el cambio también se ve en lo ya calculado.',
   },
   // Módulo de inventario v1.1, numerales 11.2, 11.3 y 12: precios del inventario (los fija la Gerencia).
   PRECIO_INVENTARIO_SUELTO: {

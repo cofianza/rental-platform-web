@@ -69,6 +69,7 @@ export const config = {
     '/inmuebles/:path*',
     '/inquilinos/:path*',
     '/interesados/:path*',
+    '/inventarios/:path*',
     '/moras/:path*',
     '/notificaciones/:path*',
     '/plantillas-contrato/:path*',

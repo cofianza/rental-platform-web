@@ -92,6 +92,11 @@ export interface IAccionesOficina {
   aprobados_en_verificacion: number
   aprobados_con_traba: number
   resultado_vencido: number
+  /**
+   * Módulo de inventario v1.1, numeral 9.5: tareas de inventario pendientes con el plazo vencido. null o ausente = no
+   * se sabe (las tareas están apagadas o una API anterior): no se muestra la línea.
+   */
+  inventarios_vencidos?: number | null
 }
 
 export interface IConteosOficina {

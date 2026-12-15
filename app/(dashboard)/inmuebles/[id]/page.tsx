@@ -22,6 +22,7 @@ import { GaleriaSection } from '@/components/inmuebles/GaleriaSection'
 import { PlantillaContratoPreview } from '@/components/inmuebles/PlantillaContratoPreview'
 import { InventarioBaseSection } from '@/components/inmuebles/InventarioBaseSection'
 import { InventariosSection } from '@/components/inmuebles/InventariosSection'
+import { TareasInventarioSection } from '@/components/inmuebles/TareasInventarioSection'
 import type { IExpediente } from '@/types/expediente'
 import { TIPO_LABELS, ESTADO_LABELS, ESTADO_BADGE_CLASSES } from '@/components/inmuebles/constants'
 import { EstudiosActivosBadge } from '@/components/inmuebles/InmuebleBadges'
@@ -86,10 +87,12 @@ export default function InmuebleDetailPage() {
   // Al navegar detalle→detalle (mismo componente, id distinto) resetear el
   // keep-alive y el tab: si no, el preview del contrato se montaría (oculto)
   // para el inmueble nuevo aunque nunca se abra el tab.
-  // Al volver de pagar inventarios (`?compra_inventario=`), abre la pestaña Inventario: ahí se confirma la compra.
+  // Al volver de pagar inventarios (`?compra_inventario=`), abre la pestaña Inventario: ahí se confirma la compra. Las
+  // tareas de inventario de la Oficina Virtual enlazan con `?tab=inventario`.
   useEffect(() => {
     setContratoTabVisitado(false)
-    setActiveTab(new URLSearchParams(window.location.search).has('compra_inventario') ? 'inventario' : 'info')
+    const q = new URLSearchParams(window.location.search)
+    setActiveTab(q.has('compra_inventario') || q.get('tab') === 'inventario' ? 'inventario' : 'info')
   }, [id])
   const [isTogglingVitrina, setIsTogglingVitrina] = useState(false)
   const [showDeactivateDialog, setShowDeactivateDialog] = useState(false)
@@ -763,6 +766,8 @@ export default function InmuebleDetailPage() {
 
               {activeTab === 'inventario' && verInventario && inmueble.inmobiliaria_id && (
                 <div className="space-y-6">
+                  {/* 9 y 10.1: lo que falta por tomar (sin tareas, no aparece). */}
+                  <TareasInventarioSection inmuebleId={inmueble.id} puedeGestionar={isInmobiliaria && !isViewer} />
                   <InventarioBaseSection
                     inmuebleId={inmueble.id}
                     tipoInmueble={inmueble.tipo}

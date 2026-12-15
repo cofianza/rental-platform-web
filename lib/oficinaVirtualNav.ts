@@ -35,6 +35,8 @@ export const SECCIONES_OFICINA: SeccionOficinaVirtual[] = [
       // Antes Visitas estaba dentro de Configuración; sus horarios también viven aquí ahora.
       { label: 'Visitas', href: '/citas', matchers: ['/citas'] },
       { label: 'Horarios de visita', href: '/disponibilidad', matchers: ['/disponibilidad'] },
+      // Módulo de inventario v1.1, numerales 9 y 10: las tareas de inventario y la lista de todos.
+      { label: 'Inventarios', href: '/inventarios', matchers: ['/inventarios'] },
     ],
   },
   // «Estudios» ya tiene sus pestañas dentro de la pantalla; /expedientes es la misma lista y el detalle de cada estudio.

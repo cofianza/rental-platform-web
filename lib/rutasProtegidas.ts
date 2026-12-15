@@ -31,6 +31,7 @@ export const DASHBOARD_SEGMENTOS = [
   'inmuebles',
   'inquilinos',
   'interesados',
+  'inventarios',
   'moras',
   'notificaciones',
   'plantillas-contrato',

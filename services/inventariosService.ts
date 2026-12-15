@@ -4,8 +4,17 @@
 
 import { apiClient, ApiClientError } from '@/lib/api'
 import { ERROR_MESSAGES } from '@/lib/constants'
+import { leerPaginacion } from '@/lib/paginacion'
 import type {
+  CambioTareaInventario,
   CualDocumentoInventario,
+  IFiltrosListaInventarios,
+  IFiltrosTareasInventario,
+  IIndicadorDanos,
+  IInventarioDeLista,
+  IPagina,
+  IPersonaInventario,
+  ITareaInventario,
   ICompraInventariosIniciada,
   IEstadoCompraInventarios,
   ISaldoInventarios,
@@ -21,6 +30,19 @@ import type {
   IRecepcionPorEnviar,
   IResultadoCambios,
 } from '@/types/inventario'
+
+/** `?a=1&b=2` sin los vacíos. */
+function consulta(params: object): string {
+  const q = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') q.set(k, String(v))
+  const t = q.toString()
+  return t ? `?${t}` : ''
+}
+
+async function pagina<T>(endpoint: string, limit: number): Promise<IPagina<T>> {
+  const r = await apiClient.get<T[]>(endpoint)
+  return { filas: r.data ?? [], ...leerPaginacion(r, limit) }
+}
 
 export const inventariosService = {
   async listar(inmuebleId: string): Promise<IInventarioResumen[]> {
@@ -128,5 +150,42 @@ export const inventariosService = {
       `/inventarios/cobro/compras/${compraId}/facturar`,
       {},
     )).data
+  },
+
+  // ── 9 y 10: tareas, lista con filtros e indicador ──
+
+  /** 10.1: las tareas del inmueble (las pendientes primero, por vencimiento). */
+  async tareasDelInmueble(inmuebleId: string): Promise<ITareaInventario[]> {
+    return (await apiClient.get<ITareaInventario[]>(`/inventarios/inmueble/${inmuebleId}/tareas`)).data ?? []
+  },
+
+  /** Quién del equipo puede ser responsable de las tareas de este inmueble (titulares y miembros que lo ven). */
+  async responsables(inmuebleId: string): Promise<IPersonaInventario[]> {
+    return (await apiClient.get<IPersonaInventario[]>(`/inventarios/inmueble/${inmuebleId}/responsables`)).data ?? []
+  },
+
+  /** 9.2: cambiar el responsable, marcar «No aplica» (con motivo) o reabrir una marcada «No aplica». */
+  async cambiarTarea(tareaId: string, cambio: CambioTareaInventario): Promise<ITareaInventario> {
+    return (await apiClient.patch<ITareaInventario>(`/inventarios/tareas/${tareaId}`, cambio)).data
+  },
+
+  /** 9.5: las tareas de la cartera (Cofianza: todas). */
+  async tareas(filtros: IFiltrosTareasInventario): Promise<IPagina<ITareaInventario>> {
+    return pagina<ITareaInventario>(`/inventarios/tareas${consulta(filtros)}`, filtros.limit)
+  },
+
+  /** 10.2: los inventarios de la cartera con filtros (sin las versiones reemplazadas, salvo que se pidan). */
+  async lista(filtros: IFiltrosListaInventarios): Promise<IPagina<IInventarioDeLista>> {
+    return pagina<IInventarioDeLista>(`/inventarios${consulta(filtros)}`, filtros.limit)
+  },
+
+  /** 10.2: quienes iniciaron inventarios de la cartera, para el filtro por asesor. */
+  async asesores(): Promise<IPersonaInventario[]> {
+    return (await apiClient.get<IPersonaInventario[]>('/inventarios/asesores')).data ?? []
+  },
+
+  /** 10.3: el % de salidas con diferencias por inmobiliaria. Solo Cofianza. */
+  async indicador(): Promise<IIndicadorDanos> {
+    return (await apiClient.get<IIndicadorDanos>('/inventarios/indicador')).data
   },
 }

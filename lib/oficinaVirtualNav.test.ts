@@ -23,6 +23,7 @@ test('cada ruta que ya existía queda en su sección (los enlaces de correos y W
   assert.deepEqual(donde('/interesados'), ['Inmuebles', 'Interesados'])
   assert.deepEqual(donde('/citas'), ['Inmuebles', 'Visitas'])
   assert.deepEqual(donde('/disponibilidad'), ['Inmuebles', 'Horarios de visita'])
+  assert.deepEqual(donde('/inventarios'), ['Inmuebles', 'Inventarios'])
   assert.deepEqual(donde('/estudios'), ['Estudios', null])
   assert.deepEqual(donde('/expedientes/00000000-0000-4000-8000-000000000001'), ['Estudios', null])
   assert.deepEqual(donde('/contratos'), ['Contratos', 'Contratos'])
