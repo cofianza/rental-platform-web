@@ -35,7 +35,13 @@ export function CanalCofianza({ className = 'font-semibold text-primary-700 hove
   return (
     <>
       por WhatsApp al{' '}
-      <a href={`https://wa.me/${CONTACTO_COFIANZA.whatsapp}`} target="_blank" rel="noopener noreferrer" className={className}>
+      {/* El número no se parte en dos líneas en el celular. */}
+      <a
+        href={`https://wa.me/${CONTACTO_COFIANZA.whatsapp}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`${className} whitespace-nowrap`}
+      >
         {CONTACTO_COFIANZA.whatsappVisible}
       </a>{' '}
       o a{' '}

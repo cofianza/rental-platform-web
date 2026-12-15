@@ -20,6 +20,7 @@ import { SeguirSinCoarrendatario } from '@/components/expedientes/SeguirSinCoarr
 import { formatCurrency } from '@/lib/constants'
 import { PagarConsultaAdicional } from '@/components/expedientes/PagarConsultaAdicional'
 import { CanalCofianza } from '@/components/expedientes/ContactoCofianzaInline'
+import { bloqueoPideCofianza } from '@/lib/clausulasCanal'
 import { estudioService } from '@/services/estudioService'
 import { ApiClientError } from '@/lib/api'
 import { useReevaluarCanon } from '@/hooks/useReevaluarCanon'
@@ -436,6 +437,15 @@ export function BloqueosContrato({
           </p>
         )
       default:
+        // Cláusula adicional que modifica el contrato: su mensaje dice «escriba a Cofianza» y aquí va el canal.
+        if (bloqueoPideCofianza(b)) {
+          if (esRolInterno(rol)) return null
+          return (
+            <p className="text-xs text-gray-600">
+              Para pedir esa autorización, escríbanos <CanalCofianza />.
+            </p>
+          )
+        }
         if (ESCRIBANOS.includes(b.codigo)) {
           // TITULAR_NO_DISPONIBLE por otro contrato del estudio: se cancela en su pestaña Contratos.
           if (!/Escr[ií]banos/i.test(b.mensaje)) {
