@@ -67,7 +67,11 @@ function Referencia({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={foto.url} alt="Foto de la entrada" className="max-h-full max-w-full object-contain" onError={() => setRota(foto.id)} />
         ) : (
-          <p className="px-6 text-center text-sm">La foto de la entrada no se puede mostrar sin conexión.</p>
+          <p className="px-6 text-center text-sm">
+            {foto?.url
+              ? 'No se pudo cargar la foto de la entrada. Revise la conexión y vuelva a intentarlo en un momento.'
+              : 'La foto de la entrada no se puede mostrar sin conexión.'}
+          </p>
         )}
       </div>
       <div className="flex items-center justify-center gap-2 px-4 py-2">
@@ -126,6 +130,14 @@ export function CamaraInventario({
   const [intento, setIntento] = useState(0)
   // 7.1: la foto de la entrada que se está viendo en grande (null = la cámara).
   const [viendoEntrada, setViendoEntrada] = useState<number | null>(null)
+  // Al volver de la foto de la entrada el foco va al disparador, pero solo cuando ya se habilitó (antes, focus() no hace nada).
+  const focoAlDisparador = useRef(false)
+  useEffect(() => {
+    if (viendoEntrada === null && focoAlDisparador.current) {
+      focoAlDisparador.current = false
+      disparadorRef.current?.focus()
+    }
+  }, [viendoEntrada])
 
   const apagar = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop())
@@ -257,8 +269,8 @@ export function CamaraInventario({
             indice={Math.min(viendoEntrada, referencias.length - 1)}
             onCambiar={setViendoEntrada}
             onCerrar={() => {
+              focoAlDisparador.current = true
               setViendoEntrada(null)
-              disparadorRef.current?.focus()
             }}
           />
         )}

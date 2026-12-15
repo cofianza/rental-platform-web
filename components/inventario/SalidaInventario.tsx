@@ -20,14 +20,14 @@ import {
 import { Button } from '@/components/ui/Button'
 import type { VistaInventario } from '@/hooks/useCapturaInventario'
 import { formatDate, formatDateTime } from '@/lib/constants'
-import { NOMBRE_COMPARACION, NOMBRE_TIPO_INVENTARIO, rutaCaptura } from '@/lib/inventario/reglas'
+import { NOMBRE_COMPARACION, rutaCaptura } from '@/lib/inventario/reglas'
 import type { IDiferenciaSalida, IDocumentoEnFirme } from '@/types/inventario'
 
 const ENLACE =
   'inline-flex min-h-10 items-center gap-1 font-medium underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500'
 
 /** 7.1 y 7.5: la entrada contra la que se compara y, en la salida, la restitución y su plazo. */
-export function ResumenComparativo({ vista }: { vista: VistaInventario }) {
+export function ResumenComparativo({ vista, enLinea }: { vista: VistaInventario; enLinea: boolean }) {
   const comp = vista.comparativo
   if (!comp) return null
   const entrada = comp.entrada
@@ -36,7 +36,7 @@ export function ResumenComparativo({ vista }: { vista: VistaInventario }) {
     <section aria-labelledby="titulo-comparativo" className="space-y-1 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800">
       <h2 id="titulo-comparativo" className="flex items-center gap-2 font-semibold text-gray-900">
         <IconCompare className="h-4 w-4 shrink-0 text-gray-500" aria-hidden />
-        Se compara con la {entrada ? NOMBRE_TIPO_INVENTARIO[entrada.tipo].toLowerCase().replace('cofianza', 'Cofianza') : 'entrada'}
+        Se compara con {entrada?.tipo === 'ingreso_total' ? 'el ingreso Cofianza Total' : 'la entrada'}
       </h2>
       {entrada && (
         <p>
@@ -61,8 +61,8 @@ export function ResumenComparativo({ vista }: { vista: VistaInventario }) {
       )}
       {entrada && (
         <a href={rutaCaptura(entrada.id)} className={ENLACE}>
-          Ver la entrada
-          <IconChevronRight className="h-4 w-4" aria-hidden />
+          Ver la entrada{enLinea ? '' : ' (necesita conexión si no la ha abierto en este celular)'}
+          <IconChevronRight className="h-4 w-4 shrink-0" aria-hidden />
         </a>
       )}
     </section>
@@ -78,7 +78,7 @@ export function DiferenciasSalida({ diferencias, cerrada }: { diferencias: IDife
       </h2>
       {diferencias.length === 0 ? (
         <p className="mt-1 text-gray-600">
-          {cerrada ? 'La salida se cerró sin diferencias con la entrada.' : 'Por ahora, ninguna: nada marcado como daño, faltante o suciedad, y no falta ninguna llave.'}
+          {cerrada ? 'La salida se cerró sin diferencias con la entrada.' : 'Por ahora, ninguna: nada marcado como daño, faltante o suciedad y, de las llaves ya contadas, no falta ninguna.'}
         </p>
       ) : (
         <>
@@ -108,10 +108,13 @@ export function DiferenciasSalida({ diferencias, cerrada }: { diferencias: IDife
 /** 8.1 y 8.2: el PDF comparativo, que se genera al cerrar (sin firma), con su huella y la página para verificarlo. */
 export function DocumentoComparativo({
   d,
+  salida,
   enLinea,
   onAbrir,
 }: {
   d: IDocumentoEnFirme
+  /** La inspección no tiene diferencias: su PDF no trae esa sección. */
+  salida: boolean
   enLinea: boolean
   onAbrir: () => Promise<void> | void
 }) {
@@ -133,8 +136,10 @@ export function DocumentoComparativo({
       {d.listo ? (
         <>
           <p className="text-gray-700">
-            {d.generado_en ? `Generado el ${formatDateTime(d.generado_en)} (hora de Colombia). ` : ''}Muestra la foto de la entrada
-            junto a la de hoy, las diferencias, la huella de cada foto y el registro de auditoría.
+            {d.generado_en ? `Generado el ${formatDateTime(d.generado_en)} (hora de Colombia). ` : ''}
+            {salida
+              ? 'Muestra la foto de la entrada junto a la de hoy, las diferencias, la huella de cada foto y el registro de auditoría.'
+              : 'Muestra cada elemento como estaba en la entrada y como está hoy, con las fotos lado a lado, la huella de cada foto y el registro de auditoría.'}
           </p>
           {d.sha256 && (
             <p className="text-xs text-gray-600">

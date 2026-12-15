@@ -178,7 +178,7 @@ export function pendientesDeCierre(inv: InventarioParaCierre, fotosMinimasEspaci
               ...ids,
             })
           }
-          if (el.fotos === 0) pendientes.push({ tipo: 'elemento_sin_foto', texto: `${donde}: necesita una foto de ${cual}`, ...ids })
+          if (el.fotos === 0) pendientes.push({ tipo: 'elemento_sin_foto', texto: `${donde}: necesita una foto que muestre ${cual}`, ...ids })
           if (!el.observacion?.trim()) pendientes.push({ tipo: 'elemento_sin_descripcion', texto: `${donde}: describa ${cual}`, ...ids })
         }
       } else if (necesitaFotoPropia(el) && el.fotos === 0) {
@@ -212,7 +212,7 @@ export function pendientesDeCierre(inv: InventarioParaCierre, fotosMinimasEspaci
     const nombre = nombreLlave(l)
     const deLaEntrada = inv.comparativo && l.entregada !== null && l.entregada !== undefined
     if (deLaEntrada && (l.cantidad === null || l.cantidad === undefined)) {
-      pendientes.push({ tipo: 'llave_sin_contar', texto: `${nombre}: falta la cantidad devuelta`, llave_id: l.id })
+      pendientes.push({ tipo: 'llave_sin_contar', texto: `${nombre}: falta contar cuántas hay hoy`, llave_id: l.id })
       continue
     }
     const faltanAhora = deLaEntrada ? llavesFaltantes(l.entregada, l.cantidad) : null

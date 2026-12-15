@@ -73,8 +73,15 @@ export function InventariosSection({ inmuebleId, puedeCapturar }: Props) {
       // Carga completa (no navegación interna): así la página queda guardada entera para abrir sin señal.
       window.location.assign(rutaCaptura(id))
     } catch (e) {
+      // Los errores de la fecha van junto al campo (también el de la API: anterior a la entrada).
+      if (e instanceof ApiClientError && e.code?.startsWith('FECHA_RESTITUCION_')) {
+        setErrorFecha(e.message)
+        return
+      }
       toast.error(e instanceof Error ? e.message : 'No se pudo iniciar el inventario. Intente de nuevo.')
       if (e instanceof ApiClientError && (e.code === 'INVENTARIO_EN_BORRADOR' || e.code === 'SIN_ENTRADA_EN_FIRME')) void inv.cargar()
+      // Sin entrada en firme, la salida y la inspección quedan deshabilitadas: no deja el tipo en una opción que no se puede.
+      if (e instanceof ApiClientError && e.code === 'SIN_ENTRADA_EN_FIRME') setTipo('captacion')
     }
   }
 
@@ -163,13 +170,13 @@ export function InventariosSection({ inmuebleId, puedeCapturar }: Props) {
                 className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-base focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30 sm:w-56 sm:text-sm"
               />
               {errorFecha ? (
-                <p id={`${idFecha}-error`} className="mt-1 text-xs text-red-700">
+                <p id={`${idFecha}-error`} role="alert" className="mt-1 text-xs text-red-700">
                   {errorFecha}
                 </p>
               ) : (
                 <p id={`${idFecha}-ayuda`} className="mt-1 text-xs text-gray-600">
-                  Desde esta fecha corre el plazo para iniciar la salida; si se inicia después, queda marcada como fuera de
-                  plazo.
+                  El plazo para iniciar la salida se cuenta en días hábiles desde el día siguiente a esta fecha. Si ya
+                  venció, la salida se puede hacer igual, pero queda marcada como fuera de plazo.
                 </p>
               )}
             </div>

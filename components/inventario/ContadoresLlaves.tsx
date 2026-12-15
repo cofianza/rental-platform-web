@@ -339,9 +339,9 @@ function Contador({
 function textoDevueltas(l: LlaveVista, salida: boolean): string {
   if (!l.entrada) return ''
   const entregadas = `Entregadas en la entrada: ${l.entrada.cantidad}.`
-  if (l.cantidad === null) return `${entregadas} Falta contar las devueltas.`
+  if (l.cantidad === null) return `${entregadas} ${salida ? 'Falta contar las devueltas.' : 'Falta contar las que hay hoy.'}`
   if (l.faltan) return `${entregadas} ${l.faltan === 1 ? 'Falta 1' : `Faltan ${l.faltan}`}${salida ? ': queda como faltante.' : '.'}`
-  return `${entregadas} Se devolvieron todas.`
+  return `${entregadas} ${salida ? 'Se devolvieron todas.' : 'Están todas.'}`
 }
 
 export function LlavesSeccion({
@@ -369,9 +369,11 @@ export function LlavesSeccion({
           Llaves y controles
         </h2>
         <p className="text-sm text-gray-600">
-          {comparativo
+          {salida
             ? 'Cuente lo que se devuelve de lo que se entregó en la entrada, con una foto de cada grupo devuelto.'
-            : 'Lo que se entrega para abrir el inmueble, con una foto de cada grupo.'}
+            : comparativo
+              ? 'Cuente las que hay hoy de las que se entregaron en la entrada, con una foto de cada grupo.'
+              : 'Lo que se entrega para abrir el inmueble, con una foto de cada grupo.'}
         </p>
       </div>
       {llaves.length === 0 && <p className="text-sm text-gray-600">Sin llaves registradas.</p>}
@@ -401,7 +403,7 @@ export function LlavesSeccion({
               {editable && deLaEntrada && l.entrada ? (
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                   <Contador
-                    etiqueta="Devueltas"
+                    etiqueta={salida ? 'Devueltas' : 'Hoy'}
                     valor={l.cantidad}
                     minimo={0}
                     onCambiar={(cantidad) => onGuardar({ id: l.id, tipo: l.tipo, descripcion: l.descripcion, cantidad })}
@@ -413,7 +415,7 @@ export function LlavesSeccion({
                       className="min-h-11"
                       onClick={() => onGuardar({ id: l.id, tipo: l.tipo, descripcion: l.descripcion, cantidad: l.entrada?.cantidad ?? null })}
                     >
-                      Se devolvieron todas ({l.entrada.cantidad})
+                      {salida ? 'Se devolvieron todas' : 'Están todas'} ({l.entrada.cantidad})
                     </Button>
                   )}
                 </div>
@@ -435,7 +437,9 @@ export function LlavesSeccion({
                   />
                 </div>
               ) : deLaEntrada ? (
-                <p className="text-sm text-gray-900">Devueltas: {l.cantidad ?? 'sin contar'}</p>
+                <p className="text-sm text-gray-900">
+                  {salida ? 'Devueltas' : 'Hoy'}: {l.cantidad ?? 'sin contar'}
+                </p>
               ) : (
                 <p className="text-sm text-gray-900">Cantidad: {l.cantidad ?? 'sin dato'}</p>
               )}

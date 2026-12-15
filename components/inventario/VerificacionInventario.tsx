@@ -83,7 +83,7 @@ export function VerificacionInventario({ codigo }: { codigo: string }) {
         </div>
         <h1 className="font-display text-xl font-semibold text-gray-900">Verificar un inventario</h1>
         <p className="mt-1 text-sm text-gray-700">
-          Cargue el PDF definitivo del inventario para comprobar que es el que generó Cofianza y que no fue alterado.
+          Cargue el PDF del inventario para comprobar que es el que generó Cofianza y que no fue alterado.
         </p>
       </div>
 

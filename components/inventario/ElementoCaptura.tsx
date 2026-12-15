@@ -310,7 +310,7 @@ export function ElementoCaptura({ el, comparativo = false, editable, onCambiar, 
       {faltaFoto &&
         (diferencia ? (
           <p className="text-xs font-medium text-amber-800">
-            Necesita al menos una foto nueva de {NOMBRE_DIFERENCIA[diferencia]}.
+            Necesita al menos una foto nueva que muestre {NOMBRE_DIFERENCIA[diferencia]}.
           </p>
         ) : (
           <p className="text-xs font-medium text-amber-800">

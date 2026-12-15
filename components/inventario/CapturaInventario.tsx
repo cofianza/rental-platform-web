@@ -605,9 +605,9 @@ export function CapturaInventario({ id }: { id: string }) {
           </div>
         )}
         {vista.estado === 'borrador' && <CorreccionEnCaptura vista={vista} />}
-        {comparativo && <ResumenComparativo vista={vista} />}
+        {comparativo && <ResumenComparativo vista={vista} enLinea={c.enLinea} />}
         {comparativo && vista.documento && vista.estado !== 'borrador' && (
-          <DocumentoComparativo d={vista.documento} enLinea={c.enLinea} onAbrir={() => c.abrirDocumento('en_firme')} />
+          <DocumentoComparativo d={vista.documento} salida={esSalida} enLinea={c.enLinea} onAbrir={() => c.abrirDocumento('en_firme')} />
         )}
         {quedoTexto && (
           <section className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -869,7 +869,7 @@ function EspacioCaptura({
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium text-gray-900">{espacio.nombre}</span>
           <span className="block text-xs text-gray-600">
-            {revisados} de {plural(espacio.elementos.length, comparativo ? 'elemento comparado' : 'elemento revisado', comparativo ? 'elementos comparados' : 'elementos revisados')} ·{' '}
+            {revisados} de {plural(espacio.elementos.length, 'elemento revisado', 'elementos revisados')} ·{' '}
             {Math.min(fotos, fotosMinimas)} de {plural(fotosMinimas, 'foto general', 'fotos generales')}
           </span>
         </span>
