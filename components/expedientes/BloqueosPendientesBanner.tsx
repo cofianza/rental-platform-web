@@ -30,7 +30,7 @@ export function BloqueosPendientesBanner() {
   const [bloqueos, setBloqueos] = useState<IBloqueoPendiente[]>([])
   // Llega una alerta nueva por realtime → se vuelve a preguntar.
   const ultimaAlerta = useNotificationStore(
-    (s) => s.items.find((n) => n.tipo === 'autorizacion.bloqueo_documento')?.id,
+    (s) => s.sinLeer.find((n) => n.tipo === 'autorizacion.bloqueo_documento')?.id,
   )
   // La última respuesta (de quién, cuándo se pidió y cuántos trajo). Vive en el componente, que dura lo que el
   // panel: al cerrar sesión se desmonta y no queda nada para la cuenta siguiente.

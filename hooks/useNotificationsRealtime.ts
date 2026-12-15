@@ -31,7 +31,8 @@ import { useEffect, useRef } from 'react'
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js'
 import { useAuthStore } from '@/stores/auth.store'
 import { useNotificationStore } from '@/stores/notification.store'
-import { notificacionService, type INotificacion } from '@/services/notificacionService'
+import type { INotificacion } from '@/services/notificacionService'
+import { refrescarNoLeidas } from '@/hooks/useNotificaciones'
 
 // lib/supabase.ts comprueba estas dos variables al evaluarse, pero con el
 // import() ya no se evalúa al compilar, solo en el navegador. Se comprueban
@@ -49,7 +50,6 @@ export function useNotificationsRealtime() {
   const accessToken = useAuthStore((s) => s.accessToken)
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
 
-  const setItems = useNotificationStore((s) => s.setItems)
   const setLoading = useNotificationStore((s) => s.setLoading)
   const pushIncoming = useNotificationStore((s) => s.pushIncoming)
   const reset = useNotificationStore((s) => s.reset)
@@ -81,11 +81,13 @@ export function useNotificationsRealtime() {
     let errorCount = 0
     let gaveUp = false
 
+    // Si entra otra cuenta sin recargar la página, no arranca con lo de la anterior.
+    reset()
     setLoading(true)
+    // Las no leídas con su total real (hooks/useNotificaciones, que descarta la respuesta de una cuenta que ya salió).
     const cargar = () =>
-      notificacionService.list({ limit: 30 }).then((res) => {
+      refrescarNoLeidas().then(() => {
         if (cancelled) return
-        setItems(res.data)
         ultimoFetchRef.current = Date.now()
       })
     cargar()
@@ -192,7 +194,7 @@ export function useNotificationsRealtime() {
         channelRef.current = null
       }
     }
-  }, [isAuthenticated, userId, setItems, setLoading, pushIncoming, reset])
+  }, [isAuthenticated, userId, setLoading, pushIncoming, reset])
 
   // ── Effect 2: setAuth del realtime cuando cambia el token ───────
   // Solo refresca el JWT del cliente Realtime. NO toca el canal.
@@ -224,10 +226,8 @@ export function useNotificationsRealtime() {
       if (document.hidden) return
       const espera = vivoRef.current ? 5 * 60_000 : 60_000
       if (Date.now() - ultimoFetchRef.current < espera) return
-      notificacionService
-        .list({ limit: 30 })
-        .then((res) => {
-          setItems(res.data)
+      refrescarNoLeidas()
+        .then(() => {
           ultimoFetchRef.current = Date.now()
         })
         .catch((err) => {
@@ -241,5 +241,5 @@ export function useNotificationsRealtime() {
       clearInterval(intervalId)
       document.removeEventListener('visibilitychange', tick)
     }
-  }, [isAuthenticated, userId, setItems])
+  }, [isAuthenticated, userId])
 }

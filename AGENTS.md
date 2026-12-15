@@ -39,6 +39,8 @@ Plus top-level public pages: landing [page.tsx](app/page.tsx), `/vitrina`, `/inm
 
 Components import hooks, not services or stores directly, except for trivial reads.
 
+**Notifications.** The bell ([components/layout/NotificationBell.tsx](components/layout/NotificationBell.tsx)) shows one row per record: notices whose `link` carries the same record UUID are grouped, generic links (`/interesados`, `/moras`) never are. `/notificaciones` lists them one by one. Icon and tone per `tipo` live only in [lib/notificaciones.ts](lib/notificaciones.ts) (unknown types fall back to their prefix); state transitions are pure functions in [lib/notificacionesEstado.ts](lib/notificacionesEstado.ts); mark-as-read goes through [hooks/useNotificaciones.ts](hooks/useNotificaciones.ts) (optimistic, restored if the API refuses). `unreadCount` is the API total, never the length of the loaded list.
+
 **API client.** [lib/api.ts](lib/api.ts) exports an `apiClient` singleton (`ApiClient` class with `get/post/put/patch/delete`). It:
 - Reads the base URL from `API_BASE_URL` in [lib/constants.ts](lib/constants.ts) (sourced from `NEXT_PUBLIC_API_URL`).
 - Injects `Authorization: Bearer <token>` from the Zustand auth store when present.
