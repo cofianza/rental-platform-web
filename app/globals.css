@@ -252,3 +252,31 @@ html:has(header nav a[href^="#"]:is(:hover, :focus)) {
 .dash-reveal > *:nth-child(5) {
   animation-delay: 240ms;
 }
+
+/* ============================================================
+   Campana de notificaciones — llega un aviso nuevo en vivo.
+   Un solo gesto corto (components/layout/NotificationBell.tsx lo
+   repite al cambiar la clave del ícono). El bloque reduced-motion
+   de arriba lo neutraliza para quienes lo prefieren.
+   ============================================================ */
+@keyframes campana-llega {
+  0% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(-16deg);
+  }
+  45% {
+    transform: rotate(11deg);
+  }
+  70% {
+    transform: rotate(-6deg);
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+.campana-llega {
+  transform-origin: 50% 12%;
+  animation: campana-llega 0.7s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
