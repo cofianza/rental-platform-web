@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   images: {
+    // Las fotos se sirven tal cual desde Supabase, sin pasar por el optimizador de Vercel: con el cupo del plan agotado
+    // respondía 402 (OPTIMIZED_IMAGE_REQUEST_PAYMENT_REQUIRED) y las fotos no cargaban (16-dic). Ya se comprimen al
+    // subirlas (promedio ~94 KB).
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: 'https',
