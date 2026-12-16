@@ -101,6 +101,15 @@ async function pagina<T>(endpoint: string, limit: number): Promise<IPagina<T>> {
 }
 
 export const inventariosService = {
+  /**
+   * Piloto por inmobiliaria: ¿está encendido el módulo? Sin `inmuebleId`, para la cuenta (la inmobiliaria: la suya;
+   * Cofianza: siempre). Con él, para la inmobiliaria de ese inmueble. Solo cuenta un `true` explícito.
+   */
+  async acceso(inmuebleId?: string): Promise<boolean> {
+    const r = await apiClient.get<{ habilitado: boolean }>(`/inventarios/acceso${consulta({ inmueble_id: inmuebleId })}`)
+    return r.data?.habilitado === true
+  },
+
   async listar(inmuebleId: string): Promise<IInventarioResumen[]> {
     return (await apiClient.get<IInventarioResumen[]>(`/inventarios/inmueble/${inmuebleId}`)).data ?? []
   },

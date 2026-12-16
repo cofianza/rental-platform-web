@@ -5,6 +5,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { ApiClientError } from './api'
+import { INVENTARIOS_NO_DISPONIBLES } from './inventario/acceso'
 import { fotosDeCerrados, type CambioGuardado } from './inventario/almacen'
 import { MAX_FOTOS_POR_INVENTARIO, leerLectura, pendientesDeCierre, textoFotosBorradasPorEspacio } from './inventario/reglas'
 import { estaticosNombrados, quedaPocoEspacio, sobrantesDeLaCache } from './inventario/sinConexion'
@@ -34,6 +35,15 @@ test('el 404 de una foto cuyo elemento, contador o llave ya no existe no da el i
   assert.equal(clasificar(error(404, 'INVENTARIO_NO_ENCONTRADO'))?.tipo, 'cerrado')
   assert.equal(clasificar(error(404))?.tipo, 'cerrado')
   assert.equal(desenlaceFoto(error(404, 'INVENTARIO_NO_ENCONTRADO')).tipo, 'parar')
+})
+
+test('el 404 de una inmobiliaria sin el módulo (piloto) dice que los inventarios no están disponibles', () => {
+  assert.deepEqual(clasificar(error(404, 'INVENTARIO_NO_HABILITADO')), {
+    tipo: 'cerrado',
+    mensaje: INVENTARIOS_NO_DISPONIBLES,
+    pausado: true,
+  })
+  assert.equal(desenlaceFoto(error(404, 'INVENTARIO_NO_HABILITADO')).tipo, 'parar')
 })
 
 test('una foto rechazada por una regla queda con el motivo; sin red o vencida, se para y se reintenta', () => {

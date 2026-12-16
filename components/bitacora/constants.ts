@@ -213,6 +213,8 @@ export const ACTION_LABELS: Record<string, string> = {
   inmobiliaria_convenio_actualizado: 'Convenio de la inmobiliaria actualizado',
   inmobiliaria_sin_matricula_autorizada: 'Contratos sin matrícula de arrendador autorizados',
   inmobiliaria_sin_matricula_retirada: 'Autorización de contratos sin matrícula de arrendador quitada',
+  inmobiliaria_inventario_encendido: 'Inventarios encendidos para la inmobiliaria',
+  inmobiliaria_inventario_apagado: 'Inventarios apagados para la inmobiliaria',
 }
 
 /**
@@ -341,6 +343,8 @@ export const ACTION_GROUPS: Array<{
       'inmobiliaria_convenio_actualizado',
       'inmobiliaria_sin_matricula_autorizada',
       'inmobiliaria_sin_matricula_retirada',
+      'inmobiliaria_inventario_encendido',
+      'inmobiliaria_inventario_apagado',
     ].map(toOption),
   },
   {

@@ -18,7 +18,14 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { IconHome, IconBuilding2, IconSearch, IconFileText, IconReceipt } from '@/components/icons'
 import { useInteresadosNuevos } from '@/hooks/useInteresadosNuevos'
-import { seccionActiva, subseccionActiva, SECCIONES_OFICINA, type SeccionOficinaVirtual } from '@/lib/oficinaVirtualNav'
+import { useInventarioAcceso } from '@/hooks/useInventarioAcceso'
+import {
+  seccionActiva,
+  subseccionActiva,
+  subseccionesVisibles,
+  SECCIONES_OFICINA,
+  type SeccionOficinaVirtual,
+} from '@/lib/oficinaVirtualNav'
 import { cn } from '@/lib/utils'
 
 const ICONOS: Record<SeccionOficinaVirtual['clave'], typeof IconHome> = {
@@ -41,6 +48,8 @@ function Contador({ n, etiqueta }: { n: number; etiqueta: string }) {
 export function OficinaVirtualNav() {
   const pathname = usePathname()
   const interesadosNuevos = useInteresadosNuevos(true)
+  // Piloto por inmobiliaria: «Inventarios» solo si la suya tiene el módulo encendido (mientras se sabe, no se muestra).
+  const { habilitado: inventarios } = useInventarioAcceso()
   const activa = seccionActiva(pathname)
   const subActiva = activa ? subseccionActiva(activa, pathname) : null
   const nuevos = interesadosNuevos > 0 ? interesadosNuevos : 0
@@ -96,7 +105,7 @@ export function OficinaVirtualNav() {
       {activa?.subsecciones && (
         <nav aria-label={`Subsecciones de ${activa.label}`} className="border-b border-gray-200 bg-gray-50">
           <ul className="mx-auto flex max-w-7xl flex-wrap gap-1.5 px-4 py-2 sm:px-6">
-            {activa.subsecciones.map((sub) => {
+            {subseccionesVisibles(activa, { inventarios }).map((sub) => {
               const esta = subActiva?.href === sub.href
               return (
                 <li key={sub.href}>

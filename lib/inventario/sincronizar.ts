@@ -16,6 +16,7 @@ import { authService } from '@/services/authService'
 import { inventariosService } from '@/services/inventariosService'
 import { useAuthStore } from '@/stores/auth.store'
 import type { ICambiosInventario, IInventarioDetalle } from '@/types/inventario'
+import { INVENTARIOS_NO_DISPONIBLES, esInventarioNoHabilitado } from './acceso'
 import { contarDescartados } from './reglas'
 import {
   borrarCambiosEnviados,
@@ -66,8 +67,10 @@ export type FinEnvio =
   /**
    * El inventario ya no se puede editar (se cerró, se descartó o ya no está al alcance de esta cuenta). Si se cerró
    * desde otro celular mientras este tenía algo por enviar, trae la copia de Cofianza para mostrarlo como quedó.
+   * `pausado`: Cofianza le apagó el módulo a la inmobiliaria; el inventario sigue en captura y lo guardado en el celular
+   * se envía si lo vuelve a encender (no se ofrece borrarlo).
    */
-  | { tipo: 'cerrado'; mensaje: string; detalle?: IInventarioDetalle }
+  | { tipo: 'cerrado'; mensaje: string; detalle?: IInventarioDetalle; pausado?: true }
   /** `accion`: a dónde llevar para resolverlo (además de reintentar). */
   | { tipo: 'error'; mensaje: string; accion?: 'mi_cuenta' }
 
@@ -113,6 +116,8 @@ export function clasificar(e: unknown): FinEnvio | null {
   if (e.code === 'INVENTARIO_NO_EDITABLE') return { tipo: 'cerrado', mensaje: 'Este inventario ya no está en captura.' }
   // Lo que una foto registra (su elemento, contador o llave) ya no existe: es de esa foto, no del inventario.
   if (e.code === 'DESTINO_NO_ENCONTRADO') return null
+  // Piloto por inmobiliaria: Cofianza le apagó el módulo a la inmobiliaria (lo guardado sigue en el celular).
+  if (esInventarioNoHabilitado(e)) return { tipo: 'cerrado', mensaje: INVENTARIOS_NO_DISPONIBLES, pausado: true }
   if (e.code === 'INVENTARIO_NO_ENCONTRADO' || e.statusCode === 404) {
     return { tipo: 'cerrado', mensaje: 'Este inventario se descartó o ya no está a su alcance.' }
   }

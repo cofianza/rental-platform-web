@@ -51,6 +51,7 @@ import {
   type VistaInventario,
 } from '@/hooks/useCapturaInventario'
 import { formatDate, formatDateTime } from '@/lib/constants'
+import { pausadoEnCelular } from '@/lib/inventario/acceso'
 import {
   MAX_FOTOS_POR_INVENTARIO,
   MOTIVO_CIERRE_RECHAZO,
@@ -225,7 +226,7 @@ function LineaEnvio({
       cambios: porEnviar.cambios + porEnviar.retenidos.cambios,
       fotos: porEnviar.fotos + porEnviar.retenidos.fotos,
     })
-    texto = `${envio.mensaje}${quedo ? ` Lo que quedó en este celular (${quedo}) ya no se puede enviar.` : ''}`
+    texto = `${envio.mensaje}${quedo ? ` ${envio.pausado ? pausadoEnCelular(quedo) : `Lo que quedó en este celular (${quedo}) ya no se puede enviar.`}` : ''}`
   } else if (envio.tipo === 'sin_red' || envio.tipo === 'error') {
     icono = <IconAlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
     tono = 'bg-amber-50 text-amber-900'
@@ -813,7 +814,9 @@ export function CapturaInventario({ id }: { id: string }) {
     ...vista.contadores.flatMap((x) => x.fotos),
     ...vista.llaves.flatMap((x) => x.fotos),
   ].filter((f) => f.hora_dudosa && f.estado !== 'rechazada').length
-  const quedoTexto = vista.estado !== 'borrador' || cerradoAfuera ? porEnviarTexto(quedo) : ''
+  // Módulo apagado por Cofianza: lo guardado no se da por perdido (lo dice la línea de envío) ni se ofrece borrarlo.
+  const pausado = c.envio.tipo === 'cerrado' && c.envio.pausado === true
+  const quedoTexto = vista.estado !== 'borrador' || (cerradoAfuera && !pausado) ? porEnviarTexto(quedo) : ''
   const fotoProps = {
     onVerFoto: setVisor,
     onQuitarFoto: setFotoAQuitar,

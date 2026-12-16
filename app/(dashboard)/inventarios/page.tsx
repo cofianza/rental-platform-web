@@ -8,14 +8,19 @@
  */
 
 import { Suspense, useCallback, useMemo } from 'react'
+import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { IndicadorDanos } from '@/components/inventarios/IndicadorDanos'
 import { ListaInventarios, TIPOS_FILTRO, type FiltrosListaUrl } from '@/components/inventarios/ListaInventarios'
 import { TareasCartera, type FiltrosTareasUrl } from '@/components/inventarios/TareasCartera'
+import { Button } from '@/components/ui/Button'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Skeleton } from '@/components/ui/Skeleton'
 import { Tabs } from '@/components/ui/Tabs'
+import { useInventarioAcceso } from '@/hooks/useInventarioAcceso'
 import { esRolCofianza } from '@/lib/filtrosExpedientes'
 import { esFiltroTareas } from '@/lib/inventario/tareas'
+import { INVENTARIOS_NO_DISPONIBLES, INVENTARIOS_SIN_VERIFICAR } from '@/lib/inventario/acceso'
 import { NOMBRE_ESTADO_INVENTARIO } from '@/lib/inventario/reglas'
 import { useAuthStore } from '@/stores/auth.store'
 import type { EstadoInventario, TipoInventario, TipoTareaInventario } from '@/types/inventario'
@@ -43,6 +48,10 @@ function Inventarios() {
   const user = useAuthStore((s) => s.user)
   const esCofianza = esRolCofianza(user?.rol)
   const tieneModulo = esCofianza || user?.rol === 'inmobiliaria'
+  // Piloto por inmobiliaria: la inmobiliaria la ve solo con el módulo encendido. Cofianza la ve siempre (no pregunta).
+  const esInmobiliaria = user?.rol === 'inmobiliaria'
+  const acceso = useInventarioAcceso(undefined, esInmobiliaria)
+  const sinModulo = esInmobiliaria && !acceso.isLoading && acceso.habilitado !== true
 
   const vistaUrl = sp.get('vista')
   const vista: Vista = vistaUrl === 'inventarios' || (vistaUrl === 'indicador' && esCofianza) ? vistaUrl : 'tareas'
@@ -101,13 +110,41 @@ function Inventarios() {
         subtitle={
           esCofianza
             ? 'Los inventarios de todas las inmobiliarias, lo que falta por tomar y el indicador de daños.'
-            : 'Lo que falta por tomar en sus inmuebles y todos sus inventarios.'
+            : // La inmobiliaria: solo con el módulo encendido (ni mientras carga, para que no aparezca y desaparezca).
+              esInmobiliaria && acceso.habilitado !== true
+              ? undefined
+              : 'Lo que falta por tomar en sus inmuebles y todos sus inventarios.'
         }
       />
       {!user ? null : !tieneModulo ? (
         <p className="rounded-lg border border-gray-200 bg-white px-4 py-6 text-center text-sm text-gray-600">
           Los inventarios los gestiona la inmobiliaria que administra el inmueble.
         </p>
+      ) : esInmobiliaria && acceso.isLoading ? (
+        <div role="status" aria-live="polite" className="space-y-3">
+          <span className="sr-only">Cargando inventarios…</span>
+          <Skeleton className="h-10 w-full max-w-sm" />
+          <Skeleton className="h-24 w-full" />
+        </div>
+      ) : sinModulo ? (
+        acceso.habilitado === false ? (
+          <div className="rounded-lg border border-gray-200 bg-white px-4 py-6 text-center text-sm text-gray-600">
+            <p>{INVENTARIOS_NO_DISPONIBLES}</p>
+            <Link
+              href="/inmuebles"
+              className="mt-3 inline-flex min-h-10 items-center font-medium text-primary-700 hover:text-primary-800 hover:underline"
+            >
+              Volver a Inmuebles
+            </Link>
+          </div>
+        ) : (
+          <div role="alert" className="rounded-lg border border-gray-200 bg-white px-4 py-6 text-center text-sm text-gray-600">
+            <p>{INVENTARIOS_SIN_VERIFICAR}</p>
+            <Button variante="secondary" tamano="sm" className="mt-3 min-h-10" onClick={() => window.location.reload()}>
+              Reintentar
+            </Button>
+          </div>
+        )
       ) : (
         <>
           <Tabs tabs={tabs} activeTab={vista} onChange={(id) => ir(id as Vista)} />
