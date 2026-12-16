@@ -46,11 +46,11 @@ export const RUTA_INMUEBLES = '/inmuebles'
  * toma un inventario sin esperar una (la inmobiliaria sin nada todavía).
  */
 export const GUIA_TAREAS =
-  'Las tareas aparecen solas, unos minutos después de cada hecho: una de captación al registrar un inmueble para arrendar, una de entrada al firmarse un contrato y una de salida al acercarse el fin del período del contrato o al registrarse su terminación, si el inmueble ya tiene su inventario de entrada en firme. Para tomar un inventario sin esperar una tarea, abra el inmueble y entre a su pestaña «Inventario».'
+  'Las tareas aparecen solas, unos minutos después de cada hecho: una de captación al registrar un inmueble para arrendar, una de entrada al firmarse un contrato y una de salida al acercarse el fin del período del contrato o al registrarse su terminación, si el inmueble ya tiene su inventario de entrada en firme. Para tomar un inventario sin esperar una tarea, abra el inmueble y entre a su pestaña «Inventario». Cada inventario descuenta uno de sus inventarios disponibles; si no tiene, ahí mismo puede comprarlos.'
 
 /** Inventarios: por dónde se toma el primero. */
 export const GUIA_INVENTARIOS =
-  'Los inventarios se toman desde cada inmueble: ábralo y entre a su pestaña «Inventario». Ahí arma el inventario base y, con el celular, toma el inventario con sus fotos.'
+  'Los inventarios se toman desde cada inmueble: ábralo y entre a su pestaña «Inventario». Ahí arma el inventario base y, con el celular, toma el inventario con sus fotos. Cada inventario descuenta uno de sus inventarios disponibles; si no tiene, ahí mismo puede comprarlos.'
 
 /** Quien no puede tomarlos (miembro de solo lectura): no se le indica hacer lo que la pestaña no le deja. */
 export const GUIA_SOLO_LECTURA =
