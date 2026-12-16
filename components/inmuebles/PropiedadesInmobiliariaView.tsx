@@ -244,7 +244,7 @@ export function PropiedadesInmobiliariaView() {
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-primary-600 bg-primary-50 px-3.5 py-1.5 text-sm font-bold text-primary-700">
             <IconBuilding2 size={14} />
-            {meta ? meta.total : error ? '—' : '…'} propiedades
+            {meta ? meta.total : error ? '—' : '…'} {meta?.total === 1 ? 'propiedad' : 'propiedades'}
           </span>
           {/* Reporte de la Oficina Virtual (25-nov), punto 13: el acceso a las visitas vive en Inmuebles. */}
           <Link
@@ -529,7 +529,7 @@ export function PropiedadesInmobiliariaView() {
         {meta && meta.totalPages > 1 && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 px-4 py-3 text-sm text-gray-500 sm:px-6">
             <span>
-              Página {meta.page} de {meta.totalPages} · {meta.total} propiedades
+              Página {meta.page} de {meta.totalPages} · {meta.total} {meta.total === 1 ? 'propiedad' : 'propiedades'}
             </span>
             <div className="flex gap-2">
               <button
