@@ -19,9 +19,11 @@ import {
   CLASE_CAMPO,
   Campo,
   ErrorConReintento,
+  GUIA_INVENTARIOS,
   NOMBRE_SALIDA_ESPERANDO_FIRMAS,
   Paginador,
   Vacio,
+  VacioConGuia,
   direccionInmueble,
   salidaEsperandoFirmas,
 } from './comunes'
@@ -197,7 +199,11 @@ export function ListaInventarios({
       ) : error && !pagina ? (
         <ErrorConReintento mensaje={error} onReintentar={() => void cargar()} />
       ) : !pagina || pagina.filas.length === 0 ? (
-        <Vacio>{hayFiltros ? 'Ningún inventario coincide con estos filtros.' : 'Todavía no hay inventarios.'}</Vacio>
+        hayFiltros || esCofianza ? (
+          <Vacio>{hayFiltros ? 'Ningún inventario coincide con estos filtros.' : 'Todavía no hay inventarios.'}</Vacio>
+        ) : (
+          <VacioConGuia titulo="Todavía no hay inventarios." guia={GUIA_INVENTARIOS} />
+        )
       ) : (
         <div className={cn('space-y-3', cargando && 'opacity-60')} aria-busy={cargando || undefined}>
           {error && <ErrorConReintento mensaje={error} onReintentar={() => void cargar()} />}
