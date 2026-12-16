@@ -21,7 +21,17 @@ import {
 } from '@/lib/inventario/tareas'
 import { cn } from '@/lib/utils'
 import type { FiltroTareasInventario, ITareaInventario, TipoTareaInventario } from '@/types/inventario'
-import { CLASE_CAMPO, Campo, ErrorConReintento, Paginador, Vacio, direccionInmueble, rutaInventariosDelInmueble } from './comunes'
+import {
+  CLASE_CAMPO,
+  Campo,
+  ErrorConReintento,
+  GUIA_TAREAS,
+  Paginador,
+  Vacio,
+  VacioConGuia,
+  direccionInmueble,
+  rutaInventariosDelInmueble,
+} from './comunes'
 
 const POR_PAGINA = 20
 
@@ -123,7 +133,12 @@ export function TareasCartera({
       ) : error && !pagina ? (
         <ErrorConReintento mensaje={error} onReintentar={() => void cargar()} />
       ) : !pagina || pagina.filas.length === 0 ? (
-        <Vacio>{hayFiltros ? 'Ninguna tarea coincide con estos filtros.' : VACIO[filtros.filtro]}</Vacio>
+        // Sin filtros y en «Por hacer» o «Todas», la inmobiliaria sin tareas ve cómo salen y por dónde empezar.
+        !hayFiltros && !esCofianza && (filtros.filtro === 'abiertas' || filtros.filtro === 'todas') ? (
+          <VacioConGuia titulo={VACIO[filtros.filtro]} guia={GUIA_TAREAS} />
+        ) : (
+          <Vacio>{hayFiltros ? 'Ninguna tarea coincide con estos filtros.' : VACIO[filtros.filtro]}</Vacio>
+        )
       ) : (
         <div className={cn('space-y-3', cargando && 'opacity-60')} aria-busy={cargando || undefined}>
           {error && <ErrorConReintento mensaje={error} onReintentar={() => void cargar()} />}

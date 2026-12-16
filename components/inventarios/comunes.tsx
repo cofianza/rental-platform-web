@@ -2,7 +2,11 @@
 
 /** Piezas compartidas de la pantalla de inventarios (tareas, lista e indicador). */
 
+import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { IconBuilding2, IconClipboardList } from '@/components/icons'
+import { buttonClasses } from '@/components/ui/Button'
+import { usePuedeEditar } from '@/hooks/usePuedeEditar'
 import { cn } from '@/lib/utils'
 
 export const CLASE_CAMPO =
@@ -32,6 +36,42 @@ export function ErrorConReintento({ mensaje, onReintentar }: { mensaje: string; 
 
 export function Vacio({ children }: { children: ReactNode }) {
   return <p className="rounded-lg border border-dashed border-gray-300 px-4 py-6 text-center text-sm text-gray-600">{children}</p>
+}
+
+/** La lista de inmuebles: cada inventario se toma desde la pestaña «Inventario» de su inmueble. */
+export const RUTA_INMUEBLES = '/inmuebles'
+
+/**
+ * Tareas: cuándo salen solas (el barrido de la API, cada 15 min; la salida solo con la entrada en firme) y por dónde se
+ * toma un inventario sin esperar una (la inmobiliaria sin nada todavía).
+ */
+export const GUIA_TAREAS =
+  'Las tareas aparecen solas, unos minutos después de cada hecho: una de captación al registrar un inmueble para arrendar, una de entrada al firmarse un contrato y una de salida al acercarse el fin del período del contrato o al registrarse su terminación, si el inmueble ya tiene su inventario de entrada en firme. Para tomar un inventario sin esperar una tarea, abra el inmueble y entre a su pestaña «Inventario».'
+
+/** Inventarios: por dónde se toma el primero. */
+export const GUIA_INVENTARIOS =
+  'Los inventarios se toman desde cada inmueble: ábralo y entre a su pestaña «Inventario». Ahí arma el inventario base y, con el celular, toma el inventario con sus fotos.'
+
+/** Quien no puede tomarlos (miembro de solo lectura): no se le indica hacer lo que la pestaña no le deja. */
+export const GUIA_SOLO_LECTURA =
+  'Las tareas y los inventarios aparecen aquí a medida que se crean. Los inventarios los toma, con el celular, un miembro de su inmobiliaria que pueda editar, desde la pestaña «Inventario» de cada inmueble.'
+
+/** Vacío de la inmobiliaria que todavía no tiene nada: dice qué hacer y lleva a sus inmuebles. */
+export function VacioConGuia({ titulo, guia }: { titulo: string; guia: string }) {
+  const puedeEditar = usePuedeEditar()
+  return (
+    <div className="rounded-lg border border-dashed border-gray-300 px-4 py-6 text-center">
+      <IconClipboardList className="mx-auto h-8 w-8 text-gray-400" aria-hidden />
+      <p className="mt-2 text-sm font-medium text-gray-900">{titulo}</p>
+      <p className="mx-auto mt-1 max-w-prose text-left text-sm text-gray-600 sm:text-center">
+        {puedeEditar ? guia : GUIA_SOLO_LECTURA}
+      </p>
+      <Link href={RUTA_INMUEBLES} className={buttonClasses('primary', 'sm', 'mt-4 min-h-10')}>
+        <IconBuilding2 className="h-4 w-4" aria-hidden />
+        Ir a sus inmuebles
+      </Link>
+    </div>
+  )
 }
 
 /** «Página 2 de 5 · 87 tareas» con Anterior / Siguiente. Con una sola página, nada. */
