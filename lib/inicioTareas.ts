@@ -17,6 +17,7 @@ export type ClaveTarea =
   | 'requieren_accion_otros'
   | 'esperando_autorizacion'
   | 'aprobados_en_verificacion'
+  | 'inventarios_vencidos'
 
 export interface LineaTarea {
   clave: ClaveTarea
@@ -42,6 +43,7 @@ export type AccionesInicio = Pick<
   | 'aprobados_canon_excede'
   | 'aprobados_segundo_firmante'
   | 'aprobados_en_verificacion'
+  | 'inventarios_vencidos'
 >
 
 const miles = (n: number) => n.toLocaleString('es-CO')
@@ -104,6 +106,14 @@ export function lineasDeInicio(a: AccionesInicio): LineaTarea[] {
   )
   agregar('citas_por_confirmar', a.citas_por_confirmar, (n) => segun(n, 'Tiene 1 visita por confirmar', 'Tiene {n} visitas por confirmar'), 'accion', VISITAS)
   agregar('citas_por_realizar', a.citas_por_realizar, (n) => segun(n, 'Tiene 1 visita por realizar', 'Tiene {n} visitas por realizar'), 'accion', VISITAS)
+  // Módulo de inventario v1.1, numeral 9.5: las tareas de inventario vencidas, con su lista filtrada.
+  agregar(
+    'inventarios_vencidos',
+    a.inventarios_vencidos,
+    (n) => segun(n, 'Tiene 1 tarea de inventario vencida', 'Tiene {n} tareas de inventario vencidas'),
+    'accion',
+    { href: '/inventarios?vista=tareas&filtro=vencidas', seccion: 'Inventarios' },
+  )
 
   const hayOtrosGrupos = GRUPOS_DE_ESTUDIOS.some((c) => {
     const v = a[c as keyof AccionesInicio]

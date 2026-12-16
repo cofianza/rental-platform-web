@@ -23,6 +23,9 @@ export interface SeccionOficinaVirtual {
   matchers?: string[]
 }
 
+/** La lista de inventarios de la cartera (Inmuebles › Inventarios). */
+export const RUTA_INVENTARIOS = '/inventarios'
+
 export const SECCIONES_OFICINA: SeccionOficinaVirtual[] = [
   { clave: 'inicio', label: 'Inicio', href: '/dashboard', matchers: ['/dashboard'] },
   {
@@ -35,6 +38,9 @@ export const SECCIONES_OFICINA: SeccionOficinaVirtual[] = [
       // Antes Visitas estaba dentro de Configuración; sus horarios también viven aquí ahora.
       { label: 'Visitas', href: '/citas', matchers: ['/citas'] },
       { label: 'Horarios de visita', href: '/disponibilidad', matchers: ['/disponibilidad'] },
+      // Módulo de inventario v1.1, numerales 9 y 10: las tareas de inventario y la lista de todos. Solo con el módulo
+      // encendido para la inmobiliaria (piloto): subseccionesVisibles.
+      { label: 'Inventarios', href: RUTA_INVENTARIOS, matchers: [RUTA_INVENTARIOS] },
     ],
   },
   // «Estudios» ya tiene sus pestañas dentro de la pantalla; /expedientes es la misma lista y el detalle de cada estudio.
@@ -72,4 +78,15 @@ export function seccionActiva(pathname: string): SeccionOficinaVirtual | null {
 /** La subsección de la ruta dentro de su sección (null si la sección no tiene subsecciones). */
 export function subseccionActiva(seccion: SeccionOficinaVirtual, pathname: string): SubseccionOficinaVirtual | null {
   return seccion.subsecciones?.find((x) => x.matchers.some((m) => coincide(pathname, m))) ?? null
+}
+
+/**
+ * Las subsecciones que se pintan. «Inventarios» solo si la inmobiliaria tiene el módulo encendido (piloto por
+ * inmobiliaria): mientras se sabe o si no se pudo leer (null), tampoco.
+ */
+export function subseccionesVisibles(
+  seccion: SeccionOficinaVirtual,
+  acceso: { inventarios: boolean | null },
+): SubseccionOficinaVirtual[] {
+  return (seccion.subsecciones ?? []).filter((x) => x.href !== RUTA_INVENTARIOS || acceso.inventarios === true)
 }

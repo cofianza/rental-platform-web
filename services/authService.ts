@@ -5,6 +5,8 @@
 
 import { apiClient, ApiClientError } from '@/lib/api'
 import { descartarTodoEnVuelo } from '@/lib/requestCoalesce'
+import { anotarCuenta, limpiarInventariosAlSalir } from '@/lib/inventario/cuenta'
+import { olvidarAccesoDeLaCuenta } from '@/lib/inventario/acceso'
 import { useAuthStore } from '@/stores/auth.store'
 import { AUTH_MESSAGES, API_BASE_URL } from '@/lib/constants'
 import type { ILoginCredentials, ILoginResponse, IUser, IAuthError, IMeResponse, IRefreshResponse, IMyProfile, IUpdateMyProfilePayload, IEnlaceMagicoCanje } from '@/types/auth'
@@ -114,6 +116,7 @@ class AuthService {
     if (anterior && anterior !== user.id) limpiarDatosDeLaSesion([BORRADOR_ESTUDIO])
     useAuthStore.getState().login(user, session.access_token)
     localStorage.setItem(REFRESH_TOKEN_KEY, session.refresh_token)
+    anotarCuenta(user.id)
     setSessionCookie()
     // expires_at es Unix timestamp
     this.scheduleTokenRefreshFromTimestamp(session.expires_at)
@@ -140,6 +143,10 @@ class AuthService {
     clearSessionCookie()
     localStorage.removeItem(REFRESH_TOKEN_KEY)
     limpiarDatosDeLaSesion()
+    // Lo que la captura del inventario guardó para trabajar sin señal no queda a la vista de quien entre después.
+    await limpiarInventariosAlSalir()
+    // Si su inmobiliaria tiene los inventarios (piloto): quien entre después vuelve a preguntar.
+    olvidarAccesoDeLaCuenta()
     // Segunda barrera (la primera es la recarga completa al salir): ninguna lectura en vuelo de esta cuenta se
     // comparte con la que entre después.
     descartarTodoEnVuelo()
@@ -186,6 +193,7 @@ class AuthService {
 
       // Renovar cookie de sesión
       setSessionCookie()
+      anotarCuenta(user.id)
 
       return user
     } catch {
@@ -197,6 +205,14 @@ class AuthService {
       store.setLoading(false)
       store.setInitialized(true)
     }
+  }
+
+  /**
+   * Si este navegador guarda el token de renovación. Un refresh que falla por red lo conserva; uno que la API
+   * rechaza lo borra. Así se distingue «sin conexión con Cofianza» de «sin sesión».
+   */
+  tieneTokenDeRenovacion(): boolean {
+    return localStorage.getItem(REFRESH_TOKEN_KEY) !== null
   }
 
   /**

@@ -24,6 +24,7 @@ import {
 import {
   adminActualizarConvenio,
   adminCambiarContratosSinMatricula,
+  adminCambiarInventarios,
   adminListBeneficios,
   adminListInmobiliarias,
   adminListMiembros,
@@ -31,6 +32,7 @@ import {
   adminRevocarMiembro,
   type AutorizacionSinMatricula,
   type InmobiliariaAdmin,
+  type PilotoInventarios,
   type AdminMiembrosResponse,
   type BeneficiosResponse,
   type Miembro,
@@ -49,6 +51,17 @@ import {
   mensajeCambioSinMatricula,
   puedeCambiarSinMatricula,
 } from '@/lib/matriculaArrendador'
+import {
+  INVENTARIOS_CAMBIO_EN_OTRA_SESION,
+  INVENTARIOS_CAMBIO_FALLIDO,
+  INVENTARIOS_CAMBIO_SIN_RELEER,
+  INVENTARIOS_ORG_CERRADA,
+  RESUMEN_INVENTARIOS_ENCENDIDOS,
+  accionPilotoInventarios,
+  avisoPilotoInventarios,
+  dialogoPilotoInventarios,
+  estadoPilotoInventarios,
+} from '@/lib/inventario/acceso'
 
 const MODALIDAD_LABEL: Record<ModalidadFianza, string> = {
   trasladada: 'Trasladada (la paga el arrendatario)',
@@ -221,6 +234,94 @@ function SinMatriculaPanel({
         }
         confirmLabel={autorizada ? 'Quitar la autorización' : 'Autorizar'}
         variant={autorizada ? 'danger' : 'default'}
+        isLoading={guardando}
+      />
+    </div>
+  )
+}
+
+/**
+ * Piloto del módulo de inventario: Cofianza lo enciende inmobiliaria por inmobiliaria. Solo el administrador; queda en
+ * la bitácora. Apagarlo no corta las firmas en curso ni borra los inventarios hechos. A una cerrada no se le enciende
+ * (409 INMOBILIARIA_CERRADA); si lo tiene encendido, sí se puede apagar.
+ */
+function InventariosPanel({
+  org,
+  onGuardado,
+  onRecargar,
+}: {
+  org: InmobiliariaAdmin
+  onGuardado: (p: PilotoInventarios) => void
+  /** Vuelve a leer las inmobiliarias sin esqueletos; null si falla. */
+  onRecargar: () => Promise<InmobiliariaAdmin[] | null>
+}) {
+  const encendido = org.inventario_habilitado === true
+  // Sin poder leerlo no se ofrece cambiarlo (no se sabe cómo está).
+  const noLeido = org.inventario_habilitado_no_leido === true
+  const accion = accionPilotoInventarios(org)
+  const cerradaSinEncender = !noLeido && !encendido && org.estado === 'cerrada'
+  // Lo que se confirma (true = encender), fijado al abrir: el diálogo no cambia de texto al guardar mientras se cierra.
+  const [confirmar, setConfirmar] = useState<boolean | null>(null)
+  const [guardando, setGuardando] = useState(false)
+  const encender = confirmar ?? !encendido
+  const dialogo = dialogoPilotoInventarios(org.nombre, encender)
+
+  const cambiar = async () => {
+    setGuardando(true)
+    try {
+      const r = await adminCambiarInventarios(org.id, encender)
+      onGuardado(r)
+      toast.success(avisoPilotoInventarios(org.nombre, r.inventario_habilitado === true))
+    } catch (err: unknown) {
+      const code = (err as { code?: string }).code
+      // Otro administrador lo cambió entre tanto: se muestra cómo quedó, sin recargar la página con esqueletos.
+      if (code === 'INVENTARIO_PILOTO_CAMBIADO') {
+        const releida = (await onRecargar())?.find((x) => x.id === org.id)
+        toast.error(releida && !releida.inventario_habilitado_no_leido ? INVENTARIOS_CAMBIO_EN_OTRA_SESION : INVENTARIOS_CAMBIO_SIN_RELEER)
+      } else {
+        toast.error((err as { message?: string }).message || INVENTARIOS_CAMBIO_FALLIDO)
+        // Se cerró entre tanto: al releer, ya no se ofrece encenderlos.
+        if (code === 'INMOBILIARIA_CERRADA') void onRecargar()
+      }
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  return (
+    <div className="px-4 sm:px-5 py-4 border-b border-gray-100">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-gray-900">Inventarios</p>
+          <p role={noLeido ? 'alert' : undefined} className={`mt-0.5 text-xs ${noLeido ? 'text-red-700' : 'text-gray-500'}`}>
+            {estadoPilotoInventarios(org, formatDate)}
+          </p>
+          {cerradaSinEncender && <p className="mt-1 text-xs text-gray-600">{INVENTARIOS_ORG_CERRADA}</p>}
+        </div>
+        {accion && (
+          <button
+            type="button"
+            onClick={() => setConfirmar(accion === 'encender')}
+            disabled={guardando}
+            className={
+              accion === 'encender'
+                ? 'inline-flex min-h-10 flex-shrink-0 items-center justify-center gap-2 self-start rounded-lg bg-primary-700 px-4 py-2 text-sm font-medium text-white hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50'
+                : 'inline-flex min-h-10 flex-shrink-0 items-center justify-center gap-2 self-start rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50'
+            }
+          >
+            {guardando && <IconLoader size={14} className="animate-spin" />}
+            {accion === 'encender' ? 'Encender inventarios' : 'Apagar inventarios'}
+          </button>
+        )}
+      </div>
+      <ConfirmDialog
+        isOpen={confirmar !== null}
+        onClose={() => setConfirmar(null)}
+        onConfirm={cambiar}
+        title={dialogo.titulo}
+        message={dialogo.mensaje}
+        confirmLabel={encender ? 'Encender inventarios' : 'Apagar inventarios'}
+        variant={encender ? 'default' : 'danger'}
         isLoading={guardando}
       />
     </div>
@@ -515,7 +616,7 @@ export default function AdminInmobiliariasPage() {
     <div className="max-w-4xl mx-auto">
       <PageHeader
         title="Miembros de inmobiliarias"
-        subtitle="Gestione el convenio, la autorización de contratos sin matrícula de arrendador, los miembros y los titulares de cada organización aliada."
+        subtitle="Gestione el convenio, la autorización de contratos sin matrícula de arrendador, los inventarios, los miembros y los titulares de cada organización aliada."
       />
 
       {loading ? (
@@ -583,6 +684,9 @@ export default function AdminInmobiliariasPage() {
                     {o.contratos_sin_matricula && (
                       <p className="text-xs text-gray-500 truncate">{RESUMEN_SIN_MATRICULA_AUTORIZADA}</p>
                     )}
+                    {o.inventario_habilitado && (
+                      <p className="text-xs text-gray-500 truncate">{RESUMEN_INVENTARIOS_ENCENDIDOS}</p>
+                    )}
                   </div>
                   {open ? (
                     <IconChevronDown size={18} className="text-gray-500 flex-shrink-0" />
@@ -601,6 +705,11 @@ export default function AdminInmobiliariasPage() {
                     <SinMatriculaPanel
                       org={o}
                       onGuardado={(a) => setOrgs((xs) => xs.map((x) => (x.id === o.id ? { ...x, ...a } : x)))}
+                      onRecargar={recargarOrgs}
+                    />
+                    <InventariosPanel
+                      org={o}
+                      onGuardado={(p) => setOrgs((xs) => xs.map((x) => (x.id === o.id ? { ...x, ...p } : x)))}
                       onRecargar={recargarOrgs}
                     />
                     <BeneficioPanel orgId={o.id} />

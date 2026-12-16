@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth.store'
 import { facturacionService } from '@/services/facturacionService'
 import { formatCurrency } from '@/lib/constants'
-import { ESTADO_FACTURA_CONFIG } from '@/types/facturacion'
+import { ESTADO_FACTURA_CONFIG, nombreConceptoFactura } from '@/types/facturacion'
 import type { IFactura, EstadoFactura } from '@/types/facturacion'
 import {
   IconAlertTriangle,
@@ -313,8 +313,8 @@ export function FacturasSection({ onFacturarPendiente }: FacturasSectionProps = 
                       {formatDate(factura.fecha)}
                     </td>
                     <td className="px-4 py-3">
-                      <p className="text-sm text-gray-900 truncate max-w-xs" title={factura.concepto}>
-                        {factura.concepto}
+                      <p className="text-sm text-gray-900 truncate max-w-xs" title={nombreConceptoFactura(factura.concepto)}>
+                        {nombreConceptoFactura(factura.concepto)}
                       </p>
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900 text-right">

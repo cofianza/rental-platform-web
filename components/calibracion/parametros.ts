@@ -46,6 +46,7 @@ export type SeccionId =
   | 'contratos'
   | 'migracion'
   | 'otros'
+  | 'inventario'
   // Adenda 5: un grupo propio en el menú.
   | 'a5d_motor'
   | 'a5d_score'
@@ -150,6 +151,12 @@ export const SECCIONES: Seccion[] = [
   },
   { id: 'contratos', titulo: 'Canon y contratos', ayuda: 'Hasta qué canon se afianza, cuánto puede subir y los plazos del contrato.' },
   { id: 'migracion', titulo: 'Migración de cartera', ayuda: 'Reglas para traer contratos que ya estaban afianzados por fuera de la plataforma.' },
+  {
+    id: 'inventario',
+    titulo: 'Inventario digital',
+    ayuda:
+      'Las fotos que se exigen en la captura del inventario del inmueble, cuándo una foto se marca como tomada lejos y los plazos para firmarlo y para iniciar la salida.',
+  },
   { id: 'otros', titulo: 'Otros', ayuda: 'Valores sin sección asignada.' },
   {
     id: 'a5d_motor',
@@ -394,6 +401,122 @@ const META_A5D: Record<string, MetaParametro> = {
       `Con ${v.MAX_INTENTOS_COTEJO}: si a la persona no le aprueban ${v.MAX_INTENTOS_COTEJO === 1 ? 'el primer intento' : `los ${v.MAX_INTENTOS_COTEJO} intentos`}, el contrato se firma en notaría.`,
     rige: 'parcial',
     notaRige: 'Rige con la Adenda 6.1 (autorización de datos versión 3.1), cuando Cofianza la active.',
+  },
+  // Módulo de inventario v1.1, numerales 5.5, 5.6, 5.9 y 12: parámetros operativos de la captura.
+  FOTOS_MINIMAS_ESPACIO: {
+    nombre: 'Fotos generales mínimas por espacio',
+    seccion: 'inventario',
+    unidad: 'num',
+    queHace:
+      'Fotos generales que necesita cada espacio (sala, cocina, cada alcoba…) para cerrar el inventario. Aparte de estas, cada elemento en estado regular, malo o que no funciona, o que requiere limpieza, necesita al menos una foto propia.',
+    ejemplo: (v) =>
+      `Con ${v.FOTOS_MINIMAS_ESPACIO}: un apartamento de 6 espacios necesita al menos ${6 * v.FOTOS_MINIMAS_ESPACIO} fotos generales.`,
+    rige: 'siempre',
+    nota: 'Cambia lo que les falta para cerrarse también a los inventarios que ya están en captura.',
+  },
+  FOTO_LADO_MAXIMO: {
+    nombre: 'Tamaño máximo de las fotos (píxeles del lado mayor)',
+    seccion: 'inventario',
+    unidad: 'num',
+    queHace:
+      'El celular reduce cada foto a este tamaño antes de guardarla. Más grande se ve con más detalle si la cámara del celular lo da, pero ocupa más espacio en el celular y tarda más en enviarse con mala señal.',
+    ejemplo: (v) => `Con ${fmt(v.FOTO_LADO_MAXIMO, true)}: una foto horizontal queda de ${fmt(v.FOTO_LADO_MAXIMO, true)} píxeles de ancho como mucho.`,
+    rige: 'siempre',
+    nota: 'Rige para las fotos que se tomen después del cambio. Las ya tomadas no se modifican y Cofianza las recibe aunque el valor haya bajado.',
+  },
+  DISTANCIA_MAXIMA_METROS: {
+    nombre: 'Distancia para marcar una foto como lejana (metros)',
+    seccion: 'inventario',
+    unidad: 'num',
+    queHace:
+      'Una foto tomada a más de esta distancia del punto donde se tomaron las demás del inventario se marca para que el analista la revise. No impide guardarla ni cerrar el inventario; la marca solo la ve Cofianza.',
+    ejemplo: (v) =>
+      `Con ${fmt(v.DISTANCIA_MAXIMA_METROS, true)}: una foto tomada a ${fmt(v.DISTANCIA_MAXIMA_METROS * 2, true)} metros de donde se tomaron las demás queda marcada.`,
+    rige: 'siempre',
+    nota: 'La marca se calcula cada vez que se consulta el inventario: el cambio también se ve en los ya tomados.',
+  },
+  // Módulo de inventario v1.1, numerales 6.3, 7.5 y 12: plazos (los fija la Gerencia).
+  PLAZO_FIRMA_OBSERVACIONES_DIAS: {
+    nombre: 'Plazo para firmar el inventario y agregarle observaciones',
+    seccion: 'inventario',
+    unidad: 'dias',
+    queHace:
+      'Días calendario, contados desde el envío a firma, que tiene el arrendatario o el propietario para firmar un inventario de captación o de entrada y para agregarle observaciones y fotos. Vence al final de ese día (hora de Colombia). Si firmó, al vencer el inventario queda en firme; si no, queda sin firma.',
+    ejemplo: (v) =>
+      v.PLAZO_FIRMA_OBSERVACIONES_DIAS === 5
+        ? 'Con 5: un inventario enviado a firma un lunes 1 vence al final del sábado 6 (hora de Colombia).'
+        : `Con ${v.PLAZO_FIRMA_OBSERVACIONES_DIAS}: vence al final del día ${v.PLAZO_FIRMA_OBSERVACIONES_DIAS} después del envío a firma (hora de Colombia).`,
+    rige: 'siempre',
+    nota: 'Rige para los inventarios que salgan a firma desde el cambio: los ya enviados conservan el plazo que dice su documento.',
+  },
+  PLAZO_INVENTARIO_DIAS_HABILES: {
+    nombre: 'Plazo para iniciar el inventario de salida o de entrada',
+    seccion: 'inventario',
+    unidad: 'dias_habiles',
+    queHace:
+      'Días hábiles para iniciar el inventario de salida, contados desde el día siguiente a la restitución del inmueble, y el de entrada, contados desde el día siguiente a la fecha de entrega del contrato. Fuera de ese plazo se puede hacer, pero la salida queda marcada como fuera de plazo y la entrada, como tardía para el analista. También fija hasta cuándo está en plazo cada tarea de inventario (captación, entrada y salida), contado desde su fecha.',
+    ejemplo: (v) =>
+      v.PLAZO_INVENTARIO_DIAS_HABILES === 2
+        ? 'Con 2: si el inmueble se restituye un viernes, la salida se inicia a más tardar el martes (sin festivos de por medio); iniciada el miércoles, queda fuera de plazo. Igual la entrada de un contrato con entrega el viernes (si el contrato no registra la entrega aparte, cuenta su fecha de inicio).'
+        : `Con ${v.PLAZO_INVENTARIO_DIAS_HABILES}: la salida se inicia a más tardar ${v.PLAZO_INVENTARIO_DIAS_HABILES} días hábiles después de la restitución, y la entrada, ${v.PLAZO_INVENTARIO_DIAS_HABILES} días hábiles después de la entrega del contrato.`,
+    rige: 'siempre',
+    nota: 'Rige para las salidas que se inicien y las entradas que se cierren desde el cambio: las ya iniciadas o cerradas conservan su marca, y las tareas ya creadas conservan su vencimiento.',
+  },
+  // Módulo de inventario v1.1, numerales 9.4 y 10.3.
+  DIAS_ALERTA_SALIDA: {
+    nombre: 'Aviso de la salida antes del fin del período',
+    seccion: 'inventario',
+    unidad: 'dias',
+    queHace:
+      'Días calendario antes del fin del período del contrato en que aparece la tarea de inventario de salida para la inmobiliaria. Si el contrato se prorroga, la tarea se cierra sola («No aplica») y vuelve a aparecer antes del fin del período siguiente. Si se registra la terminación del contrato, la tarea toma esa fecha.',
+    ejemplo: (v) => {
+      const aparece = new Date(Date.UTC(2026, 5, 30 - Math.round(v.DIAS_ALERTA_SALIDA)))
+      return `Con ${fmt(v.DIAS_ALERTA_SALIDA, true)}: para un período que termina el 30 de junio, la tarea de salida aparece el ${aparece.getUTCDate()} de ${MESES[aparece.getUTCMonth()]}.`
+    },
+    rige: 'siempre',
+    nota: 'Rige desde el siguiente ciclo (cada 15 minutos): las tareas ya creadas siguen abiertas.',
+  },
+  MINIMO_SALIDAS_INDICADOR: {
+    nombre: 'Salidas mínimas para comparar el indicador de daños',
+    seccion: 'inventario',
+    unidad: 'num',
+    queHace:
+      'Mínimo de inventarios de salida cerrados que necesita una inmobiliaria para que su indicador de daños se compare contra el promedio de todas. Con menos, el indicador se muestra marcado como muestra insuficiente. Solo lo ve Cofianza.',
+    ejemplo: (v) =>
+      `Con ${fmt(v.MINIMO_SALIDAS_INDICADOR, true)}: una inmobiliaria con menos de ${fmt(v.MINIMO_SALIDAS_INDICADOR, true)} salidas cerradas aparece con «muestra insuficiente».`,
+    rige: 'siempre',
+    nota: 'Se aplica cada vez que se consulta el indicador: el cambio también se ve en lo ya calculado.',
+  },
+  // Módulo de inventario v1.1, numerales 11.2, 11.3 y 12: precios del inventario (los fija la Gerencia).
+  PRECIO_INVENTARIO_SUELTO: {
+    nombre: 'Precio del inventario suelto',
+    seccion: 'inventario',
+    unidad: 'cop',
+    queHace:
+      'Lo que paga la inmobiliaria, más IVA, por un inventario comprado suelto (la compra de uno). Incluye la firma electrónica del inventario. Cada inventario que se inicia descuenta uno del saldo de la inmobiliaria.',
+    ejemplo: (v) => `Con IVA del ${fmt(v.TARIFA_IVA)} %, un inventario suelto cuesta ${pesos(v.PRECIO_INVENTARIO_SUELTO * (1 + v.TARIFA_IVA / 100))}.`,
+    rige: 'siempre',
+    nota: 'Rige para las compras que se abran desde el cambio: un pago ya abierto conserva su valor, y los inventarios ya comprados no cambian.',
+  },
+  PRECIO_INVENTARIO_PAQUETE: {
+    nombre: 'Precio de cada inventario en paquete',
+    seccion: 'inventario',
+    unidad: 'cop',
+    queHace:
+      'Lo que paga la inmobiliaria, más IVA, por cada inventario del paquete. No puede superar al precio del inventario suelto.',
+    ejemplo: (v) =>
+      `Con IVA del ${fmt(v.TARIFA_IVA)} %, un paquete de ${fmt(v.TAMANO_MINIMO_PAQUETE, true)} cuesta ${pesos(v.PRECIO_INVENTARIO_PAQUETE * v.TAMANO_MINIMO_PAQUETE * (1 + v.TARIFA_IVA / 100))}.`,
+    rige: 'siempre',
+    nota: 'Rige para las compras que se abran desde el cambio: un pago ya abierto conserva su valor.',
+  },
+  TAMANO_MINIMO_PAQUETE: {
+    nombre: 'Inventarios mínimos para el precio de paquete',
+    seccion: 'inventario',
+    unidad: 'num',
+    queHace:
+      'Cuántos inventarios trae el paquete. Al comprar, a la inmobiliaria se le ofrecen dos opciones: un inventario suelto o este paquete.',
+    ejemplo: (v) => `Con ${fmt(v.TAMANO_MINIMO_PAQUETE, true)}: se ofrece un inventario suelto o un paquete de ${fmt(v.TAMANO_MINIMO_PAQUETE, true)}.`,
+    rige: 'siempre',
   },
   SCORE_MINIMO_SOLO: {
     nombre: 'Puntaje mínimo en la central para ir sin segundo firmante',
@@ -1144,7 +1267,8 @@ export const META: Record<string, MetaParametro> = {
     seccion: 'precios',
     sub: 'Estudio',
     unidad: 'pct',
-    queHace: 'Se suma al estudio, a los paquetes, a la prima de vinculación y a la tarifa mensual de la fianza, y con él se facturan esos cobros.',
+    queHace:
+      'Se suma al estudio, a los paquetes, a la prima de vinculación, a la tarifa mensual de la fianza y a las compras de inventarios, y con él se facturan esos cobros.',
     rige: 'siempre',
   },
   TARIFA_VIA_AUTOMATICA: {
@@ -1667,6 +1791,8 @@ export function coherenciaA5d(clave: string, nuevo: number, v: Valores): string 
     return `${capital(nom('VIGENCIA_CONDICION_COARRENDATARIO_DIAS'))} no puede pasar de ${c.DIAS_VIGENCIA_RESULTADO - DIAS_MARGEN_FIRMA} días con ${nom('DIAS_VIGENCIA_RESULTADO')}: tiene que terminar al menos ${DIAS_MARGEN_FIRMA} días antes de que venza el resultado, que es lo que necesita el proceso de firma del contrato.`
   if (toca('TARIFA_VIA_AUTOMATICA', 'TARIFA_VIA_NO_AUTOMATICA') && hay('TARIFA_VIA_AUTOMATICA', 'TARIFA_VIA_NO_AUTOMATICA') && c.TARIFA_VIA_AUTOMATICA > c.TARIFA_VIA_NO_AUTOMATICA)
     return `${capital(nom('TARIFA_VIA_AUTOMATICA'))} no puede superar a ${nom('TARIFA_VIA_NO_AUTOMATICA')}.`
+  if (toca('PRECIO_INVENTARIO_PAQUETE', 'PRECIO_INVENTARIO_SUELTO') && hay('PRECIO_INVENTARIO_PAQUETE', 'PRECIO_INVENTARIO_SUELTO') && c.PRECIO_INVENTARIO_PAQUETE > c.PRECIO_INVENTARIO_SUELTO)
+    return `${capital(nom('PRECIO_INVENTARIO_PAQUETE'))} no puede superar al ${nom('PRECIO_INVENTARIO_SUELTO')}.`
   if (clave === 'ADENDA5_DEF' && nuevo === 1 && (c.ADENDA3_V2 !== 1 || c.ADENDA4 !== 1))
     return 'La Adenda 5 se enciende sobre las reglas de coarrendatarios e ingreso (Adenda 3) y las de capacidad de pago (Adenda 4): encienda primero esas.'
   if ((clave === 'ADENDA3_V2' || clave === 'ADENDA4') && nuevo !== 1 && c.ADENDA5_DEF === 1)

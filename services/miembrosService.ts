@@ -65,11 +65,22 @@ export interface InmobiliariaAdmin {
   contratos_sin_matricula_por?: string | null
   /** No se pudo leer la autorización (la web no la muestra como «No autorizada»). */
   contratos_sin_matricula_no_leida?: boolean
+  /** Piloto del módulo de inventario: encendido para esta inmobiliaria; cuándo y quién (nombre) lo encendió. */
+  inventario_habilitado?: boolean
+  inventario_habilitado_en?: string | null
+  inventario_habilitado_por?: string | null
+  /** No se pudo leer si está encendido (la web no lo muestra como «Apagado»). */
+  inventario_habilitado_no_leido?: boolean
 }
 
 export type AutorizacionSinMatricula = Pick<
   InmobiliariaAdmin,
   'contratos_sin_matricula' | 'contratos_sin_matricula_en' | 'contratos_sin_matricula_por'
+>
+
+export type PilotoInventarios = Pick<
+  InmobiliariaAdmin,
+  'inventario_habilitado' | 'inventario_habilitado_en' | 'inventario_habilitado_por'
 >
 
 export type ModalidadFianza = 'trasladada' | 'tradicional'
@@ -145,6 +156,16 @@ export async function adminCambiarContratosSinMatricula(orgId: string, autorizad
   const res = await apiClient.patch<AutorizacionSinMatricula>(`/admin/inmobiliarias/${orgId}/contratos-sin-matricula`, {
     autorizado,
   })
+  return res.data
+}
+
+/**
+ * Enciende (o apaga) el módulo de inventario para la inmobiliaria (piloto; solo administrador). Errores: 409
+ * INMOBILIARIA_CERRADA (encender una cerrada), 409 INVENTARIO_PILOTO_CAMBIADO (cambió en otra sesión), 503
+ * INVENTARIO_PILOTO_NO_DISPONIBLE.
+ */
+export async function adminCambiarInventarios(orgId: string, habilitado: boolean): Promise<PilotoInventarios> {
+  const res = await apiClient.patch<PilotoInventarios>(`/admin/inmobiliarias/${orgId}/inventario`, { habilitado })
   return res.data
 }
 

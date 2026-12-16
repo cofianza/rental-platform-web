@@ -13,8 +13,8 @@ const segmentosDe = (grupo: string) =>
     .filter((d) => d.isDirectory() && !d.name.startsWith('(') && !d.name.startsWith('_'))
     .map((d) => d.name)
 
-test('cada segmento de app/(dashboard) está protegido', () => {
-  for (const s of segmentosDe('(dashboard)')) {
+test('cada segmento de app/(dashboard) y de app/(captura) está protegido', () => {
+  for (const s of [...segmentosDe('(dashboard)'), ...segmentosDe('(captura)')]) {
     assert.ok((DASHBOARD_SEGMENTOS as readonly string[]).includes(s), `falta '${s}' en DASHBOARD_SEGMENTOS`)
   }
 })
@@ -26,13 +26,13 @@ test('cada segmento de app/(public) está en PUBLICO_SEGMENTOS', () => {
 })
 
 test('rutas del dashboard requieren sesión, incluidas las que antes faltaban', () => {
-  for (const p of ['/dashboard', '/inmuebles/1', '/contratos', '/contratos/abc', '/citas', '/moras', '/admin/migracion/carga', '/plantillas-contrato/x', '/estudios', '/facturacion']) {
+  for (const p of ['/dashboard', '/inmuebles/1', '/contratos', '/contratos/abc', '/citas', '/moras', '/admin/migracion/carga', '/plantillas-contrato/x', '/estudios', '/facturacion', '/captura-inventario/x']) {
     assert.equal(esRutaProtegida(p), true, p)
   }
 })
 
 test('rutas públicas, de auth y top-level no requieren sesión', () => {
-  for (const p of ['/', '/vitrina', '/inmueble/123', '/privacidad', '/terminos', '/login', '/registro', '/registro/propietario', '/recuperar-contrasena', '/restablecer-contrasena', '/verificar-email', '/auth/confirmar', '/estudio/tok', '/autorizar/tok', '/firma/tok', '/pago/resultado', '/verificar/x', '/invitacion/x', '/invitacion-miembro/x', '/coarrendatario/x', '/visita/x', '/cargar-documentos/x', '/verificar-identidad/x']) {
+  for (const p of ['/', '/vitrina', '/inmueble/123', '/privacidad', '/terminos', '/login', '/registro', '/registro/propietario', '/recuperar-contrasena', '/restablecer-contrasena', '/verificar-email', '/auth/confirmar', '/estudio/tok', '/autorizar/tok', '/firma/tok', '/pago/resultado', '/verificar/x', '/invitacion/x', '/invitacion-miembro/x', '/coarrendatario/x', '/visita/x', '/cargar-documentos/x', '/verificar-identidad/x', '/inventario-firmante/x', '/verificar-inventario/x']) {
     assert.equal(esRutaProtegida(p), false, p)
   }
 })

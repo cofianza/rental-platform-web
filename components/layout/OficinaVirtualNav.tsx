@@ -18,7 +18,14 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { IconHome, IconBuilding2, IconSearch, IconFileText, IconReceipt } from '@/components/icons'
 import { useInteresadosNuevos } from '@/hooks/useInteresadosNuevos'
-import { seccionActiva, subseccionActiva, SECCIONES_OFICINA, type SeccionOficinaVirtual } from '@/lib/oficinaVirtualNav'
+import { useInventarioAcceso } from '@/hooks/useInventarioAcceso'
+import {
+  seccionActiva,
+  subseccionActiva,
+  subseccionesVisibles,
+  SECCIONES_OFICINA,
+  type SeccionOficinaVirtual,
+} from '@/lib/oficinaVirtualNav'
 import { cn } from '@/lib/utils'
 
 const ICONOS: Record<SeccionOficinaVirtual['clave'], typeof IconHome> = {
@@ -41,6 +48,8 @@ function Contador({ n, etiqueta }: { n: number; etiqueta: string }) {
 export function OficinaVirtualNav() {
   const pathname = usePathname()
   const interesadosNuevos = useInteresadosNuevos(true)
+  // Piloto por inmobiliaria: «Inventarios» solo si la suya tiene el módulo encendido (mientras se sabe, no se muestra).
+  const { habilitado: inventarios } = useInventarioAcceso()
   const activa = seccionActiva(pathname)
   const subActiva = activa ? subseccionActiva(activa, pathname) : null
   const nuevos = interesadosNuevos > 0 ? interesadosNuevos : 0
@@ -96,7 +105,7 @@ export function OficinaVirtualNav() {
       {activa?.subsecciones && (
         <nav aria-label={`Subsecciones de ${activa.label}`} className="border-b border-gray-200 bg-gray-50">
           <ul className="mx-auto flex max-w-7xl flex-wrap gap-1.5 px-4 py-2 sm:px-6">
-            {activa.subsecciones.map((sub) => {
+            {subseccionesVisibles(activa, { inventarios }).map((sub) => {
               const esta = subActiva?.href === sub.href
               return (
                 <li key={sub.href}>
@@ -104,7 +113,8 @@ export function OficinaVirtualNav() {
                     href={sub.href}
                     aria-current={esta ? 'page' : undefined}
                     className={cn(
-                      'inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold whitespace-nowrap transition-colors',
+                      // px-3 en el celular: las cinco de Inmuebles caben en dos filas desde 360 px (con px-3.5, en tres).
+                      'inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold whitespace-nowrap transition-colors sm:px-3.5',
                       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-500',
                       esta ? 'bg-white text-coral-700 shadow-sm ring-1 ring-coral-200' : 'text-gray-600 hover:bg-white hover:text-coral-700',
                     )}

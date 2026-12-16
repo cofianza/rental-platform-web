@@ -125,6 +125,14 @@ const POR_TIPO: Record<string, Entrada> = {
   'inmobiliaria.miembro_acepto': ['Users', 'exito'],
   'solicitud.vitrina': ['Home', 'info'],
   'interesado.vitrina': ['Home', 'info'],
+  // Inventario (módulo de inventario v1.1): firma (6.2 a 6.5) y contracargo de una compra de inventarios.
+  'inventario.firma_fallida': ['AlertTriangle', 'problema'],
+  'inventario.firma_incompleta': ['AlertTriangle', 'problema'],
+  'inventario.sin_firma': ['AlertTriangle', 'aviso'],
+  'inventario.firma_asesor': ['Pencil', 'firma'],
+  'inventario.firmado': ['CheckCircle', 'exito'],
+  'inventario.en_firme': ['FileCheck', 'exito'],
+  'inventarios.contracargo': ['AlertTriangle', 'problema'],
 }
 
 /** Lo que sale para un tipo que la tabla no nombra, según su familia. */
@@ -148,6 +156,8 @@ const POR_FAMILIA: Record<string, Entrada> = {
   solicitud: ['Home', 'info'],
   soporte: ['Paperclip', 'neutro'],
   documento: ['Paperclip', 'neutro'],
+  inventario: ['ClipboardList', 'info'],
+  inventarios: ['ClipboardList', 'info'],
   whatsapp: ['Whatsapp', 'problema'],
   correo: ['Mail', 'problema'],
 }

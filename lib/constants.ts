@@ -92,6 +92,17 @@ export const NAV_ITEMS: NavItem[] = [
     group: 'Operación',
   },
   {
+    // Módulo de inventario v1.1, numerales 9 y 10: tareas, lista e indicador. La inmobiliaria entra por la Oficina
+    // Virtual (Inmuebles › Inventarios); el propietario no tiene el módulo.
+    label: 'Inventarios',
+    href: '/inventarios',
+    icon: 'ClipboardList',
+    description: 'Inventarios de los inmuebles, sus tareas y el indicador de daños',
+    resource: 'inmuebles',
+    requiredRoles: ['administrador', 'operador_analista', 'gerencia_consulta'],
+    group: 'Operación',
+  },
+  {
     label: 'Estudios',
     href: '/expedientes',
     icon: 'FolderOpen',
@@ -239,11 +250,12 @@ export const NAV_ITEMS: NavItem[] = [
     // Icono propio (no Building2): en el sidebar colapsado compartía icono con
     // "Inmobiliarias" y las dos entradas eran indistinguibles.
     // Aquí también se autoriza a una inmobiliaria a generar contratos sin matrícula
-    // de arrendador (pedido de Gerencia del 30-nov-2026): la descripción lo dice.
+    // de arrendador (pedido de Gerencia del 30-nov-2026) y se encienden los inventarios
+    // (piloto por inmobiliaria): la descripción lo dice.
     label: 'Miembros de inmobiliarias',
     href: '/admin/inmobiliarias',
     icon: 'UserPlus',
-    description: 'Titulares, miembros, invitaciones y autorización de contratos sin matrícula de cada inmobiliaria aliada',
+    description: 'Titulares, miembros, invitaciones, contratos sin matrícula e inventarios de cada inmobiliaria aliada',
     resource: 'usuarios',
     requiredRoles: ['administrador'],
     group: 'Administración',

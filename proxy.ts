@@ -55,6 +55,7 @@ export const config = {
   matcher: [
     '/admin/:path*',
     '/bitacora/:path*',
+    '/captura-inventario/:path*',
     '/citas/:path*',
     '/configuracion/:path*',
     '/contratos/:path*',
@@ -68,6 +69,7 @@ export const config = {
     '/inmuebles/:path*',
     '/inquilinos/:path*',
     '/interesados/:path*',
+    '/inventarios/:path*',
     '/moras/:path*',
     '/notificaciones/:path*',
     '/plantillas-contrato/:path*',
