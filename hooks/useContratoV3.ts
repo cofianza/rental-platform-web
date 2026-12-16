@@ -116,13 +116,18 @@ export function useContratoV3(expedienteId: string) {
   }, [recargar])
 
   const mutar = useCallback(
-    async (tipo: Exclude<AccionContratoV3, null>, llamada: () => Promise<EstadoAsistente>) => {
+    async (
+      tipo: Exclude<AccionContratoV3, null>,
+      llamada: () => Promise<EstadoAsistente>,
+      /** Otro toast para este error (el detalle ya se pinta en la pantalla). */
+      toastDe?: (err: unknown) => string | null,
+    ) => {
       setAccion(tipo)
       try {
         aplicar(await llamada())
         return true
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : 'No se pudo completar la acción.')
+        toast.error(toastDe?.(err) ?? (err instanceof Error ? err.message : 'No se pudo completar la acción.'))
         // 409 (bloqueo, borrador cambiado) y 422 (faltantes): se recarga para
         // pintar los bloqueos y faltantes vigentes. 404 (borrador cancelado en
         // otra sesión, asistente apagado): se recarga para salir del asistente
@@ -162,7 +167,13 @@ export function useContratoV3(expedienteId: string) {
           }
           throw err
         }
-      })
+      }, (err) =>
+        // Las cláusulas rechazadas se listan en el paso 4 (con el canal de Cofianza, si aplica): el toast no repite
+        // el mensaje entero.
+        err instanceof ApiClientError && err.statusCode === 422 && hallazgosDe(err).hallazgos.length
+          ? 'Hay cláusulas que no se pueden incorporar: vea el detalle en el paso 4.'
+          : null,
+      )
       return ok ? nuevo : null
     },
     [mutar, expedienteId],
