@@ -56,7 +56,7 @@ function InmueblesInmobiliaria() {
         title="Propiedades y Vitrina"
         subtitle={
           meta
-            ? `${meta.total} propiedades · gestione el catálogo y publique en la vitrina`
+            ? `${meta.total} ${meta.total === 1 ? 'propiedad' : 'propiedades'} · gestione el catálogo y publique en la vitrina`
             : error
               ? 'Gestione el catálogo y publique en la vitrina'
               : 'Cargando...'
@@ -188,7 +188,7 @@ function InmueblesGestion() {
       {/* Header */}
       <PageHeader
         title="Propiedades y Vitrina"
-        subtitle={meta ? `${meta.total} propiedades · gestiona el catálogo y publica en la vitrina` : 'Cargando...'}
+        subtitle={meta ? `${meta.total} ${meta.total === 1 ? 'propiedad' : 'propiedades'} · gestione el catálogo y publique en la vitrina` : 'Cargando...'}
         actions={
           <ExportButton
             endpoint="/export/inmuebles"
