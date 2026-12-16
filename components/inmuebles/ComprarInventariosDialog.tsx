@@ -123,7 +123,7 @@ export function ComprarInventariosDialog({ isOpen, onClose, oferta, sinSaldo, co
           </div>
         </fieldset>
         <p className="text-xs leading-relaxed text-gray-600">
-          El precio incluye la firma electrónica del inventario. Cada inventario que se inicia descuenta uno; si se
+          El precio incluye la firma electrónica de los inventarios que se firman. Cada inventario que se inicia descuenta uno; si se
           descarta antes de cerrarlo, se devuelve. El pago se hace en línea y, al confirmarse, los inventarios quedan
           disponibles.
         </p>

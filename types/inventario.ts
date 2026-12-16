@@ -35,6 +35,13 @@ export interface IFotoInventario {
   alto: number
   /** Solo Cofianza: tomada lejos de donde se tomaron las demás (5.9). */
   lejana?: boolean
+  /**
+   * Enlace firmado de la miniatura (lado ≤ 400 px) que el celular envió con la foto; null si no la tiene (fotos
+   * anteriores). Ausente en una API anterior.
+   */
+  url_miniatura?: string | null
+  /** La hora del celular al tomarla estaba fuera de rango frente a cuando Cofianza la recibió. Ausente en una API anterior. */
+  hora_dudosa?: boolean
 }
 
 export interface IElementoInventario {
@@ -66,7 +73,7 @@ export interface IObservacionEntrada {
   id: string
   texto: string
   creada_en: string
-  fotos: Array<{ id: string; url: string | null }>
+  fotos: Array<{ id: string; url: string | null; url_miniatura?: string | null }>
 }
 
 export interface IEspacioInventario {
@@ -161,6 +168,8 @@ export interface IInventarioDetalle {
   correccion: { id: string; version: number; estado: EstadoInventario } | null
   /** Solo entradas cerradas: el inmueble ya tiene otra entrada cerrada más reciente, así que esta ya no se corrige. */
   entrada_mas_nueva?: boolean
+  /** Solo entradas: ya hay una SALIDA que se compara con ella, así que no se corrige (la API responde ENTRADA_CON_SALIDA). */
+  con_salida?: boolean
   cerrado_en: string | null
   cerrado_por: { id: string; nombre: string } | null
   reemplazado_en: string | null
@@ -228,6 +237,8 @@ export interface IInventarioResumen {
   creado_por_nombre: string | null
   /** 8.1: ya tiene su PDF definitivo (también una versión reemplazada que estuvo en firme). Ausente en una API anterior. */
   pdf_listo?: boolean
+  /** 7.1: en SALIDA e INSPECCION, la entrada contra la que se compara. Ausente en una API anterior. */
+  entrada_id?: string | null
   /** 6.7, solo Cofianza: ENTRADA marcada tardía. */
   entrada_tardia?: boolean
 }

@@ -225,7 +225,7 @@ function Observacion({
                 {f.url ? (
                   // Enlace firmado de Cofianza: next/image no aplica.
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={f.url} alt="" className="h-full w-full object-cover" />
+                  <img src={f.url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                 ) : (
                   <span className="flex h-full w-full items-center justify-center bg-gray-100 text-gray-400">
                     <IconImage className="h-5 w-5" aria-hidden />
@@ -267,6 +267,16 @@ export function FirmaInventario({ vista, firma, puedeReenviar, enLinea, onReenvi
     !intento || intento.estado === 'fallido' || (intento.estado === 'incompleto' && !firmoSinAsesor) || intento.estado === 'cancelado'
   const faltaAsesor = intento?.estado === 'en_firma' && firmo('firmante') && !firmo('asesor')
   const reenviable = puedeReenviar && firma.puede_reenviar
+  // Mientras se pide el enlace del documento, el botón no abre otra pestaña.
+  const [abriendoDocumento, setAbriendoDocumento] = useState(false)
+  const verDocumento = async (cual: CualDocumentoInventario) => {
+    setAbriendoDocumento(true)
+    try {
+      await onAbrirDocumento(cual)
+    } finally {
+      setAbriendoDocumento(false)
+    }
+  }
   const s = situacion(
     vista.estado,
     firma,
@@ -357,11 +367,15 @@ export function FirmaInventario({ vista, firma, puedeReenviar, enLinea, onReenvi
             <Button
               variante="secondary"
               className="min-h-11 w-full sm:w-auto"
-              onClick={() => onAbrirDocumento(intento.firmado ? 'firmado' : 'enviado')}
-              disabled={!enLinea}
+              onClick={() => void verDocumento(intento.firmado ? 'firmado' : 'enviado')}
+              disabled={!enLinea || abriendoDocumento}
             >
-              <IconFileText className="h-4 w-4" aria-hidden />
-              {intento.firmado ? 'Ver documento firmado' : 'Ver documento enviado a firmar'}
+              {abriendoDocumento ? (
+                <IconLoader className="h-4 w-4 animate-spin" aria-hidden />
+              ) : (
+                <IconFileText className="h-4 w-4" aria-hidden />
+              )}
+              {abriendoDocumento ? 'Abriendo…' : intento.firmado ? 'Ver documento firmado' : 'Ver documento enviado a firmar'}
             </Button>
           )}
           {reenviable && (

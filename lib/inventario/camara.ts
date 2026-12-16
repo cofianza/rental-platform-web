@@ -18,19 +18,35 @@ export interface CuadroTomado {
   lado_maximo: number
 }
 
+/** Error propio con un texto para la persona (los del navegador vienen en inglés y no se muestran). */
+export class ErrorCaptura extends Error {}
+
 function lienzo(ancho: number, alto: number): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
   const canvas = document.createElement('canvas')
   canvas.width = ancho
   canvas.height = alto
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('El navegador no pudo preparar la foto.')
+  if (!ctx) {
+    canvas.width = 0
+    canvas.height = 0
+    throw new ErrorCaptura('El navegador no pudo preparar la foto. Vuelva a tomarla.')
+  }
   return { canvas, ctx }
 }
 
+/**
+ * El JPEG del lienzo. Después el lienzo se deja en 0 × 0: Safari (iPhone) guarda la memoria de cada lienzo hasta que
+ * lo recoge y, foto tras foto, se queda sin ella («Total canvas memory use exceeds the maximum limit»).
+ */
 async function aJpeg(canvas: HTMLCanvasElement, calidad: number): Promise<ArrayBuffer> {
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', calidad))
-  if (!blob) throw new ErrorCaptura('El navegador no pudo preparar la foto. Vuelva a tomarla.')
-  return blob.arrayBuffer()
+  try {
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', calidad))
+    if (!blob) throw new ErrorCaptura('El navegador no pudo preparar la foto. Vuelva a tomarla.')
+    return await blob.arrayBuffer()
+  } finally {
+    canvas.width = 0
+    canvas.height = 0
+  }
 }
 
 /** Toma el cuadro actual del video como JPEG, con el lado mayor en `ladoMaximo` como mucho. */
@@ -46,8 +62,9 @@ export async function tomarCuadro(video: HTMLVideoElement, ladoMaximo: number): 
   return { bytes: await aJpeg(canvas, CALIDAD_JPEG), ancho, alto, lado_maximo: ladoMaximo }
 }
 
-/** Miniatura de la foto para verla en el celular mientras no llega a Cofianza. */
+/** Miniatura de la foto (lado mayor de 320 px): se ve en el celular y se envía con la foto para no descargar esta entera. */
 export async function miniatura(video: HTMLVideoElement): Promise<ArrayBuffer> {
+  if (!video.videoWidth || !video.videoHeight) throw new ErrorCaptura('La cámara todavía no muestra imagen.')
   const escala = Math.min(1, LADO_MINIATURA / Math.max(video.videoWidth, video.videoHeight))
   const { canvas, ctx } = lienzo(Math.round(video.videoWidth * escala), Math.round(video.videoHeight * escala))
   ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
@@ -77,9 +94,6 @@ export function mensajeCamara(e: unknown): string {
   if (nombre === 'NotSupportedError') return 'Este navegador no permite usar la cámara en vivo. Abra la página en Safari (iPhone) o Chrome (Android).'
   return 'No se pudo encender la cámara. Vuelva a intentarlo.'
 }
-
-/** Error propio con un texto para la persona (los del navegador vienen en inglés y no se muestran). */
-export class ErrorCaptura extends Error {}
 
 export function mensajeGuardado(e: unknown): string {
   if (e instanceof DOMException && e.name === 'QuotaExceededError') {

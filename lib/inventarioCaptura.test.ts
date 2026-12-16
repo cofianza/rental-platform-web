@@ -6,12 +6,20 @@ import {
   SIN_LLAVES_ENTRADA,
   contarDescartados,
   diferenciaCambiada,
+  MOTIVO_CIERRE_RECHAZO,
   faltaParaRevisar,
+  listaNombres,
+  nombresDeCambios,
   pendientesDeCierre,
   textoDescartados,
+  textoHoraDudosa,
+  textoQuitarRechazo,
+  textoRechazoCorto,
   textoSinConexion,
+  type DestinosDelInventario,
   type InventarioParaCierre,
 } from './inventario/reglas'
+import type { CambioGuardado } from './inventario/almacen'
 
 const elemento = (e: Partial<InventarioParaCierre['espacios'][number]['elementos'][number]>) => ({
   id: 'el-1',
@@ -132,5 +140,87 @@ test('7.7: la corrección deja una diferencia como estaba o la quita; cambiarla 
   assert.equal(
     diferenciaCambiada('suciedad', 'dano'),
     'la salida que corrige lo tenía como daño: márquelo otra vez «Daño», o «Igual» o «Desgaste normal»',
+  )
+})
+
+const destinos: DestinosDelInventario = {
+  espacios: [
+    {
+      nombre: 'Cocina',
+      fotos: [{ id: 'fe' }],
+      elementos: [{ id: 'el-puerta', nombre: 'Puerta', fotos: [{ id: 'fp' }] }],
+    },
+  ],
+  contadores: [{ id: 'c-agua', tipo: 'agua', numero_medidor: null, fotos: [] }],
+  llaves: [{ id: 'l-1', tipo: 'llave', descripcion: 'Puerta principal', fotos: [] }],
+}
+const editado = '2026-12-16T10:00:00.000Z'
+const cambio = (c: Omit<CambioGuardado, 'clave' | 'inventario_id'>) =>
+  ({ clave: `inv|${c.tipo}|${c.datos.id}`, inventario_id: 'inv', ...c }) as CambioGuardado
+
+test('lo que Cofianza no aceptó se nombra como lo ve la persona', () => {
+  const nombres = nombresDeCambios(
+    [
+      cambio({ tipo: 'contador', datos: { id: 'c-agua', tipo: 'agua', numero_medidor: '1', lectura: 1, editado_en: editado } }),
+      cambio({
+        tipo: 'elemento',
+        datos: { id: 'el-puerta', estado: 'bueno', limpieza: 'limpio', cantidad: 1, observacion: null, revisado: true, editado_en: editado },
+      }),
+      cambio({ tipo: 'contador', datos: { id: 'c-nuevo', tipo: 'gas', numero_medidor: null, lectura: null, editado_en: editado } }),
+      cambio({ tipo: 'llave', datos: { id: 'l-nueva', tipo: 'control', descripcion: null, cantidad: 0, editado_en: editado } }),
+      cambio({ tipo: 'quitar_llave', datos: { id: 'l-1' } }),
+      cambio({ tipo: 'quitar_foto', datos: { id: 'fp' } }),
+      cambio({ tipo: 'quitar_foto', datos: { id: 'otra' } }),
+    ],
+    destinos,
+  )
+  assert.deepEqual(nombres, [
+    'Contador de agua',
+    'Cocina · Puerta',
+    'Contador de gas (nuevo)',
+    'Controles (nuevos)',
+    'Quitar llaves · Puerta principal',
+    'Quitar una foto de Cocina · Puerta',
+    'Quitar una foto',
+  ])
+})
+
+test('al quitar lo no aceptado se dice qué se quita y, solo si las hay, qué fotos se van', () => {
+  assert.equal(
+    textoQuitarRechazo({ cambios: 1, nombres: ['Contador de agua'], todoElEnvio: false, fotos: 0, fotosDe: [] }),
+    'Se quita de este celular el cambio de «Contador de agua»; queda como lo tiene Cofianza. No se puede deshacer.',
+  )
+  assert.equal(
+    textoQuitarRechazo({ cambios: 2, nombres: ['Contador de agua', 'Cocina · Puerta'], todoElEnvio: false, fotos: 0, fotosDe: [] }),
+    'Se quitan de este celular los cambios de «Contador de agua» y «Cocina · Puerta»; quedan como los tiene Cofianza. No se puede deshacer.',
+  )
+  assert.equal(
+    textoQuitarRechazo({
+      cambios: 1,
+      nombres: ['Contador de gas (nuevo)'],
+      todoElEnvio: false,
+      fotos: 2,
+      fotosDe: ['Contador de gas (nuevo)', 'Contador de gas (nuevo)'],
+    }),
+    'Se quita de este celular el cambio de «Contador de gas (nuevo)»; queda como lo tiene Cofianza. Se borran también 2 fotos de «Contador de gas (nuevo)». No se puede deshacer.',
+  )
+  assert.equal(
+    textoQuitarRechazo({ cambios: 5, nombres: ['A', 'B', 'C', 'D', 'E'], todoElEnvio: true, fotos: 0, fotosDe: [] }),
+    'No se pudo saber cuál falló, así que se quitan de este celular los 5 cambios de ese envío («A», «B», «C» y 2 más); quedan como los tiene Cofianza. No se puede deshacer.',
+  )
+  assert.equal(listaNombres(['A', 'A', 'B']), '«A» y «B»')
+})
+
+test('avisos de la captura: rechazo, cierre y hora del celular', () => {
+  assert.equal(textoRechazoCorto(1), 'Cofianza no aceptó 1 cambio: vea abajo.')
+  assert.equal(textoRechazoCorto(3), 'Cofianza no aceptó 3 cambios: vea abajo.')
+  assert.equal(MOTIVO_CIERRE_RECHAZO, 'Quite primero lo que Cofianza no aceptó (arriba, en rojo).')
+  assert.equal(
+    textoHoraDudosa(1),
+    '1 foto tiene la hora del celular fuera de lo esperado: revise la fecha y la hora de su celular.',
+  )
+  assert.equal(
+    textoHoraDudosa(4),
+    '4 fotos tienen la hora del celular fuera de lo esperado: revise la fecha y la hora de su celular.',
   )
 })

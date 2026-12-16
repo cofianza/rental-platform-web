@@ -28,6 +28,7 @@ import {
   IconRefresh,
 } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { CamaraInventario } from '@/components/inventario/CamaraInventario'
 import { FotosFila, VisorFoto } from '@/components/inventario/FotosInventario'
 import { ContactoCofianza } from '@/components/public/ContactoCofianza'
@@ -37,7 +38,9 @@ import {
   ErrorObservacion,
   useInventarioFirmante,
   type AvanceObservacion,
+  type FotoConMiniatura,
   type FotoObservacion,
+  type VistaFirmante,
 } from '@/hooks/useInventarioFirmante'
 import { formatDate, formatDateTime } from '@/lib/constants'
 import { ErrorCaptura, huellaSha256 } from '@/lib/inventario/camara'
@@ -65,9 +68,27 @@ import type {
 const LARGO_OBSERVACION = 1000
 const NOMBRE_CONTRATO = { arrendamiento: 'contrato de arrendamiento', mandato: 'contrato de mandato' } as const
 
-const aVista = (fotos: Array<Pick<IFotoInventario, 'id' | 'url' | 'capturada_en'>>): FotoVista[] =>
-  fotos.map((f) => ({ id: f.id, url: f.url, estado: 'en_cofianza', capturada_en: f.capturada_en }))
+/** El cuadrito usa la miniatura (si la API la manda): con datos móviles no se descargan las fotos completas. */
+const aVista = (fotos: Array<Pick<IFotoInventario, 'id' | 'url' | 'capturada_en'> & Pick<FotoConMiniatura, 'url_miniatura'>>): FotoVista[] =>
+  fotos.map((f) => ({ id: f.id, url: f.url_miniatura ?? f.url, estado: 'en_cofianza', capturada_en: f.capturada_en }))
 const nada = () => undefined
+
+/** La foto completa de cada foto del asesor que se muestra, para ampliarla (el cuadrito es la miniatura). */
+function fotosCompletas(v: IVistaFirmante | null): Map<string, string | null> {
+  const m = new Map<string, string | null>()
+  if (!v) return m
+  const poner = (fotos: FotoConMiniatura[] | undefined) => fotos?.forEach((f) => m.set(f.id, f.url))
+  for (const e of v.inventario.espacios) {
+    poner(e.fotos)
+    for (const el of e.elementos) {
+      poner(el.fotos)
+      poner(el.entrada?.fotos)
+    }
+  }
+  for (const c of v.inventario.contadores) poner(c.fotos)
+  for (const l of v.inventario.llaves) poner(l.fotos)
+  return m
+}
 
 interface Destino {
   destino: DestinoObservacion
@@ -116,6 +137,7 @@ function NuevaObservacion({
   const [camara, setCamara] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [confirmarDescarte, setConfirmarDescarte] = useState(false)
   // El id y la hora se fijan una vez: reintentar envía la misma observación (la API no la duplica).
   const fijo = useRef<{ id: string; creada_en: string } | null>(null)
   const avance = useRef<AvanceObservacion>({ observacion: false, fotos: new Set() })
@@ -172,6 +194,10 @@ function NuevaObservacion({
 
   // Con la observación ya en Cofianza, el texto no cambia (sería otra observación con el mismo id).
   const textoFijo = llegado.observacion
+  // Con algo escrito o fotos tomadas, «Cancelar» pregunta antes de perderlo.
+  const cancelar = () => (!textoFijo && (texto.trim() || fotos.length > 0) ? setConfirmarDescarte(true) : onCancelar())
+  // Con fotos y sin texto, «Guardar» está deshabilitado: se dice por qué.
+  const faltaTexto = !textoFijo && fotos.length > 0 && !texto.trim()
   const vistas: FotoVista[] = fotos.map((f) => ({
     id: f.id,
     url: f.vista,
@@ -194,8 +220,14 @@ function NuevaObservacion({
           disabled={guardando || textoFijo}
           placeholder="Ej.: la puerta del baño no cierra bien."
           onChange={(e) => setTexto(e.target.value)}
+          aria-describedby={faltaTexto ? `${campoId}-falta` : undefined}
           className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-base focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30 disabled:bg-gray-50 sm:text-sm"
         />
+        {faltaTexto && (
+          <p id={`${campoId}-falta`} className="mt-1 text-xs text-gray-700">
+            Escriba qué muestran las fotos para poder guardarla.
+          </p>
+        )}
       </div>
       <div className="space-y-2">
         <p className="text-xs text-gray-600">
@@ -230,7 +262,7 @@ function NuevaObservacion({
         </p>
       )}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button variante="secondary" className="min-h-11 w-full sm:w-auto" onClick={onCancelar} disabled={guardando}>
+        <Button variante="secondary" className="min-h-11 w-full sm:w-auto" onClick={cancelar} disabled={guardando}>
           {textoFijo ? 'Dejarlo así' : 'Cancelar'}
         </Button>
         <Button className="min-h-11 w-full sm:w-auto" onClick={() => void guardar()} disabled={!texto.trim() || guardando}>
@@ -247,6 +279,25 @@ function NuevaObservacion({
           textoTomada="Foto tomada"
         />
       )}
+      <ConfirmDialog
+        isOpen={confirmarDescarte}
+        onClose={() => setConfirmarDescarte(false)}
+        onConfirm={onCancelar}
+        title="¿Descartar esta observación?"
+        message={
+          texto.trim() && fotos.length > 0
+            ? 'Se pierden el texto y las fotos.'
+            : fotos.length > 0
+              ? fotos.length === 1
+                ? 'Se pierde la foto.'
+                : 'Se pierden las fotos.'
+              : 'Se pierde el texto.'
+        }
+        confirmLabel="Descartar"
+        cancelLabel="Seguir editando"
+        variant="danger"
+        focoEnCancelar
+      />
     </div>
   )
 }
@@ -301,12 +352,14 @@ const ESTADO_FIRMA_SALIDA: Record<IRecepcionFirmante['firmantes'][number]['estad
 }
 
 /** 7.6: la cabecera de la SALIDA. Solo lectura: qué es, quién la firma y cómo va. */
-function CabeceraSalida({ v, r }: { v: IVistaFirmante; r: IRecepcionFirmante }) {
+function CabeceraSalida({ v, r }: { v: VistaFirmante; r: IRecepcionFirmante }) {
   const { inventario: inv, firma } = v
   const donde = [inv.inmueble?.direccion, inv.inmueble?.ciudad].filter(Boolean).join(', ')
   const aQuien = enFrase(inv.inmobiliaria)
   const firmaUsted = r.papel === 'firma'
-  const pendiente = firmaUsted && !firma.ya_firmo
+  // Como en la entrada: su proceso en la plataforma de firma se cerró sin su firma y el enlace que le llegó ya no sirve.
+  const procesoCerrado = firmaUsted && !firma.ya_firmo && firma.proceso_cerrado === true
+  const pendiente = firmaUsted && !firma.ya_firmo && !procesoCerrado
   // Firma primero quien recibió el inmueble: hasta entonces la plataforma de firma no le ha escrito al arrendatario.
   const recibeFirmo = r.firmantes.some((f) => f.quien === 'recibe' && f.estado === 'firmado')
   return (
@@ -329,7 +382,7 @@ function CabeceraSalida({ v, r }: { v: IVistaFirmante; r: IRecepcionFirmante }) 
             <IconInfo className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" aria-hidden />
           ) : pendiente && r.estado === 'en_firma' ? (
             <IconClock className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" aria-hidden />
-          ) : pendiente ? (
+          ) : pendiente || procesoCerrado ? (
             <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden />
           ) : (
             <IconCheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary-700" aria-hidden />
@@ -339,11 +392,13 @@ function CabeceraSalida({ v, r }: { v: IVistaFirmante; r: IRecepcionFirmante }) 
               ? 'Se lo enviamos para su conocimiento: usted no tiene que firmarlo. Lo firma quien recibió el inmueble.'
               : firma.ya_firmo
                 ? 'Ya lo firmó. Gracias.'
-                : r.estado === 'en_firma'
-                  ? recibeFirmo
-                    ? `Usted estuvo presente en la entrega y lo firma junto con quien recibió el inmueble, que ya lo firmó. Fírmelo con el enlace que le llegó por WhatsApp desde Auco, la plataforma de firma: para firmar le piden un código que llega a su celular. ${r.reenviable ? `Si no le llegó, pídale a ${aQuien} que se lo reenvíe.` : `Si no le llegó, comuníquese con ${aQuien}.`}`
-                    : 'Usted estuvo presente en la entrega y lo firma junto con quien recibió el inmueble, que firma primero. Cuando lo haga, a usted le llega por WhatsApp, desde Auco (la plataforma de firma), el enlace para firmarlo: para firmar le piden un código que llega a su celular.'
-                  : `El proceso de firma se cerró sin su firma. Si tiene dudas, comuníquese con ${aQuien}.`}
+                : procesoCerrado
+                  ? `El proceso de firma se cerró sin su firma. ${r.reenviable ? `Si quiere firmarlo, pídale a ${aQuien} que se lo reenvíe.` : `Si tiene dudas, comuníquese con ${aQuien}.`}`
+                  : r.estado === 'en_firma'
+                    ? recibeFirmo
+                      ? `Usted estuvo presente en la entrega y lo firma junto con quien recibió el inmueble, que ya lo firmó. Fírmelo con el enlace que le llegó por WhatsApp desde Auco, la plataforma de firma: para firmar le piden un código que llega a su celular. ${r.reenviable ? `Si no le llegó, pídale a ${aQuien} que se lo reenvíe.` : `Si no le llegó, comuníquese con ${aQuien}.`}`
+                      : 'Usted estuvo presente en la entrega y lo firma junto con quien recibió el inmueble, que firma primero. Cuando lo haga, a usted le llega por WhatsApp, desde Auco (la plataforma de firma), el enlace para firmarlo: para firmar le piden un código que llega a su celular.'
+                    : `El proceso de firma se cerró sin su firma. Si tiene dudas, comuníquese con ${aQuien}.`}
           </span>
         </li>
         <li className="flex items-start gap-2">
@@ -509,12 +564,14 @@ function DocumentoSalida({
   )
 }
 
-function Cabecera({ v }: { v: IVistaFirmante }) {
+function Cabecera({ v }: { v: VistaFirmante }) {
   const { inventario: inv, firma } = v
   const donde = [inv.inmueble?.direccion, inv.inmueble?.ciudad].filter(Boolean).join(', ')
   const plazo = formatDateTime(firma.plazo_hasta)
   const enFirme = inv.estado === 'en_firme'
   const aQuien = enFrase(inv.inmobiliaria)
+  // Su proceso en la plataforma de firma se cerró sin su firma: el enlace que le llegó ya no sirve.
+  const procesoCerrado = !firma.ya_firmo && firma.proceso_cerrado === true
   return (
     <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
       <div>
@@ -535,15 +592,19 @@ function Cabecera({ v }: { v: IVistaFirmante }) {
         <li className="flex items-start gap-2">
           {firma.ya_firmo ? (
             <IconCheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary-700" aria-hidden />
+          ) : procesoCerrado ? (
+            <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden />
           ) : (
             <IconClock className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" aria-hidden />
           )}
           <span>
             {firma.ya_firmo
               ? 'Ya lo firmó. Gracias.'
-              : inv.estado === 'sin_firma'
-                ? `Todavía no lo ha firmado. Puede firmarlo con el enlace que le llegó por WhatsApp desde Auco, la plataforma de firma: queda en firme en el momento de su firma. Si no le llegó, pídale a ${aQuien} que se lo reenvíe.`
-                : `Fírmelo con el enlace que le llegó por WhatsApp desde Auco, la plataforma de firma. Para firmar le piden un código que llega a su celular. Si no le llegó, pídale a ${aQuien} que se lo reenvíe.`}
+              : procesoCerrado
+                ? `El proceso de firma se cerró sin su firma. Si quiere firmarlo, pídale a ${aQuien} que se lo reenvíe.`
+                : inv.estado === 'sin_firma'
+                  ? `Todavía no lo ha firmado. Puede firmarlo con el enlace que le llegó por WhatsApp desde Auco, la plataforma de firma: queda en firme en el momento de su firma. Si no le llegó, pídale a ${aQuien} que se lo reenvíe.`
+                  : `Fírmelo con el enlace que le llegó por WhatsApp desde Auco, la plataforma de firma. Para firmar le piden un código que llega a su celular. Si no le llegó, pídale a ${aQuien} que se lo reenvíe.`}
           </span>
         </li>
         <li className="flex items-start gap-2">
@@ -660,6 +721,9 @@ export function InventarioFirmante({ token }: { token: string }) {
     for (const o of v?.observaciones ?? []) m.set(o.destino_id, [...(m.get(o.destino_id) ?? []), o])
     return m
   }, [v])
+  // Al ampliar una foto se abre la completa; el cuadrito es la miniatura.
+  const completas = useMemo(() => fotosCompletas(v), [v])
+  const verFoto = (foto: FotoVista) => setVisor({ ...foto, url: completas.get(foto.id) ?? foto.url })
 
   if (!v) {
     if (f.cargando) return <EsqueletoFlujo etiqueta="Cargando el inventario…" bloques={3} />
@@ -691,7 +755,7 @@ export function InventarioFirmante({ token }: { token: string }) {
       maxFotos={parametros.max_fotos_por_observacion}
       ladoMaximo={parametros.foto_lado_maximo}
       onCancelar={cerrar}
-      onVerFoto={setVisor}
+      onVerFoto={verFoto}
       onGuardar={async (texto, fotos, id, creada_en, avance) => {
         try {
           await f.guardarObservacion({ id, destino: d.destino, destino_id: d.destino_id, texto, creada_en, fotos }, avance)
@@ -720,7 +784,7 @@ export function InventarioFirmante({ token }: { token: string }) {
       abierta={abierta === d.destino_id}
       onAbrir={() => setAbierta(d.destino_id)}
       onCerrar={() => setAbierta(null)}
-      onVerFoto={setVisor}
+      onVerFoto={verFoto}
       formulario={formulario}
     />
   )
@@ -748,7 +812,7 @@ export function InventarioFirmante({ token }: { token: string }) {
             {e.nombre}
           </h2>
           {e.fotos.length > 0 && (
-            <FotosFila fotos={aVista(e.fotos)} editable={false} nombre={`${e.nombre}, fotos generales`} onVer={setVisor} onQuitar={nada} />
+            <FotosFila fotos={aVista(e.fotos)} editable={false} nombre={`${e.nombre}, fotos generales`} onVer={verFoto} onQuitar={nada} />
           )}
           <ul className="divide-y divide-gray-100">
             {e.elementos.map((el) => {
@@ -789,7 +853,7 @@ export function InventarioFirmante({ token }: { token: string }) {
                             fotos={aVista(enEntrada.fotos)}
                             editable={false}
                             nombre={`${el.nombre} en la entrada`}
-                            onVer={setVisor}
+                            onVer={verFoto}
                             onQuitar={nada}
                           />
                         )}
@@ -808,7 +872,7 @@ export function InventarioFirmante({ token }: { token: string }) {
                       fotos={aVista(el.fotos)}
                       editable={false}
                       nombre={recepcion ? `${el.nombre} en la salida` : el.nombre}
-                      onVer={setVisor}
+                      onVer={verFoto}
                       onQuitar={nada}
                     />
                   )}
@@ -851,7 +915,7 @@ export function InventarioFirmante({ token }: { token: string }) {
                       <p className="text-xs text-gray-600">No estaba en la entrada.</p>
                     ))}
                   {c.fotos.length > 0 && (
-                    <FotosFila fotos={aVista(c.fotos)} editable={false} nombre={titulo} onVer={setVisor} onQuitar={nada} />
+                    <FotosFila fotos={aVista(c.fotos)} editable={false} nombre={titulo} onVer={verFoto} onQuitar={nada} />
                   )}
                   {zona({ destino: 'contador', destino_id: c.id, titulo })}
                 </li>
@@ -879,11 +943,11 @@ export function InventarioFirmante({ token }: { token: string }) {
                   {recepcion && l.entrada && (
                     <p className={cn('rounded-lg px-3 py-2 text-xs', l.faltan ? 'bg-red-50 text-red-800' : 'bg-gray-50 text-gray-700')}>
                       Cantidad en la entrada: {l.entrada.cantidad}.{' '}
-                      {l.faltan ? `${l.faltan === 1 ? 'Falta 1' : `Faltan ${l.faltan}`}: queda como faltante.` : 'Se devolvió completo.'}
+                      {l.faltan ? `${l.faltan === 1 ? 'Falta 1' : `Faltan ${l.faltan}`}: queda como faltante.` : 'Se devolvió todo lo entregado.'}
                     </p>
                   )}
                   {l.fotos.length > 0 ? (
-                    <FotosFila fotos={aVista(l.fotos)} editable={false} nombre={titulo} onVer={setVisor} onQuitar={nada} />
+                    <FotosFila fotos={aVista(l.fotos)} editable={false} nombre={titulo} onVer={verFoto} onQuitar={nada} />
                   ) : (
                     <p className="flex items-center gap-1.5 text-xs text-gray-500">
                       <IconImage className="h-4 w-4" aria-hidden />

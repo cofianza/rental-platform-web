@@ -229,6 +229,16 @@ export function FirmaSalida({
 }) {
   const intento = firma.intento
   const reenviable = puedeReenviar && firma.puede_reenviar
+  // Mientras se pide el enlace del documento, el botón no abre otra pestaña.
+  const [abriendoDocumento, setAbriendoDocumento] = useState(false)
+  const verDocumento = async (cual: CualDocumentoInventario) => {
+    setAbriendoDocumento(true)
+    try {
+      await onAbrirDocumento(cual)
+    } finally {
+      setAbriendoDocumento(false)
+    }
+  }
   const s = situacionFirma(firma, documento, reenviable, puedeReenviar && !firma.puede_reenviar)
   const conocimiento = intento?.conocimiento ?? null
   const Icono = s.tono === 'ok' ? IconCheckCircle : s.tono === 'info' ? IconClock : IconAlertTriangle
@@ -300,11 +310,15 @@ export function FirmaSalida({
             <Button
               variante="secondary"
               className="min-h-11 w-full sm:w-auto"
-              onClick={() => onAbrirDocumento(intento.firmado ? 'firmado' : 'enviado')}
-              disabled={!enLinea}
+              onClick={() => void verDocumento(intento.firmado ? 'firmado' : 'enviado')}
+              disabled={!enLinea || abriendoDocumento}
             >
-              <IconFileText className="h-4 w-4" aria-hidden />
-              {intento.firmado ? 'Ver documento firmado' : 'Ver documento enviado a firmar'}
+              {abriendoDocumento ? (
+                <IconLoader className="h-4 w-4 animate-spin" aria-hidden />
+              ) : (
+                <IconFileText className="h-4 w-4" aria-hidden />
+              )}
+              {abriendoDocumento ? 'Abriendo…' : intento.firmado ? 'Ver documento firmado' : 'Ver documento enviado a firmar'}
             </Button>
           )}
           {reenviable && (

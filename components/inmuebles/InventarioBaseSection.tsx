@@ -40,7 +40,7 @@ import type { TipoInmueble } from '@/types/inmueble'
 import type { IEspacioBase, PlantillaInventario, TipoEspacio } from '@/types/inventarioBase'
 
 const CAMPO =
-  'w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 disabled:bg-gray-50'
+  'w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-base text-gray-900 sm:text-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 disabled:bg-gray-50'
 const BOTON_ICONO =
   'inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-50'
 
@@ -85,7 +85,7 @@ export function InventarioBaseSection({ inmuebleId, tipoInmueble, habitaciones, 
         <p className="text-sm text-red-800">{inv.error}</p>
         <Button variante="secondary" tamano="sm" className="min-h-10" onClick={() => void inv.recargar()}>
           <span className="inline-flex items-center gap-1.5">
-            <IconRefresh size={14} /> Intentar de nuevo
+            <IconRefresh size={14} /> Reintentar
           </span>
         </Button>
       </div>

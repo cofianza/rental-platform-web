@@ -204,7 +204,11 @@ export function CamaraInventario({
   useCerrarConAtras(onCerrar)
 
   useEffect(() => {
-    const alSalir = () => apagar()
+    // Al volver desde la caché del navegador (atrás/adelante) el video queda detenido: se pide encenderla de nuevo.
+    const alSalir = () => {
+      apagar()
+      setCamara('apagada')
+    }
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     window.addEventListener('pagehide', alSalir)

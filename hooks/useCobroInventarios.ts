@@ -11,6 +11,12 @@ import { toast } from 'sonner'
 import { inventariosService } from '@/services/inventariosService'
 import type { ISaldoInventarios } from '@/types/inventario'
 
+/**
+ * El saldo con lo que agrega la API de la revisión 2 (ausente en una anterior): `plazo_salida_dias_habiles`, los días
+ * hábiles para iniciar la SALIDA desde el día siguiente a la restitución (7.5).
+ */
+export type SaldoInventarios = ISaldoInventarios & { plazo_salida_dias_habiles?: number }
+
 const PARAM_COMPRA = 'compra_inventario'
 /** Lo que agrega la pasarela a la URL de vuelta (Mercado Pago): se quita junto con el nuestro. */
 const PARAMS_PASARELA = [
@@ -59,14 +65,14 @@ const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** `activo`: solo la inmobiliaria tiene saldo de inventarios (quien solo consulta lo ve, pero no compra). */
 export function useCobroInventarios(inmuebleId: string, activo: boolean) {
-  const [saldo, setSaldo] = useState<ISaldoInventarios | null>(null)
+  const [saldo, setSaldo] = useState<SaldoInventarios | null>(null)
   const [errorSaldo, setErrorSaldo] = useState(false)
   const [comprando, setComprando] = useState(false)
   const [retorno] = useState(leerRetorno)
 
   const cargarSaldo = useCallback(async () => {
     try {
-      const s = await inventariosService.saldo()
+      const s: SaldoInventarios = await inventariosService.saldo()
       setSaldo(s)
       setErrorSaldo(false)
       return s

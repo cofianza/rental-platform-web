@@ -7,6 +7,9 @@
  *   se espera a la red lo que tarde. Nunca se guarda una redirección (p. ej. al ingreso) ni un error.
  * - Los archivos de Next (/_next/static, con nombre único por versión): primero lo guardado; lo que falta se pide y se guarda.
  * - Todo lo demás (la API, las fotos, otros sitios) pasa directo.
+ * - Lo que ya no sirve (páginas de inventarios que ya no tienen copia en el celular y JS o CSS de versiones anteriores
+ *   que ninguna página guardada nombra) lo quita la página cada vez que se guarda (`podar` en lib/inventario/sinConexion.ts):
+ *   aquí no se sabe qué inventarios siguen guardados en el celular.
  */
 
 const CACHE = 'inventario-captura-v1'

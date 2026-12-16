@@ -15,6 +15,7 @@ import {
   borrarCambiosEnviados,
   borrarFotos,
   borrarInventarioLocal,
+  borrarPendientesDeCerrados,
   cambiosDe,
   claveCambio,
   dispositivoId,
@@ -30,19 +31,35 @@ import {
   type FotoGuardada,
   type InventarioGuardado,
 } from '@/lib/inventario/almacen'
-import { huellaSha256, mensajeGuardado, type CuadroTomado } from '@/lib/inventario/camara'
+import { ErrorCaptura, huellaSha256, mensajeGuardado, type CuadroTomado } from '@/lib/inventario/camara'
 import { cuentaAnotada, esDeLaCuenta } from '@/lib/inventario/cuenta'
 import {
+  MAX_FOTOS_POR_INVENTARIO,
+  TEXTO_MAXIMO_FOTOS,
   diferenciaLectura,
   diferenciasDeSalida,
   esComparativo,
   llavesFaltantes,
+  nombresDeCambios,
   pendientesDeCierre,
   rutaCaptura,
   textoDescartados,
+  textoFotosBorradasPorEspacio,
 } from '@/lib/inventario/reglas'
-import { pedirAlmacenamientoPersistente, prepararSinConexion, type PreparacionSinConexion } from '@/lib/inventario/sinConexion'
-import { enviarGuardado, type FinEnvio } from '@/lib/inventario/sincronizar'
+import {
+  pedirAlmacenamientoPersistente,
+  pocoEspacioEnElCelular,
+  prepararSinConexion,
+  type PreparacionSinConexion,
+} from '@/lib/inventario/sinConexion'
+import {
+  TEXTO_FOTO_SIN_DESTINO,
+  enviarGuardado,
+  separarRechazados,
+  type AvisosEnvio,
+  type FinEnvio,
+  type RechazoCambios,
+} from '@/lib/inventario/sincronizar'
 import { ApiClientError } from '@/lib/api'
 import { abrirEnPestana } from '@/lib/utils'
 import { authService } from '@/services/authService'
@@ -74,12 +91,19 @@ import type {
 
 export interface FotoVista {
   id: string
-  /** La foto de Cofianza (enlace por una hora) o la miniatura guardada en el celular. */
+  /** La foto de Cofianza (enlace por una hora) o, si solo está en el celular, su miniatura. Es la que se ve en grande. */
   url: string | null
+  /**
+   * La que se ve en la fila: la miniatura guardada en el celular, la que hizo Cofianza o, si no hay, `url`. Ausente en
+   * las vistas que no la tienen.
+   */
+  miniatura?: string | null
   estado: 'en_cofianza' | EstadoFotoLocal
   motivo?: string
   /** Solo Cofianza (5.9). */
   lejana?: boolean
+  /** La hora del celular al tomarla estaba fuera de rango. */
+  hora_dudosa?: boolean
   capturada_en: string
 }
 
@@ -107,6 +131,8 @@ export interface VistaInventario extends Omit<IInventarioDetalle, 'espacios' | '
   contadores: ContadorVista[]
   llaves: LlaveVista[]
   pendientes: IPendiente[]
+  /** Las fotos del inventario (sin las que Cofianza no recibió), para el tope de MAX_FOTOS_POR_INVENTARIO. */
+  fotos_total: number
 }
 
 export type EstadoEnvio = { tipo: 'reposo' } | { tipo: 'enviando' } | Exclude<FinEnvio, { tipo: 'listo' }>
@@ -116,7 +142,12 @@ type FotoLocal = Omit<FotoGuardada, 'miniatura'> & { url: string }
 /** Solo el asesor de la inmobiliaria captura (2.4); Cofianza y quien solo consulta, leen. */
 export const puedeCapturar = (u: IUser | null) => u?.rol === 'inmobiliaria' && u.rol_miembro !== 'solo_lectura'
 
-const ESPERA_ENVIO_MS = 1500
+/** Espera desde el último cambio o foto antes de enviar (al ocultar o cerrar la página se envía enseguida). */
+const ESPERA_ENVIO_MS = 5000
+/** Entre dos pedidos de enlaces nuevos de las fotos (varias miniaturas fallan a la vez). */
+const ENTRE_RENOVACIONES_MS = 60_000
+/** Cuántas veces seguidas vence el tiempo de una foto antes de decir que la señal no alcanza. */
+const VENCIDAS_SENAL_DEBIL = 2
 const REINTENTO_MS = 30_000
 
 function suscribirConexion(avisar: () => void) {
@@ -129,6 +160,28 @@ function suscribirConexion(avisar: () => void) {
 }
 
 const cuentan = (fotos: FotoVista[]) => fotos.filter((f) => f.estado !== 'rechazada').length
+
+/** Si Cofianza ya tiene lo que toca un cambio (un contador o juego de llaves creado aquí no está en su copia). */
+const enCofianza = (copia: IInventarioDetalle | null, c: CambioGuardado) =>
+  c.tipo === 'contador'
+    ? Boolean(copia?.contadores.some((x) => x.id === c.datos.id))
+    : c.tipo === 'llave'
+      ? Boolean(copia?.llaves.some((x) => x.id === c.datos.id))
+      : true
+
+export interface RechazoVista {
+  /** El de la API. */
+  mensaje: string
+  /** Los cambios no aceptados que siguen en el celular. */
+  cambios: number
+  /** Con qué nombre se muestra cada uno («Contador de agua», «Cocina · Puerta»). */
+  nombres: string[]
+  /** No se supo cuál del envío falló: son todos los de ese envío. */
+  todoElEnvio: boolean
+  /** Las fotos que se van con los contadores o llaves nuevos que se quitan, y de cuáles son. */
+  fotos: number
+  fotosDe: string[]
+}
 
 function armarVista(d: IInventarioDetalle, cambios: CambioGuardado[], locales: FotoLocal[]): VistaInventario {
   const quitadas = new Set<string>()
@@ -146,18 +199,31 @@ function armarVista(d: IInventarioDetalle, cambios: CambioGuardado[], locales: F
     else llaves.set(c.datos.id, c)
   }
   const localesPor = new Map<string, FotoLocal[]>()
-  for (const f of locales) localesPor.set(f.destino_id, [...(localesPor.get(f.destino_id) ?? []), f])
+  // La miniatura guardada en el celular (también de las ya enviadas): no se descarga la de Cofianza.
+  const miniaturaLocal = new Map<string, string>()
+  for (const f of locales) {
+    localesPor.set(f.destino_id, [...(localesPor.get(f.destino_id) ?? []), f])
+    miniaturaLocal.set(f.id, f.url)
+  }
 
   const fotos = (servidor: IFotoInventario[], destinoId: string): FotoVista[] => {
     const ids = new Set(servidor.map((f) => f.id))
     return [
       ...servidor
         .filter((f) => !quitadas.has(f.id))
-        .map((f) => ({ id: f.id, url: f.url, estado: 'en_cofianza' as const, lejana: f.lejana, capturada_en: f.capturada_en })),
+        .map((f) => ({
+          id: f.id,
+          url: f.url,
+          miniatura: miniaturaLocal.get(f.id) ?? f.url_miniatura ?? null,
+          estado: 'en_cofianza' as const,
+          lejana: f.lejana,
+          hora_dudosa: f.hora_dudosa,
+          capturada_en: f.capturada_en,
+        })),
       ...(localesPor.get(destinoId) ?? [])
         .filter((f) => !ids.has(f.id))
         .sort((a, b) => a.capturada_en.localeCompare(b.capturada_en))
-        .map((f) => ({ id: f.id, url: f.url, estado: f.estado, motivo: f.motivo, capturada_en: f.capturada_en })),
+        .map((f) => ({ id: f.id, url: f.url, miniatura: f.url, estado: f.estado, motivo: f.motivo, capturada_en: f.capturada_en })),
     ]
   }
 
@@ -206,6 +272,7 @@ function armarVista(d: IInventarioDetalle, cambios: CambioGuardado[], locales: F
   const pendientes = pendientesDeCierre(
     {
       comparativo,
+      salida: d.tipo === 'salida',
       espacios: espacios.map((e) => ({
         id: e.id,
         nombre: e.nombre,
@@ -218,12 +285,18 @@ function armarVista(d: IInventarioDetalle, cambios: CambioGuardado[], locales: F
     d.parametros.fotos_minimas_espacio,
   )
 
+  const fotosTotal =
+    espacios.reduce((n, e) => n + cuentan(e.fotos) + e.elementos.reduce((m, el) => m + cuentan(el.fotos), 0), 0) +
+    vistaContadores.reduce((n, c) => n + cuentan(c.fotos), 0) +
+    vistaLlaves.reduce((n, l) => n + cuentan(l.fotos), 0)
+
   return {
     ...d,
     espacios,
     contadores: vistaContadores,
     llaves: vistaLlaves,
     pendientes,
+    fotos_total: fotosTotal,
     // 7.8: en la SALIDA, con lo guardado en el celular (cerrada, son las mismas que calculó Cofianza).
     ...(d.tipo === 'salida' ? { diferencias: diferenciasDeSalida({ espacios, llaves: llavesParaReglas }) } : {}),
   }
@@ -241,22 +314,26 @@ export interface NuevaFoto {
 /** Vigencia que se le da a un enlace firmado de foto (la API los da por 1 h). */
 const ENLACE_VIGENTE_MS = 45 * 60 * 1000
 
+type Enlace = { url: string; miniatura: string | null; desde: number }
+
 /**
- * Cada copia nueva trae enlaces firmados nuevos de las mismas fotos: se conservan los anteriores mientras sirvan, para
- * que las miniaturas no se vuelvan a descargar con cada envío.
+ * Cada copia nueva trae enlaces firmados nuevos de las mismas fotos (y de sus miniaturas): se conservan los anteriores
+ * mientras sirvan, para que no se vuelvan a descargar con cada envío.
  */
-function conservarEnlaces(
-  detalle: IInventarioDetalle,
-  enlaces: Map<string, { url: string; desde: number }>,
-): IInventarioDetalle {
+function conservarEnlaces(detalle: IInventarioDetalle, enlaces: Map<string, Enlace>): IInventarioDetalle {
   const ahora = Date.now()
   const vistas = new Set<string>()
-  const fijar = <F extends { id: string; url: string | null }>(fotos: F[]) =>
+  const fijar = <F extends { id: string; url: string | null; url_miniatura?: string | null }>(fotos: F[]): F[] =>
     fotos.map((f) => {
       vistas.add(f.id)
       const previo = enlaces.get(f.id)
-      if (previo && ahora - previo.desde < ENLACE_VIGENTE_MS) return { ...f, url: previo.url }
-      if (f.url) enlaces.set(f.id, { url: f.url, desde: ahora })
+      if (previo && ahora - previo.desde < ENLACE_VIGENTE_MS) {
+        // La miniatura pudo llegar después (p. ej. una foto anterior a las miniaturas): se toma la nueva.
+        const miniatura = previo.miniatura ?? f.url_miniatura ?? null
+        if (miniatura !== previo.miniatura) enlaces.set(f.id, { ...previo, miniatura })
+        return { ...f, url: previo.url, ...(miniatura ? { url_miniatura: miniatura } : {}) }
+      }
+      if (f.url) enlaces.set(f.id, { url: f.url, miniatura: f.url_miniatura ?? null, desde: ahora })
       return f
     })
   // Las de la entrada (SALIDA e INSPECCION) también: son la referencia de la cámara. Y las de lo que anotó el
@@ -353,9 +430,21 @@ export function useCapturaInventario(id: string) {
   // Sin sesión (sin señal) la copia se muestra solo a la última cuenta que entró en este navegador.
   const [cuentaSinSesion, setCuentaSinSesion] = useState<string | null>(null)
   const cuentaLocal = useRef<string | null>(null)
-  const enlaces = useRef(new Map<string, { url: string; desde: number }>())
+  const enlaces = useRef(new Map<string, Enlace>())
   const enviando = useRef(false)
   const otraVez = useRef(false)
+  // Pedir la copia de Cofianza en el siguiente envío (al cerrar, al renovar los enlaces de las fotos).
+  const forzarCopia = useRef(false)
+  const ultimaRenovacion = useRef(0)
+  // La foto que se está subiendo: si se quita mientras tanto, también se pide quitar allá.
+  const fotoEnVuelo = useRef<string | null>(null)
+  // Lo que Cofianza no aceptó del último envío (lo demás llegó): se ofrece quitarlo del celular.
+  const [rechazo, setRechazo] = useState<RechazoCambios | null>(null)
+  // Envíos seguidos en que una foto no alcanzó a subir a tiempo (señal muy débil).
+  const [vencidas, setVencidas] = useState(0)
+  // Espacio del celular: poco para guardar fotos sin señal; y si el navegador puede borrar lo guardado (null = no se sabe).
+  const [pocoEspacio, setPocoEspacio] = useState(false)
+  const [persistente, setPersistente] = useState<boolean | null>(null)
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null)
   const sinConexionLista = useRef(false)
   // La copia de Cofianza ya guardada en el celular que se muestra en la siguiente relectura, junto con lo que quedó
@@ -449,19 +538,36 @@ export function useCapturaInventario(id: string) {
     [id],
   )
 
-  /** Envía lo guardado y trae la copia al día. Si algo cambia mientras envía, vuelve a enviar al terminar. */
-  const sincronizar = useCallback(async (): Promise<FinEnvio | null> => {
+  /**
+   * Envía lo guardado y trae la copia al día. Si algo cambia mientras envía, vuelve a enviar al terminar. Con `copia`,
+   * la trae aunque solo se hayan subido fotos hace poco.
+   */
+  const sincronizar = useCallback(async (opciones?: { copia?: boolean }): Promise<FinEnvio | null> => {
+    if (opciones?.copia) forzarCopia.current = true
     if (enviando.current) {
       otraVez.current = true
       return null
     }
     enviando.current = true
     setEnvio({ tipo: 'enviando' })
+    const avisos: AvisosEnvio = {
+      guardarCopia,
+      refrescar: releer,
+      fotoSinDestino: () => toast.warning(TEXTO_FOTO_SIN_DESTINO, { id: 'inventario-foto-sin-destino' }),
+      subiendo: (fotoId) => {
+        fotoEnVuelo.current = fotoId
+      },
+    }
     try {
       let fin: FinEnvio
       do {
         otraVez.current = false
-        fin = await enviarGuardado(id, usuarioDeLaCopia.current, { guardarCopia, refrescar: releer })
+        const copia = forzarCopia.current
+        forzarCopia.current = false
+        fin = await enviarGuardado(id, usuarioDeLaCopia.current, avisos, { copia })
+        if (fin.tipo === 'listo') setRechazo(fin.rechazo ?? null)
+        if (fin.tipo === 'sin_red' && fin.tiempo_agotado) setVencidas((n) => n + 1)
+        else if (fin.tipo === 'listo') setVencidas(0)
         // Cerrado desde otro celular con algo de este sin enviar: se muestra como lo tiene Cofianza.
         if (fin.tipo === 'cerrado' && fin.detalle) {
           await guardarCopia(fin.detalle)
@@ -488,10 +594,46 @@ export function useCapturaInventario(id: string) {
 
   const programarEnvio = useCallback(() => {
     if (temporizador.current) clearTimeout(temporizador.current)
+    temporizador.current = null
+    // Con la página oculta (otra aplicación, celular bloqueado) no se espera: el navegador puede congelarla.
+    if (document.visibilityState === 'hidden') {
+      if (navigator.onLine) void sincronizar()
+      return
+    }
     temporizador.current = setTimeout(() => {
       temporizador.current = null
       if (navigator.onLine) void sincronizar()
     }, ESPERA_ENVIO_MS)
+  }, [sincronizar])
+
+  // Al ocultar o cerrar la página con un envío en espera, sale enseguida.
+  useEffect(() => {
+    const yaMismo = () => {
+      if (!temporizador.current) return
+      clearTimeout(temporizador.current)
+      temporizador.current = null
+      if (navigator.onLine) void sincronizar()
+    }
+    const alOcultar = () => {
+      if (document.visibilityState === 'hidden') yaMismo()
+    }
+    document.addEventListener('visibilitychange', alOcultar)
+    window.addEventListener('pagehide', yaMismo)
+    return () => {
+      document.removeEventListener('visibilitychange', alOcultar)
+      window.removeEventListener('pagehide', yaMismo)
+    }
+  }, [sincronizar])
+
+  /**
+   * Una foto de Cofianza no cargó (su enlace firmado venció): se piden enlaces nuevos con una copia al día. Como mucho una
+   * vez por minuto, aunque fallen varias a la vez, y solo con señal.
+   */
+  const renovarEnlaces = useCallback(() => {
+    if (!navigator.onLine || Date.now() - ultimaRenovacion.current < ENTRE_RENOVACIONES_MS) return
+    ultimaRenovacion.current = Date.now()
+    enlaces.current.clear()
+    void sincronizar({ copia: true })
   }, [sincronizar])
 
   // Al abrir: lo guardado en el celular primero (abre sin señal) y después, con conexión, la copia de Cofianza.
@@ -558,7 +700,18 @@ export function useCapturaInventario(id: string) {
     detalle?.estado !== 'borrador' &&
     detalle?.estado !== 'reemplazado' &&
     !detalle?.correccion &&
-    !detalle?.entrada_mas_nueva
+    !detalle?.entrada_mas_nueva &&
+    // Una entrada que ya tiene una SALIDA comparada con ella no se corrige (la API responde ENTRADA_CON_SALIDA).
+    !detalle?.con_salida
+  // Por qué no se ofrece corregir la versión vigente a quien sí podría: se dice en vez de esconder el botón sin más.
+  const sinCorregir: 'con_salida' | 'entrada_mas_nueva' | null =
+    puedeCapturar(user) && detalle && detalle.estado !== 'borrador' && detalle.estado !== 'reemplazado' && !detalle.correccion
+      ? detalle.con_salida
+        ? 'con_salida'
+        : detalle.entrada_mas_nueva
+          ? 'entrada_mas_nueva'
+          : null
+      : null
 
   // Con el inventario abierto para capturar, la página queda guardada para abrir sin señal. Se reintenta con cada
   // copia nueva de Cofianza mientras no haya quedado (p. ej. la sesión se renovó después de abrir).
@@ -572,26 +725,89 @@ export function useCapturaInventario(id: string) {
         if (vivo) setSinConexion(r)
       })
       .catch(() => vivo && setSinConexion('no_disponible'))
-    void pedirAlmacenamientoPersistente().catch(() => null)
+    pedirAlmacenamientoPersistente()
+      .then((r) => vivo && setPersistente(r))
+      .catch(() => undefined)
     return () => {
       vivo = false
     }
   }, [editable, id, copia])
 
+  // El espacio del celular: si queda poco, primero se borra lo que ya no puede llegar (de inventarios que Cofianza dio
+  // por cerrados, y se dice) y, si sigue faltando, se avisa. Se mide al abrir para capturar, al terminar cada envío
+  // (lo enviado libera los bytes de las fotos) y al volver a la página.
+  const midiendo = useRef(false)
+  const vivoRef = useRef(true)
+  useEffect(() => {
+    vivoRef.current = true
+    return () => {
+      vivoRef.current = false
+    }
+  }, [])
+  const medirEspacio = useCallback(async () => {
+    if (midiendo.current) return
+    midiendo.current = true
+    try {
+      let poco = await pocoEspacioEnElCelular()
+      if (poco) {
+        const borradas = await borrarPendientesDeCerrados(id)
+        if (borradas > 0) {
+          toast.info(textoFotosBorradasPorEspacio(borradas), { id: 'inventario-espacio-liberado' })
+          poco = await pocoEspacioEnElCelular()
+        }
+      }
+      if (vivoRef.current) setPocoEspacio(Boolean(poco))
+    } catch {
+      // El navegador no lo dice: sin aviso.
+    } finally {
+      midiendo.current = false
+    }
+  }, [id])
+  // Al abrir y al terminar cada envío (con cualquier desenlace).
+  useEffect(() => {
+    if (!editable || envio.tipo === 'enviando') return
+    // Fuera del render del envío que terminó (y una sola vez si cambia dos veces seguidas).
+    const t = setTimeout(() => void medirEspacio(), 0)
+    return () => clearTimeout(t)
+  }, [editable, envio, medirEspacio])
+  // Al volver a la página (otra aplicación, la cámara del sistema, el celular bloqueado).
+  useEffect(() => {
+    if (!editable) return
+    const alVolver = () => {
+      if (document.visibilityState === 'visible') void medirEspacio()
+    }
+    document.addEventListener('visibilitychange', alVolver)
+    return () => document.removeEventListener('visibilitychange', alVolver)
+  }, [editable, medirEspacio])
+
   const vista = useMemo(() => (detalle ? armarVista(detalle, cambios, locales) : null), [detalle, cambios, locales])
   // La copia que se muestra, para tomar de ella lo que un cambio no toca.
   const detalleRef = useRef<IInventarioDetalle | null>(null)
+  // Las fotos del inventario, para el tope (sube con cada foto guardada, antes de que la pantalla se arme de nuevo).
+  const fotosTotal = useRef(0)
   useEffect(() => {
     detalleRef.current = detalle
   })
+  useEffect(() => {
+    fotosTotal.current = vista?.fotos_total ?? 0
+  }, [vista])
 
+  // Lo que Cofianza no aceptó y sigue tal cual en el celular (lo que se volvió a editar o se quitó ya no cuenta), y las
+  // fotos de lo nuevo rechazado, que esperan.
+  const separado = useMemo(
+    () => separarRechazados(cambios, locales.filter((f) => f.estado === 'pendiente'), rechazo),
+    [cambios, locales, rechazo],
+  )
   const porEnviar = useMemo(
     () => ({
-      cambios: cambios.length,
-      fotos: locales.filter((f) => f.estado === 'pendiente').length,
+      // Sin lo que Cofianza no aceptó: eso no se envía hasta corregirlo o quitarlo.
+      cambios: separado.cambios.length,
+      fotos: separado.fotos.length,
       rechazadas: locales.filter((f) => f.estado === 'rechazada').length,
+      /** Lo que espera a que se resuelva el rechazo: los cambios no aceptados y las fotos de lo nuevo no aceptado. */
+      retenidos: { cambios: separado.rechazados.length, fotos: separado.retenidas.length },
     }),
-    [cambios, locales],
+    [separado, locales],
   )
 
   const escribirCambio = useCallback(
@@ -722,6 +938,8 @@ export function useCapturaInventario(id: string) {
   /** Guarda la foto en el celular. Lanza si no se pudo (la cámara muestra el mensaje). */
   const guardarFoto = useCallback(
     async (n: NuevaFoto) => {
+      // Cofianza no recibe más de MAX_FOTOS_POR_INVENTARIO: la que pase del tope no se toma.
+      if (fotosTotal.current >= MAX_FOTOS_POR_INVENTARIO) throw new ErrorCaptura(TEXTO_MAXIMO_FOTOS)
       const foto: FotoGuardada = {
         id: crypto.randomUUID(),
         inventario_id: id,
@@ -740,6 +958,7 @@ export function useCapturaInventario(id: string) {
         estado: 'pendiente',
       }
       await guardarFotoNueva(foto, n.cuadro.bytes)
+      fotosTotal.current++
       ponerLocales(await fotosDe(id))
       programarEnvio()
     },
@@ -749,8 +968,9 @@ export function useCapturaInventario(id: string) {
   const quitarFoto = useCallback(
     async (foto: FotoVista) => {
       try {
-        // La que ya llegó a Cofianza (o se está terminando de enviar) se pide quitar allá.
-        await quitarFotoGuardada(id, foto.id, foto.estado === 'en_cofianza' || foto.estado === 'enviada')
+        // La que ya llegó a Cofianza (o se está subiendo en este momento: puede alcanzar a llegar) se pide quitar allá.
+        const enVuelo = foto.estado === 'pendiente' && fotoEnVuelo.current === foto.id
+        await quitarFotoGuardada(id, foto.id, foto.estado === 'en_cofianza' || foto.estado === 'enviada' || enVuelo)
         await releer()
         programarEnvio()
       } catch (e) {
@@ -801,7 +1021,7 @@ export function useCapturaInventario(id: string) {
       toast.error('Para cerrar el inventario necesita conexión.')
       return false
     }
-    const fin = await sincronizar()
+    const fin = await sincronizar({ copia: true })
     if (fin?.tipo !== 'listo') {
       toast.error(mensajeSinCerrar(fin))
       return false
@@ -810,9 +1030,14 @@ export function useCapturaInventario(id: string) {
       toast.info('Este inventario ya estaba cerrado.')
       return false
     }
+    if (fin.rechazo) {
+      toast.error(`Cofianza no aceptó algo de este celular: ${fin.rechazo.mensaje} Corríjalo o quítelo antes de cerrar.`)
+      return false
+    }
     try {
       const [cs, fs] = await Promise.all([cambiosDe(id), fotosDe(id)])
-      if (cs.length > 0 || fs.length > 0) {
+      // Las enviadas ya están en Cofianza: de ellas solo queda la miniatura.
+      if (cs.length > 0 || fs.some((f) => f.estado !== 'enviada')) {
         toast.error(
           fs.some((f) => f.estado === 'rechazada')
             ? 'Antes de cerrarlo, quite las fotos que Cofianza no recibió (con borde rojo) y, si hacen falta, tómelas de nuevo.'
@@ -827,6 +1052,13 @@ export function useCapturaInventario(id: string) {
     try {
       const cerrado = await inventariosService.cerrar(id, datos)
       await ponerCopia(cerrado)
+      // Cerrado, las miniaturas de este celular ya no hacen falta (se ven las de Cofianza).
+      try {
+        await borrarFotos((await fotosDe(id)).filter((f) => f.estado === 'enviada').map((f) => f.id))
+        await releer()
+      } catch {
+        // Se borran en el siguiente envío.
+      }
       // El envío a la plataforma de firma sigue en segundo plano: si falla, la API avisa (campana).
       toast.success(
         !datos?.firma && !datos?.recepcion
@@ -844,7 +1076,7 @@ export function useCapturaInventario(id: string) {
       if (e instanceof ApiClientError && e.statusCode === 409) void sincronizar()
       return false
     }
-  }, [comparativo, id, ponerCopia, sincronizar])
+  }, [comparativo, id, ponerCopia, releer, sincronizar])
 
   /** 6.2: los contratos para elegir el del anexo, los datos del asesor y los del último envío. Lanza si no se pudo. */
   const datosFirma = useCallback((): Promise<IDatosParaFirmar> => inventariosService.datosFirma(id), [id])
@@ -921,6 +1153,47 @@ export function useCapturaInventario(id: string) {
     }
   }, [id, releer])
 
+  /**
+   * Quita del celular los cambios que Cofianza no aceptó (no las fotos). Un contador o juego de llaves nuevo que nunca
+   * llegó se quita con sus fotos: no tienen a dónde ir. true si quedó.
+   */
+  const quitarRechazados = useCallback(async (): Promise<boolean> => {
+    if (!rechazo) return true
+    try {
+      // Solo los que siguen tal cual: los que se volvieron a cambiar después del rechazo se envían de nuevo.
+      const { rechazados } = separarRechazados(cambiosRef.current, [], rechazo)
+      const nuevos = rechazados.filter((c) => (c.tipo === 'contador' || c.tipo === 'llave') && !enCofianza(detalleRef.current, c))
+      for (const c of nuevos) await quitarHijo(id, c.tipo as 'contador' | 'llave', c.datos.id, false)
+      await borrarCambiosEnviados(rechazados.filter((c) => !nuevos.includes(c)))
+      setRechazo(null)
+      await releer()
+      // Las fotos que esperaban por el rechazo y siguen en el celular ya pueden salir.
+      programarEnvio()
+      return true
+    } catch (e) {
+      toast.error(mensajeGuardado(e))
+      return false
+    }
+  }, [id, programarEnvio, rechazo, releer])
+
+  const vistaRechazo = useMemo((): RechazoVista | null => {
+    if (!rechazo || separado.rechazados.length === 0) return null
+    const inv = detalle ?? { espacios: [], contadores: [], llaves: [] }
+    // Los contadores o llaves nuevos que se quitan, con sus fotos (las que quedan en el celular, de cualquier estado).
+    const nuevos = separado.rechazados.filter((c) => (c.tipo === 'contador' || c.tipo === 'llave') && !enCofianza(detalle, c))
+    const nombresNuevos = nombresDeCambios(nuevos, inv)
+    const nombreNuevo = new Map(nuevos.map((c, i) => [c.datos.id, nombresNuevos[i]]))
+    const fotos = locales.filter((f) => nombreNuevo.has(f.destino_id))
+    return {
+      mensaje: rechazo.mensaje,
+      cambios: separado.rechazados.length,
+      nombres: nombresDeCambios(separado.rechazados, inv),
+      todoElEnvio: rechazo.todo_el_envio,
+      fotos: fotos.length,
+      fotosDe: fotos.map((f) => nombreNuevo.get(f.destino_id) as string),
+    }
+  }, [rechazo, separado, detalle, locales])
+
   /** Crea la versión que corrige esta (6.1, caso 7) y la abre para capturar. false si no se pudo. */
   const corregir = useCallback(
     async (motivo: string): Promise<boolean> => {
@@ -950,12 +1223,23 @@ export function useCapturaInventario(id: string) {
     errorCarga,
     editable,
     puedeCorregir,
+    /** Por qué la versión vigente no se puede corregir (null = se puede, o no le toca a esta cuenta). */
+    sinCorregir,
     /** El asesor de la inmobiliaria (captura, cierra y reenvía a firmar). */
     puedeCapturar: puedeCapturar(user),
     enLinea,
     envio,
     porEnviar,
     sinConexion,
+    /** La señal no alcanza para subir las fotos (varias vencieron por tiempo seguidas). */
+    senalDebil: vencidas >= VENCIDAS_SENAL_DEBIL,
+    /** Lo que Cofianza no aceptó del último envío y sigue en el celular tal cual, para ofrecer quitarlo. */
+    rechazo: vistaRechazo,
+    quitarRechazados,
+    pocoEspacio,
+    /** El navegador puede borrar lo guardado sin señal si le falta espacio (false); null si no se sabe. */
+    persistente,
+    renovarEnlaces,
     sincronizar,
     cambiarElemento,
     guardarContador,

@@ -17,17 +17,18 @@ import { useGuardadoAlEscribir, type ContadorVista, type FotoVista, type LlaveVi
 import {
   MAX_CONTADORES,
   MAX_LLAVES,
+  MENSAJE_LECTURA,
   NOMBRE_CONTADOR,
   NOMBRE_LLAVE,
   SIN_LLAVES_ENTRADA,
   TIPOS_CONTADOR,
   TIPOS_LLAVE,
+  leerLectura,
   numeroCo,
 } from '@/lib/inventario/reglas'
 import { cn } from '@/lib/utils'
 import type { TipoContador, TipoLlave } from '@/types/inventario'
 
-const LECTURA_MAXIMA = 99_999_999_999
 const MAX_CANTIDAD_LLAVES = 99
 const claseCampo =
   'block w-full rounded-lg border border-gray-300 px-3 py-2 text-base focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30 sm:text-sm'
@@ -157,16 +158,6 @@ function QuitarBoton({ etiqueta, aviso, onQuitar }: { etiqueta: string; aviso: s
 
 const lecturaTexto = (n: number | null) => (n === null ? '' : String(n).replace('.', ','))
 
-/** «12345,6» → 12345.6. Vacío = sin lectura. Con punto no se sabe si es de miles o decimal: se pide corregirla. */
-function leerLectura(texto: string): number | null | undefined {
-  if (texto === '') return null
-  if (texto.includes('.')) return undefined
-  const n = Number(texto.replace(/\s/g, '').replace(',', '.'))
-  if (!Number.isFinite(n) || n < 0 || n > LECTURA_MAXIMA) return undefined
-  return n
-}
-
-const MENSAJE_LECTURA = 'Escriba la lectura solo con números, sin puntos y con coma para los decimales.'
 const validarLectura = (v: string) => (leerLectura(v) === undefined ? MENSAJE_LECTURA : null)
 
 /** 7.3: la lectura de la entrada y, con la de hoy, la diferencia (caso 13: 12.430 → 12.910 = 480). */
@@ -241,17 +232,26 @@ export function ContadoresSeccion({
               {editable ? (
                 <div className="grid gap-3 sm:grid-cols-2">
                   {/* Cada campo manda solo lo suyo: el otro queda como esté guardado (no como lo mostraba la pantalla). */}
-                  <CampoAlSalir
-                    etiqueta="Número de medidor"
-                    valor={c.numero_medidor ?? ''}
-                    maxLength={40}
-                    onGuardar={(v) => onGuardar({ id: c.id, tipo: c.tipo, numero_medidor: v || null })}
-                  />
+                  {/* 7.3: en la salida y la inspección el medidor es el de la entrada (la API no lo cambia); solo se lee. */}
+                  {comparativo && c.entrada ? (
+                    <div className="text-sm">
+                      <p className="font-medium text-gray-700">Número de medidor</p>
+                      <p className="mt-1 text-gray-900">{c.numero_medidor ?? 'Sin dato'}</p>
+                      <p className="mt-1 text-xs text-gray-600">Es el de la entrada: aquí no se cambia.</p>
+                    </div>
+                  ) : (
+                    <CampoAlSalir
+                      etiqueta="Número de medidor"
+                      valor={c.numero_medidor ?? ''}
+                      maxLength={40}
+                      onGuardar={(v) => onGuardar({ id: c.id, tipo: c.tipo, numero_medidor: v || null })}
+                    />
+                  )}
                   <CampoAlSalir
                     etiqueta={comparativo ? 'Lectura de hoy' : 'Lectura'}
                     valor={lecturaTexto(c.lectura)}
                     inputMode="decimal"
-                    ayuda="Solo números, sin puntos; use coma para los decimales."
+                    ayuda="Solo números, sin puntos de miles. Decimales con coma."
                     validar={validarLectura}
                     onGuardar={(v) => {
                       const lectura = leerLectura(v)
@@ -387,7 +387,7 @@ function textoDevueltas(l: LlaveVista, salida: boolean): string {
   const entregadas = `Entregadas en la entrada: ${l.entrada.cantidad}.`
   if (l.cantidad === null) return `${entregadas} ${salida ? 'Falta contar las devueltas.' : 'Falta contar las que hay hoy.'}`
   if (l.faltan) return `${entregadas} ${l.faltan === 1 ? 'Falta 1' : `Faltan ${l.faltan}`}${salida ? ': queda como faltante.' : '.'}`
-  return `${entregadas} ${salida ? 'Se devolvieron todas.' : 'Están todas.'}`
+  return `${entregadas} ${salida ? 'Se devolvió todo lo entregado.' : 'Está todo lo entregado.'}`
 }
 
 export function LlavesSeccion({
@@ -476,7 +476,7 @@ export function LlavesSeccion({
                       className="min-h-11"
                       onClick={() => onGuardar({ id: l.id, tipo: l.tipo, cantidad: l.entrada?.cantidad ?? null })}
                     >
-                      {salida ? 'Se devolvieron todas' : 'Están todas'} ({l.entrada.cantidad})
+                      {salida ? 'Se devolvió todo lo entregado' : 'Está todo lo entregado'} ({l.entrada.cantidad})
                     </Button>
                   )}
                 </div>

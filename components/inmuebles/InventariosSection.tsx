@@ -26,6 +26,7 @@ import {
   NOMBRE_TIPO_INVENTARIO,
   TIPOS_QUE_SE_INICIAN,
   esComparativo,
+  plural,
   ultimaEntradaCerrada,
   rutaCaptura,
 } from '@/lib/inventario/reglas'
@@ -41,6 +42,13 @@ const COLOR_ESTADO: Partial<Record<EstadoInventario, string>> = {
   cerrado: 'bg-primary-50 text-primary-800 ring-primary-200',
   reemplazado: 'bg-gray-50 text-gray-500 ring-gray-200',
 }
+
+/**
+ * La API no deja iniciar estos con lo que muestra la lista (otra pestaña o la lista vieja): se recarga y se dice su
+ * mensaje. Sin entrada en firme, o con una entrada que ya tiene su salida, la salida y la inspección no se pueden.
+ */
+const RECARGAN = ['INVENTARIO_EN_BORRADOR', 'SIN_ENTRADA_EN_FIRME', 'ENTRADA_NO_EN_FIRME', 'ENTRADA_CON_SALIDA']
+const SIN_COMPARATIVO = ['SIN_ENTRADA_EN_FIRME', 'ENTRADA_NO_EN_FIRME', 'ENTRADA_CON_SALIDA']
 
 /** Hoy en Colombia (AAAA-MM-DD): la restitución no puede ser posterior. */
 const hoyColombia = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date())
@@ -84,9 +92,19 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo, hayBas
   // 7.1: la salida y la inspección se comparan con la última entrada cerrada, y esa tiene que estar en firme (como la API).
   const ultimaEntrada = ultimaEntradaCerrada(inv.inventarios)
   const hayEntradaEnFirme = ultimaEntrada?.estado === 'en_firme'
+  // Una salida cerrada sobre la última entrada (la lista trae `entrada_id`) cierra la salida y la inspección. Con una
+  // API anterior sin ese campo, se sabe cuando responde 409 ENTRADA_CON_SALIDA: se recuerda esa entrada.
+  const [entradaConSalida, setEntradaConSalida] = useState<string | null>(null)
+  const yaTieneSalida =
+    !!ultimaEntrada &&
+    (entradaConSalida === ultimaEntrada.id ||
+      inv.inventarios.some(
+        (i) => i.tipo === 'salida' && i.entrada_id === ultimaEntrada.id && i.estado !== 'borrador' && i.estado !== 'reemplazado',
+      ))
   // 3: la captación y la entrada se arman con el inventario base; la salida y la inspección, con la entrada.
   const sinBase = hayBase === false
-  const bloqueado = (t: TipoQueSeInicia) => (esComparativo(t) ? !hayEntradaEnFirme : sinBase)
+  const bloqueado = (t: TipoQueSeInicia) => (esComparativo(t) ? !hayEntradaEnFirme || yaTieneSalida : sinBase)
+  const plazoSalida = cobro.saldo?.plazo_salida_dias_habiles
   const primerTipo = TIPOS_QUE_SE_INICIAN.find((t) => !bloqueado(t.id))?.id ?? null
 
   const abrirFormulario = () => {
@@ -151,9 +169,10 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo, hayBas
         }
       }
       toast.error(e instanceof Error ? e.message : 'No se pudo iniciar el inventario. Intente de nuevo.')
-      if (e instanceof ApiClientError && (e.code === 'INVENTARIO_EN_BORRADOR' || e.code === 'SIN_ENTRADA_EN_FIRME')) void inv.cargar()
-      // Sin entrada en firme, la salida y la inspección quedan deshabilitadas: no deja el tipo en una opción que no se puede.
-      if (e instanceof ApiClientError && e.code === 'SIN_ENTRADA_EN_FIRME') setTipo('captacion')
+      if (e instanceof ApiClientError && RECARGAN.includes(e.code ?? '')) void inv.cargar()
+      if (e instanceof ApiClientError && e.code === 'ENTRADA_CON_SALIDA' && ultimaEntrada) setEntradaConSalida(ultimaEntrada.id)
+      // La salida y la inspección quedan deshabilitadas: no deja el tipo en una opción que no se puede.
+      if (e instanceof ApiClientError && SIN_COMPARATIVO.includes(e.code ?? '')) setTipo('captacion')
     }
   }
 
@@ -269,9 +288,13 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo, hayBas
                       {!noSePuede
                         ? t.ayuda
                         : esComparativo(t.id)
-                          ? ultimaEntrada
-                            ? 'La última entrada de este inmueble todavía no está en firme: es contra la que se compara.'
-                            : 'Necesita una entrada en firme de este inmueble: es contra la que se compara.'
+                          ? yaTieneSalida
+                            ? t.id === 'salida'
+                              ? 'Esta entrada ya tiene su inventario de salida. La próxima salida se hace sobre la entrada del siguiente arrendatario.'
+                              : 'Esta entrada ya tiene su inventario de salida: el inmueble ya se entregó.'
+                            : ultimaEntrada
+                              ? 'La última entrada de este inmueble todavía no está en firme: es contra la que se compara. Si quedó «Sin firma», reenvíela a firma desde ese inventario.'
+                              : 'Necesita una entrada en firme de este inmueble: es contra la que se compara.'
                           : 'Necesita el inventario base de este inmueble (arriba): es la lista que se revisa.'}
                     </span>
                   </label>
@@ -303,8 +326,10 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo, hayBas
                 </p>
               ) : (
                 <p id={`${idFecha}-ayuda`} className="mt-1 text-xs text-gray-600">
-                  El plazo para iniciar la salida se cuenta en días hábiles desde el día siguiente a esta fecha. Si ya
-                  venció, la salida se puede hacer igual, pero queda marcada como fuera de plazo.
+                  {plazoSalida
+                    ? `El plazo para iniciar la salida es de ${plural(plazoSalida, 'día hábil', 'días hábiles')} desde el día siguiente a esta fecha.`
+                    : 'El plazo para iniciar la salida se cuenta en días hábiles desde el día siguiente a esta fecha.'}{' '}
+                  Si ya venció, la salida se puede hacer igual, pero queda marcada como fuera de plazo.
                 </p>
               )}
             </div>

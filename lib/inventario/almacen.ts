@@ -159,6 +159,42 @@ export function borrarInventarioLocal(id: string): Promise<void> {
   })
 }
 
+/** Las claves de un índice sin cargar los valores (las fotos traen su miniatura): la del índice y la primaria. */
+function clavesDeIndice(
+  indice: IDBIndex,
+  direccion: IDBCursorDirection = 'next',
+): Promise<Array<{ clave: string; primaria: IDBValidKey }>> {
+  return new Promise((resolve, reject) => {
+    const lista: Array<{ clave: string; primaria: IDBValidKey }> = []
+    const req = indice.openKeyCursor(null, direccion)
+    req.onsuccess = () => {
+      const cursor = req.result
+      if (!cursor) return resolve(lista)
+      lista.push({ clave: String(cursor.key), primaria: cursor.primaryKey })
+      cursor.continue()
+    }
+    req.onerror = () => reject(req.error)
+  })
+}
+
+/**
+ * Qué inventarios tienen algo sin enviar, solo con claves: cambios guardados o fotos con sus bytes (los de una foto se
+ * borran al llegar a Cofianza; queda su miniatura). También devuelve las fotos de cada inventario.
+ */
+async function leerPendientes(tx: IDBTransaction): Promise<{
+  pendientes: Set<string>
+  fotos: Array<{ inventario: string; id: IDBValidKey }>
+  /** Las fotos que todavía tienen sus bytes: las que no han llegado a Cofianza. */
+  conBytes: Set<string>
+}> {
+  const conBytes = new Set((await pedido<IDBValidKey[]>(tx.objectStore(ARCHIVOS).getAllKeys())).map(String))
+  const pendientes = new Set<string>()
+  for (const { clave } of await clavesDeIndice(tx.objectStore(CAMBIOS).index(POR_INVENTARIO), 'nextunique')) pendientes.add(clave)
+  const fotos = (await clavesDeIndice(tx.objectStore(FOTOS).index(POR_INVENTARIO))).map((f) => ({ inventario: f.clave, id: f.primaria }))
+  for (const f of fotos) if (conBytes.has(String(f.id))) pendientes.add(f.inventario)
+  return { pendientes, fotos, conBytes }
+}
+
 /**
  * Al cerrar sesión: borra las copias de los inventarios que no tienen nada por enviar. Las que tienen cambios o fotos
  * sin enviar se quedan (se envían cuando esa cuenta vuelva a entrar).
@@ -166,18 +202,13 @@ export function borrarInventarioLocal(id: string): Promise<void> {
 export function borrarCopiasSinPendientes(): Promise<void> {
   if (typeof indexedDB === 'undefined') return Promise.resolve()
   return transaccion([INVENTARIOS, CAMBIOS, FOTOS, ARCHIVOS], 'readwrite', async (tx) => {
+    const { pendientes, fotos } = await leerPendientes(tx)
     const inventarios = await pedido<IDBValidKey[]>(tx.objectStore(INVENTARIOS).getAllKeys())
-    const cambios = await pedido<CambioGuardado[]>(tx.objectStore(CAMBIOS).getAll())
-    const fotos = await pedido<FotoGuardada[]>(tx.objectStore(FOTOS).getAll())
-    const conPendientes = new Set([
-      ...cambios.map((c) => c.inventario_id),
-      ...fotos.filter((f) => f.estado !== 'enviada').map((f) => f.inventario_id),
-    ])
     for (const id of inventarios) {
-      if (!conPendientes.has(String(id))) tx.objectStore(INVENTARIOS).delete(id)
+      if (!pendientes.has(String(id))) tx.objectStore(INVENTARIOS).delete(id)
     }
     for (const f of fotos) {
-      if (conPendientes.has(f.inventario_id)) continue
+      if (pendientes.has(f.inventario)) continue
       tx.objectStore(FOTOS).delete(f.id)
       tx.objectStore(ARCHIVOS).delete(f.id)
     }
@@ -187,16 +218,65 @@ export function borrarCopiasSinPendientes(): Promise<void> {
 /** Los inventarios que tienen algo sin enviar en este celular (cambios o fotos), con la cuenta dueña de cada copia. */
 export function inventariosConPendientes(): Promise<Array<{ id: string; usuario_id: string | null }>> {
   if (typeof indexedDB === 'undefined') return Promise.resolve([])
-  return transaccion([INVENTARIOS, CAMBIOS, FOTOS], 'readonly', async (tx) => {
-    const inventarios = await pedido<InventarioGuardado[]>(tx.objectStore(INVENTARIOS).getAll())
-    const cambios = await pedido<CambioGuardado[]>(tx.objectStore(CAMBIOS).getAll())
-    const fotos = await pedido<FotoGuardada[]>(tx.objectStore(FOTOS).getAll())
-    const conPendientes = new Set([
-      ...cambios.map((c) => c.inventario_id),
-      ...fotos.filter((f) => f.estado !== 'enviada').map((f) => f.inventario_id),
-    ])
-    return inventarios.filter((i) => conPendientes.has(i.id)).map((i) => ({ id: i.id, usuario_id: i.usuario_id }))
+  return transaccion([INVENTARIOS, CAMBIOS, FOTOS, ARCHIVOS], 'readonly', async (tx) => {
+    const { pendientes } = await leerPendientes(tx)
+    const lista: Array<{ id: string; usuario_id: string | null }> = []
+    // Solo se leen las copias de los que tienen algo pendiente (casi siempre ninguno o uno).
+    for (const id of pendientes) {
+      const inv = await pedido<InventarioGuardado | undefined>(tx.objectStore(INVENTARIOS).get(id))
+      if (inv) lista.push({ id, usuario_id: inv.usuario_id })
+    }
+    return lista
   })
+}
+
+/**
+ * De las fotos guardadas, las de los inventarios `cerrados` (todas se borran) y cuántas de ellas no habían llegado a
+ * Cofianza (las que tienen sus bytes; de las demás solo queda la miniatura).
+ */
+export function fotosDeCerrados<K>(
+  fotos: Array<{ inventario: string; id: K }>,
+  cerrados: ReadonlySet<string>,
+  conBytes: ReadonlySet<string>,
+): { ids: K[]; sinEnviar: number } {
+  const ids = fotos.filter((f) => cerrados.has(f.inventario)).map((f) => f.id)
+  return { ids, sinEnviar: ids.filter((id) => conBytes.has(String(id))).length }
+}
+
+/**
+ * Para liberar espacio: borra lo que quedó sin enviar de los inventarios que, según su última copia de Cofianza, ya
+ * se cerraron o se reemplazaron (nunca va a poder llegar). La copia se queda; `excepto` (el que está abierto) no se toca.
+ * Devuelve cuántas fotos que no alcanzaron a enviarse se borraron.
+ */
+export function borrarPendientesDeCerrados(excepto: string): Promise<number> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(0)
+  return transaccion([INVENTARIOS, CAMBIOS, FOTOS, ARCHIVOS], 'readwrite', async (tx) => {
+    const { pendientes, fotos, conBytes } = await leerPendientes(tx)
+    const cerrados = new Set<string>()
+    for (const id of pendientes) {
+      if (id === excepto) continue
+      const inv = await pedido<InventarioGuardado | undefined>(tx.objectStore(INVENTARIOS).get(id))
+      if (inv && inv.detalle.estado !== 'borrador') cerrados.add(id)
+    }
+    if (cerrados.size === 0) return 0
+    for (const c of await clavesDeIndice(tx.objectStore(CAMBIOS).index(POR_INVENTARIO))) {
+      if (cerrados.has(c.clave)) tx.objectStore(CAMBIOS).delete(c.primaria)
+    }
+    const { ids, sinEnviar } = fotosDeCerrados(fotos, cerrados, conBytes)
+    for (const fid of ids) {
+      tx.objectStore(FOTOS).delete(fid)
+      tx.objectStore(ARCHIVOS).delete(fid)
+    }
+    return sinEnviar
+  })
+}
+
+/** Los inventarios que tienen copia en este celular (para no guardar páginas sin señal de los que ya no). */
+export function idsInventariosGuardados(): Promise<string[]> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve([])
+  return transaccion([INVENTARIOS], 'readonly', async (tx) =>
+    (await pedido<IDBValidKey[]>(tx.objectStore(INVENTARIOS).getAllKeys())).map(String),
+  )
 }
 
 // ── Cambios sin enviar ──
@@ -294,7 +374,10 @@ export async function bytesDeFoto(id: string): Promise<ArrayBuffer | null> {
   return fila?.bytes ?? null
 }
 
-/** Cambia el estado de una foto. 'enviada' borra sus bytes: queda la miniatura hasta que llegue la copia de Cofianza. */
+/**
+ * Cambia el estado de una foto. 'enviada' borra sus bytes: queda la miniatura, que la pantalla sigue usando mientras el
+ * inventario esté en captura (así no descarga la de Cofianza).
+ */
 export function marcarFoto(id: string, estado: EstadoFotoLocal, motivo?: string): Promise<void> {
   return transaccion([FOTOS, ARCHIVOS], 'readwrite', async (tx) => {
     const foto = await pedido<FotoGuardada | undefined>(tx.objectStore(FOTOS).get(id))

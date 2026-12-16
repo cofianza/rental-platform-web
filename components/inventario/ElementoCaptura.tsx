@@ -182,7 +182,13 @@ function EnLaEntrada({ el, onVerFoto }: { el: ElementoVista; onVerFoto: (f: Foto
   if (!e) return <p className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">No estaba en la entrada.</p>
   const estado = ESTADOS_ELEMENTO.find((x) => x.id === e.estado)?.nombre
   const limpieza = LIMPIEZAS.find((x) => x.id === e.limpieza)?.nombre?.toLowerCase()
-  const fotos: FotoVista[] = e.fotos.map((f) => ({ id: f.id, url: f.url, estado: 'en_cofianza', capturada_en: f.capturada_en }))
+  const fotos: FotoVista[] = e.fotos.map((f) => ({
+    id: f.id,
+    url: f.url,
+    miniatura: f.url_miniatura ?? null,
+    estado: 'en_cofianza',
+    capturada_en: f.capturada_en,
+  }))
   return (
     <div className="space-y-2 rounded-lg bg-gray-50 px-3 py-2">
       <p className="text-xs text-gray-700">
