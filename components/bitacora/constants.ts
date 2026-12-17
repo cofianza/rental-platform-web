@@ -89,6 +89,8 @@ export const ACTION_LABELS: Record<string, string> = {
   estudio_reevaluacion_solicitada: 'Re-evaluación solicitada',
   estudio_apelacion_radicada: 'Fecha de apelación registrada',
   estudio_tarifa_override: 'Tarifa negociada de la evaluación',
+  estudio_tarifa_alta_elegida: 'Tarifa mensual alta elegida',
+  estudio_tarifa_alta_deshecha: 'Tarifa mensual alta deshecha',
   estudio_apellido_corregido: 'Apellido corregido para la consulta',
   certificado_generated: 'Certificado generado',
 
@@ -402,6 +404,8 @@ export const ACTION_GROUPS: Array<{
       'estudio_reevaluacion_solicitada',
       'estudio_apelacion_radicada',
       'estudio_tarifa_override',
+      'estudio_tarifa_alta_elegida',
+      'estudio_tarifa_alta_deshecha',
       'estudio_apellido_corregido',
       'estudio_cancelled',
       'certificado_generated',

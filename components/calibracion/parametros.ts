@@ -230,10 +230,10 @@ export const SECCIONES: Seccion[] = [
   {
     id: 'a7',
     titulo: 'Adenda 7: resultado de estudios',
-    ayuda: 'El redondeo del canon máximo y cuántas personas cubre el precio del estudio. Se enciende sobre la Adenda 5.',
+    ayuda: 'El redondeo del canon máximo, cuántas personas cubre el precio del estudio y la tarifa mensual alta. Se enciende sobre la Adenda 5.',
     relacionados: {
       titulo: 'Valores de la Adenda 5 que la Adenda 7 también usa (se cambian en su sección)',
-      claves: ['CANON_INGRESO_MAXIMO', 'VALOR_CONSULTA_ADICIONAL', 'MAX_SUSTITUCIONES'],
+      claves: ['CANON_INGRESO_MAXIMO', 'VALOR_CONSULTA_ADICIONAL', 'MAX_SUSTITUCIONES', 'TARIFA_MENSUAL'],
     },
   },
 ]
@@ -792,6 +792,8 @@ const META_A5D: Record<string, MetaParametro> = {
     unidad: 'pct',
     queHace:
       'Porcentaje del canon, más IVA, que se cobra cada mes por la fianza, igual para todos los contratos sin importar cómo se aprobó el estudio. Se cobra sobre el canon vigente hasta que termine el contrato.',
+    conA7:
+      'deja de ser igual para todos: en los estudios en los que se elige ir solo con la tarifa mensual alta se cobra esa, con el valor que tenía al elegirla',
     nota: 'Reemplaza las dos tarifas de hoy (aprobación automática y no automática).',
     ejemplo: (v) => tarifaEjemplo(v.TARIFA_MENSUAL, v.TARIFA_IVA),
     rige: 'a5d',
@@ -818,11 +820,17 @@ const META_A7: Record<string, MetaParametro> = {
     seccion: 'a7',
     sub: 'Interruptor',
     unidad: 'onoff',
-    queHace: 'Encendido: rige la Adenda 7, que cambia el canon máximo y desde cuándo se cobra la consulta de una persona nueva. Apagado: rige la Adenda 5 como hasta ahora.',
+    queHace: 'Encendido: rige la Adenda 7, que cambia el canon máximo y desde cuándo se cobra la consulta de una persona nueva, y permite ir solo con una tarifa mensual más alta. Apagado: rige la Adenda 5 como hasta ahora.',
     excepciones: (v) => [
       `Canon máximo → se redondea hacia arriba al múltiplo de ${pesos(v.REDONDEO_CANON_MAXIMO)}.`,
       'Segundo firmante aprobado → el canon máximo se calcula sobre la suma de los ingresos ajustados de los dos.',
       `Precio del estudio → cubre la consulta de ${conUnidad(v.PERSONAS_INCLUIDAS, { clave: 'PERSONAS_INCLUIDAS', entero: true })}; las demás se pagan aparte, con el valor de «Consulta adicional».`,
+      // Con un API anterior a la tarifa alta estos valores no llegan; con tolerancia 0 la opción no se ofrece.
+      ...(typeof v.TARIFA_MENSUAL_ALTA === 'number' && v.TOLERANCIA_TARIFA_ALTA > 0
+        ? [
+            `Canon pedido hasta ${fmt(v.TOLERANCIA_TARIFA_ALTA)} % por encima del canon máximo → sin segundo firmante y si la persona cumple las condiciones para ir sola, la inmobiliaria puede elegir una tarifa mensual del ${fmt(v.TARIFA_MENSUAL_ALTA)} %: el estudio queda aprobado por el canon pedido.`,
+          ]
+        : []),
     ],
     etiquetaExcepciones: ['cambio al encenderla', 'cambios al encenderla'],
     nota: 'Solo se puede encender con la Adenda 5 encendida; mientras esté encendida, la Adenda 5 no se puede apagar.',
@@ -853,6 +861,32 @@ const META_A7: Record<string, MetaParametro> = {
       'Personas consultadas que cubre el precio del estudio, en cualquier rol y en cualquier momento, contando a las que ya salieron. Desde la siguiente, la consulta de cada una se cobra aparte con el valor de «Consulta adicional», y el valor se avisa antes de invitarla.',
     ejemplo: (v) =>
       `Con ${v.PERSONAS_INCLUIDAS}: desde la persona ${v.PERSONAS_INCLUIDAS + 1}, la consulta de cada una cuesta ${pesos(v.VALOR_CONSULTA_ADICIONAL * (1 + v.TARIFA_IVA / 100))} con IVA.`,
+    rige: 'a7',
+    motivo: true,
+  },
+  TOLERANCIA_TARIFA_ALTA: {
+    nombre: 'Tolerancia para la tarifa mensual alta',
+    seccion: 'a7',
+    sub: 'Ir solo con tarifa mensual alta',
+    unidad: 'pct',
+    queHace:
+      'Cuánto puede pasar el canon pedido del canon máximo para ofrecer «ir solo con tarifa mensual alta». Solo se ofrece sin segundo firmante, si la persona cumple las condiciones para ir sola y en arriendos administrados por una inmobiliaria.',
+    nota: 'También se ofrece en los estudios ya aprobados que sigan vigentes y sin contrato.',
+    ejemplo: (v) =>
+      v.TOLERANCIA_TARIFA_ALTA > 0
+        ? `Con ${fmt(v.TOLERANCIA_TARIFA_ALTA)} %: si el canon máximo es ${pesos(CANON_CASO)}, se ofrece para un canon pedido de hasta ${pesos(Math.floor((CANON_CASO * (100 + v.TOLERANCIA_TARIFA_ALTA)) / 100 + 1e-6))}.`
+        : 'Con 0 %: la opción no se ofrece.',
+    rige: 'a7',
+    motivo: true,
+  },
+  TARIFA_MENSUAL_ALTA: {
+    nombre: 'Tarifa mensual alta',
+    seccion: 'a7',
+    sub: 'Ir solo con tarifa mensual alta',
+    unidad: 'pct',
+    queHace:
+      'Porcentaje del canon, más IVA, que se cobra cada mes cuando se elige «ir solo con tarifa mensual alta». Rige durante todo el contrato; los porcentajes de la prima de vinculación y del cashback no cambian.',
+    ejemplo: (v) => tarifaEjemplo(v.TARIFA_MENSUAL_ALTA, v.TARIFA_IVA),
     rige: 'a7',
     motivo: true,
   },
@@ -1898,5 +1932,12 @@ export function coherenciaA5d(clave: string, nuevo: number, v: Valores): string 
     return 'No se puede apagar mientras esté encendida la Adenda 5: apague primero esa.'
   if (clave === 'ADENDA7' && nuevo === 1 && c.ADENDA5_DEF !== 1) return 'La Adenda 7 se enciende sobre la Adenda 5: encienda primero esa.'
   if (clave === 'ADENDA5_DEF' && nuevo !== 1 && c.ADENDA7 === 1) return 'No se puede apagar mientras esté encendida la Adenda 7: apague primero esa.'
+  // Adenda 7 §3.3: la tarifa alta no baja de la única. Mover la única solo lo mira con la Adenda 7 encendida (como el API).
+  if (
+    (clave === 'TARIFA_MENSUAL_ALTA' || (toca('TARIFA_MENSUAL', 'ADENDA7') && c.ADENDA7 === 1)) &&
+    hay('TARIFA_MENSUAL_ALTA', 'TARIFA_MENSUAL') &&
+    c.TARIFA_MENSUAL_ALTA < c.TARIFA_MENSUAL
+  )
+    return `${capital(nom('TARIFA_MENSUAL_ALTA'))} no puede quedar por debajo de ${nom('TARIFA_MENSUAL')}.${clave === 'TARIFA_MENSUAL_ALTA' ? '' : ' Suba primero la tarifa mensual alta.'}`
   return null
 }
