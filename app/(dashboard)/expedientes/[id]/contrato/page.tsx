@@ -798,7 +798,7 @@ function Asistente({
               ))}
             </ol>
             <p>
-              {crc ? `Se adjunta el CRC N° ${crc.codigo}.` : 'Se adjunta el CRC.'}
+              {crc ? `Se adjunta el certificado del estudio N.º ${crc.codigo}.` : 'Se adjunta el certificado del estudio.'}
               {rutaB &&
                 ' El PDF de la inmobiliaria va sin modificaciones, seguido de una página divisoria y del Anexo de condiciones. Cada parte firma donde usted ubicó su firma en el contrato de la inmobiliaria y sobre su línea en el Anexo.'}
             </p>

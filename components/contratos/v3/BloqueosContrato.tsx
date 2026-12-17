@@ -245,7 +245,7 @@ function puntosDe(bloqueos: Bloqueo[], evaluadoA5D?: boolean): Punto[] {
         razones: evaluacion.map((e) => sinCierreEvaluacionNueva(e.mensaje)),
         nota:
           'La evaluación nueva se hace en un estudio nuevo, con su cobro' +
-          (juntos.length > evaluacion.length ? '; al aprobarse emite sola su certificado de riesgo (CRC).' : '.'),
+          (juntos.length > evaluacion.length ? '; al aprobarse emite sola su certificado.' : '.'),
         nuevaEvaluacion: true,
       })
     }

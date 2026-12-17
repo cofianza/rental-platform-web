@@ -249,8 +249,9 @@ export interface IEstudio extends IDesenlaceEstudio {
   certificado_url?: string | null
   /**
    * P32: el certificado del caso ya no tiene efecto (misma regla que
-   * /verificar). La API responde 409 si se genera o si el prospecto pide su
-   * versión; los gestores siguen bajando el completo ya emitido (su registro).
+   * /verificar) o, con la Adenda 7, todavía no lo hay (estudio sin aprobar). La
+   * API responde 409 si se genera o si lo pide quien lo recibe (prospecto,
+   * inmobiliaria, propietario); Cofianza sigue bajando el completo (su registro).
    * Detalle + listado por expediente; opcional por compatibilidad.
    */
   certificado_sin_efecto?: boolean
