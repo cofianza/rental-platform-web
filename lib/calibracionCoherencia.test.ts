@@ -6,7 +6,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { adendaPendiente, coherenciaA5d, conUnidad, humanizar, interruptorSinCompletar, metaDe, rigeHoy, verboParametro } from '../components/calibracion/parametros'
+import { adendaPendiente, coherenciaA5d, conUnidad, excepcionesDe, humanizar, interruptorSinCompletar, metaDe, rigeHoy, verboParametro } from '../components/calibracion/parametros'
 
 // Valores vigentes en producción (los que importan a estas reglas).
 const HOY = {
@@ -80,6 +80,34 @@ test('Adenda 7: los ejemplos del panel son los de la adenda (1.126.200 → 1.130
   const v = { ...HOY, ADENDA7: 0, CANON_INGRESO_MAXIMO: 40, REDONDEO_CANON_MAXIMO: 10_000, PERSONAS_INCLUIDAS: 2, VALOR_CONSULTA_ADICIONAL: 18_000, TARIFA_IVA: 19 }
   assert.equal(metaDe('REDONDEO_CANON_MAXIMO').ejemplo?.(v), 'Con $10.000: un canon máximo de $1.126.200 queda en $1.130.000.')
   assert.equal(metaDe('PERSONAS_INCLUIDAS').ejemplo?.(v), 'Con 2: desde la persona 3, la consulta de cada una cuesta $21.420 con IVA.')
+})
+
+// Valores ficticios: el repositorio es público y las tarifas no se escriben aquí.
+test('Adenda 7: la tarifa alta no queda por debajo de la única; mover la única solo lo mira con la 7 encendida', () => {
+  const v = { ...HOY, ADENDA5_DEF: 1, ADENDA7: 0, TARIFA_MENSUAL: 6, TARIFA_MENSUAL_ALTA: 8 }
+  assert.match(coherenciaA5d('TARIFA_MENSUAL_ALTA', 5.5, v) ?? '', /^«Tarifa mensual alta» \(5,5 %\) no puede quedar por debajo de «tarifa mensual única» \(6 %\)\.$/)
+  assert.equal(coherenciaA5d('TARIFA_MENSUAL_ALTA', 6, v), null)
+  assert.equal(coherenciaA5d('TARIFA_MENSUAL', 9, v), null)
+  assert.match(coherenciaA5d('TARIFA_MENSUAL', 9, { ...v, ADENDA7: 1 }) ?? '', /no puede quedar por debajo.*Suba primero la tarifa mensual alta\.$/)
+  assert.match(coherenciaA5d('ADENDA7', 1, { ...v, TARIFA_MENSUAL: 9 }) ?? '', /no puede quedar por debajo/)
+  // Sin la Adenda 5, primero se dice lo que falta para encenderla (el orden del API).
+  assert.match(coherenciaA5d('ADENDA7', 1, { ...v, ADENDA5_DEF: 0, TARIFA_MENSUAL: 9 }) ?? '', /^La Adenda 7 se enciende sobre la Adenda 5/)
+  // Un API sin la tarifa alta no la exige.
+  assert.equal(coherenciaA5d('TARIFA_MENSUAL', 9, { ...HOY, ADENDA5_DEF: 1, ADENDA7: 1, TARIFA_MENSUAL: 6 }), null)
+})
+
+test('Adenda 7: los ejemplos de la tarifa alta y sus avisos en otras tarjetas', () => {
+  const v = { ...HOY, ADENDA5_DEF: 1, ADENDA7: 1, TARIFA_IVA: 19, TARIFA_MENSUAL: 6, TARIFA_MENSUAL_ALTA: 8, TOLERANCIA_TARIFA_ALTA: 20, REDONDEO_CANON_MAXIMO: 10_000, PERSONAS_INCLUIDAS: 2 }
+  const tolerancia = metaDe('TOLERANCIA_TARIFA_ALTA')
+  assert.equal(tolerancia.ejemplo?.(v), 'Con 20 %: si el canon máximo es $1.300.000, se ofrece para un canon pedido de hasta $1.560.000.')
+  assert.equal(tolerancia.ejemplo?.({ ...v, TOLERANCIA_TARIFA_ALTA: 0 }), 'Con 0 %: la opción no se ofrece.')
+  assert.equal(metaDe('TARIFA_MENSUAL_ALTA').ejemplo?.(v), 'Con canon de $2.000.000: $160.000 más IVA ($190.400) al mes.')
+  assert.match(metaDe('TARIFA_MENSUAL').conA7 ?? '', /tarifa mensual alta/)
+  assert.equal(excepcionesDe(metaDe('ADENDA7'), v).length, 4)
+  assert.equal(excepcionesDe(metaDe('ADENDA7'), { ...v, TOLERANCIA_TARIFA_ALTA: 0 }).length, 3)
+  // Con un API anterior a la tarifa alta, la tarjeta del interruptor sigue pintándose.
+  const anterior = Object.fromEntries(Object.entries(v).filter(([k]) => !k.endsWith('_ALTA')))
+  assert.equal(excepcionesDe(metaDe('ADENDA7'), anterior).length, 3)
 })
 
 test('humanizar tampoco repite «Solo rige con la Adenda 7 encendida.», sin prometer que aplica ya', () => {
