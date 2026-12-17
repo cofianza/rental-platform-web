@@ -6,7 +6,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { coherenciaA5d, humanizar, verboParametro } from '../components/calibracion/parametros'
+import { adendaPendiente, coherenciaA5d, conUnidad, humanizar, metaDe, rigeHoy, verboParametro } from '../components/calibracion/parametros'
 
 // Valores vigentes en producción (los que importan a estas reglas).
 const HOY = {
@@ -51,6 +51,39 @@ test('tarifas: la automática no supera a la no automática (iguales sí)', () =
 test('humanizar no repite «Solo rige con la Adenda 5 encendida.» (la tarjeta ya lo dice)', () => {
   assert.equal(humanizar('Solo rige con la Adenda 5 encendida.'), '')
   assert.equal(humanizar('Debe quedar por encima del piso. Solo rige con la Adenda 5 encendida.'), 'Debe quedar por encima del piso.')
+})
+
+// Adenda 7: se enciende sobre la 5 (los mismos dos mensajes de validarCoherencia del API).
+test('Adenda 7: no se enciende sin la 5, y la 5 no se apaga con la 7 encendida', () => {
+  const con5 = { ...HOY, ADENDA5_DEF: 1, ADENDA7: 0 }
+  assert.equal(coherenciaA5d('ADENDA7', 1, { ...HOY, ADENDA7: 0 }), 'La Adenda 7 se enciende sobre la Adenda 5: encienda primero esa.')
+  assert.equal(coherenciaA5d('ADENDA7', 1, con5), null)
+  assert.equal(coherenciaA5d('ADENDA5_DEF', 0, con5), null)
+  assert.match(coherenciaA5d('ADENDA5_DEF', 0, { ...con5, ADENDA7: 1 }) ?? '', /Adenda 7: apague primero esa/)
+  assert.equal(coherenciaA5d('ADENDA7', 0, { ...con5, ADENDA7: 1 }), null)
+  // Un API sin la Adenda 7 no la exige.
+  assert.equal(coherenciaA5d('ADENDA5_DEF', 0, { ...HOY, ADENDA5_DEF: 1 }), null)
+})
+
+test('Adenda 7: sus valores aplican con la 5 y la 7 encendidas', () => {
+  const m = metaDe('PERSONAS_INCLUIDAS')
+  assert.equal(rigeHoy(m, { ...HOY, ADENDA5_DEF: 1, ADENDA7: 1 }), true)
+  assert.equal(adendaPendiente(m, { ...HOY, ADENDA5_DEF: 1, ADENDA7: 1 }), null)
+  for (const v of [{ ...HOY, ADENDA5_DEF: 1, ADENDA7: 0 }, { ...HOY, ADENDA5_DEF: 0, ADENDA7: 1 }]) {
+    assert.equal(rigeHoy(m, v), false)
+    assert.equal(adendaPendiente(m, v), 'Adenda 7')
+  }
+  assert.equal(conUnidad(1, { clave: 'PERSONAS_INCLUIDAS', entero: true }), '1 persona')
+})
+
+test('Adenda 7: los ejemplos del panel son los de la adenda (1.126.200 → 1.130.000; tercera persona)', () => {
+  const v = { ...HOY, ADENDA7: 0, CANON_INGRESO_MAXIMO: 40, REDONDEO_CANON_MAXIMO: 10_000, PERSONAS_INCLUIDAS: 2, VALOR_CONSULTA_ADICIONAL: 18_000, TARIFA_IVA: 19 }
+  assert.equal(metaDe('REDONDEO_CANON_MAXIMO').ejemplo?.(v), 'Con $10.000: un canon máximo de $1.126.200 queda en $1.130.000.')
+  assert.equal(metaDe('PERSONAS_INCLUIDAS').ejemplo?.(v), 'Con 2: desde la persona 3, la consulta de cada una cuesta $21.420 con IVA.')
+})
+
+test('humanizar tampoco repite «Solo rige con la Adenda 7 encendida.»', () => {
+  assert.equal(humanizar('Solo rige con la Adenda 7 encendida. Aplica de inmediato.'), 'Aplica de inmediato.')
 })
 
 test('Ver o Cambiar según el permiso', () => {

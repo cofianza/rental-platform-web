@@ -12,6 +12,7 @@ import { IconAlertTriangle, IconArrowRight, IconInfo, IconLock } from '@/compone
 import { cn } from '@/lib/utils'
 import {
   a5dEncendida,
+  a7Disponible,
   anclajes,
   claveAncla,
   conUnidad,
@@ -247,11 +248,13 @@ export function Relacionados({
   titulo,
   claves,
   params,
+  valores,
   onAbrir,
 }: {
   titulo: string
   claves: string[]
   params: IParametroCalibracion[]
+  valores: Valores
   onAbrir: (clave: string) => void
 }) {
   const items = claves.map((c) => params.find((p) => p.clave === c)).filter((p): p is IParametroCalibracion => !!p)
@@ -273,6 +276,7 @@ export function Relacionados({
                 <span className="min-w-0">
                   <span className="block text-sm font-medium text-gray-900">{m.nombre}</span>
                   {m.conA5d && <span className="mt-0.5 block text-xs text-gray-600">Con la Adenda 5: {m.conA5d}.</span>}
+                  {m.conA7 && a7Disponible(valores) && <span className="mt-0.5 block text-xs text-gray-600">Con la Adenda 7: {m.conA7}.</span>}
                 </span>
                 <span className="shrink-0 text-sm font-bold tabular-nums text-gray-900">{conUnidad(p.valor, p)}</span>
               </button>

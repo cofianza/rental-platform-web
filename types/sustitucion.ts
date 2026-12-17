@@ -26,6 +26,17 @@ export type IPersonaSustitucion = IPersonaSegundoFirmante | IPersonaSolicitante
 /** Lo que se le envía a la API para decir quién sale. */
 export type PersonaQueSale = { persona: 'coarrendatario'; coarrendatario_id: string } | { persona: 'solicitante' }
 
+/**
+ * Adenda 7 §4.2: se agrega el primer segundo firmante con consulta adicional, porque el precio del estudio ya
+ * cubrió sus personas. Nadie sale del estudio.
+ */
+export interface INadieSale {
+  persona: 'ninguna'
+}
+
+/** Quién sale al pedir una consulta adicional: una persona del estudio, o nadie (se agrega a otra). */
+export type SaleDelCambio = PersonaQueSale | INadieSale
+
 /** Lo que la API permite hacer hoy con el solicitante. */
 export interface IAccionSolicitante {
   accion: 'sustituir' | 'retirar_por_listas' | null
@@ -40,6 +51,7 @@ export interface ISustitucionAbierta {
   persona?: 'coarrendatario' | 'solicitante'
   estado: EstadoSustitucion
   estado_texto: string
+  /** 'persona_adicional' = se agrega al segundo firmante, nadie sale; 'reporte_vencido' = consulta por canon mayor. */
   motivo: string
   requiere_pago: boolean
   total_cop: number | null
@@ -54,6 +66,7 @@ export interface ISustitucionAbierta {
 
 export interface IFilaHistorialSustitucion {
   id: string
+  /** null = nadie salió (consulta por canon mayor, o un segundo firmante que se agregó). */
   sale: { persona: 'coarrendatario' | 'solicitante'; nombre: string } | null
   entra: { nombre: string } | null
   motivo: string
@@ -66,7 +79,8 @@ export interface IFilaHistorialSustitucion {
 
 export interface IEstadoSustituciones {
   sustituciones: { usadas: number; maximo: number }
-  accion: 'sustituir' | 'retirar_por_listas' | null
+  /** 'agregar' = el primer segundo firmante lleva consulta adicional (`persona` llega en null: nadie sale). */
+  accion: 'sustituir' | 'retirar_por_listas' | 'agregar' | null
   accion_texto: string | null
   /** El segundo firmante. */
   persona: IPersonaSegundoFirmante | null
@@ -85,7 +99,7 @@ export interface ICotizacionSustitucion {
   total_cop: number
   /** Lo que se cobra por este cambio; es lo que se confirma al crearlo. */
   total_a_pagar_cop: number
-  sale: IPersonaSustitucion
+  sale: IPersonaSustitucion | INadieSale
   aviso: string
   /** Estudio rechazado: al cargar a la persona nueva vuelve a revisión (el aviso ya lo dice). */
   vuelve_a_revision?: boolean

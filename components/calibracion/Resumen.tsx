@@ -25,7 +25,7 @@ interface Props {
   onReintentarTablas?: () => Promise<void>
 }
 
-const REGLAS = ['ADENDA3_V2', 'ADENDA4', 'ADENDA5_DEF']
+const REGLAS = ['ADENDA3_V2', 'ADENDA4', 'ADENDA5_DEF', 'ADENDA7']
 const COBROS = ['PRECIO_ESTUDIO_INDIVIDUAL', 'TARIFA_IVA', 'TARIFA_VIA_AUTOMATICA', 'TARIFA_VIA_NO_AUTOMATICA']
 // Adenda 5: una prima y una tarifa únicas en lugar de las dos tarifas.
 const COBROS_A5D = ['PRECIO_ESTUDIO_INDIVIDUAL', 'TARIFA_IVA', 'PRIMA_VINCULACION', 'TARIFA_MENSUAL']

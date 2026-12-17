@@ -32,6 +32,7 @@ export type Unidad =
   | 'veces'
   | 'consultas'
   | 'obligaciones'
+  | 'personas'
   // Fracción del canon (0,20 = 20 %): las bandas de la razón de mora.
   | 'fraccion'
   | 'num'
@@ -54,14 +55,17 @@ export type SeccionId =
   | 'a5d_mora'
   | 'a5d_sustituciones'
   | 'a5d_precio'
+  // Adenda 7: se enciende sobre la 5 y le cambia el canon máximo y el cobro por persona.
+  | 'a7'
 
 /**
  * Cuándo el valor cambia algún resultado: siempre, solo con un paquete de
  * reglas encendido (o apagado), nunca (retirado) o en parte (`notaRige` dice
  * dónde). Con lo que no rige hoy, la sección lo pliega al final. 'a5d' = solo
- * con la Adenda 5 encendida (ADENDA5_DEF).
+ * con la Adenda 5 encendida (ADENDA5_DEF); 'a7' = solo con la Adenda 7
+ * encendida (ADENDA7, que exige la 5).
  */
-export type Rige = 'siempre' | 'v2' | 'sin_v2' | 'a4' | 'v2_a4' | 'a5d' | 'nunca' | 'parcial'
+export type Rige = 'siempre' | 'v2' | 'sin_v2' | 'a4' | 'v2_a4' | 'a5d' | 'a7' | 'nunca' | 'parcial'
 
 export interface MetaParametro {
   nombre: string
@@ -97,6 +101,8 @@ export interface MetaParametro {
   saleConA5d?: string
   /** Sigue rigiendo con la Adenda 5, pero cambia lo que hace: cómo. */
   conA5d?: string
+  /** Lo que cambia de este valor al encender la Adenda 7. */
+  conA7?: string
 }
 
 export interface Seccion {
@@ -221,6 +227,15 @@ export const SECCIONES: Seccion[] = [
     ayuda: 'La prima de vinculación, la tarifa mensual única de la fianza y el cashback.',
     relacionados: { titulo: TAMBIEN_A5D, claves: ['TARIFA_IVA'] },
   },
+  {
+    id: 'a7',
+    titulo: 'Adenda 7: resultado de estudios',
+    ayuda: 'El redondeo del canon máximo y cuántas personas cubre el precio del estudio. Se enciende sobre la Adenda 5.',
+    relacionados: {
+      titulo: 'Valores de la Adenda 5 que la Adenda 7 también usa (se cambian en su sección)',
+      claves: ['CANON_INGRESO_MAXIMO', 'VALOR_CONSULTA_ADICIONAL', 'MAX_SUSTITUCIONES'],
+    },
+  },
 ]
 
 /** El título con su grupo, para donde la sección se nombra sola (búsqueda, encabezado). */
@@ -248,6 +263,8 @@ const DECISION = { matriz: true } as const
 const fraccion = (n: number) => n.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 /** Canon de los casos de prueba de la adenda. */
 const CANON_CASO = 1_300_000
+/** Ingreso ajustado del ejemplo de la Adenda 7 (§1.2): con 40 %, el canon máximo exacto es $1.126.200. */
+const INGRESO_CASO_A7 = 2_815_500
 const obligaciones = (n: number) => `${n} ${n === 1 ? 'obligación financiera' : 'obligaciones financieras'}`
 
 /** Los 7 anclajes del score: el score de la central (0 a 999) y sus puntos (de 50). */
@@ -326,7 +343,7 @@ const META_A5D: Record<string, MetaParametro> = {
       'Las dos tarifas mensuales y la prima que baja con coarrendatario → una sola tarifa mensual y una sola prima de vinculación.',
     ],
     etiquetaExcepciones: ['cambio al encenderla', 'cambios al encenderla'],
-    nota: 'Solo se puede encender con las reglas de coarrendatarios e ingreso (Adenda 3) y las de capacidad de pago (Adenda 4) encendidas; mientras esté encendida, esas dos no se pueden apagar. Además, Tecnología debe tener encendido el vencimiento automático del plazo del segundo firmante; si no, no se deja encender.',
+    nota: 'Solo se puede encender con las reglas de coarrendatarios e ingreso (Adenda 3) y las de capacidad de pago (Adenda 4) encendidas; mientras esté encendida, esas dos no se pueden apagar. Y mientras esté encendida la Adenda 7, esta no se puede apagar. Además, Tecnología debe tener encendido el vencimiento automático del plazo del segundo firmante; si no, no se deja encender.',
     rige: 'siempre',
     motivo: true,
     ...DECISION,
@@ -577,7 +594,8 @@ const META_A5D: Record<string, MetaParametro> = {
     sub: 'Endeudamiento y canon máximo',
     unidad: 'pct',
     queHace:
-      'Fija el canon máximo: este porcentaje del ingreso ajustado para canon del titular. Si el canon pedido lo supera, el estudio no se rechaza ni va a un analista: se aprueba «hasta canon de» ese valor. El ingreso del segundo firmante no lo aumenta.',
+      'Fija el canon máximo: este porcentaje del ingreso ajustado para canon del titular. Si el canon pedido lo supera, el estudio no se rechaza ni va a un analista: se aprueba «hasta canon de» ese valor. Sin la Adenda 7, el ingreso del segundo firmante no lo aumenta.',
+    conA7: 'el canon máximo se redondea hacia arriba y, con un segundo firmante aprobado, se calcula sobre la suma de los ingresos ajustados de los dos',
     ejemplo: (v) => `Con ${fmt(v.CANON_INGRESO_MAXIMO)} % y un ingreso ajustado de $2.500.000: se aprueba hasta un canon de ${pesos(25_000 * v.CANON_INGRESO_MAXIMO)}.`,
     rige: 'a5d',
     ...DECISION,
@@ -732,7 +750,9 @@ const META_A5D: Record<string, MetaParametro> = {
     unidad: 'cop',
     queHace:
       'Se cobra, más IVA, por la consulta de cada persona nueva que entra por sustitución, y por consultar de nuevo a quien ya pasó cuando su reporte venció. Se paga antes de la consulta, aparte del paquete prepagado, y el valor se avisa antes de cargar a la persona.',
-    nota: 'Agregar el segundo firmante que pide el estudio no es una sustitución: no se cobra.',
+    nota: 'Sin la Adenda 7, agregar el segundo firmante que pide el estudio no se cobra: no es una sustitución.',
+    conA7:
+      'el precio del estudio cubre la consulta de las «personas incluidas en el precio del estudio», en cualquier rol y contando a las que ya salieron; desde la siguiente, cada persona nueva paga esta consulta, también si entra como primer segundo firmante',
     ejemplo: (v) => `Con IVA del ${fmt(v.TARIFA_IVA)} %, cada consulta adicional cuesta ${pesos(v.VALOR_CONSULTA_ADICIONAL * (1 + v.TARIFA_IVA / 100))}.`,
     rige: 'a5d',
   },
@@ -783,6 +803,55 @@ const META_A5D: Record<string, MetaParametro> = {
     ejemplo: (v) =>
       `Con tarifa del ${fmt(v.TARIFA_MENSUAL)} % y canon de $2.000.000: ${pesos((20_000 * v.TARIFA_MENSUAL * v.PORCENTAJE_CASHBACK) / 100)} al mes.`,
     rige: 'a5d',
+  },
+}
+
+// ── Adenda 7 (resultado de estudios) ──────────────────────────────────────
+// Los textos siguen las descripciones del API. El precio de la persona adicional y el máximo de cambios que nombra la
+// adenda son los valores que ya existen (VALOR_CONSULTA_ADICIONAL y MAX_SUSTITUCIONES): no se duplican.
+const META_A7: Record<string, MetaParametro> = {
+  ADENDA7: {
+    nombre: 'Resultado de estudios (Adenda 7)',
+    seccion: 'a7',
+    sub: 'Interruptor',
+    unidad: 'onoff',
+    queHace: 'Encendido: rige la Adenda 7, que cambia el canon máximo y quién paga la consulta de cada persona nueva. Apagado: rige la Adenda 5 como hasta ahora.',
+    excepciones: (v) => [
+      `Canon máximo → se redondea hacia arriba al múltiplo de ${pesos(v.REDONDEO_CANON_MAXIMO)}.`,
+      'Segundo firmante aprobado → el canon máximo se calcula sobre la suma de los ingresos ajustados de los dos.',
+      `Precio del estudio → cubre la consulta de ${conUnidad(v.PERSONAS_INCLUIDAS, { clave: 'PERSONAS_INCLUIDAS', entero: true })}; las demás se pagan aparte, con el valor de «Consulta adicional».`,
+    ],
+    etiquetaExcepciones: ['cambio al encenderla', 'cambios al encenderla'],
+    nota: 'Solo se puede encender con la Adenda 5 encendida; mientras esté encendida, la Adenda 5 no se puede apagar.',
+    rige: 'siempre',
+    motivo: true,
+    ...DECISION,
+  },
+  REDONDEO_CANON_MAXIMO: {
+    nombre: 'Redondeo del canon máximo',
+    seccion: 'a7',
+    sub: 'Canon máximo',
+    unidad: 'cop',
+    queHace: 'El canon máximo se redondea hacia arriba al múltiplo más cercano de este valor.',
+    ejemplo: (v) => {
+      const exacto = (INGRESO_CASO_A7 * v.CANON_INGRESO_MAXIMO) / 100
+      const r = v.REDONDEO_CANON_MAXIMO
+      return r > 0 && Number.isFinite(exacto) ? `Con ${pesos(r)}: un canon máximo de ${pesos(exacto)} queda en ${pesos(Math.ceil(exacto / r - 1e-9) * r)}.` : null
+    },
+    rige: 'a7',
+    motivo: true,
+  },
+  PERSONAS_INCLUIDAS: {
+    nombre: 'Personas incluidas en el precio del estudio',
+    seccion: 'a7',
+    sub: 'Cobro por persona',
+    unidad: 'personas',
+    queHace:
+      'Personas consultadas que cubre el precio del estudio, en cualquier rol y en cualquier momento, contando a las que ya salieron. Desde la siguiente, la consulta de cada una se cobra aparte con el valor de «Consulta adicional», y el valor se avisa antes de invitarla.',
+    ejemplo: (v) =>
+      `Con ${v.PERSONAS_INCLUIDAS}: desde la persona ${v.PERSONAS_INCLUIDAS + 1}, la consulta de cada una cuesta ${pesos(v.VALOR_CONSULTA_ADICIONAL * (1 + v.TARIFA_IVA / 100))} con IVA.`,
+    rige: 'a7',
+    motivo: true,
   },
 }
 
@@ -1110,6 +1179,7 @@ export const META: Record<string, MetaParametro> = {
   },
   INGRESO_COARRENDATARIO_COMPUTABLE: {
     conA5d: 'el ingreso del segundo firmante solo cuenta para el endeudamiento, y solo si lo mejora; no aumenta el canon máximo',
+    conA7: 'el ingreso ajustado del segundo firmante aprobado también se suma para el canon máximo, completo y sin este porcentaje',
     nombre: 'Parte del ingreso del coarrendatario que se suma',
     seccion: 'coarrendatarios',
     sub: 'Cuánto aporta',
@@ -1593,8 +1663,9 @@ export const META: Record<string, MetaParametro> = {
     rige: 'siempre',
   },
 
-  // La Adenda 5 va al final: su grupo cierra el menú.
+  // Las Adendas 5 y 7 van al final: cierran el menú.
   ...META_A5D,
+  ...META_A7,
 }
 
 function tarifaEjemplo(pct: number, iva: number): string {
@@ -1635,6 +1706,17 @@ export const porOrden = (a: { clave: string }, b: { clave: string }) => posicion
 export const a5dEncendida = (v: Valores) => v.ADENDA5_DEF === 1
 /** ¿El API ya trae la Adenda 5? Uno anterior no la lista: entonces sus notas no se muestran. */
 export const a5dDisponible = (v: Valores) => typeof v.ADENDA5_DEF === 'number'
+/** ¿Rige la Adenda 7? Va sobre la 5: sin ella no cambia nada (como a7Vigente del API). */
+export const a7Encendida = (v: Valores) => a5dEncendida(v) && v.ADENDA7 === 1
+/** ¿El API ya trae la Adenda 7? */
+export const a7Disponible = (v: Valores) => typeof v.ADENDA7 === 'number'
+
+/** La adenda que hay que encender para que el valor cambie algo; null si ya está encendida o el valor no depende de ninguna. */
+export function adendaPendiente(m: Pick<MetaParametro, 'rige'>, v: Valores): 'Adenda 5' | 'Adenda 7' | null {
+  if (m.rige === 'a5d' && !a5dEncendida(v)) return 'Adenda 5'
+  if (m.rige === 'a7' && !a7Encendida(v)) return 'Adenda 7'
+  return null
+}
 
 /**
  * ¿Cambia algo hoy, con los paquetes de reglas como están? Lo que la Adenda 5
@@ -1653,6 +1735,8 @@ export function rigeHoy(m: Pick<MetaParametro, 'rige' | 'saleConA5d'>, v: Valore
       return v.ADENDA3_V2 === 1 && v.ADENDA4 === 1
     case 'a5d':
       return a5dEncendida(v)
+    case 'a7':
+      return a7Encendida(v)
     case 'nunca':
       return false
     default:
@@ -1687,6 +1771,8 @@ export function conUnidad(n: number, p: Pick<IParametroCalibracion, 'clave' | 'e
       return `${v} ${n === 1 ? 'consulta' : 'consultas'}`
     case 'obligaciones':
       return `${v} ${n === 1 ? 'obligación' : 'obligaciones'}`
+    case 'personas':
+      return `${v} ${n === 1 ? 'persona' : 'personas'}`
     case 'fraccion':
       return `${fraccion(n)} (${fmt(n * 100)} %)`
     case 'factor':
@@ -1709,10 +1795,10 @@ export function conUnidad(n: number, p: Pick<IParametroCalibracion, 'clave' | 'e
 /** Las advertencias del API citan otros parámetros por su clave («más TARIFA_IVA»): se dicen por su nombre. */
 // El mes de cobro se elige con un selector de mes: el formato AAAAMM y el
 // 209912 («nunca») no se le muestran a la persona.
-// «Solo rige con la Adenda 5 encendida.» no se repite: la tarjeta ya lo dice con su aviso.
+// «Solo rige con la Adenda 5 (o 7) encendida.» no se repite: la tarjeta ya lo dice con su aviso.
 export const humanizar = (texto: string) =>
   sinReferenciasInternas(texto)
-    .replace(/\s*Solo rige con la Adenda 5 encendida\./g, '')
+    .replace(/\s*Solo rige con la Adenda [57] encendida\./g, '')
     .trim()
     .replace(/\b[A-Z][A-Z0-9]+(?:_[A-Z0-9]+)+\b/g, (c) => (META[c] ? `«${META[c].nombre.toLowerCase()}»` : c))
     .replace(/\s*\(AAAAMM[^)]*\)/g, '')
@@ -1724,7 +1810,7 @@ const capital = (t: string) => t.replace(/^(«?)(\p{L})/u, (_m, a: string, b: st
 const DIAS_MARGEN_FIRMA = 4
 
 /**
- * Las reglas de coherencia del API para la Adenda 5 (y las parejas de hoy de
+ * Las reglas de coherencia del API para las Adendas 5 y 7 (y las parejas de hoy de
  * la revisión del 11-nov), antes de enviar: así el error sale al escribir y no
  * después de guardar. El API las vuelve a validar (src/lib/calibracion.ts, validarCoherencia). Devuelve el
  * motivo, o null si el valor nuevo cuadra con los demás.
@@ -1797,5 +1883,7 @@ export function coherenciaA5d(clave: string, nuevo: number, v: Valores): string 
     return 'La Adenda 5 se enciende sobre las reglas de coarrendatarios e ingreso (Adenda 3) y las de capacidad de pago (Adenda 4): encienda primero esas.'
   if ((clave === 'ADENDA3_V2' || clave === 'ADENDA4') && nuevo !== 1 && c.ADENDA5_DEF === 1)
     return 'No se puede apagar mientras esté encendida la Adenda 5: apague primero esa.'
+  if (clave === 'ADENDA7' && nuevo === 1 && c.ADENDA5_DEF !== 1) return 'La Adenda 7 se enciende sobre la Adenda 5: encienda primero esa.'
+  if (clave === 'ADENDA5_DEF' && nuevo !== 1 && c.ADENDA7 === 1) return 'No se puede apagar mientras esté encendida la Adenda 7: apague primero esa.'
   return null
 }
