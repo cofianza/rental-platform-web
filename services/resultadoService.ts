@@ -5,6 +5,7 @@
  */
 
 import { apiClient } from '@/lib/api'
+import type { FiltroLista, IRespuestaListaResultado } from '@/types/listaResultado'
 import type { IRespuestaResultado } from '@/types/resultado'
 
 /** Lo que la web lee al elegir o deshacer la tarifa alta. */
@@ -15,6 +16,13 @@ export interface ICambioTarifaAlta {
 export const resultadoService = {
   async obtener(expedienteId: string): Promise<IRespuestaResultado> {
     return (await apiClient.get<IRespuestaResultado>(`/expedientes/${expedienteId}/resultado`)).data
+  },
+
+  /** La lista de estudios de quien los gestiona (§7). `{vigente: false}`: la lista de siempre. */
+  async lista(q: { filtro: FiltroLista; search?: string; page: number; limit: number }): Promise<IRespuestaListaResultado> {
+    const params = new URLSearchParams({ filtro: q.filtro, page: String(q.page), limit: String(q.limit) })
+    if (q.search?.trim()) params.set('search', q.search.trim())
+    return (await apiClient.get<IRespuestaListaResultado>(`/expedientes/lista-resultado?${params}`)).data
   },
 
   /** La constancia de una autorización firmada, armada al pedirla. */

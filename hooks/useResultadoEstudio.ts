@@ -24,7 +24,7 @@ import type { IRespuestaResultado } from '@/types/resultado'
 const RECUERDO_APAGADA = 'cofianza:resultado-a7-apagada'
 const MINUTOS_RECUERDO = 10
 
-function apagadaRecordada(): boolean {
+export function apagadaRecordada(): boolean {
   try {
     const hasta = Number(sessionStorage.getItem(RECUERDO_APAGADA))
     return Number.isFinite(hasta) && hasta > Date.now()
@@ -33,7 +33,7 @@ function apagadaRecordada(): boolean {
   }
 }
 
-function recordarApagada() {
+export function recordarApagada() {
   try {
     sessionStorage.setItem(RECUERDO_APAGADA, String(Date.now() + MINUTOS_RECUERDO * 60_000))
   } catch {

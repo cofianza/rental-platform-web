@@ -18,7 +18,7 @@ import {
   EstudiosSkeleton,
   ESTUDIO_UI_MESSAGES,
 } from '@/components/estudios'
-import { EstudiosExpedientesFusion } from '@/components/estudios/EstudiosExpedientesFusion'
+import { EstudiosDelGestor } from '@/components/estudios/ListaResultados'
 
 function EstudiosContent() {
   const router = useRouter()
@@ -40,9 +40,10 @@ function EstudiosContent() {
 
   // La inmobiliaria ve la vista UNIFICADA: una sola lista de expedientes con el
   // estado del estudio embebido (badge) por fila. Admin/operador conservan su
-  // bandeja/tabla operativa de estudios.
+  // bandeja/tabla operativa de estudios. Con la Adenda 7 (§7) es la lista de
+  // resultados; con ella apagada, la vista unificada de siempre.
   if (userRol === 'inmobiliaria') {
-    return <EstudiosExpedientesFusion />
+    return <EstudiosDelGestor />
   }
 
   // Mientras redirige.
