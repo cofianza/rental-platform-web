@@ -1118,6 +1118,7 @@ function EstudioPanel({
           estudioRechazado={cierre === 'no_aprobable'}
           reaperturaAbierta={reaperturaAbierta}
           venceReapertura={venceReapertura}
+          segundoOpcional={expedienteEstado === 'aprobado'}
         />
       )}
 

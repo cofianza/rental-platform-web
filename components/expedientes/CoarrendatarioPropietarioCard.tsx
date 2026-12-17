@@ -252,7 +252,22 @@ export function CoarrendatarioPropietarioCard({
   if (!coa) {
     // La API indica que cargar a esta persona pasa por un cambio de persona: se hace desde la
     // tarjeta de la evaluación («Personas del estudio»), donde se avisa el valor antes de confirmar.
-    if (ventana?.cobra_consulta_adicional) return null
+    if (ventana?.cobra_consulta_adicional && !(ventana.es_primer_segundo_firmante && motivoCanal)) {
+      // Adenda 7 §4.2: el primer segundo firmante también lleva consulta adicional. Donde el estudio lo pide, esta
+      // tarjeta es lo primero que se ve: dice a dónde ir.
+      if (!ventana.es_primer_segundo_firmante || !ventana.puede_invitar || !pideSegundoFirmante || !puedeEditar) return null
+      return (
+        <div role="status" className="flex items-start gap-3 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700 sm:p-5">
+          <IconInfo size={18} className="mt-0.5 shrink-0 text-gray-500" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="font-semibold text-gray-900">Segundo firmante (coarrendatario)</p>
+            <p className="mt-0.5">
+              Se gestiona en «Personas del estudio», en la evaluación de la pestaña Resumen. Ahí verá si ya se puede agregar, el valor de su consulta y el estado del pago.
+            </p>
+          </div>
+        </div>
+      )
+    }
     // Propietario directo: la API no abre el segundo firmante (su contrato todavía no lo incluye). Se dice por
     // qué solo donde el estudio lo pide («aprobado con segundo firmante» o la condición), no en todo aprobado.
     if (motivoCanal && pideSegundoFirmante) {

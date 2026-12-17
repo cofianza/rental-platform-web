@@ -20,10 +20,13 @@ import { TablaAnclajes } from './Adenda5'
 import {
   a5dDisponible,
   a5dEncendida,
+  a7Disponible,
+  adendaPendiente,
   coherenciaA5d,
   conUnidad,
   esClaveAncla,
   humanizar,
+  interruptorSinCompletar,
   MES_APAGADO,
   metaDe,
   rigeHoy,
@@ -69,11 +72,11 @@ export function EditarParametro({ p, valores, params, historial, onClose, onGuar
   const aplicaHoy = rigeHoy(meta, valores)
   const a5d = a5dEncendida(valores)
   const notasA5d = a5dDisponible(valores)
-  // Por qué no aplica hoy: la Adenda 5 apagada (lo nuevo) o encendida (lo que retira), o la nota de siempre.
-  const a5dPendiente = meta.rige === 'a5d' && !a5d
+  // Por qué no aplica hoy: su adenda apagada (lo nuevo), la Adenda 5 encendida (lo que retira) o la nota de siempre.
+  const pendiente = adendaPendiente(meta, valores)
   const porQueNoAplica =
-    a5dPendiente
-      ? 'Aplica al encender la Adenda 5: hoy no cambia ningún resultado.'
+    pendiente
+      ? `Aplica al encender la ${pendiente}: hoy no cambia ningún resultado.`
       : meta.saleConA5d && a5d
         ? `Dejó de aplicar con la Adenda 5: ${meta.saleConA5d}.`
         : `Hoy no cambia ningún resultado${meta.notaRige ? `: ${meta.notaRige}` : ''}.`
@@ -114,18 +117,16 @@ export function EditarParametro({ p, valores, params, historial, onClose, onGuar
   // La confirmación no puede decir «desde ya» de un valor que hoy no decide nada.
   const cuandoAplica = aplicaHoy
     ? 'Aplica desde ya a lo que se procese de aquí en adelante.'
-    : a5dPendiente
-      ? 'Queda guardado. Aplica cuando se encienda la Adenda 5.'
+    : pendiente
+      ? `Queda guardado. Aplica cuando se encienda la ${pendiente}.`
       : 'Queda guardado para cuando aplique: hoy no cambia ningún resultado.'
-  // Hasta que la plataforma tenga completo el motor nuevo, el API manda el interruptor fijo en apagado.
-  const a5dNoDisponible = p.clave === 'ADENDA5_DEF' && fijo && p.valor !== 1
-  const bloqueo = a5dNoDisponible
-    ? 'Todavía no se puede encender: falta completar el motor nuevo de la Adenda 5.'
-    : !fijo
+  const bloqueo =
+    interruptorSinCompletar(p) ??
+    (!fijo
       ? 'Solo la Gerencia General puede cambiar este valor.'
       : meta.rige === 'nunca'
         ? 'Este valor está fijo: ya no se usa y no se puede cambiar.'
-        : 'Este valor está fijo: no se puede cambiar desde este panel.'
+        : 'Este valor está fijo: no se puede cambiar desde este panel.')
 
   return (
     <Modal isOpen onClose={guardando ? () => {} : onClose} title={meta.nombre} size="lg">
@@ -143,12 +144,17 @@ export function EditarParametro({ p, valores, params, historial, onClose, onGuar
             <span className="font-semibold">Con la Adenda 5:</span> {meta.conA5d}.
           </p>
         )}
+        {a7Disponible(valores) && meta.conA7 && (
+          <p className="text-gray-600">
+            <span className="font-semibold">Con la Adenda 7:</span> {meta.conA7}.
+          </p>
+        )}
         {aplicaHoy && meta.notaRige && (
           <p className="text-gray-600">
             <span className="font-semibold">Cuándo aplica:</span> {meta.notaRige}.
           </p>
         )}
-        {!aplicaHoy && (!fijo || meta.rige === 'a5d') && (
+        {!aplicaHoy && (!fijo || pendiente) && (
           <p className="rounded-lg bg-gray-100 p-3 text-xs text-gray-700">
             {porQueNoAplica}
             {!soloLectura && ' Se puede dejar listo para cuando aplique.'}
@@ -403,6 +409,7 @@ function sufijo(unidad: string, n: number): string {
       veces: 'veces',
       consultas: uno ? 'consulta' : 'consultas',
       obligaciones: uno ? 'obligación' : 'obligaciones',
+      personas: uno ? 'persona' : 'personas',
       fraccion: 'del canon',
     } as Record<string, string>
   )[unidad] ?? ''

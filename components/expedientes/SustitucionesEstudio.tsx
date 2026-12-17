@@ -5,7 +5,8 @@
  * cambios y los textos llegan en sus respuestas. El botón de reemplazar sale
  * para quien la API diga que es sustituible (solicitante o coarrendatario);
  * si hoy no se puede, la API manda el motivo en `accion_texto` sin `accion`, y
- * se muestra ese texto en lugar del botón.
+ * se muestra ese texto en lugar del botón. Con `accion: 'agregar'` (Adenda 7
+ * §4.2) nadie sale: el segundo firmante que entra lleva consulta adicional.
  */
 
 'use client'
@@ -17,7 +18,7 @@ import { botonModal } from '@/components/ui/Modal'
 import { formatCurrency, formatDate } from '@/lib/constants'
 import { useSustituciones } from '@/hooks/useSustituciones'
 import { useRefrescoExpediente } from '@/components/expedientes/ExpedienteRefresco'
-import type { ICotizacionSustitucion, PersonaQueSale } from '@/types/sustitucion'
+import type { ICotizacionSustitucion, PersonaQueSale, SaleDelCambio } from '@/types/sustitucion'
 import { CargarSolicitanteForm } from './CargarSolicitanteForm'
 import { CoarrendatarioInviteForm } from './CoarrendatarioInviteForm'
 import { SeccionPaso } from './TarjetaSiguientePaso'
@@ -39,6 +40,8 @@ interface SustitucionesEstudioProps {
   reaperturaAbierta?: boolean
   /** Con la reapertura: hasta cuándo debe autorizar la persona nueva (lo manda la API en el expediente). */
   venceReapertura?: string | null
+  /** El estudio ya está aprobado: agregar un segundo firmante es opcional (no es la acción principal). */
+  segundoOpcional?: boolean
 }
 
 export function SustitucionesEstudio({
@@ -50,11 +53,12 @@ export function SustitucionesEstudio({
   estudioRechazado = false,
   reaperturaAbierta = false,
   venceReapertura = null,
+  segundoOpcional = false,
 }: SustitucionesEstudioProps) {
   const version = useRefrescoExpediente()
   const { estado, cargando, error, ocupado, recargar, cotizar, crear, retirar, cancelar, cargarPersona, cargarSolicitante } = useSustituciones(estudioId, activo, version, onCambio)
   const [cotizacion, setCotizacion] = useState<ICotizacionSustitucion | null>(null)
-  const [cotizando, setCotizando] = useState<PersonaQueSale['persona'] | null>(null)
+  const [cotizando, setCotizando] = useState<SaleDelCambio['persona'] | null>(null)
   /** A quién se va a retirar por listas (el segundo firmante o el solicitante). */
   const [retiro, setRetiro] = useState<PersonaQueSale | null>(null)
   const [cancelarAbierto, setCancelarAbierto] = useState(false)
@@ -78,10 +82,14 @@ export function SustitucionesEstudio({
   // La consulta adicional por canon mayor no cambia a ninguna persona: se nombra aparte.
   const esConsulta = abierta?.motivo === 'reporte_vencido'
   const abiertaDelSolicitante = abierta?.persona === 'solicitante'
+  // Adenda 7 §4.2: el segundo firmante se agrega con su consulta; nadie sale del estudio.
+  const esAgregar = abierta?.motivo === 'persona_adicional'
+  // Sin un coarrendatario de quien hablar, el bloque es del segundo firmante que falta o que se agrega.
+  const sinCoarrendatario = accion === 'agregar' || esAgregar || (!accion && !abierta && !persona)
   // Sin nada que hacer ni que contar, la sección no aparece.
   if (!accion && !abierta && !accion_texto && !solicitante?.accion && !solicitante?.accion_texto && historial.length === 0) return null
 
-  const abrirSustitucion = async (quien: PersonaQueSale['persona']) => {
+  const abrirSustitucion = async (quien: SaleDelCambio['persona']) => {
     setCotizando(quien)
     const c = await cotizar(quien)
     setCotizando(null)
@@ -99,10 +107,11 @@ export function SustitucionesEstudio({
           <span className="tabular-nums">{sustituciones.maximo}</span>.
         </p>
 
-        {solicitante && (solicitante.accion_texto || solicitante.accion) && (
+        {/* A quien solo consulta no se le muestra el título sin nada debajo. */}
+        {solicitante && (solicitante.accion ? puedeEditar : solicitante.accion_texto) && (
           <div className="space-y-2">
             <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Solicitante</p>
-            {solicitante.accion_texto && (puedeEditar || !solicitante.accion) && <p className="text-gray-700">{solicitante.accion_texto}</p>}
+            {solicitante.accion_texto && <p className="text-gray-700">{solicitante.accion_texto}</p>}
             {puedeEditar && solicitante.accion === 'sustituir' && solicitante.persona && (
               <button
                 type="button"
@@ -126,13 +135,32 @@ export function SustitucionesEstudio({
         )}
 
         {/* El rol con que se declaró (como «Solicitante»): su papel en el estudio lo dice la tarjeta de cada persona. */}
-        {(accion_texto || accion) && solicitante && <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Coarrendatario</p>}
+        {(accion ? puedeEditar : accion_texto) && solicitante && <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{sinCoarrendatario ? 'Segundo firmante' : 'Coarrendatario'}</p>}
         {accion_texto && (puedeEditar || !accion) && <p className="text-gray-700">{accion_texto}</p>}
 
         {puedeEditar && accion === 'sustituir' && persona && (
           <button type="button" onClick={() => void abrirSustitucion('coarrendatario')} disabled={!!cotizando || ocupado} aria-busy={cotizando === 'coarrendatario' || undefined} className={botonModal('primary', 'w-full sm:w-auto')}>
             {cotizando === 'coarrendatario' ? <IconLoader size={16} className="animate-spin" aria-hidden="true" /> : <IconUsers size={16} aria-hidden="true" />}
             {persona.nombre && !persona.ya_salio ? `Reemplazar a ${persona.nombre} por otra persona` : 'Cargar a otra persona'}
+          </button>
+        )}
+
+        {puedeEditar && accion === 'agregar' && segundoOpcional && (
+          <p className="text-gray-700">
+            Es opcional: el estudio ya está aprobado. Si lo agrega, el contrato espera a que esa persona acepte la invitación y termine su evaluación, o a que usted siga
+            sin ella.
+          </p>
+        )}
+        {puedeEditar && accion === 'agregar' && (
+          <button
+            type="button"
+            onClick={() => void abrirSustitucion('ninguna')}
+            disabled={!!cotizando || ocupado}
+            aria-busy={cotizando === 'ninguna' || undefined}
+            className={botonModal(segundoOpcional ? 'secondary' : 'primary', 'w-full sm:w-auto')}
+          >
+            {cotizando === 'ninguna' ? <IconLoader size={16} className="animate-spin" aria-hidden="true" /> : <IconUsers size={16} aria-hidden="true" />}
+            Agregar un segundo firmante
           </button>
         )}
 
@@ -146,7 +174,14 @@ export function SustitucionesEstudio({
         {abierta && (
           <div className="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
             <p className="font-medium text-gray-900">
-              {esConsulta ? 'Consulta adicional en curso' : abiertaDelSolicitante ? 'Cambio del solicitante en curso' : 'Cambio en curso'}: {abierta.estado_texto}
+              {esAgregar
+                ? 'Consulta adicional para un segundo firmante'
+                : esConsulta
+                  ? 'Consulta adicional en curso'
+                  : abiertaDelSolicitante
+                    ? 'Cambio del solicitante en curso'
+                    : 'Cambio en curso'}
+              : {abierta.estado_texto}
             </p>
             {abierta.entra && <p className="text-gray-700">Persona cargada: {abierta.entra.nombre}. Su evaluación se hace cuando autorice.</p>}
             {plazoReapertura && <p className="text-gray-700">{plazoReapertura}</p>}
@@ -172,13 +207,14 @@ export function SustitucionesEstudio({
                 audience="gestor"
                 condicionGestor
                 personaNueva
+                agrega={esAgregar}
                 onInvited={recargar}
               />
             )}
             {/* Con el solicitante nuevo ya cargado, el estudio es de esa persona: el cambio no se cancela desde aquí. */}
             {puedeEditar && !(abiertaDelSolicitante && abierta.entra) && (
               <button type="button" onClick={() => setCancelarAbierto(true)} disabled={ocupado} className={botonModal('secondary', 'w-full sm:w-auto')}>
-                {esConsulta ? 'Cancelar la consulta adicional' : 'Cancelar este cambio'}
+                {esConsulta || esAgregar ? 'Cancelar la consulta adicional' : 'Cancelar este cambio'}
               </button>
             )}
           </div>
@@ -197,7 +233,7 @@ export function SustitucionesEstudio({
                     {h.sale
                       ? `${h.estado === 'retirada' ? 'Retiro de' : 'Cambio de'} ${h.sale.nombre || 'una persona'}${h.sale.persona === 'solicitante' ? ' (solicitante)' : ''}`
                       : h.motivo_texto}
-                    {h.entra ? ` por ${h.entra.nombre}` : ''}
+                    {h.entra ? (h.sale ? ` por ${h.entra.nombre}` : `: ${h.entra.nombre}`) : ''}
                   </p>
                   <p className="text-xs text-gray-600">
                     {h.sale ? `${h.motivo_texto} · ` : ''}
@@ -238,11 +274,15 @@ export function SustitucionesEstudio({
         onConfirm={async () => {
           if (abierta) await cancelar(abierta.id)
         }}
-        title={esConsulta ? 'Cancelar la consulta adicional' : 'Cancelar el cambio de persona'}
+        title={esConsulta || esAgregar ? 'Cancelar la consulta adicional' : 'Cancelar el cambio de persona'}
         message={
           // Punto 5 del reporte: el cambio reabrió el estudio no aprobable; cancelarlo lo devuelve a como estaba.
-          reaperturaAbierta && !esConsulta
+          reaperturaAbierta && !esConsulta && !esAgregar
             ? TEXTO_CANCELAR_REAPERTURA
+            : esAgregar
+            ? abierta?.estado === 'pagada'
+              ? 'La consulta adicional se cancela. Como no se hizo, el valor pagado no se pierde. Si ya cargó a la persona, su invitación queda sin efecto.'
+              : 'La consulta adicional se cancela y su enlace de pago deja de servir.'
             : esConsulta
             ? abierta?.estado === 'pagada'
               ? 'La consulta adicional se cancela. Como no se hizo, el valor pagado no se pierde.'
@@ -261,7 +301,7 @@ export function SustitucionesEstudio({
                 ? 'El cambio se cancela y su enlace de pago deja de servir.'
                 : 'El cambio de persona se cancela. Si ya cargó a la persona nueva, su invitación queda sin efecto.'
         }
-        confirmLabel={esConsulta ? 'Cancelar la consulta' : 'Cancelar el cambio'}
+        confirmLabel={esConsulta || esAgregar ? 'Cancelar la consulta' : 'Cancelar el cambio'}
         cancelLabel="Volver"
         variant="danger"
         isLoading={ocupado}
