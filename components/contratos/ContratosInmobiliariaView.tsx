@@ -434,13 +434,15 @@ export function ContratosInmobiliariaView() {
           tablaAprobados(porGenerarVisibles)
         )}
         {/* La lista trae los aprobados más recientes (con contrato o sin él): si hay más pendientes que los listados, se
-            dice y se lleva a la pestaña «Aprobados» de Estudios, donde están todos. El contador de arriba es el total. */}
+            dice y se lleva a Estudios, donde están todos. El enlace abre la pestaña «Aprobados» de la lista de siempre;
+            con la lista de la Adenda 7 (§7), que no tiene esa pestaña, abre «Todos» (filtroDesdeUrl). Por eso el texto
+            no nombra la pestaña. El contador de arriba es el total. */}
         {!loadingSinContrato && !searchAplicado && conteos && conteos.aprobados_sin_contrato.por_generar > porGenerar.length && (
           <p className="border-t border-gray-200 px-4 py-3 text-xs text-gray-600 sm:px-6">
             Se muestran los {porGenerar.length.toLocaleString('es-CO')} más recientes de{' '}
             {conteos.aprobados_sin_contrato.por_generar.toLocaleString('es-CO')}. Los demás están en{' '}
             <Link href="/expedientes?estudio_filtro=aprobado" className="font-semibold text-primary-700 underline underline-offset-2 hover:text-primary-800">
-              Estudios, pestaña «Aprobados»
+              Estudios
             </Link>
             .
           </p>
