@@ -21,11 +21,13 @@ type Campo = 'nombre' | 'apellido' | 'numDoc' | 'email' | 'telefono'
 interface CargarSolicitanteFormProps {
   /** Quien sale (para el texto de confirmación). */
   nombreQueSale: string | null
+  /** Cómo se llama el papel de quien entra (Adenda 7 §4.4: «arrendatario» en la pantalla de resultado). */
+  papel?: string
   /** Envía a la API. Lanza su error para mostrarlo aquí. */
   cargar: (input: ICargarSolicitanteInput) => Promise<unknown>
 }
 
-export function CargarSolicitanteForm({ nombreQueSale, cargar }: CargarSolicitanteFormProps) {
+export function CargarSolicitanteForm({ nombreQueSale, papel = 'solicitante', cargar }: CargarSolicitanteFormProps) {
   const uid = useId()
   const idDe = (c: Campo) => `${uid}-${c}`
   const [abierto, setAbierto] = useState(false)
@@ -82,7 +84,7 @@ export function CargarSolicitanteForm({ nombreQueSale, cargar }: CargarSolicitan
   if (!abierto) {
     return (
       <button type="button" onClick={() => setAbierto(true)} className={botonModal('primary', 'w-full sm:w-auto')}>
-        Cargar al solicitante nuevo
+        Cargar al {papel} nuevo
         <IconArrowRight size={16} aria-hidden="true" />
       </button>
     )
@@ -90,7 +92,7 @@ export function CargarSolicitanteForm({ nombreQueSale, cargar }: CargarSolicitan
 
   return (
     <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-3 sm:p-4">
-      <p className="text-sm text-gray-700">Datos de la persona que entra como solicitante. Le enviaremos a esta persona su solicitud de autorización por correo y, si escribe el celular, por WhatsApp.</p>
+      <p className="text-sm text-gray-700">Datos de la persona que entra como {papel}. Le enviaremos a esta persona su solicitud de autorización por correo y, si escribe el celular, por WhatsApp.</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <FormField id={idDe('nombre')} label="Nombre" value={nombre} error={errores.nombre} onChange={(v) => { setNombre(v); limpiar('nombre') }} />
         <FormField id={idDe('apellido')} label="Apellidos (como en el documento)" value={apellido} error={errores.apellido} onChange={(v) => { setApellido(v); limpiar('apellido') }} />
@@ -144,11 +146,11 @@ export function CargarSolicitanteForm({ nombreQueSale, cargar }: CargarSolicitan
           setConfirmando(false)
           await enviar()
         }}
-        title="Confirmar el solicitante nuevo"
+        title={`Confirmar el ${papel} nuevo`}
         message={
           <div className="space-y-2">
             <p>
-              {`${nombre.trim()} ${apellido.trim()}`.trim()} quedará como solicitante de este estudio
+              {`${nombre.trim()} ${apellido.trim()}`.trim()} quedará como {papel} de este estudio
               {nombreQueSale ? ` en lugar de ${nombreQueSale}` : ''}, que deja de tener acceso a él.
             </p>
             <p>El estudio vuelve a revisión hasta que la persona nueva autorice y se conozca su resultado. Este paso no se puede deshacer desde aquí.</p>

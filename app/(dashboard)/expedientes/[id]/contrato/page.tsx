@@ -15,7 +15,7 @@
 import { esRolInterno } from '@/components/expedientes/textoVisible'
 import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -300,8 +300,12 @@ function Asistente({
   const [paso, setPaso] = useState<NumeroPaso>(
     () => NUMEROS.find((n) => !guardados[n] && !(n === 4 && guardados[1]?.ruta === 'B')) ?? 5,
   )
+  // Adenda 7 §3.4: desde la pantalla de resultado, «Crear contrato por $X» trae el canon que alcanza. Solo prellena el
+  // paso 1 sin guardar (el campo sigue editable) y la API revisa el canon al guardar.
+  const canonPedido = Number(useSearchParams().get('canon'))
+  const canonDeLaPantalla = Number.isInteger(canonPedido) && canonPedido > 0 ? canonPedido : null
   const [forms, setForms] = useState<Formularios>(() => ({
-    1: guardados[1] ?? { ruta: 'A', ...prefill[1] },
+    1: guardados[1] ?? { ruta: 'A', ...prefill[1], ...(canonDeLaPantalla ? { canonCop: canonDeLaPantalla } : {}) },
     2: guardados[2] ?? { ...prefill[2] },
     3: guardados[3] ?? { ...prefill[3] },
     4: form4De(guardados[4] ?? prefill[4]),

@@ -42,6 +42,8 @@ interface SustitucionesEstudioProps {
   venceReapertura?: string | null
   /** El estudio ya está aprobado: agregar un segundo firmante es opcional (no es la acción principal). */
   segundoOpcional?: boolean
+  /** Adenda 7 §4.4 (pantalla de resultado): los papeles son «arrendatario» y «segundo firmante», nunca «solicitante». */
+  vocabularioA7?: boolean
 }
 
 export function SustitucionesEstudio({
@@ -54,7 +56,9 @@ export function SustitucionesEstudio({
   reaperturaAbierta = false,
   venceReapertura = null,
   segundoOpcional = false,
+  vocabularioA7 = false,
 }: SustitucionesEstudioProps) {
+  const titular = vocabularioA7 ? 'arrendatario' : 'solicitante'
   const version = useRefrescoExpediente()
   const { estado, cargando, error, ocupado, recargar, cotizar, crear, retirar, cancelar, cargarPersona, cargarSolicitante } = useSustituciones(estudioId, activo, version, onCambio)
   const [cotizacion, setCotizacion] = useState<ICotizacionSustitucion | null>(null)
@@ -110,7 +114,7 @@ export function SustitucionesEstudio({
         {/* A quien solo consulta no se le muestra el título sin nada debajo. */}
         {solicitante && (solicitante.accion ? puedeEditar : solicitante.accion_texto) && (
           <div className="space-y-2">
-            <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Solicitante</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{vocabularioA7 ? 'Arrendatario' : 'Solicitante'}</p>
             {solicitante.accion_texto && <p className="text-gray-700">{solicitante.accion_texto}</p>}
             {puedeEditar && solicitante.accion === 'sustituir' && solicitante.persona && (
               <button
@@ -122,20 +126,20 @@ export function SustitucionesEstudio({
               >
                 {cotizando === 'solicitante' ? <IconLoader size={16} className="animate-spin" aria-hidden="true" /> : <IconUsers size={16} aria-hidden="true" />}
                 {/* Reporte de Gerencia, punto 5: «Cambiar a {nombre}» se leía como «elegir a {nombre}». */}
-                {solicitante.persona.nombre && !solicitante.persona.ya_salio ? `Reemplazar a ${solicitante.persona.nombre} por otra persona` : 'Cargar a otro solicitante'}
+                {solicitante.persona.nombre && !solicitante.persona.ya_salio ? `Reemplazar a ${solicitante.persona.nombre} por otra persona` : `Cargar a otro ${titular}`}
               </button>
             )}
             {puedeEditar && solicitante.accion === 'retirar_por_listas' && solicitante.persona && (
               <button type="button" onClick={() => setRetiro({ persona: 'solicitante' })} disabled={ocupado} className={botonModal('primary', 'w-full sm:w-auto')}>
                 <IconX size={16} aria-hidden="true" />
-                {solicitante.persona.nombre ? `Retirar a ${solicitante.persona.nombre}` : 'Retirar al solicitante'}
+                {solicitante.persona.nombre ? `Retirar a ${solicitante.persona.nombre}` : `Retirar al ${titular}`}
               </button>
             )}
           </div>
         )}
 
         {/* El rol con que se declaró (como «Solicitante»): su papel en el estudio lo dice la tarjeta de cada persona. */}
-        {(accion ? puedeEditar : accion_texto) && solicitante && <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{sinCoarrendatario ? 'Segundo firmante' : 'Coarrendatario'}</p>}
+        {(accion ? puedeEditar : accion_texto) && solicitante && <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{sinCoarrendatario || vocabularioA7 ? 'Segundo firmante' : 'Coarrendatario'}</p>}
         {accion_texto && (puedeEditar || !accion) && <p className="text-gray-700">{accion_texto}</p>}
 
         {puedeEditar && accion === 'sustituir' && persona && (
@@ -179,7 +183,7 @@ export function SustitucionesEstudio({
                 : esConsulta
                   ? 'Consulta adicional en curso'
                   : abiertaDelSolicitante
-                    ? 'Cambio del solicitante en curso'
+                    ? `Cambio del ${titular} en curso`
                     : 'Cambio en curso'}
               : {abierta.estado_texto}
             </p>
@@ -199,7 +203,7 @@ export function SustitucionesEstudio({
               </button>
             )}
             {puedeEditar && abierta.puede_cargar_persona && abiertaDelSolicitante && (
-              <CargarSolicitanteForm nombreQueSale={solicitante?.persona?.nombre || null} cargar={(input) => cargarSolicitante(abierta.id, input)} />
+              <CargarSolicitanteForm nombreQueSale={solicitante?.persona?.nombre || null} papel={titular} cargar={(input) => cargarSolicitante(abierta.id, input)} />
             )}
             {puedeEditar && abierta.puede_cargar_persona && !abiertaDelSolicitante && (
               <CoarrendatarioInviteForm
@@ -231,7 +235,7 @@ export function SustitucionesEstudio({
                 <li key={h.id} className="px-3 py-2">
                   <p className="text-gray-900">
                     {h.sale
-                      ? `${h.estado === 'retirada' ? 'Retiro de' : 'Cambio de'} ${h.sale.nombre || 'una persona'}${h.sale.persona === 'solicitante' ? ' (solicitante)' : ''}`
+                      ? `${h.estado === 'retirada' ? 'Retiro de' : 'Cambio de'} ${h.sale.nombre || 'una persona'}${h.sale.persona === 'solicitante' ? ` (${titular})` : ''}`
                       : h.motivo_texto}
                     {h.entra ? (h.sale ? ` por ${h.entra.nombre}` : `: ${h.entra.nombre}`) : ''}
                   </p>
@@ -258,10 +262,10 @@ export function SustitucionesEstudio({
           if (retiro) await retirar(retiro)
           setRetiro(null)
         }}
-        title={nombreRetiro ? `Retirar a ${nombreRetiro}` : retiro?.persona === 'solicitante' ? 'Retirar al solicitante' : 'Retirar a esta persona'}
+        title={nombreRetiro ? `Retirar a ${nombreRetiro}` : retiro?.persona === 'solicitante' ? `Retirar al ${titular}` : 'Retirar a esta persona'}
         message={
           retiro?.persona === 'solicitante'
-            ? 'La persona saldrá del estudio y sus enlaces dejarán de servir. Dejará de ver el estudio cuando usted cargue a otra persona como solicitante. El retiro no tiene costo ni cuenta como cambio de persona.'
+            ? `La persona saldrá del estudio y sus enlaces dejarán de servir. Dejará de ver el estudio cuando usted cargue a otra persona como ${titular}. El retiro no tiene costo ni cuenta como cambio de persona.`
             : 'La persona saldrá del estudio y el estudio se decidirá de nuevo con quien queda. El retiro no tiene costo ni cuenta como cambio de persona.'
         }
         confirmLabel="Retirar"
@@ -290,11 +294,11 @@ export function SustitucionesEstudio({
             : abiertaDelSolicitante
               ? `${
                   abierta?.estado === 'pagada' && abierta.requiere_pago
-                    ? 'El cambio del solicitante se cancela. Como la consulta no se hizo, el valor pagado no se pierde.'
+                    ? `El cambio del ${titular} se cancela. Como la consulta no se hizo, el valor pagado no se pierde.`
                     : abierta?.requiere_pago
-                      ? 'El cambio del solicitante se cancela y su enlace de pago deja de servir.'
-                      : 'El cambio del solicitante se cancela.'
-                } ${abierta?.motivo === 'listas' ? 'Podrá abrir otro para cargar a otra persona como solicitante.' : 'El solicitante actual sigue en el estudio.'}`
+                      ? `El cambio del ${titular} se cancela y su enlace de pago deja de servir.`
+                      : `El cambio del ${titular} se cancela.`
+                } ${abierta?.motivo === 'listas' ? `Podrá abrir otro para cargar a otra persona como ${titular}.` : `El ${titular} actual sigue en el estudio.`}`
               : abierta?.estado === 'pagada' && abierta.requiere_pago
               ? 'El cambio se cancela. Como la consulta no se hizo, el valor pagado no se pierde. Si ya cargó a la persona nueva, su invitación queda sin efecto y el estudio queda sin segundo firmante: la persona anterior no regresa.'
               : abierta?.requiere_pago

@@ -113,6 +113,9 @@ import {
   type RolVista,
 } from '@/components/expedientes/VerComo'
 import { setVerComoApi } from '@/lib/api'
+import { useResultadoEstudio } from '@/hooks/useResultadoEstudio'
+import { PantallaResultado } from '@/components/expedientes/resultado/PantallaResultado'
+import { ESTADOS_CON_PANTALLA } from '@/types/resultado'
 import { etiquetaMunicipio } from '@/lib/municipios'
 import { textoHabitara } from '@/lib/habitara'
 import { puedeMarcarPrueba } from '@/lib/marcaPrueba'
@@ -1942,7 +1945,7 @@ function ExpedienteDetalleConVista() {
   }, [clave, pedido, id, pathname, router])
 
   // Sin modo (o no administrador): la página de siempre.
-  if (!pedido || (usuarioReal && !esAdmin)) return <ExpedienteDetalleContenido key="normal" />
+  if (!pedido || (usuarioReal && !esAdmin)) return <DetalleOResultado key="normal" />
   // Aún no se sabe quién es, o la activación no ha respondido: nada se lee sin la cabecera.
   if (!usuarioReal || !vista || vista.clave !== clave) return <ExpedienteDetalleSkeleton />
 
@@ -1959,9 +1962,33 @@ function ExpedienteDetalleConVista() {
   return (
     <VerComoContext.Provider value={contexto}>
       <VerComoBanner vista={contexto} />
-      <ExpedienteDetalleContenido key={`vista-${vista.rol}`} />
+      <DetalleOResultado key={`vista-${vista.rol}`} />
     </VerComoContext.Provider>
   )
+}
+
+/**
+ * Adenda 7 §5: quien gestiona el estudio (inmobiliaria o propietario, también un administrador en «ver como») ve
+ * la pantalla de resultado en cuanto el estudio tiene uno. Antes del resultado, con la Adenda 7 apagada
+ * (`vigente: false`), si la API no responde o con `?vista=completa`, la página de siempre.
+ */
+function DetalleOResultado() {
+  const id = useParams().id as string
+  const user = useUsuarioVista()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const completa = searchParams.get('vista') === 'completa'
+  const gestor = user?.rol === 'inmobiliaria' || user?.rol === 'propietario'
+  const { resultado, cargando, recargando, recargar } = useResultadoEstudio(id, gestor && !completa)
+
+  if (cargando) return <ExpedienteDetalleSkeleton />
+  if (gestor && !completa && resultado?.vigente && ESTADOS_CON_PANTALLA.includes(resultado.estado)) {
+    // «Ver el estudio completo» conserva el resto de la dirección (p. ej. «ver como»).
+    const params = new URLSearchParams(searchParams.toString())
+    params.set('vista', 'completa')
+    return <PantallaResultado expedienteId={id} resultado={resultado} recargar={recargar} recargando={recargando} hrefCompleta={`${pathname}?${params.toString()}`} />
+  }
+  return <ExpedienteDetalleContenido />
 }
 
 export default function ExpedienteDetallePage() {
