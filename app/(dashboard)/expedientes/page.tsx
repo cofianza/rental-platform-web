@@ -12,15 +12,16 @@ import { useAuthStore } from '@/stores/auth.store'
 // código del detalle (modales, firma, pagos) a la lista.
 import { ExpedientesListado } from '@/components/expedientes/ExpedientesListado'
 import { ExpedientesSkeleton } from '@/components/expedientes/ExpedientesSkeleton'
-import { EstudiosExpedientesFusion } from '@/components/estudios/EstudiosExpedientesFusion'
+import { EstudiosDelGestor } from '@/components/estudios/ListaResultados'
 
 function ExpedientesPageContent() {
   const rol = useAuthStore((s) => s.user?.rol)
   // La inmobiliaria y el propietario gestionan sus estudios: ven la vista
   // fusionada (expedientes + estudio embebido). La bandeja de abajo es la de
   // Cofianza: al propietario le dejaba vacías «En revisión» e «Incompletos» y
-  // todos sus estudios en curso en «Borradores».
-  if (rol === 'inmobiliaria' || rol === 'propietario') return <EstudiosExpedientesFusion />
+  // todos sus estudios en curso en «Borradores». Con la Adenda 7 (§7) es la
+  // lista de resultados; con ella apagada, la vista fusionada de siempre.
+  if (rol === 'inmobiliaria' || rol === 'propietario') return <EstudiosDelGestor />
   // La bandeja operativa no es para el arrendatario: sus solicitudes están en
   // el inicio (llegaba aquí por el botón atrás, las migas o un enlace viejo).
   if (rol === 'solicitante') redirect('/dashboard')
