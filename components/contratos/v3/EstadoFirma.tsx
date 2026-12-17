@@ -203,7 +203,7 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
         url: () => urlContrato(false),
       },
     },
-    { clave: 'crc', etiqueta: 'CRC', cargar: v3.crcUrl },
+    { clave: 'crc', etiqueta: 'Certificado del estudio', cargar: v3.crcUrl },
     ...(e.ruta === 'B' ? [{ clave: 'propio', etiqueta: 'Contrato original de la inmobiliaria', cargar: v3.propioUrl }] : []),
     ...(e.acta?.archivos ?? []).map((a, i) => ({
       clave: `acta-${a.id}`,
@@ -650,8 +650,8 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
           <h2 className="font-display text-lg font-bold text-gray-900">Documentos</h2>
           <p className="mt-1 text-sm text-gray-500">
             {e.ruta === 'B'
-              ? 'Lo que se firma es un solo PDF: el contrato de la inmobiliaria sin modificaciones, una página divisoria, el Anexo de condiciones y el CRC.'
-              : 'Lo que se firma es un solo PDF: el contrato y el CRC.'}
+              ? 'Lo que se firma es un solo PDF: el contrato de la inmobiliaria sin modificaciones, una página divisoria, el Anexo de condiciones y el certificado del estudio.'
+              : 'Lo que se firma es un solo PDF: el contrato y el certificado del estudio.'}
           </p>
         </div>
         <VisorDocumentos docs={docs} visor={visor} />
@@ -682,7 +682,7 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
         title="¿Prorrogar el plazo para firmar?"
         message={
           s && e.prorroga?.hasta
-            ? `El plazo pasa del ${formatDateTime(s.expiraEn)} al ${formatDateTime(e.prorroga.hasta)}. Es la única prórroga de este proceso de firma y nunca va más allá de la vigencia del certificado de riesgo.`
+            ? `El plazo pasa del ${formatDateTime(s.expiraEn)} al ${formatDateTime(e.prorroga.hasta)}. Es la única prórroga de este proceso de firma y nunca va más allá de la vigencia del certificado del estudio.`
             : ''
         }
         confirmLabel="Prorrogar plazo"

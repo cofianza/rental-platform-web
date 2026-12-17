@@ -233,7 +233,7 @@ export function useContratoV3(expedienteId: string) {
     const estudio = data
       .filter((e) => e.tipo === 'individual' && e.estado === 'completado')
       .sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
-    if (!estudio) throw new Error('Este estudio no tiene un CRC emitido.')
+    if (!estudio) throw new Error('Este estudio no tiene un certificado emitido.')
     return (await estudioService.descargarCertificado(estudio.id)).url
   }, [expedienteId])
   /** Devuelve el estado tras el envío (lo que de verdad pasó: Auco, verificación o notaría), o null si falló. */

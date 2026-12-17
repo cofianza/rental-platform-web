@@ -174,7 +174,7 @@ export function ResumenContrato({ resumen, expedienteId, esTitular, inmuebleAcce
             <span className="rounded-full bg-coral-50 px-2 py-0.5 text-[11px] font-semibold text-coral-700">Tarifa negociada</span>
           )
         }
-        pie="Tomado del CRC; no se puede editar."
+        pie="Tomado del certificado del estudio; no se puede editar."
       >
         {fianza ? (
           <>
@@ -185,11 +185,11 @@ export function ResumenContrato({ resumen, expedienteId, esTitular, inmuebleAcce
               valor={`Prima ${porcentaje(fianza.primaPct)} % + IVA, tarifa mensual ${porcentaje(fianza.tarifaPct)} % + IVA, cashback ${porcentaje(fianza.cashbackPct)} %`}
             />
             <Dato
-              label="Certificado de Riesgo"
+              label="Certificado del estudio"
               ancho
               valor={
                 fianza.crc &&
-                `CRC N° ${fianza.crc.codigo} del ${formatDate(fianza.crc.fechaEmision)} · vigente hasta ${formatDate(fianza.crc.vigenteHasta)}`
+                `N.º ${fianza.crc.codigo} del ${formatDate(fianza.crc.fechaEmision)} · vigente hasta ${formatDate(fianza.crc.vigenteHasta)}`
               }
             />
           </>

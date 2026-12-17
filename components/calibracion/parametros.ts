@@ -1552,7 +1552,7 @@ export const META: Record<string, MetaParametro> = {
     seccion: 'contratos',
     sub: 'Topes de canon',
     unidad: 'pct',
-    queHace: 'Cuánto puede subir el canon sobre el evaluado, en el contrato o al cambiar o vincular el inmueble, sin pedir una nueva evaluación. También limita el canon máximo del certificado de riesgo.',
+    queHace: 'Cuánto puede subir el canon sobre el evaluado, en el contrato o al cambiar o vincular el inmueble, sin pedir una nueva evaluación. También limita el canon máximo del certificado del estudio.',
     ejemplo: (v) => `Evaluado con $2.000.000 y ${fmt(v.TOLERANCIA_CANON)} %: el contrato puede ir hasta ${pesos(2_000_000 * (1 + v.TOLERANCIA_CANON / 100))}.`,
     rige: 'siempre',
     ...DECISION,

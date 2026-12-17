@@ -442,7 +442,8 @@ export function EstudioDetailModal({ isOpen, onClose, estudio: initialEstudio, r
             {isCertificable && (
               <div>
                 <h3 className="mb-2 text-sm font-semibold text-gray-900">Certificado</h3>
-                {estudio.certificado_url ? (
+                {/* Sin efecto, quien lo recibe no lo baja (la API responde 409); Cofianza conserva su registro. */}
+                {estudio.certificado_url && !(externo && estudio.certificado_sin_efecto) ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
@@ -475,9 +476,10 @@ export function EstudioDetailModal({ isOpen, onClose, estudio: initialEstudio, r
                   </div>
                 ) : readOnly || estudio.certificado_sin_efecto ? (
                   <p className="text-sm text-gray-500 bg-gray-50 p-3 rounded-lg">
-                    {/* Nunca se emitió: no hay un certificado que haya perdido efecto. */}
                     {estudio.certificado_sin_efecto
-                      ? 'Este estudio no tiene un certificado vigente.'
+                      ? estudio.decision_cofianza === 'en_curso'
+                        ? 'El certificado se entrega cuando el estudio queda aprobado.'
+                        : 'Este estudio no tiene un certificado vigente.'
                       : 'El certificado aún no ha sido generado por el equipo de Cofianza.'}
                   </p>
                 ) : (

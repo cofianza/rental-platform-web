@@ -37,8 +37,8 @@ function pesosConIva(base: number | null, conIva: number | null | undefined): st
 }
 
 function avisarCrc(d: ITarifaEstudio) {
-  if (d.crc_regenerado) toast.success('CRC regenerado con las nuevas condiciones')
-  else if (d.crc_error) toast.warning(`La tarifa quedó guardada, pero el CRC no se regeneró: ${d.crc_error}`)
+  if (d.crc_regenerado) toast.success('Certificado regenerado con las nuevas condiciones')
+  else if (d.crc_error) toast.warning(`La tarifa quedó guardada, pero el certificado no se regeneró: ${d.crc_error}`)
 }
 
 export function TarifaEstudioBlock({ estudio }: { estudio: IEstudio }) {
@@ -173,7 +173,7 @@ export function TarifaEstudioBlock({ estudio }: { estudio: IEstudio }) {
         onConfirm={quitar}
         isLoading={quitando}
         title="Volver a la tabla estándar"
-        message="Se quitan las condiciones especiales y el certificado se regenera con la tarifa estándar. Queda registro de quién lo hizo."
+        message="Se quitan las condiciones especiales. Si el estudio ya tiene un certificado vigente, se regenera con la tarifa estándar. Queda registro de quién lo hizo."
         confirmLabel="Quitar condiciones"
       />
     </div>
@@ -278,7 +278,7 @@ function TarifaOverrideModal({
       >
         <p className="text-sm text-gray-700">
           Lo que deje vacío vuelve al valor estándar — no se conserva la negociación anterior. Queda registro de quién autorizó,
-          cuándo y por qué, y el CRC se regenera.
+          cuándo y por qué. Si el estudio ya tiene un certificado vigente, se regenera.
         </p>
         {campos.map(([label, placeholder, valor, setValor], i) => (
           <div key={label}>

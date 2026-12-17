@@ -141,7 +141,7 @@ test('sinCierreEvaluacionNueva: quita el cierre de los motivos de una evaluació
   assert.equal(sinCierreEvaluacionNueva(`${base} Se requiere una nueva evaluación.`), base)
   assert.equal(sinCierreEvaluacionNueva(`${base} Hay que renovar la evaluación.`), base)
   // Solo al final, y nada más.
-  const crc = 'Al certificado de riesgo (CRC) le quedan menos de tres días de vigencia (vence el 18/09/2026 a las 11:00): no alcanza para el proceso de firma.'
+  const crc = 'Al certificado del estudio le quedan menos de tres días de vigencia (vence el 18/09/2026 a las 11:00): no alcanza para el proceso de firma.'
   assert.equal(sinCierreEvaluacionNueva(`${crc} Para continuar, cree un estudio nuevo (con su propio cobro).`), crc)
   assert.equal(sinCierreEvaluacionNueva(base), base)
   assert.equal(sinCierreEvaluacionNueva('Para continuar, cree un estudio nuevo (con su propio cobro). Escríbanos.'), 'Para continuar, cree un estudio nuevo (con su propio cobro). Escríbanos.')
