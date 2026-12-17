@@ -83,6 +83,8 @@ interface CoarrendatarioInviteFormProps {
   condicionGestor?: boolean
   /** La persona entra en lugar de otra que ya salió del estudio: textos de «persona nueva». */
   personaNueva?: boolean
+  /** Con `personaNueva`: entra como segundo firmante sin que salga nadie (Adenda 7 §4.2). */
+  agrega?: boolean
 }
 
 type Campo = 'nombre' | 'apellido' | 'numDoc' | 'email' | 'telefono'
@@ -112,6 +114,7 @@ export function CoarrendatarioInviteForm({
   antesDeLaDecision = false,
   condicionGestor = false,
   personaNueva = false,
+  agrega = false,
 }: CoarrendatarioInviteFormProps) {
   const esGestor = audience === 'gestor'
   // Qué es el coarrendatario (revisión 11-nov, D3): texto neutral, porque con la Adenda 5 el invitado puede quedar
@@ -211,7 +214,9 @@ export function CoarrendatarioInviteForm({
         </div>
         <div>
           <h3 className="text-base font-semibold text-gray-900 mb-0.5">
-            {personaNueva
+            {agrega
+              ? 'Cargue al segundo firmante'
+              : personaNueva
               ? 'Cargue a la persona nueva'
               : esGestor
               ? 'Invite a un coarrendatario'
@@ -315,7 +320,7 @@ export function CoarrendatarioInviteForm({
               : 'inline-flex min-h-10 items-center gap-2 px-4 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500'
           }
         >
-          {personaNueva ? 'Cargar a la persona nueva' : botonPrincipal ? 'Agregar coarrendatario' : 'Invitar a un coarrendatario'}
+          {agrega ? 'Cargar al segundo firmante' : personaNueva ? 'Cargar a la persona nueva' : botonPrincipal ? 'Agregar coarrendatario' : 'Invitar a un coarrendatario'}
           <IconArrowRight size={16} aria-hidden="true" />
         </button>
       ) : (

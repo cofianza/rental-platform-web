@@ -6,7 +6,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { adendaPendiente, coherenciaA5d, conUnidad, humanizar, metaDe, rigeHoy, verboParametro } from '../components/calibracion/parametros'
+import { adendaPendiente, coherenciaA5d, conUnidad, humanizar, interruptorSinCompletar, metaDe, rigeHoy, verboParametro } from '../components/calibracion/parametros'
 
 // Valores vigentes en producción (los que importan a estas reglas).
 const HOY = {
@@ -82,8 +82,15 @@ test('Adenda 7: los ejemplos del panel son los de la adenda (1.126.200 → 1.130
   assert.equal(metaDe('PERSONAS_INCLUIDAS').ejemplo?.(v), 'Con 2: desde la persona 3, la consulta de cada una cuesta $21.420 con IVA.')
 })
 
-test('humanizar tampoco repite «Solo rige con la Adenda 7 encendida.»', () => {
-  assert.equal(humanizar('Solo rige con la Adenda 7 encendida. Aplica de inmediato.'), 'Aplica de inmediato.')
+test('humanizar tampoco repite «Solo rige con la Adenda 7 encendida.», sin prometer que aplica ya', () => {
+  assert.equal(humanizar('Solo rige con la Adenda 7 encendida.'), '')
+  assert.equal(humanizar('Solo rige con la Adenda 7 encendida. Aplica de inmediato a las personas.'), 'Con la Adenda 7 encendida, aplica de inmediato a las personas.')
+})
+
+test('El interruptor fijo en apagado dice por qué no se puede encender', () => {
+  assert.match(interruptorSinCompletar({ clave: 'ADENDA7', valor: 0, min: 0, max: 0 }) ?? '', /^Todavía no se puede encender/)
+  assert.equal(interruptorSinCompletar({ clave: 'ADENDA7', valor: 0, min: 0, max: 1 }), null)
+  assert.equal(interruptorSinCompletar({ clave: 'PERSONAS_INCLUIDAS', valor: 2, min: 2, max: 2 }), null)
 })
 
 test('Ver o Cambiar según el permiso', () => {

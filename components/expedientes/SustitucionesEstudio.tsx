@@ -107,10 +107,11 @@ export function SustitucionesEstudio({
           <span className="tabular-nums">{sustituciones.maximo}</span>.
         </p>
 
-        {solicitante && (solicitante.accion_texto || solicitante.accion) && (
+        {/* A quien solo consulta no se le muestra el título sin nada debajo. */}
+        {solicitante && (solicitante.accion ? puedeEditar : solicitante.accion_texto) && (
           <div className="space-y-2">
             <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Solicitante</p>
-            {solicitante.accion_texto && (puedeEditar || !solicitante.accion) && <p className="text-gray-700">{solicitante.accion_texto}</p>}
+            {solicitante.accion_texto && <p className="text-gray-700">{solicitante.accion_texto}</p>}
             {puedeEditar && solicitante.accion === 'sustituir' && solicitante.persona && (
               <button
                 type="button"
@@ -134,7 +135,7 @@ export function SustitucionesEstudio({
         )}
 
         {/* El rol con que se declaró (como «Solicitante»): su papel en el estudio lo dice la tarjeta de cada persona. */}
-        {(accion_texto || accion) && solicitante && <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{sinCoarrendatario ? 'Segundo firmante' : 'Coarrendatario'}</p>}
+        {(accion ? puedeEditar : accion_texto) && solicitante && <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{sinCoarrendatario ? 'Segundo firmante' : 'Coarrendatario'}</p>}
         {accion_texto && (puedeEditar || !accion) && <p className="text-gray-700">{accion_texto}</p>}
 
         {puedeEditar && accion === 'sustituir' && persona && (
@@ -144,6 +145,12 @@ export function SustitucionesEstudio({
           </button>
         )}
 
+        {puedeEditar && accion === 'agregar' && segundoOpcional && (
+          <p className="text-gray-700">
+            Es opcional: el estudio ya está aprobado. Si lo agrega, el contrato espera a que esa persona acepte la invitación y termine su evaluación, o a que usted siga
+            sin ella.
+          </p>
+        )}
         {puedeEditar && accion === 'agregar' && (
           <button
             type="button"
@@ -200,6 +207,7 @@ export function SustitucionesEstudio({
                 audience="gestor"
                 condicionGestor
                 personaNueva
+                agrega={esAgregar}
                 onInvited={recargar}
               />
             )}

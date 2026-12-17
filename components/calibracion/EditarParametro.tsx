@@ -26,6 +26,7 @@ import {
   conUnidad,
   esClaveAncla,
   humanizar,
+  interruptorSinCompletar,
   MES_APAGADO,
   metaDe,
   rigeHoy,
@@ -119,18 +120,13 @@ export function EditarParametro({ p, valores, params, historial, onClose, onGuar
     : pendiente
       ? `Queda guardado. Aplica cuando se encienda la ${pendiente}.`
       : 'Queda guardado para cuando aplique: hoy no cambia ningún resultado.'
-  // Hasta que la plataforma tenga completa la adenda, el API manda su interruptor fijo en apagado.
-  const interruptorFijo = fijo && p.valor !== 1
   const bloqueo =
-    interruptorFijo && p.clave === 'ADENDA5_DEF'
-      ? 'Todavía no se puede encender: falta completar el motor nuevo de la Adenda 5.'
-      : interruptorFijo && p.clave === 'ADENDA7'
-        ? 'Todavía no se puede encender: falta completar la Adenda 7 en la plataforma.'
-        : !fijo
-          ? 'Solo la Gerencia General puede cambiar este valor.'
-          : meta.rige === 'nunca'
-            ? 'Este valor está fijo: ya no se usa y no se puede cambiar.'
-            : 'Este valor está fijo: no se puede cambiar desde este panel.'
+    interruptorSinCompletar(p) ??
+    (!fijo
+      ? 'Solo la Gerencia General puede cambiar este valor.'
+      : meta.rige === 'nunca'
+        ? 'Este valor está fijo: ya no se usa y no se puede cambiar.'
+        : 'Este valor está fijo: no se puede cambiar desde este panel.')
 
   return (
     <Modal isOpen onClose={guardando ? () => {} : onClose} title={meta.nombre} size="lg">

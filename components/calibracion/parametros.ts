@@ -1181,8 +1181,8 @@ export const META: Record<string, MetaParametro> = {
     ...DECISION,
   },
   INGRESO_COARRENDATARIO_COMPUTABLE: {
-    conA5d: 'este porcentaje no se usa: el ingreso del segundo firmante cuenta completo, solo para el endeudamiento y solo si lo mejora; no aumenta el canon máximo',
-    conA7: 'tampoco se usa: el ingreso ajustado del segundo firmante aprobado se suma completo también para el canon máximo',
+    saleConA5d: 'el ingreso del segundo firmante cuenta completo, solo para el endeudamiento y solo si lo mejora; no aumenta el canon máximo',
+    conA7: 'el ingreso ajustado del segundo firmante aprobado se suma completo también para el canon máximo',
     nombre: 'Parte del ingreso del coarrendatario que se suma',
     seccion: 'coarrendatarios',
     sub: 'Cuánto aporta',
@@ -1747,6 +1747,14 @@ export function rigeHoy(m: Pick<MetaParametro, 'rige' | 'saleConA5d'>, v: Valore
   }
 }
 
+/** Hasta que la plataforma tenga completa la adenda, el API manda su interruptor fijo en apagado: por qué no se puede encender. */
+export function interruptorSinCompletar(p: Pick<IParametroCalibracion, 'clave' | 'valor' | 'min' | 'max'>): string | null {
+  if (p.min !== p.max || p.valor === 1) return null
+  if (p.clave === 'ADENDA5_DEF') return 'Todavía no se puede encender: falta completar el motor nuevo de la Adenda 5.'
+  if (p.clave === 'ADENDA7') return 'Todavía no se puede encender: falta completar la Adenda 7 en la plataforma.'
+  return null
+}
+
 /** El valor con su unidad, como lo diría una persona: «$80.000», «19 %», «15 días». */
 export function conUnidad(n: number, p: Pick<IParametroCalibracion, 'clave' | 'entero'>): string {
   const u = metaDe(p.clave).unidad
@@ -1801,6 +1809,8 @@ export function conUnidad(n: number, p: Pick<IParametroCalibracion, 'clave' | 'e
 // «Solo rige con la Adenda 5 (o 7) encendida.» no se repite: la tarjeta ya lo dice con su aviso.
 export const humanizar = (texto: string) =>
   sinReferenciasInternas(texto)
+    // «Aplica de inmediato» detrás de esa frase se refiere a con la adenda encendida: sola, decía lo contrario del aviso.
+    .replace(/Solo rige con la Adenda 7 encendida\. Aplica de inmediato/g, 'Con la Adenda 7 encendida, aplica de inmediato')
     .replace(/\s*Solo rige con la Adenda [57] encendida\./g, '')
     .trim()
     .replace(/\b[A-Z][A-Z0-9]+(?:_[A-Z0-9]+)+\b/g, (c) => (META[c] ? `«${META[c].nombre.toLowerCase()}»` : c))
