@@ -85,6 +85,11 @@ interface CoarrendatarioInviteFormProps {
   personaNueva?: boolean
   /** Con `personaNueva`: entra como segundo firmante sin que salga nadie (Adenda 7 §4.2). */
   agrega?: boolean
+  /**
+   * Adenda 7 (pantalla de resultado): el formulario va dentro de un modal que ya tiene título. Se abre de una, explica
+   * con el texto de la opción que se eligió (sin «solicitante» ni «coarrendatario», §4.4) y «Cancelar» cierra el modal.
+   */
+  enModal?: { texto: string; onCancelar: () => void }
 }
 
 type Campo = 'nombre' | 'apellido' | 'numDoc' | 'email' | 'telefono'
@@ -115,6 +120,7 @@ export function CoarrendatarioInviteForm({
   condicionGestor = false,
   personaNueva = false,
   agrega = false,
+  enModal,
 }: CoarrendatarioInviteFormProps) {
   const esGestor = audience === 'gestor'
   // Qué es el coarrendatario (revisión 11-nov, D3): texto neutral, porque con la Adenda 5 el invitado puede quedar
@@ -144,7 +150,7 @@ export function CoarrendatarioInviteForm({
 
   // Con datos precargados abrimos el formulario de una: esconderlo tras
   // "Agregar coarrendatario" ocultaria justo la prueba de que ya los tenemos.
-  const [showForm, setShowForm] = useState(!!initial)
+  const [showForm, setShowForm] = useState(!!initial || !!enModal)
   const [noSePuede, setNoSePuede] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [nombre, setNombre] = useState(initial?.nombre ?? '')
@@ -207,8 +213,14 @@ export function CoarrendatarioInviteForm({
   return (
     // Para quien gestiona es una opción junto a la tarjeta del siguiente paso: marco
     // sobrio (sin el recuadro ámbar grueso, que competía con ella). Al prospecto, igual que antes.
-    <div className={esGestor ? 'rounded-xl border border-gray-200 bg-white p-4 sm:p-5' : 'border-2 border-amber-300 bg-amber-50/60 rounded-lg p-5'}>
-      <div className="flex items-start gap-3 mb-3">
+    <div className={enModal ? 'space-y-4' : esGestor ? 'rounded-xl border border-gray-200 bg-white p-4 sm:p-5' : 'border-2 border-amber-300 bg-amber-50/60 rounded-lg p-5'}>
+      {enModal && (
+        <p className="text-sm leading-relaxed text-gray-700">
+          {enModal.texto}{' '}
+          <strong>No es fiador ni necesita finca raíz: firma el contrato con el arrendatario y los dos responden solidariamente por todas las obligaciones del contrato.</strong>
+        </p>
+      )}
+      <div className={enModal ? 'hidden' : 'flex items-start gap-3 mb-3'}>
         <div className={`w-10 h-10 rounded-full items-center justify-center shrink-0 ${esGestor ? 'hidden sm:flex bg-gray-100' : 'flex bg-amber-100'}`}>
           <IconUsers size={20} className={esGestor ? 'text-gray-600' : 'text-amber-700'} />
         </div>
@@ -324,9 +336,11 @@ export function CoarrendatarioInviteForm({
           <IconArrowRight size={16} aria-hidden="true" />
         </button>
       ) : (
-        <div className="bg-white border border-amber-200 rounded-lg p-4 space-y-3">
+        <div className={enModal ? 'space-y-3' : 'bg-white border border-amber-200 rounded-lg p-4 space-y-3'}>
           <p className="text-sm text-gray-700">
-            {initial?.nombre
+            {enModal
+              ? 'Escriba los datos del segundo firmante. Le enviaremos una invitación a su correo y a su WhatsApp para que acepte y autorice su evaluación.'
+              : initial?.nombre
               ? `Ya nos contó de ${initial.nombre}: complete sus datos y envíele la invitación.`
               : esGestor
                 ? 'Escriba los datos del coarrendatario. Le enviaremos una invitación a su correo para que acepte y autorice su evaluación crediticia.'
@@ -381,7 +395,7 @@ export function CoarrendatarioInviteForm({
               {submitting ? 'Enviando…' : 'Enviar invitación'}
             </button>
             <button
-              onClick={() => setShowForm(false)}
+              onClick={() => (enModal ? enModal.onCancelar() : setShowForm(false))}
               disabled={submitting}
               className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
             >

@@ -654,7 +654,7 @@ export function AvisosContrato({ avisos, tono = 'info' }: { avisos: string[]; to
  * Sin saber el costo (`conCosto` ausente, el freno armado con traba_contrato) dice solo «Evaluar de nuevo».
  * Si la API responde que no, su mensaje queda a la vista.
  */
-function ReevaluarCanon({
+export function ReevaluarCanon({
   estudioId,
   inmuebleId,
   conCosto,
