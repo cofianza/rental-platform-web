@@ -265,6 +265,9 @@ const fraccion = (n: number) => n.toLocaleString('es-CO', { minimumFractionDigit
 const CANON_CASO = 1_300_000
 /** Ingreso ajustado del ejemplo de la Adenda 7 (§1.2): con 40 %, el canon máximo exacto es $1.126.200. */
 const INGRESO_CASO_A7 = 2_815_500
+/** Techo al múltiplo de REDONDEO_CANON_MAXIMO, con la tolerancia del motor (Adenda 7 §1.2). */
+const redondeoA7 = (cop: number, v: Valores) =>
+  v.REDONDEO_CANON_MAXIMO > 0 ? Math.ceil(cop / v.REDONDEO_CANON_MAXIMO - 1e-9) * v.REDONDEO_CANON_MAXIMO : cop
 const obligaciones = (n: number) => `${n} ${n === 1 ? 'obligación financiera' : 'obligaciones financieras'}`
 
 /** Los 7 anclajes del score: el score de la central (0 a 999) y sus puntos (de 50). */
@@ -596,7 +599,7 @@ const META_A5D: Record<string, MetaParametro> = {
     queHace:
       'Fija el canon máximo: este porcentaje del ingreso ajustado para canon del titular. Si el canon pedido lo supera, el estudio no se rechaza ni va a un analista: se aprueba «hasta canon de» ese valor. Sin la Adenda 7, el ingreso del segundo firmante no lo aumenta.',
     conA7: 'el canon máximo se redondea hacia arriba y, con un segundo firmante aprobado, se calcula sobre la suma de los ingresos ajustados de los dos',
-    ejemplo: (v) => `Con ${fmt(v.CANON_INGRESO_MAXIMO)} % y un ingreso ajustado de $2.500.000: se aprueba hasta un canon de ${pesos(25_000 * v.CANON_INGRESO_MAXIMO)}.`,
+    ejemplo: (v) => `Con ${fmt(v.CANON_INGRESO_MAXIMO)} % y un ingreso ajustado de $2.500.000: se aprueba hasta un canon de ${pesos(a7Encendida(v) ? redondeoA7(25_000 * v.CANON_INGRESO_MAXIMO, v) : 25_000 * v.CANON_INGRESO_MAXIMO)}.`,
     rige: 'a5d',
     ...DECISION,
   },
@@ -752,7 +755,7 @@ const META_A5D: Record<string, MetaParametro> = {
       'Se cobra, más IVA, por la consulta de cada persona nueva que entra por sustitución, y por consultar de nuevo a quien ya pasó cuando su reporte venció. Se paga antes de la consulta, aparte del paquete prepagado, y el valor se avisa antes de cargar a la persona.',
     nota: 'Sin la Adenda 7, agregar el segundo firmante que pide el estudio no se cobra: no es una sustitución.',
     conA7:
-      'el precio del estudio cubre la consulta de las «personas incluidas en el precio del estudio», en cualquier rol y contando a las que ya salieron; desde la siguiente, cada persona nueva paga esta consulta, también si entra como primer segundo firmante',
+      'el precio del estudio cubre la consulta de las «personas incluidas en el precio del estudio», en cualquier rol y contando a las que ya salieron; desde la siguiente, se cobra esta consulta por cada persona nueva a quien gestiona o pagó el estudio, también si entra como primer segundo firmante',
     ejemplo: (v) => `Con IVA del ${fmt(v.TARIFA_IVA)} %, cada consulta adicional cuesta ${pesos(v.VALOR_CONSULTA_ADICIONAL * (1 + v.TARIFA_IVA / 100))}.`,
     rige: 'a5d',
   },
@@ -815,7 +818,7 @@ const META_A7: Record<string, MetaParametro> = {
     seccion: 'a7',
     sub: 'Interruptor',
     unidad: 'onoff',
-    queHace: 'Encendido: rige la Adenda 7, que cambia el canon máximo y quién paga la consulta de cada persona nueva. Apagado: rige la Adenda 5 como hasta ahora.',
+    queHace: 'Encendido: rige la Adenda 7, que cambia el canon máximo y desde cuándo se cobra la consulta de una persona nueva. Apagado: rige la Adenda 5 como hasta ahora.',
     excepciones: (v) => [
       `Canon máximo → se redondea hacia arriba al múltiplo de ${pesos(v.REDONDEO_CANON_MAXIMO)}.`,
       'Segundo firmante aprobado → el canon máximo se calcula sobre la suma de los ingresos ajustados de los dos.',
@@ -836,7 +839,7 @@ const META_A7: Record<string, MetaParametro> = {
     ejemplo: (v) => {
       const exacto = (INGRESO_CASO_A7 * v.CANON_INGRESO_MAXIMO) / 100
       const r = v.REDONDEO_CANON_MAXIMO
-      return r > 0 && Number.isFinite(exacto) ? `Con ${pesos(r)}: un canon máximo de ${pesos(exacto)} queda en ${pesos(Math.ceil(exacto / r - 1e-9) * r)}.` : null
+      return r > 0 && Number.isFinite(exacto) ? `Con ${pesos(r)}: un canon máximo de ${pesos(exacto)} queda en ${pesos(redondeoA7(exacto, v))}.` : null
     },
     rige: 'a7',
     motivo: true,
@@ -1178,8 +1181,8 @@ export const META: Record<string, MetaParametro> = {
     ...DECISION,
   },
   INGRESO_COARRENDATARIO_COMPUTABLE: {
-    conA5d: 'el ingreso del segundo firmante solo cuenta para el endeudamiento, y solo si lo mejora; no aumenta el canon máximo',
-    conA7: 'el ingreso ajustado del segundo firmante aprobado también se suma para el canon máximo, completo y sin este porcentaje',
+    conA5d: 'este porcentaje no se usa: el ingreso del segundo firmante cuenta completo, solo para el endeudamiento y solo si lo mejora; no aumenta el canon máximo',
+    conA7: 'tampoco se usa: el ingreso ajustado del segundo firmante aprobado se suma completo también para el canon máximo',
     nombre: 'Parte del ingreso del coarrendatario que se suma',
     seccion: 'coarrendatarios',
     sub: 'Cuánto aporta',

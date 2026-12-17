@@ -262,7 +262,7 @@ export function CoarrendatarioPropietarioCard({
           <div className="min-w-0">
             <p className="font-semibold text-gray-900">Segundo firmante (coarrendatario)</p>
             <p className="mt-0.5">
-              Se agrega en «Personas del estudio», en la evaluación de la pestaña Resumen. Su consulta se paga aparte: verá el valor antes de confirmar.
+              Se agrega en «Personas del estudio», en la evaluación de la pestaña Resumen. Ahí verá el valor de su consulta y el estado del pago.
             </p>
           </div>
         </div>
