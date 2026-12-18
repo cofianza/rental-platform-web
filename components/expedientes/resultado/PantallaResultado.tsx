@@ -116,6 +116,7 @@ export function PantallaResultado({ expedienteId, resultado: r, recargar, recarg
             pideSegundoFirmante
             onExpedienteCambio={recargar}
             onEstudioCompletado={recargar}
+            vocabularioA7
           />
         </section>
       )}

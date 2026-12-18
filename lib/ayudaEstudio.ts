@@ -22,6 +22,9 @@ export const AYUDA = {
     'Las consultas a las centrales de riesgo de este estudio: la del titular y, si hay, la del coarrendatario. Cada persona se consulta apenas autoriza.',
   coarrendatario:
     'Segundo firmante del estudio. No es fiador ni necesita finca raíz: firma el contrato con el titular y los dos responden solidariamente por todas las obligaciones del contrato. Si califica, suma puntos e ingreso al titular y el estudio se decide con los dos. El precio del estudio incluye su consulta, salvo que ya se hayan usado las personas que cubre; si se paga aparte, el valor se avisa antes de cargarlo.',
+  // La misma ayuda con los roles de la Adenda 7 §4.4 (pantalla de resultado): solo «arrendatario» y «segundo firmante».
+  segundoFirmanteA7:
+    'Segundo firmante del estudio. No es fiador ni necesita finca raíz: firma el contrato con el arrendatario y los dos responden solidariamente por todas las obligaciones del contrato. Si es aprobado, sus ingresos se suman a los del arrendatario y el estudio se decide con los dos. El precio del estudio incluye su consulta, salvo que ya se hayan usado las personas que cubre; si se paga aparte, el valor se avisa antes de cargarlo.',
   pago:
     'Quién cubre el estudio: un cupo del paquete de la inmobiliaria o el prospecto con el enlace de pago. Sin pago no se consulta a las centrales.',
   // El propietario no tiene paquetes de cupos: paga él con Mercado Pago o le envía el cobro al prospecto.
