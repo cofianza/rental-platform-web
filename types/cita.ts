@@ -88,5 +88,5 @@ export const ESTADO_CITA_CONFIG: Record<EstadoCita, { label: string; color: stri
   confirmada: { label: 'Confirmada', color: 'text-amber-700', bgColor: 'bg-amber-50 border-amber-200' },
   realizada: { label: 'Realizada', color: 'text-green-700', bgColor: 'bg-green-50 border-green-200' },
   cancelada: { label: 'Cancelada', color: 'text-red-700', bgColor: 'bg-red-50 border-red-200' },
-  no_asistio: { label: 'No asistio', color: 'text-gray-700', bgColor: 'bg-gray-50 border-gray-200' },
+  no_asistio: { label: 'No asistió', color: 'text-gray-700', bgColor: 'bg-gray-50 border-gray-200' },
 }
