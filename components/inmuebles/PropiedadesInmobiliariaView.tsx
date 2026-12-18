@@ -304,13 +304,16 @@ export function PropiedadesInmobiliariaView() {
             <span className="inline-block h-2 w-2 rounded-full bg-primary-600" />
             Sus propiedades
           </h3>
-          <div className="-mx-1 flex max-w-full items-center gap-2 overflow-x-auto px-1 pb-1">
+          {/* Se acomodan en dos filas si no caben (antes se corrían de lado con barra de scroll). */}
+          <div className="flex max-w-full flex-wrap items-center gap-2" role="group" aria-label="Ver propiedades">
             {CHIPS.map((c) => (
               <button
                 key={c.key}
+                type="button"
+                aria-pressed={activeChip === c.key}
                 onClick={() => setFilters({ ...c.patch, page: 1 })}
                 className={cn(
-                  'shrink-0 whitespace-nowrap rounded-full border-[1.5px] px-3.5 py-1.5 text-xs font-bold transition-colors',
+                  'inline-flex min-h-10 items-center whitespace-nowrap rounded-full border-[1.5px] px-3.5 text-xs font-bold transition-colors',
                   activeChip === c.key
                     ? 'border-primary-600 bg-primary-50 text-primary-700'
                     : 'border-gray-200 bg-white text-gray-600 hover:border-primary-600',
