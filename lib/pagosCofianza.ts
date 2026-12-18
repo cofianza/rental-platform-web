@@ -18,13 +18,17 @@ export interface PagosPendientesCofianza {
   primera: { periodo: string; vence_en: string; saldo: number; vencida: boolean }
 }
 
+/** La cuenta le cobra algo hoy al titular (la misma regla en el Inicio y en la pestaña de pagos). */
+export const tieneSaldoPorPagar = (c: Pick<ICuentaCobro, 'estado' | 'saldo_cop'>) =>
+  c.estado === 'emitida' && Number(c.saldo_cop ?? 0) > 0
+
 /** null = nada por pagar. `hoy` en AAAA-MM-DD (Bogotá). */
 export function pagosPendientesCofianza(
   cuentas: ReadonlyArray<Pick<ICuentaCobro, 'estado' | 'saldo_cop' | 'periodo' | 'vence_en' | 'situacion'>>,
   hoy: string,
 ): PagosPendientesCofianza | null {
   const conSaldo = cuentas
-    .filter((c) => c.estado === 'emitida' && Number(c.saldo_cop ?? 0) > 0)
+    .filter(tieneSaldoPorPagar)
     .map((c) => ({
       periodo: c.periodo,
       vence_en: c.vence_en,
