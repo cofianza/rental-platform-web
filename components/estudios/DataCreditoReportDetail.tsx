@@ -14,6 +14,7 @@ import type {
   DcAccountValues,
   DcGlobalIndebtedness,
   DcInquiryFootprint,
+  DcLiability,
   DcNumeroLaxo,
   DcProductValue,
   DcReport,
@@ -229,6 +230,62 @@ function estadoDocumentoTabla2(codigoEstadoDoc: string): string | null {
   return `CÓDIGO ${codigoEstadoDoc}`
 }
 
+/**
+ * Tabla 5 del manual HDC (vector POR OBLIGACION): '1'..'6' = mora de 30 a 180
+ * dias; 'C' castigada y 'D' dudoso recaudo se leen como la peor mora. 'N' al
+ * dia; '-' y espacio, sin dato. Mismo criterio que el motor de la API
+ * (DC_VECTOR_OBLIGACION_MORA en motor/features.ts).
+ */
+const VECTOR_OBLIGACION_MORA: Record<string, number> = { '1': 30, '2': 60, '3': 90, '4': 120, '5': 150, '6': 180, C: 180, D: 180 }
+
+/** 'AAAA-MM-DD' del fin del mes `atras` meses antes del de `iso`. */
+function finDeMesAtras(iso: string, atras: number): string {
+  const [y, m] = iso.split('-').map(Number)
+  return new Date(Date.UTC(y, m - atras, 0)).toISOString().slice(0, 10)
+}
+
+function restarMeses(iso: string, meses: number): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  const fecha = new Date(Date.UTC(y, m - 1 - meses, 1))
+  const ultimoDia = new Date(Date.UTC(fecha.getUTCFullYear(), fecha.getUTCMonth() + 1, 0)).getUTCDate()
+  fecha.setUTCDate(Math.min(d, ultimoDia))
+  return fecha.toISOString().slice(0, 10)
+}
+
+function soloFechaISO(valor: string | null | undefined): string | null {
+  const m = /^(\d{4}-\d{2}-\d{2})/.exec(String(valor ?? '').trim())
+  return m ? m[1] : null
+}
+
+/**
+ * Mora de una obligación en los 12 meses anteriores a la consulta, leída del
+ * vector mes a mes de esa obligación. Anclaje igual al del motor: la posición
+ * 0 es el mes ANTERIOR al de la última novedad (status.payment.paymentDate).
+ * Devuelve null si la obligación no trae vector o fecha para anclarlo.
+ */
+function moraUltimos12Meses(
+  vectorCrudo: string | null | undefined,
+  ancla: string | null,
+  consulta: string | null
+): { meses: number; peorDias: number } | null {
+  if (!vectorCrudo || !ancla || !consulta) return null
+  const desde = restarMeses(consulta, 12)
+  let meses = 0
+  let peorDias = 0
+  vectorCrudo
+    .toUpperCase()
+    .split('')
+    .forEach((marca, i) => {
+      const fecha = finDeMesAtras(ancla, i + 1)
+      const dias = VECTOR_OBLIGACION_MORA[marca]
+      if (dias && fecha > desde && fecha <= consulta) {
+        meses += 1
+        peorDias = Math.max(peorDias, dias)
+      }
+    })
+  return { meses, peorDias }
+}
+
 function aniosDesde(fecha: string | null | undefined): number | null {
   if (!fecha) return null
   const inicio = new Date(fecha).getTime()
@@ -416,18 +473,27 @@ export function DataCreditoReportDetail({ data, externo = false }: DataCreditoRe
 
   // Obligaciones: cartera y tarjetas en una sola tabla.
   // `item?.` porque un elemento nulo en el arreglo tumbaria el render entero.
+  // Ventana de 12 meses contra la fecha de la consulta (como el motor); sin
+  // ella, contra hoy.
+  const fechaConsulta = soloFechaISO(productResult?.consultDate) ?? new Date().toISOString().slice(0, 10)
+  const anclaVector = (item: { status?: DcLiability['status']; values?: DcLiability['values'] }) =>
+    soloFechaISO(item?.status?.payment?.paymentDate) ??
+    soloFechaISO(item?.status?.account?.accountStatusDate) ??
+    soloFechaISO(item?.values?.[0]?.behaviourDate)
   const obligaciones = [
     ...liabilities.map((item) => ({
       account: item?.account,
       status: item?.status,
       values: item?.values?.[0] as DcAccountValues | undefined,
       reservada: item?.detalle_reservado === true,
+      mora12m: moraUltimos12Meses(item?.liabilitiesAccount?.businessBehaviourVectorProduct, anclaVector(item ?? {}), fechaConsulta),
     })),
     ...creditCard.map((item) => ({
       account: item?.account,
       status: item?.status,
       values: item?.values?.[0] as DcAccountValues | undefined,
       reservada: item?.detalle_reservado === true,
+      mora12m: moraUltimos12Meses(item?.creditCardAccount?.businessBehaviourVectorProduct, anclaVector(item ?? {}), fechaConsulta),
     })),
   ]
   const esVigente = (item: (typeof obligaciones)[number]) =>
@@ -446,8 +512,14 @@ export function DataCreditoReportDetail({ data, externo = false }: DataCreditoRe
   const moraPorEstado = (item: (typeof obligaciones)[number]) =>
     ESTADOS_NEGATIVOS.has(codigoCatalogo(item.status?.account?.businessAccountStatus)) ||
     (esReservada(item) && eventoEnMora(codigoCatalogo(item.status?.payment?.businessBureauEvent)))
+  // Mora en los últimos 12 meses aunque hoy esté al día o cerrada. Es el
+  // detalle de «Negativos últimos 12 meses» del resumen, pero ese total lo
+  // calcula la central con su propio corte: no siempre cuadra fila a fila.
+  const tuvoMora12m = (item: (typeof obligaciones)[number]) => (item.mora12m?.meses ?? 0) > 0
+  const hayMora12m = obligaciones.some(tuvoMora12m)
   const esNegativa = (item: (typeof obligaciones)[number]) =>
     moraPorEstado(item) ||
+    tuvoMora12m(item) ||
     (num(item.values?.businessValueBalanceOverdue) ?? 0) > 0 ||
     (num(item.values?.delinquencyMaturation) ?? 0) > 0
   // El historial negativo es lo que sustenta un condicionado: va primero, para
@@ -811,6 +883,12 @@ export function DataCreditoReportDetail({ data, externo = false }: DataCreditoRe
                       </td>
                       <td className="py-1.5 px-1">
                         <EstadoPill texto={estadoTexto} tono={tono} />
+                        {item.mora12m && item.mora12m.meses > 0 && (
+                          <span className="block mt-0.5 text-[10px] leading-tight text-red-700">
+                            Mora en los últimos 12 meses: {plural(item.mora12m.meses, 'mes', 'meses')}, de{' '}
+                            {item.mora12m.peorDias} d o más
+                          </span>
+                        )}
                       </td>
                       <td className={`py-1.5 px-1 text-right ${enMora || reservada ? 'text-red-700 font-medium' : 'text-gray-900'}`}>
                         {/* La API quita el valor en mora pero deja los días: «En mora · 60 d», nunca «— · 60 d». */}
@@ -848,6 +926,10 @@ export function DataCreditoReportDetail({ data, externo = false }: DataCreditoRe
           <p className="text-[10px] text-gray-500 mt-2">
             Saldo, cuota y mora en pesos. Las obligaciones ya canceladas no reportan importes: se muestran con
             guion.
+            {hayMora12m &&
+              ' «Mora en los últimos 12 meses» marca las obligaciones con al menos un mes reportado en mora en el año anterior a la consulta, aunque hoy estén al día; los días son el tramo más alto que reportó la central ese año (30, 60, 90… días o más).'}
+            {negativos12Meses !== null && negativos12Meses > obligaciones.filter(tuvoMora12m).length &&
+              ' El total de negativos del resumen lo calcula la central y puede incluir obligaciones sin detalle mes a mes: no todas quedan marcadas.'}
             {hayReservadas &&
               ' Por reserva, Cofianza no comparte con la inmobiliaria ni con el propietario el acreedor ni los montos de las obligaciones en mora.'}
           </p>
