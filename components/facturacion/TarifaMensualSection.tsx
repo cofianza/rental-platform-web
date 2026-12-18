@@ -22,7 +22,6 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { MotivoDialog } from '@/components/ui/MotivoDialog'
 import {
   IconAlertTriangle,
-  IconBank,
   IconCalendar,
   IconCheck,
   IconChevronDown,
@@ -31,6 +30,7 @@ import {
   IconDownload,
   IconFileText,
   IconLoader,
+  IconMail,
   IconRefresh,
 } from '@/components/icons'
 import { formatCurrency, formatDate, fechaCompleta } from '@/lib/constants'
@@ -40,7 +40,9 @@ import {
   calendarioCobro,
   contarCuentas,
   corteDeCuenta,
+  correoComprobante,
   mesCortado,
+  porPagar,
   SITUACION_LABELS,
   SITUACIONES_FILTRO,
   venceAlEmitir,
@@ -58,6 +60,20 @@ const mesTexto = (periodo: string) =>
   new Date(`${periodo.slice(0, 10)}T12:00:00`).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' })
 const pesos = (v: number | string | null) => (v == null ? '—' : formatCurrency(Math.round(Number(v))))
 const errorDe = (err: unknown, porDefecto: string) => (err instanceof Error ? err.message : porDefecto)
+const mesMayus = (periodo: string) => mesTexto(periodo).replace(/^./, (c) => c.toUpperCase())
+
+/** Copia al portapapeles con aviso; los números van sin puntos ni espacios (las apps de los bancos no los aceptan). */
+const copiar = async (texto: string, ok: string) => {
+  try {
+    await navigator.clipboard.writeText(texto)
+    toast.success(ok)
+  } catch {
+    toast.error('No se pudo copiar. Selecciónelo y cópielo a mano.')
+  }
+}
+
+const BTN_SECUNDARIO =
+  'inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 text-xs font-medium text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40'
 
 const SITUACION_CLASES: Record<SituacionCuenta, string> = {
   borrador: 'bg-gray-100 text-gray-700',
@@ -86,7 +102,7 @@ export function TarifaMensualSection() {
   const datosPago = useDatosPagoTarifa(titular)
   const [mes, setMes] = useState('') // AAAA-MM del <input type="month">
   const periodo = mes ? `${mes}-01` : ''
-  const { cuentas: todas, cargando, error, recargar } = useCuentasCobro(periodo)
+  const { cuentas: todas, periodoCargado, cargando, error, recargar } = useCuentasCobro(periodo)
   const [filtro, setFiltro] = useState<Filtro>(null)
   const [abierta, setAbierta] = useState<string | null>(null)
   const [descargando, setDescargando] = useState(false)
@@ -95,6 +111,10 @@ export function TarifaMensualSection() {
   const cuentas = titular ? todas.filter((c) => c.estado !== 'borrador') : todas
   const situaciones = titular ? SITUACIONES_FILTRO.filter((s) => s !== 'borrador') : SITUACIONES_FILTRO
   const { porSituacion, notaCredito } = contarCuentas(cuentas)
+  // Solo con todos los meses cargados: con un mes elegido (o mientras llega la lista completa) el «por pagar»
+  // saldría incompleto, o «al día» sin estarlo.
+  const resumenCompleto = titular && !mes && periodoCargado === ''
+  const pendiente = resumenCompleto ? porPagar(cuentas, hoyBogota()) : null
   const visibles = cuentas.filter((c) =>
     !filtro ? true : filtro === 'nota_credito' ? c.nota_credito_pendiente : c.situacion === filtro,
   )
@@ -132,12 +152,12 @@ export function TarifaMensualSection() {
             <h3 className="text-base font-semibold text-gray-900">{titular ? 'Cuentas de cobro Cofianza' : 'Tarifa mensual'}</h3>
             <p className="text-sm text-gray-500 mt-0.5">
               {titular
-                ? 'La tarifa mensual de sus contratos con Cofianza: una cuenta por mes, con una línea por contrato. Vence el día 10 (o 10 días después de emitida, si sale tarde) y se paga por transferencia. En Trasladada, marque «No recaudada» si el arrendatario no le pagó la tarifa.'
+                ? 'La tarifa mensual de sus contratos con Cofianza: una cuenta por mes, con una línea por contrato. Vence el día 10 (o 10 días después de emitida, si sale tarde).'
                 : 'Una cuenta de cobro por inmobiliaria y mes, con una línea por contrato. Vence el día 10 (o 10 días después de emitida, si sale tarde); la inmobiliaria la paga por transferencia. Las líneas Trasladada se cobran, pero no se facturan.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <label htmlFor="tarifa-mes" className="sr-only">
+            <label htmlFor="tarifa-mes" className="text-xs font-medium text-gray-600">
               Mes
             </label>
             <input
@@ -147,6 +167,15 @@ export function TarifaMensualSection() {
               onChange={(e) => setMes(e.target.value)}
               className="rounded-lg border border-gray-300 px-2 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
             />
+            {mes && (
+              <button
+                type="button"
+                onClick={() => setMes('')}
+                className="inline-flex min-h-10 items-center px-2 text-xs font-medium text-primary-700 hover:text-primary-800"
+              >
+                Todos los meses
+              </button>
+            )}
             {!titular && (
             <button
               type="button"
@@ -170,15 +199,31 @@ export function TarifaMensualSection() {
             </button>
           </div>
         </div>
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
-          {chip(null, 'Todas', cuentas.length)}
-          {situaciones.map((s) => chip(s, SITUACION_LABELS[s], porSituacion[s]))}
-          {chip('nota_credito', 'Nota crédito pendiente', notaCredito)}
-        </div>
-        {!titular && <CalendarioCobro />}
-        {titular && todas.length > 0 && <ProximaCuenta />}
-        {titular && cuentas.length > 0 && datosPago && <ComoPagar datos={datosPago} />}
         {titular && porSituacion.bloqueada_fiscal > 0 && <AvisoDatosFiscales />}
+        {pendiente && <PorPagar pendiente={pendiente} datos={datosPago} />}
+        {resumenCompleto &&
+          !pendiente &&
+          cuentas.length > 0 &&
+          !porSituacion.bloqueada_fiscal &&
+          !porSituacion.emitiendo && (
+            <p className="flex items-start gap-1.5 text-sm text-green-800 bg-green-50 border border-green-200 rounded-lg px-3 py-2">
+              <IconCheck size={16} className="shrink-0 mt-0.5" />
+              Está al día: no tiene cuentas de cobro por pagar.
+            </p>
+          )}
+        {titular && todas.length > 0 && <ProximaCuenta />}
+        {/* El titular solo ve los filtros que tienen cuentas, y ninguno con una sola cuenta (salvo uno ya elegido). */}
+        {(!titular || cuentas.length > 1 || filtro !== null) && (
+          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+            {chip(null, 'Todas', cuentas.length)}
+            {situaciones
+              .filter((s) => !titular || porSituacion[s] > 0 || filtro === s)
+              .map((s) => chip(s, SITUACION_LABELS[s], porSituacion[s]))}
+            {(!titular || notaCredito > 0 || filtro === 'nota_credito') &&
+              chip('nota_credito', 'Nota crédito pendiente', notaCredito)}
+          </div>
+        )}
+        {!titular && <CalendarioCobro />}
       </div>
 
       {cargando && !cuentas.length ? (
@@ -238,6 +283,10 @@ function FilaCuenta({
   rol: string | undefined
   onCambio: () => void
 }) {
+  const hoy = hoyBogota()
+  const vence = c.estado === 'borrador' ? venceAlEmitir(c.vence_en.slice(0, 10), hoy) : c.vence_en
+  // Una cuenta con solo líneas «No recaudada» no queda «vencida», pero su fecha sí pudo pasar.
+  const vencio = c.situacion === 'vencida' || vence.slice(0, 10) < hoy
   return (
     <div>
       <button
@@ -249,8 +298,17 @@ function FilaCuenta({
         {abierta ? <IconChevronDown size={16} className="text-gray-500 shrink-0" /> : <IconChevronRight size={16} className="text-gray-500 shrink-0" />}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm font-semibold text-gray-900 break-words">{c.inmobiliarias?.nombre ?? 'Inmobiliaria'}</span>
-            <span className="inline-block text-sm text-gray-600 first-letter:uppercase">{mesTexto(c.periodo)}</span>
+            {/* El titular solo ve las de su inmobiliaria: el mes es el título. */}
+            {rol === 'inmobiliaria' ? (
+              <span className="text-sm font-semibold text-gray-900">{mesMayus(c.periodo)}</span>
+            ) : (
+              <>
+                <span className="text-sm font-semibold text-gray-900 break-words">
+                  {c.inmobiliarias?.nombre ?? 'Inmobiliaria'}
+                </span>
+                <span className="inline-block text-sm text-gray-600 first-letter:uppercase">{mesTexto(c.periodo)}</span>
+              </>
+            )}
             <span className={`px-2 py-0.5 text-xs font-medium rounded-full ${SITUACION_CLASES[c.situacion]}`}>
               {SITUACION_LABELS[c.situacion]}
             </span>
@@ -272,11 +330,15 @@ function FilaCuenta({
           <p className="mt-0.5 text-xs text-gray-500">
             {c.lineas_n} {c.lineas_n === 1 ? 'contrato' : 'contratos'}
             {c.estado === 'borrador'
-              ? c.periodo.slice(0, 10) <= mesCortado(hoyBogota())
+              ? c.periodo.slice(0, 10) <= mesCortado(hoy)
                 ? ' · lista para emitir'
                 : ` · se emite el ${formatDate(corteDeCuenta(c.periodo.slice(0, 10)))}`
               : ''}
-            {' · '}vence el {formatDate(c.estado === 'borrador' ? venceAlEmitir(c.vence_en.slice(0, 10), hoyBogota()) : c.vence_en)}
+            {c.situacion === 'pagada' || c.estado === 'anulada'
+              ? ''
+              : c.estado === 'emitida' && Number(c.saldo_cop ?? 0) === 0
+                ? ' · sin saldo por pagar'
+                : ` · ${vencio ? 'venció' : 'vence'} el ${formatDate(vence)}`}
             {c.saldo_cop != null && c.saldo_cop > 0 ? ` · saldo ${pesos(c.saldo_cop)}` : ''}
           </p>
         </div>
@@ -456,8 +518,20 @@ function DetalleCuenta({ id, rol, onCambio }: { id: string; rol: string | undefi
           </button>
         )}
         {cuenta.referencia && cuenta.estado === 'emitida' && (
-          <span className="text-xs text-gray-600">
-            Referencia para el pago: <span className="font-medium tabular-nums text-gray-900">{cuenta.referencia}</span>
+          <span className="inline-flex flex-wrap items-center gap-x-1.5 text-xs text-gray-600">
+            Referencia para el pago:
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <span className="font-medium tabular-nums text-gray-900">{cuenta.referencia}</span>
+              <button
+                type="button"
+                onClick={() => copiar(cuenta.referencia!, 'Referencia copiada')}
+                aria-label={`Copiar la referencia ${cuenta.referencia}`}
+                title="Copiar referencia"
+                className="-my-1 inline-flex h-10 w-10 items-center justify-center rounded-md text-primary-700 hover:bg-primary-50"
+              >
+                <IconCopy size={14} />
+              </button>
+            </span>
           </span>
         )}
         {cuenta.cliente_nit && (
@@ -504,60 +578,177 @@ function DetalleCuenta({ id, rol, onCambio }: { id: string; rol: string | undefi
         </p>
       )}
 
-      <div className="overflow-x-auto border border-gray-200 rounded-lg bg-white">
-        <table className="min-w-full text-xs">
-          <thead className="bg-gray-50 text-gray-600">
-            <tr>
-              <th className="px-3 py-2 text-left font-medium">Contrato</th>
-              <th className="px-3 py-2 text-left font-medium">Mes</th>
-              <th className="px-3 py-2 text-left font-medium">Modalidad</th>
-              <th className="px-3 py-2 text-right font-medium">Canon sin IVA</th>
-              <th className="px-3 py-2 text-right font-medium">Tarifa</th>
-              <th className="px-3 py-2 text-right font-medium">Días</th>
-              <th className="px-3 py-2 text-right font-medium">Base</th>
-              <th className="px-3 py-2 text-right font-medium">IVA</th>
-              <th className="px-3 py-2 text-right font-medium">Total</th>
-              <th className="px-3 py-2 text-left font-medium">Estado</th>
-              <th className="px-3 py-2" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {cuenta.lineas.map((l) => (
-              <FilaLinea
-                key={l.id}
-                linea={l}
-                cuenta={cuenta}
-                rol={rol}
-                onPagar={setPagando}
-                onAnular={setAnulando}
-                onNoRecaudada={setNoRecaudada}
-              />
-            ))}
-          </tbody>
-        </table>
+      <div className="@container">
+        <ul className="space-y-2 @4xl:hidden">
+          {cuenta.lineas.map((l) => (
+            <LineaMovil
+              key={l.id}
+              linea={l}
+              cuenta={cuenta}
+              rol={rol}
+              onPagar={setPagando}
+              onAnular={setAnulando}
+              onNoRecaudada={setNoRecaudada}
+            />
+          ))}
+        </ul>
+        <div className="hidden @4xl:block overflow-x-auto border border-gray-200 rounded-lg bg-white">
+          <table className="min-w-full text-xs">
+            <thead className="bg-gray-50 text-gray-600">
+              <tr>
+                <th className="px-3 py-2 text-left font-medium">Contrato</th>
+                <th className="px-3 py-2 text-left font-medium">Mes</th>
+                <th className="px-3 py-2 text-left font-medium">Modalidad</th>
+                <th className="px-3 py-2 text-right font-medium">Canon sin IVA</th>
+                <th className="px-3 py-2 text-right font-medium">Tarifa</th>
+                <th className="px-3 py-2 text-right font-medium">Días</th>
+                <th className="px-3 py-2 text-right font-medium">Base</th>
+                <th className="px-3 py-2 text-right font-medium">IVA</th>
+                <th className="px-3 py-2 text-right font-medium">Total</th>
+                <th className="px-3 py-2 text-left font-medium">Estado</th>
+                <th className="px-3 py-2" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {cuenta.lineas.map((l) => (
+                <FilaLinea
+                  key={l.id}
+                  linea={l}
+                  cuenta={cuenta}
+                  rol={rol}
+                  onPagar={setPagando}
+                  onAnular={setAnulando}
+                  onNoRecaudada={setNoRecaudada}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
+      {cuenta.lineas.some((l) => accionesDeLinea(l, cuenta.estado, rol).noRecaudada) && (
+        <p className="text-xs text-gray-600">
+          <span className="font-medium text-gray-800">Contratos Trasladada:</span> si el arrendatario no le pagó la
+          tarifa del mes, márquela como «No recaudada». No se le cobra mientras tanto; recuerde reportar la mora. Cuando el
+          arrendatario le pague, remita ese valor a Cofianza.
+        </p>
+      )}
     </div>
   )
 }
 
-function FilaLinea({
-  linea: l,
-  cuenta,
-  rol,
-  onPagar,
-  onAnular,
-  onNoRecaudada,
-}: {
+type PropsLinea = {
   linea: ILineaCobro
   cuenta: ICuentaCobroDetalle
   rol: string | undefined
   onPagar: (p: Pagando) => void
   onAnular: (l: ILineaCobro) => void
   onNoRecaudada: (l: ILineaCobro) => void
-}) {
+}
+
+/** Los botones de una línea (tabla y tarjeta). */
+function AccionesLinea({
+  linea: l,
+  cuenta,
+  rol,
+  onPagar,
+  onAnular,
+  onNoRecaudada,
+  tarjeta = false,
+}: PropsLinea & { tarjeta?: boolean }) {
   // «Anular» es solo de la Gerencia General (la API responde 403 al resto de administradores).
   const esGerencia = useAuthStore((s) => s.user?.es_gerencia_general === true)
   const acciones = accionesDeLinea(l, cuenta.estado, rol, esGerencia)
+  const numero = l.contrato?.numero ?? 'Sin número'
+  if (!acciones.pagar && !acciones.anular && !acciones.noRecaudada) return null
+  return (
+    <span className="inline-flex items-center gap-3">
+      {acciones.pagar && (
+        <button
+          type="button"
+          onClick={() => onPagar({ tipo: 'linea', id: l.id, total: Number(l.total_cop), contrato: numero })}
+          className={`inline-flex ${tarjeta ? 'min-h-10' : 'min-h-8'} items-center font-medium text-primary-700 hover:text-primary-800`}
+        >
+          Marcar pagada
+        </button>
+      )}
+      {acciones.anular && (
+        <button
+          type="button"
+          onClick={() => onAnular(l)}
+          className={`inline-flex ${tarjeta ? 'min-h-10' : 'min-h-8'} items-center font-medium text-red-700 hover:text-red-800`}
+        >
+          Anular
+        </button>
+      )}
+      {acciones.noRecaudada && (
+        <button
+          type="button"
+          onClick={() => onNoRecaudada(l)}
+          className={`inline-flex ${tarjeta ? 'min-h-10' : 'min-h-8'} items-center font-medium text-amber-800 hover:text-amber-900`}
+        >
+          No recaudada
+        </button>
+      )}
+    </span>
+  )
+}
+
+/** Estado de la línea con su fecha y referencia de pago, motivo de anulación o nota crédito. */
+function EstadoLinea({ linea: l }: { linea: ILineaCobro }) {
+  return (
+    <>
+      {LINEA_LABELS[l.estado]}
+      {l.pagada_en && (
+        <span className="block text-gray-500">
+          el {formatDate(l.pagada_en)}
+          {l.referencia_pago ? ` · ${l.referencia_pago}` : ''}
+        </span>
+      )}
+      {l.anulada_motivo && <span className="block text-gray-500">{l.anulada_motivo}</span>}
+      {l.requiere_nota_credito && <span className="block text-red-700">Nota crédito pendiente</span>}
+    </>
+  )
+}
+
+/** Sin espacio para la tabla de once columnas (celular, tableta): una tarjeta por línea. */
+function LineaMovil(props: PropsLinea) {
+  const l = props.linea
+  const anulada = l.estado === 'anulada'
+  return (
+    <li
+      className={`rounded-lg border border-gray-200 bg-white p-3 text-xs ${anulada ? 'text-gray-600' : 'text-gray-700'}`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className={`${anulada ? 'text-gray-500' : 'text-gray-900'} ${l.contrato?.numero ? 'font-mono' : ''}`}>
+            {l.contrato?.numero ?? 'Sin número'}
+          </p>
+          <p className="text-gray-500">
+            {mesMayus(l.periodo)} · <span className="capitalize">{l.modalidad}</span>
+            {!l.facturable && ' sin factura'}
+          </p>
+        </div>
+        <p
+          className={`shrink-0 text-sm tabular-nums ${anulada ? 'text-gray-500 line-through' : 'font-semibold text-gray-900'}`}
+        >
+          {pesos(l.total_cop)}
+        </p>
+      </div>
+      <p className="mt-1.5 text-gray-500 tabular-nums">
+        {Number(l.pct).toLocaleString('es-CO')} % de {pesos(l.canon_base)} × {l.dias}/{l.dias_mes} días = {pesos(l.base_cop)} + IVA{' '}
+        {pesos(l.iva_cop)}
+      </p>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-gray-100 pt-2">
+        <span>
+          <EstadoLinea linea={l} />
+        </span>
+        <AccionesLinea {...props} tarjeta />
+      </div>
+    </li>
+  )
+}
+
+function FilaLinea({ linea: l, cuenta, rol, onPagar, onAnular, onNoRecaudada }: PropsLinea) {
   const numero = l.contrato?.numero ?? 'Sin número'
   return (
     <tr className={l.estado === 'anulada' ? 'text-gray-400' : 'text-gray-700'}>
@@ -576,31 +767,17 @@ function FilaLinea({
       <td className="px-3 py-2 text-right">{pesos(l.iva_cop)}</td>
       <td className="px-3 py-2 text-right font-medium">{pesos(l.total_cop)}</td>
       <td className="px-3 py-2">
-        {LINEA_LABELS[l.estado]}
-        {l.pagada_en && <span className="block text-gray-500">el {formatDate(l.pagada_en)}{l.referencia_pago ? ` · ${l.referencia_pago}` : ''}</span>}
-        {l.anulada_motivo && <span className="block text-gray-500">{l.anulada_motivo}</span>}
-        {l.requiere_nota_credito && <span className="block text-red-700">Nota crédito pendiente</span>}
+        <EstadoLinea linea={l} />
       </td>
       <td className="px-3 py-2 text-right whitespace-nowrap">
-        {acciones.pagar && (
-          <button
-            type="button"
-            onClick={() => onPagar({ tipo: 'linea', id: l.id, total: Number(l.total_cop), contrato: numero })}
-            className="font-medium text-primary-700 hover:text-primary-800"
-          >
-            Marcar pagada
-          </button>
-        )}
-        {acciones.anular && (
-          <button type="button" onClick={() => onAnular(l)} className="ml-3 font-medium text-red-700 hover:text-red-800">
-            Anular
-          </button>
-        )}
-        {acciones.noRecaudada && (
-          <button type="button" onClick={() => onNoRecaudada(l)} className="font-medium text-amber-800 hover:text-amber-900">
-            No recaudada
-          </button>
-        )}
+        <AccionesLinea
+          linea={l}
+          cuenta={cuenta}
+          rol={rol}
+          onPagar={onPagar}
+          onAnular={onAnular}
+          onNoRecaudada={onNoRecaudada}
+        />
       </td>
     </tr>
   )
@@ -784,47 +961,181 @@ function ProximaCuenta() {
   )
 }
 
-/** Para el titular: la cuenta de Cofianza a la que transfiere y adónde manda el comprobante. */
-function ComoPagar({ datos }: { datos: IDatosTransferencia }) {
-  const copiar = async () => {
-    try {
-      // Solo los dígitos: algunas apps de bancos no aceptan guiones ni espacios al pegar.
-      await navigator.clipboard.writeText(datos.numero_cuenta.replace(/\D/g, ''))
-      toast.success('Número de cuenta copiado')
-    } catch {
-      toast.error('No se pudo copiar el número de cuenta')
-    }
-  }
+/**
+ * Para el titular: cuánto debe hoy y cómo pagarlo, en tres pasos (transferir,
+ * enviar el comprobante con la referencia, Cofianza lo registra). Sin datos de
+ * pago configurados solo muestra el valor.
+ */
+function PorPagar({
+  pendiente,
+  datos,
+}: {
+  pendiente: NonNullable<ReturnType<typeof porPagar<ICuentaCobro>>>
+  datos: IDatosTransferencia | null
+}) {
+  const { cuentas, total, vence, vencidas, referencias } = pendiente
+  const varias = cuentas.length > 1
+  const inmobiliaria = cuentas[0]?.inmobiliarias?.nombre
+  const paso = (n: number) => (
+    <span
+      aria-hidden="true"
+      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-700 text-xs font-semibold text-white"
+    >
+      {n}
+    </span>
+  )
   return (
-    <div className="text-sm text-gray-700 bg-primary-50 border border-primary-100 rounded-lg px-3 py-2.5">
-      <p className="flex items-center gap-1.5 font-medium text-primary-800">
-        <IconBank size={16} className="shrink-0" />
-        Cómo pagar
-      </p>
-      <p className="mt-1">
-        Transfiera a <span className="font-medium">{datos.banco}</span>,{' '}
-        {datos.tipo_cuenta === 'ahorros' ? 'cuenta de ahorros' : 'cuenta corriente'} N.°{' '}
-        <span className="font-medium tabular-nums break-all">{datos.numero_cuenta}</span>, a nombre de {datos.titular} (NIT{' '}
-        {datos.nit}).
-        {datos.correo && (
-          <>
-            {' '}Envíe el comprobante a{' '}
-            <a href={`mailto:${datos.correo}`} className="font-medium text-primary-700 underline break-all">
-              {datos.correo}
-            </a>{' '}
-            indicando la referencia de la cuenta que paga (aparece al abrir cada cuenta y en «Descargar cuenta de cobro»).
-          </>
-        )}
-      </p>
-      <button
-        type="button"
-        onClick={copiar}
-        className="mt-1 inline-flex min-h-10 items-center gap-1.5 text-xs font-medium text-primary-700 hover:text-primary-800"
-      >
-        <IconCopy size={14} />
-        Copiar número de cuenta
-      </button>
-    </div>
+    <section aria-labelledby="por-pagar-titulo" className="rounded-lg border border-gray-200 bg-white">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-3 sm:px-4 py-3 border-b border-gray-100">
+        <div>
+          <h4 id="por-pagar-titulo" className="text-sm font-semibold text-gray-900">
+            Por pagar a Cofianza
+          </h4>
+          <p className={`text-xs ${vencidas ? 'font-medium text-red-700' : 'text-gray-600'}`}>
+            {varias ? `${cuentas.length} cuentas · la primera ` : `${mesMayus(cuentas[0].periodo)} · `}
+            {vencidas ? 'venció' : 'vence'} el {formatDate(vence)}
+          </p>
+        </div>
+        <p className="text-lg font-semibold tabular-nums text-gray-900">{pesos(total)}</p>
+      </div>
+
+      {datos && (
+        <ol className="divide-y divide-gray-100 text-sm text-gray-700">
+          <li className="flex gap-3 px-3 sm:px-4 py-3">
+            {paso(1)}
+            <div className="min-w-0 flex-1">
+              <p className="font-medium text-gray-900">Transfiera {pesos(total)}</p>
+              <p className="mt-0.5">
+                {datos.banco} · {datos.tipo_cuenta === 'ahorros' ? 'cuenta de ahorros' : 'cuenta corriente'}{' '}
+                <span className="whitespace-nowrap">
+                  N.° <span className="font-medium tabular-nums text-gray-900">{datos.numero_cuenta}</span>
+                </span>
+              </p>
+              <p className="text-gray-600">
+                A nombre de {datos.titular} · NIT {datos.nit}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => copiar(datos.numero_cuenta.replace(/\D/g, ''), 'Número de cuenta copiado')}
+                  className={BTN_SECUNDARIO}
+                >
+                  <IconCopy size={14} />
+                  Copiar número de cuenta
+                </button>
+                <button type="button" onClick={() => copiar(String(total), 'Valor copiado')} className={BTN_SECUNDARIO}>
+                  <IconCopy size={14} />
+                  Copiar valor
+                </button>
+              </div>
+              {/* Sin correo para el comprobante, la referencia va en la transferencia. */}
+              {!datos.correo && (
+                <p className="mt-2">
+                  En la descripción de la transferencia indique{' '}
+                  {referencias.length ? (
+                    <>
+                      {varias ? 'las referencias' : 'la referencia'}{' '}
+                      {referencias.map((r, i) => (
+                        <span key={r}>
+                          {i > 0 && ', '}
+                          <span className="whitespace-nowrap font-medium tabular-nums text-gray-900">{r}</span>
+                        </span>
+                      ))}
+                      .
+                    </>
+                  ) : (
+                    'la referencia de la cuenta (aparece al abrirla y en «Descargar cuenta de cobro»).'
+                  )}
+                </p>
+              )}
+            </div>
+          </li>
+
+          {datos.correo && (
+            <li className="flex gap-3 px-3 sm:px-4 py-3">
+              {paso(2)}
+              <div className="min-w-0 flex-1">
+                <p className="font-medium text-gray-900">
+                  Envíe el comprobante a <span className="break-words">{datos.correo}</span>
+                </p>
+                {referencias.length ? (
+                  <>
+                    <p className="mt-0.5">
+                      {varias
+                        ? 'Indique las referencias de las cuentas que paga:'
+                        : 'Indique la referencia de la cuenta:'}
+                    </p>
+                    <ul className="mt-1 space-y-1">
+                      {cuentas
+                        .filter((c) => c.referencia)
+                        .map((c) => (
+                          <li key={c.id} className="flex flex-wrap items-center gap-x-2">
+                            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                              <span className="font-medium tabular-nums text-gray-900">{c.referencia}</span>
+                              <button
+                                type="button"
+                                onClick={() => copiar(c.referencia!, 'Referencia copiada')}
+                                aria-label={`Copiar la referencia ${c.referencia}`}
+                                title="Copiar referencia"
+                                className="-my-1 inline-flex h-10 w-10 items-center justify-center rounded-md text-primary-700 hover:bg-primary-50"
+                              >
+                                <IconCopy size={14} />
+                              </button>
+                            </span>
+                            {varias && (
+                              <span className="text-xs text-gray-500">
+                                {mesMayus(c.periodo)} · {pesos(c.saldo_cop)}
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                    </ul>
+                  </>
+                ) : (
+                  <p className="mt-0.5">
+                    Indique la referencia de la cuenta que paga (aparece al abrir la cuenta y en «Descargar cuenta de
+                    cobro»).
+                  </p>
+                )}
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <a
+                    href={correoComprobante(datos.correo, referencias, pesos(total), inmobiliaria)}
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-primary-700 px-3 text-xs font-semibold text-white hover:bg-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+                  >
+                    <IconMail size={14} />
+                    Escribir el correo
+                  </a>
+                  <button type="button" onClick={() => copiar(datos.correo!, 'Correo copiado')} className={BTN_SECUNDARIO}>
+                    <IconCopy size={14} />
+                    Copiar correo
+                  </button>
+                </div>
+                <p className="mt-1 text-xs text-gray-500">
+                  «Escribir el correo» abre su programa de correo con el asunto listo; adjunte el comprobante.
+                </p>
+              </div>
+            </li>
+          )}
+
+          <li className="flex gap-3 px-3 sm:px-4 py-3">
+            {paso(datos.correo ? 3 : 2)}
+            <div className="min-w-0 flex-1">
+              <p className="font-medium text-gray-900">Cofianza registra el pago</p>
+              <p className="mt-0.5 text-gray-600">
+                Cuando confirme su transferencia, {varias ? 'las cuentas salen' : 'la cuenta sale'} de «Por pagar» y el
+                pago queda registrado aquí.
+              </p>
+            </div>
+          </li>
+        </ol>
+      )}
+      {!datos && (
+        <p className="px-3 sm:px-4 py-3 text-sm text-gray-600">
+          Se paga por transferencia. Pida a Cofianza los datos de la cuenta e indique la referencia de cada cuenta de
+          cobro (aparece al abrirla y en «Descargar cuenta de cobro»).
+        </p>
+      )}
+    </section>
   )
 }
 

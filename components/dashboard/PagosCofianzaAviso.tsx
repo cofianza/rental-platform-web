@@ -22,7 +22,7 @@ const mesTexto = (periodo: string) =>
 export function PagosCofianzaAviso() {
   const titular = useAuthStore((s) => s.user?.rol === 'inmobiliaria' && s.user?.rol_miembro === 'owner')
   const cuentas = usePagosCofianzaPendientes(titular)
-  // Sin la cuenta bancaria configurada, la pestaña no tiene «Cómo pagar»: el botón no lo promete.
+  // Sin la cuenta bancaria configurada, la pestaña no muestra los pasos para pagar: el botón no lo promete.
   const conDatosDePago = !!useDatosPagoTarifa(titular)
   const p = cuentas ? pagosPendientesCofianza(cuentas, hoyBogota()) : null
   if (!p) return null

@@ -36,9 +36,13 @@ function useCarga<T>(cargar: (() => Promise<T>) | null) {
 
 /** `periodo` AAAA-MM-01, o vacío para todos los meses. */
 export function useCuentasCobro(periodo: string) {
-  const cargar = useCallback(() => tarifaCobroService.listarCuentas({ periodo: periodo || undefined }), [periodo])
-  const { data, ...resto } = useCarga<ICuentaCobro[]>(cargar)
-  return { cuentas: data ?? [], ...resto }
+  const cargar = useCallback(
+    async () => ({ periodo, cuentas: await tarifaCobroService.listarCuentas({ periodo: periodo || undefined }) }),
+    [periodo],
+  )
+  const { data, ...resto } = useCarga<{ periodo: string; cuentas: ICuentaCobro[] }>(cargar)
+  // `periodoCargado`: a qué mes corresponden las cuentas mientras llega el siguiente (null = aún no hay).
+  return { cuentas: data?.cuentas ?? [], periodoCargado: data?.periodo ?? null, ...resto }
 }
 
 export function useCuentaCobro(id: string | null) {

@@ -4,7 +4,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { accionesDeCuenta, accionesDeLinea, aniversarioPorConfirmar, contarCuentas } from './tarifaCobro'
+import { accionesDeCuenta, accionesDeLinea, aniversarioPorConfirmar, contarCuentas, correoComprobante, porPagar } from './tarifaCobro'
 import type { ICuentaCobro } from '../types/tarifaCobro'
 
 test('contarCuentas cuenta por situación y las de nota crédito', () => {
@@ -96,4 +96,47 @@ test('venceAlEmitir: el 10 si alcanza, si no 10 días desde hoy', async () => {
   const { venceAlEmitir } = await import('./tarifaCobro')
   assert.equal(venceAlEmitir('2027-01-10', '2026-12-31'), '2027-01-10')
   assert.equal(venceAlEmitir('2026-12-10', '2026-12-09'), '2026-12-19')
+})
+
+const cuenta = (o: Partial<ICuentaCobro>) =>
+  ({ id: 'c', estado: 'emitida', saldo_cop: 0, situacion: 'emitida', vence_en: '2026-12-10', periodo: '2026-12-01', ...o }) as ICuentaCobro
+
+test('porPagar: null sin saldo; solo emitidas con saldo, la más antigua primero', () => {
+  const hoy = '2026-12-18'
+  assert.equal(porPagar([], hoy), null)
+  assert.equal(porPagar([cuenta({ saldo_cop: 0, situacion: 'pagada' }), cuenta({ estado: 'borrador', saldo_cop: null })], hoy), null)
+  const r = porPagar([
+    cuenta({ id: 'ene', periodo: '2027-01-01', vence_en: '2027-01-10', saldo_cop: 20000, referencia: 'CC-202701-B' }),
+    cuenta({ id: 'dic', periodo: '2026-12-01', vence_en: '2026-12-12', saldo_cop: 31668.6, situacion: 'vencida', referencia: 'CC-202612-A' }),
+    cuenta({ id: 'pagada', saldo_cop: 0, situacion: 'pagada' }),
+  ], hoy)
+  assert.ok(r)
+  assert.deepEqual(r.cuentas.map((c) => c.id), ['dic', 'ene'])
+  assert.equal(r.total, 51669)
+  assert.equal(r.vence, '2026-12-12')
+  assert.equal(r.vencidas, 1)
+  assert.deepEqual(r.referencias, ['CC-202612-A', 'CC-202701-B'])
+})
+
+test('porPagar: sin referencia (API anterior) no inventa una', () => {
+  const r = porPagar([cuenta({ saldo_cop: 1000 })], '2026-12-01')
+  assert.deepEqual(r?.referencias, [])
+  assert.equal(r?.vencidas, 0)
+})
+
+test('correoComprobante arma asunto y cuerpo con las referencias', () => {
+  const url = correoComprobante('pagos@ejemplo.co', ['CC-202612-A'], '$ 31.669', 'Inmobiliaria Ejemplo')
+  const u = new URL(url)
+  assert.equal(u.protocol, 'mailto:')
+  assert.equal(u.pathname, 'pagos@ejemplo.co')
+  assert.equal(u.searchParams.get('subject'), 'Comprobante de pago CC-202612-A')
+  assert.equal(
+    u.searchParams.get('body'),
+    'Adjunto el comprobante de la transferencia por $ 31.669 de la cuenta de cobro CC-202612-A.\n\nInmobiliaria Ejemplo',
+  )
+  const varias = new URL(correoComprobante('pagos@ejemplo.co', ['CC-1', 'CC-2'], '$ 10'))
+  assert.equal(varias.searchParams.get('subject'), 'Comprobante de pago CC-1, CC-2')
+  assert.match(varias.searchParams.get('body') ?? '', /las cuentas de cobro CC-1, CC-2\.$/)
+  const sinRef = new URL(correoComprobante('pagos@ejemplo.co', [], '$ 10'))
+  assert.equal(sinRef.searchParams.get('subject'), 'Comprobante de pago de la tarifa mensual')
 })
