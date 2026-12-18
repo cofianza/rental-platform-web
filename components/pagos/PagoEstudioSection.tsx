@@ -33,6 +33,7 @@ import { useRefrescoExpediente } from '@/components/expedientes/ExpedienteRefres
 import { MunicipioCombobox } from '@/components/registro/MunicipioCombobox'
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton'
 import { useTextoA7 } from '@/components/expedientes/VocabularioA7'
+import { useEnVerPanel } from '@/lib/verPanel'
 
 // Botones de la tarjeta: 40 px de alto, como las filas de Documentos.
 const BOTON =
@@ -213,6 +214,8 @@ interface PagoEstudioSectionProps {
 }
 
 export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, hideIfNoAction, solicitanteNombre, solicitanteEmail, solicitanteTelefono, sinInmueble = false }: PagoEstudioSectionProps) {
+  // «Ver el panel» (lib/verPanel.ts): solo lectura, sin enlaces que lleven a pagar.
+  const enPanel = useEnVerPanel()
   // Refresco en sitio cuando el detalle del estudio recarga.
   const vocab = useTextoA7()
   const version = useRefrescoExpediente()
@@ -714,7 +717,7 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
           titulo="Su pago está pendiente en Mercado Pago"
           descripcion={`${saldoAplicado ? `${saldoAplicado} ` : montoCOP ? `${montoCOP}. ` : ''}El estudio sigue cuando se confirme.`}
         >
-          {estado.pago?.payment_link_url && (
+          {estado.pago?.payment_link_url && !enPanel && (
             <div className="px-4 py-4 sm:px-5">
               <a href={estado.pago.payment_link_url} className={cn(BOTON, BOTON_PRINCIPAL)}>
                 <IconCreditCard size={16} />

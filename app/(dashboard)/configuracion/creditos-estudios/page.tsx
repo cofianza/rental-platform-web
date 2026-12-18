@@ -50,6 +50,7 @@ import { SkeletonPage } from '@/components/ui/Skeleton'
 import { RUTA_DATOS_INMOBILIARIA } from '@/lib/datosArrendador'
 import { ahorroPaquete, condicionesCompraPaquete, textoAhorro } from '@/lib/ahorroPaquete'
 import { saldoEnPaquete } from '@/lib/saldoPaquete'
+import { useEnVerPanel } from '@/lib/verPanel'
 
 const TIPO_LABELS: Record<string, string> = {
   compra: 'Compra',
@@ -70,6 +71,8 @@ const ESTADO_PAQUETE: Record<IDetallePaquete['estado'], { label: string; clase: 
 
 export default function CreditosEstudiosPage() {
   const { user } = useAuth()
+  // «Ver el panel» (lib/verPanel.ts): solo lectura, sin enlaces que lleven a pagar.
+  const enPanel = useEnVerPanel()
   // El miembro «Sólo lectura» ve su saldo, pero no compra ni factura (el API le
   // niega esas acciones y el botón terminaba en error).
   const puedeEditar = usePuedeEditar()
@@ -664,7 +667,7 @@ export default function CreditosEstudiosPage() {
                         : `${formatCOP(Number(c.total_cop))} por pagar (se reservaron ${formatCOP(Number(c.saldo_aplicado_cop))} de su saldo a favor; si no la paga, ese saldo vuelve en un día)`
                       : formatCOP(Number(c.total_cop ?? c.precio_cop))}
                   </span>
-                  {c.payment_link_url && (
+                  {c.payment_link_url && !enPanel && (
                     <a
                       href={c.payment_link_url}
                       target="_blank"

@@ -30,6 +30,7 @@
 import { useEffect, useRef } from 'react'
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js'
 import { useAuthStore } from '@/stores/auth.store'
+import { useVerPanel } from '@/lib/verPanel'
 import { useNotificationStore } from '@/stores/notification.store'
 import type { INotificacion } from '@/services/notificacionService'
 import { refrescarNoLeidas } from '@/hooks/useNotificaciones'
@@ -49,6 +50,9 @@ export function useNotificationsRealtime() {
   const userId = useAuthStore((s) => s.user?.id)
   const accessToken = useAuthStore((s) => s.accessToken)
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+  // «Ver el panel» (lib/verPanel.ts): el usuario es la cuenta vista pero el JWT es del administrador, y RLS no
+  // le entrega ese canal. Sin canal, el sondeo (Effect 3) trae las notificaciones de la cuenta por la API.
+  const enPanel = useVerPanel((s) => s.panel !== null)
 
   const setLoading = useNotificationStore((s) => s.setLoading)
   const pushIncoming = useNotificationStore((s) => s.pushIncoming)
@@ -106,7 +110,8 @@ export function useNotificationsRealtime() {
       .then((supabase) => {
         // El efecto se limpió mientras bajaba el SDK (desmontaje, cambio de
         // usuario): no se abre ningún canal, así que no queda nada que cerrar.
-        if (cancelled) return
+        // Viendo el panel de otra cuenta tampoco (arriba).
+        if (cancelled || enPanel) return
         cliente = supabase
 
         // setAuth ANTES de subscribe: el join de postgres_changes necesita el JWT
@@ -194,7 +199,7 @@ export function useNotificationsRealtime() {
         channelRef.current = null
       }
     }
-  }, [isAuthenticated, userId, setLoading, pushIncoming, reset])
+  }, [isAuthenticated, userId, enPanel, setLoading, pushIncoming, reset])
 
   // ── Effect 2: setAuth del realtime cuando cambia el token ───────
   // Solo refresca el JWT del cliente Realtime. NO toca el canal.

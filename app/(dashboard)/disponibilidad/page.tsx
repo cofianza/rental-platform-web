@@ -722,7 +722,8 @@ export default function DisponibilidadPage() {
           usuario DEBE guardar (o descartar) para que apliquen a sus visitas.
           Único botón "Guardar" cuando está visible (P3b). */}
       {isDirty && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-amber-300 bg-amber-50/95 px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur">
+        // Sobre la barra de «ver el panel» si está (su alto: --alto-ver-panel, components/layout/VerPanelBanner.tsx).
+        <div className="fixed inset-x-0 bottom-[var(--alto-ver-panel,0px)] z-40 border-t-2 border-amber-300 bg-amber-50/95 px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur">
           <div className="mx-auto flex max-w-3xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
               <span

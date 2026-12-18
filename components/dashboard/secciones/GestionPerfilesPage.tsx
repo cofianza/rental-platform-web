@@ -42,6 +42,7 @@ import {
   IconPhone,
   IconUser,
   IconEye,
+  IconLayoutDashboard,
 } from '@/components/icons'
 import { UserForm } from '@/components/users'
 import { ConfirmDialog } from '@/components/ui'
@@ -50,6 +51,7 @@ import { dashboardService } from '@/services/dashboardService'
 import { userService } from '@/services/userService'
 import { ApiClientError } from '@/lib/api'
 import { normalizarTexto } from '@/lib/filtrosExpedientes'
+import { verPanelService } from '@/services/verPanelService'
 import type { IUserFormData, IUserProfile, UserRole } from '@/types/user'
 
 // Forma común de fila (InmobiliariaRow y PropietarioRow encajan).
@@ -137,6 +139,18 @@ export function GestionPerfilesPage({ rol }: Props) {
 
   // Drawer de detalle 360°
   const [detalleId, setDetalleId] = useState<string | null>(null)
+
+  // «Ver panel» (lib/verPanel.ts): abre el panel de la cuenta en solo lectura. Recarga la página al entrar.
+  const [entrandoId, setEntrandoId] = useState<string | null>(null)
+  const verPanel = async (r: PerfilRow) => {
+    setEntrandoId(r.id)
+    try {
+      await verPanelService.entrar(r.id, esInmobiliaria ? '/inmobiliarias' : '/propietarios')
+    } catch (e) {
+      toast.error(e instanceof ApiClientError || e instanceof Error ? e.message : 'No se pudo abrir el panel.')
+      setEntrandoId(null)
+    }
+  }
 
   const reload = useCallback(() => {
     setLoading(true)
@@ -262,6 +276,8 @@ export function GestionPerfilesPage({ rol }: Props) {
     onVer: (r: PerfilRow) => setDetalleId(r.id),
     onEditar: (r: PerfilRow) => openEdit(r),
     onToggle: (r: PerfilRow) => setConfirmTarget(r),
+    onVerPanel: (r: PerfilRow) => void verPanel(r),
+    entrandoId,
   }
 
   const head = [
@@ -438,6 +454,35 @@ interface PiezaProps {
   onVer: (r: PerfilRow) => void
   onEditar: (r: PerfilRow) => void
   onToggle: (r: PerfilRow) => void
+  /** «Ver panel»: entra al panel de la cuenta en solo lectura (solo cuentas activas). */
+  onVerPanel: (r: PerfilRow) => void
+  /** Cuenta cuyo panel se está abriendo: desactiva todos los «Ver panel» mientras tanto. */
+  entrandoId: string | null
+}
+
+/** Botón «Ver panel»: solo para cuentas activas (la API no abre el de una desactivada). */
+function BotonVerPanel({
+  r,
+  onVerPanel,
+  entrandoId,
+  className,
+  conTexto,
+}: Pick<PiezaProps, 'r' | 'onVerPanel' | 'entrandoId'> & { className: string; conTexto: string }) {
+  const abriendo = entrandoId === r.id
+  return (
+    <button
+      type="button"
+      onClick={() => onVerPanel(r)}
+      disabled={entrandoId !== null}
+      aria-busy={abriendo}
+      aria-label={`Ver panel de ${r.nombre} (solo lectura)`}
+      title="Ver panel (solo lectura)"
+      className={`${className} disabled:cursor-wait disabled:opacity-50`}
+    >
+      <IconLayoutDashboard size={14} />
+      <span className={conTexto}>{abriendo ? 'Abriendo…' : 'Ver panel'}</span>
+    </button>
+  )
 }
 
 function Avatar({ r }: { r: PerfilRow }) {
@@ -533,7 +578,7 @@ function Cartera({ r, compacta = false }: { r: PerfilRow; compacta?: boolean }) 
   )
 }
 
-function FilaTabla({ r, esInmobiliaria, t, onVer, onEditar, onToggle }: PiezaProps) {
+function FilaTabla({ r, esInmobiliaria, t, onVer, onEditar, onToggle, onVerPanel, entrandoId }: PiezaProps) {
   const activo = r.estado === 'activo'
   const doc = documento(r, esInmobiliaria)
   return (
@@ -570,6 +615,16 @@ function FilaTabla({ r, esInmobiliaria, t, onVer, onEditar, onToggle }: PiezaPro
       </Td>
       <Td className="text-right">
         <div className="inline-flex items-center gap-1.5">
+          {/* Primero: en las filas inactivas (sin «Ver panel») los demás botones siguen en columna. */}
+          {activo && (
+            <BotonVerPanel
+              r={r}
+              onVerPanel={onVerPanel}
+              entrandoId={entrandoId}
+              className={`${BTN_FILA} w-8 px-0 @5xl:w-auto @5xl:px-2.5`}
+              conTexto="hidden @5xl:inline"
+            />
+          )}
           <button type="button" onClick={() => onVer(r)} className={BTN_FILA} aria-label={`Ver detalle de ${r.nombre}`}>
             Ver
           </button>
@@ -610,7 +665,7 @@ function Dato({ label, children }: { label: string; children: React.ReactNode })
   )
 }
 
-function TarjetaPerfil({ r, esInmobiliaria, t, onVer, onEditar, onToggle }: PiezaProps) {
+function TarjetaPerfil({ r, esInmobiliaria, t, onVer, onEditar, onToggle, onVerPanel, entrandoId }: PiezaProps) {
   const activo = r.estado === 'activo'
   const doc = documento(r, esInmobiliaria)
   const btn = `${BTN_FILA} h-10 flex-1`
@@ -659,21 +714,33 @@ function TarjetaPerfil({ r, esInmobiliaria, t, onVer, onEditar, onToggle }: Piez
       </dl>
 
       {/* mt-auto: en la grilla de dos columnas los botones quedan alineados abajo. */}
-      <div className="mt-auto flex gap-2 pt-3">
-        <button type="button" onClick={() => onVer(r)} className={btn} aria-label={`Ver detalle de ${r.nombre}`}>
-          <IconEye size={14} /> Ver
-        </button>
-        <button type="button" onClick={() => onEditar(r)} className={btn} aria-label={`Editar ${r.nombre}`}>
-          <IconPencil size={14} /> Editar
-        </button>
-        <button
-          type="button"
-          onClick={() => onToggle(r)}
-          className={`${btn} ${activo ? BTN_PELIGRO : ''}`}
-          aria-label={`${activo ? 'Desactivar' : 'Activar'} ${r.nombre}`}
-        >
-          <IconPower size={14} /> {activo ? 'Desactivar' : 'Activar'}
-        </button>
+      <div className="mt-auto pt-3">
+        {/* En su propia fila: cuatro botones no caben a 360 px. */}
+        {activo && (
+          <BotonVerPanel
+            r={r}
+            onVerPanel={onVerPanel}
+            entrandoId={entrandoId}
+            className={`${BTN_FILA} mb-2 h-10 w-full`}
+            conTexto=""
+          />
+        )}
+        <div className="flex gap-2">
+          <button type="button" onClick={() => onVer(r)} className={btn} aria-label={`Ver detalle de ${r.nombre}`}>
+            <IconEye size={14} /> Ver
+          </button>
+          <button type="button" onClick={() => onEditar(r)} className={btn} aria-label={`Editar ${r.nombre}`}>
+            <IconPencil size={14} /> Editar
+          </button>
+          <button
+            type="button"
+            onClick={() => onToggle(r)}
+            className={`${btn} ${activo ? BTN_PELIGRO : ''}`}
+            aria-label={`${activo ? 'Desactivar' : 'Activar'} ${r.nombre}`}
+          >
+            <IconPower size={14} /> {activo ? 'Desactivar' : 'Activar'}
+          </button>
+        </div>
       </div>
     </li>
   )

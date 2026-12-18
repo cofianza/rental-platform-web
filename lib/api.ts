@@ -5,6 +5,7 @@
 
 import { API_BASE_URL, ERROR_MESSAGES } from './constants'
 import { descartarTodoEnVuelo } from './requestCoalesce'
+import { panelActivo, rutaDeLaSesion } from './verPanel'
 
 // ============================================
 // TIPOS
@@ -110,6 +111,35 @@ function cabeceraVerComo(endpoint: string, method: string | undefined): Record<s
     throw new ApiClientError('Esta acción no está disponible en modo de solo lectura.', 403, 'SOLO_LECTURA')
   }
   return RUTAS_DEL_ESTUDIO.some((r) => endpoint.startsWith(r)) ? { 'X-Ver-Como': verComoActivo } : {}
+}
+
+// ============================================
+// MODO «VER EL PANEL» (solo administrador, todo el panel de una cuenta)
+// ============================================
+
+function avisarSoloLecturaPanel(nombre: string): void {
+  import('sonner')
+    .then(({ toast }) =>
+      toast.info(`Está viendo el panel de «${nombre}»: esta acción no está disponible en modo de solo lectura.`, {
+        id: 'ver-panel-solo-lectura',
+      })
+    )
+    .catch(() => {})
+}
+
+/**
+ * Cabecera del modo «ver el panel» (lib/verPanel.ts) para este endpoint, o
+ * lanza si es una escritura. Todo va con `X-Ver-Panel` salvo la sesión del
+ * administrador y la activación, que van sin ella (y cuyas escrituras pasan).
+ */
+function cabeceraVerPanel(endpoint: string, method: string | undefined): Record<string, string> {
+  const panel = panelActivo()
+  if (!panel || rutaDeLaSesion(endpoint)) return {}
+  if (METODOS_ESCRITURA.includes((method ?? 'GET').toUpperCase())) {
+    avisarSoloLecturaPanel(panel.nombre)
+    throw new ApiClientError('Esta acción no está disponible en modo de solo lectura.', 403, 'SOLO_LECTURA')
+  }
+  return { 'X-Ver-Panel': panel.perfilId }
 }
 
 /**
@@ -281,7 +311,9 @@ export class ApiClient {
   ): Promise<Response> {
     const sentToken = getAuthToken()
     const { headers, ...resto } = init
-    const verComo = cabeceraVerComo(endpoint, init.method)
+    // «Ver el panel» manda sobre «ver como» (la API también le da prioridad).
+    const verPanel = cabeceraVerPanel(endpoint, init.method)
+    const verComo = Object.keys(verPanel).length > 0 ? verPanel : cabeceraVerComo(endpoint, init.method)
     const response = await fetch(`${this.baseUrl}${endpoint}`, {
       credentials: 'include', // Incluir cookies JWT
       ...resto,
