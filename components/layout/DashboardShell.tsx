@@ -18,6 +18,7 @@ import { PropietarioShell } from './PropietarioShell'
 import { BloqueosPendientesBanner } from '@/components/expedientes/BloqueosPendientesBanner'
 import { DatosEmpresaPendientesBanner, muestraAvisoDatosEmpresa } from '@/components/layout/DatosEmpresaPendientesBanner'
 import { AvisosServicioBanner } from '@/components/avisos/AvisosServicioBanner'
+import { VerPanelBanner } from '@/components/layout/VerPanelBanner'
 
 interface Props {
   children: React.ReactNode
@@ -86,12 +87,12 @@ export function DashboardShell({ children }: Props) {
 
   // Propietario — layout con sidebar (Gestión · Financiero), mockup 14.
   if (rol === 'propietario') {
-    return <>{saltar}<PropietarioShell>{children}</PropietarioShell></>
+    return <>{saltar}<PropietarioShell>{children}</PropietarioShell><VerPanelBanner /></>
   }
 
   // Inmobiliaria — conserva el shell "Oficina Virtual" con tab bar superior.
   if (rol === 'inmobiliaria') {
-    return <>{saltar}<OficinaVirtualShell rol={rol}>{children}</OficinaVirtualShell></>
+    return <>{saltar}<OficinaVirtualShell rol={rol}>{children}</OficinaVirtualShell><VerPanelBanner /></>
   }
 
   // Layout clásico para admin/operador/gerencia/solicitante.
@@ -110,6 +111,7 @@ export function DashboardShell({ children }: Props) {
           {(rol === 'administrador' || rol === 'operador_analista') && <BloqueosPendientesBanner />}
           {children}
         </main>
+        <VerPanelBanner />
       </DashboardLayoutWrapper>
     </>
   )

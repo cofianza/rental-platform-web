@@ -167,7 +167,7 @@ export function PropietarioShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex flex-1">
         {/* Sidebar (desktop) */}
-        <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-56 shrink-0 overflow-y-auto border-r border-ink-200 bg-white py-4 lg:block">
+        <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-56 shrink-0 overflow-y-auto border-r border-ink-200 bg-white pt-4 pb-[calc(1rem+var(--alto-ver-panel,0px))] lg:block">
           {NAV.map((g) => (
             <div key={g.group} className="mb-2">
               <div className="mb-1.5 px-4 text-[10px] font-bold uppercase tracking-wider text-ink-500">

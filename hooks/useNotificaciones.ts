@@ -12,6 +12,7 @@ import { toast } from 'sonner'
 import { notificacionService } from '@/services/notificacionService'
 import { useAuthStore } from '@/stores/auth.store'
 import { useNotificationStore } from '@/stores/notification.store'
+import { panelActivo } from '@/lib/verPanel'
 
 /** Cuántas no leídas trae la campana. Su `total` da el número exacto aunque haya más. */
 export const LIMITE_SIN_LEER = 50
@@ -45,6 +46,8 @@ export async function refrescarRecientes(): Promise<void> {
 
 /** Marca como leídos los avisos dados. Nunca lanza. */
 export async function marcarLeidas(ids: readonly string[]): Promise<void> {
+  // «Ver el panel» (lib/verPanel.ts): solo lectura; los avisos de la cuenta se quedan como ella los tiene.
+  if (panelActivo()) return
   const store = useNotificationStore.getState()
   const pendientes = ids.filter((id) => !store.leidasEn[id])
   if (!pendientes.length) return
@@ -80,6 +83,7 @@ export async function marcarLeidas(ids: readonly string[]): Promise<void> {
 
 /** «Marcar todas como leídas». Devuelve si el servidor lo aceptó. Nunca lanza. */
 export async function marcarTodasLeidas(): Promise<boolean> {
+  if (panelActivo()) return false
   const store = useNotificationStore.getState()
   const de = cuenta()
   store.markAllRead(Date.now())

@@ -26,6 +26,7 @@ import { SeccionPaso } from './TarjetaSiguientePaso'
 import { SustituirPersonaModal } from './SustituirPersonaModal'
 import { useVocabularioA7 } from './VocabularioA7'
 import { TEXTO_CANCELAR_REAPERTURA, textoPlazoReapertura } from '@/lib/personaEstudio'
+import { useEnVerPanel } from '@/lib/verPanel'
 
 interface SustitucionesEstudioProps {
   estudioId: string
@@ -71,6 +72,8 @@ export function SustitucionesEstudio({
   const titular = a7 ? null : 'solicitante'
   const rotuloSolicitante = !a7 ? 'Solicitante' : papelSolicitante === 'titular' ? 'Arrendatario' : 'Persona'
   const cambioDe = titular ? `El cambio del ${titular}` : 'El cambio de persona'
+  // «Ver el panel» (lib/verPanel.ts): solo lectura, sin enlaces que lleven a pagar.
+  const enPanel = useEnVerPanel()
   const version = useRefrescoExpediente()
   const { estado, cargando, error, ocupado, recargar, cotizar, crear, retirar, cancelar, cargarPersona, cargarSolicitante } = useSustituciones(estudioId, activo, version, onCambio)
   const [cotizacion, setCotizacion] = useState<ICotizacionSustitucion | null>(null)
@@ -201,7 +204,7 @@ export function SustitucionesEstudio({
             </p>
             {abierta.entra && <p className="text-gray-700">Persona cargada: {abierta.entra.nombre}. Su evaluación se hace cuando autorice.</p>}
             {plazoReapertura && <p className="text-gray-700">{plazoReapertura}</p>}
-            {abierta.url_pago && (
+            {abierta.url_pago && !enPanel && (
               <a href={abierta.url_pago} target="_blank" rel="noopener noreferrer" className={botonModal('primary', 'w-full sm:w-auto')}>
                 <IconExternalLink size={16} aria-hidden="true" />
                 Pagar la consulta adicional{abierta.total_cop ? ` (${formatCurrency(abierta.total_cop)})` : ''}

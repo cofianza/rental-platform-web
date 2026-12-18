@@ -38,6 +38,7 @@ import { PerfilDetalleModal } from '@/components/dashboard/secciones/PerfilDetal
 import { dashboardService } from '@/services/dashboardService'
 import { userService } from '@/services/userService'
 import { ApiClientError } from '@/lib/api'
+import { verPanelService } from '@/services/verPanelService'
 import type { IUserFormData, IUserProfile, UserRole } from '@/types/user'
 
 // Forma común de fila (InmobiliariaRow y PropietarioRow encajan).
@@ -98,6 +99,18 @@ export function GestionPerfilesPage({ rol }: Props) {
 
   // Drawer de detalle 360°
   const [detalleId, setDetalleId] = useState<string | null>(null)
+
+  // «Ver panel» (lib/verPanel.ts): abre el panel de la cuenta en solo lectura. Recarga la página al entrar.
+  const [entrandoId, setEntrandoId] = useState<string | null>(null)
+  const verPanel = async (r: PerfilRow) => {
+    setEntrandoId(r.id)
+    try {
+      await verPanelService.entrar(r.id, esInmobiliaria ? '/inmobiliarias' : '/propietarios')
+    } catch (e) {
+      toast.error(e instanceof ApiClientError || e instanceof Error ? e.message : 'No se pudo abrir el panel.')
+      setEntrandoId(null)
+    }
+  }
 
   const reload = useCallback(() => {
     setLoading(true)
@@ -366,6 +379,17 @@ export function GestionPerfilesPage({ rol }: Props) {
                   >
                     Ver
                   </button>
+                  {r.estado === 'activo' && (
+                    <button
+                      onClick={() => void verPanel(r)}
+                      disabled={entrandoId !== null}
+                      aria-label={`Ver panel de ${r.nombre} (solo lectura)`}
+                      aria-busy={entrandoId === r.id}
+                      className="rounded-lg border border-ink-200 px-2.5 py-1.5 text-xs font-semibold text-ink-700 hover:border-primary-400 hover:text-primary-600 transition-colors disabled:opacity-50 disabled:cursor-wait"
+                    >
+                      {entrandoId === r.id ? 'Abriendo…' : 'Ver panel'}
+                    </button>
+                  )}
                   <button
                     onClick={() => openEdit(r)}
                     className="rounded-lg border border-ink-200 px-2.5 py-1.5 text-xs font-semibold text-ink-700 hover:border-primary-400 hover:text-primary-600 transition-colors"

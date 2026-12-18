@@ -7,6 +7,7 @@ import { apiClient, ApiClientError } from '@/lib/api'
 import { descartarTodoEnVuelo } from '@/lib/requestCoalesce'
 import { anotarCuenta, limpiarInventariosAlSalir } from '@/lib/inventario/cuenta'
 import { olvidarAccesoDeLaCuenta } from '@/lib/inventario/acceso'
+import { encenderPanel, guardarPanel, idRealDeLaSesion, leerPanelGuardado, olvidarPanel, panelActivo, type IDatosPanel } from '@/lib/verPanel'
 import { useAuthStore } from '@/stores/auth.store'
 import { AUTH_MESSAGES, API_BASE_URL } from '@/lib/constants'
 import type { ILoginCredentials, ILoginResponse, IUser, IAuthError, IMeResponse, IRefreshResponse, IMyProfile, IUpdateMyProfilePayload, IEnlaceMagicoCanje } from '@/types/auth'
@@ -114,6 +115,8 @@ class AuthService {
     // la anterior. El enlace de invitación se deja: es el que trae a esta cuenta.
     const anterior = useAuthStore.getState().user?.id
     if (anterior && anterior !== user.id) limpiarDatosDeLaSesion([BORRADOR_ESTUDIO])
+    // Una sesión nueva nunca hereda el «ver el panel» de la anterior (lib/verPanel.ts).
+    olvidarPanel()
     useAuthStore.getState().login(user, session.access_token)
     localStorage.setItem(REFRESH_TOKEN_KEY, session.refresh_token)
     anotarCuenta(user.id)
@@ -143,6 +146,7 @@ class AuthService {
     clearSessionCookie()
     localStorage.removeItem(REFRESH_TOKEN_KEY)
     limpiarDatosDeLaSesion()
+    olvidarPanel()
     // Lo que la captura del inventario guardó para trabajar sin señal no queda a la vista de quien entre después.
     await limpiarInventariosAlSalir()
     // Si su inmobiliaria tiene los inventarios (piloto): quien entre después vuelve a preguntar.
@@ -195,6 +199,9 @@ class AuthService {
       setSessionCookie()
       anotarCuenta(user.id)
 
+      // El administrador que estaba viendo el panel de una cuenta (lib/verPanel.ts) vuelve a él tras recargar.
+      if (user.rol === 'administrador') user = (await this.restaurarPanel(user)) ?? user
+
       return user
     } catch {
       // Sesión inválida o expirada
@@ -204,6 +211,46 @@ class AuthService {
     } finally {
       store.setLoading(false)
       store.setInitialized(true)
+    }
+  }
+
+  /**
+   * «Ver el panel» guardado en esta pestaña: pide a la API el usuario y los
+   * permisos de la cuenta (sin registrar en la bitácora; eso fue al entrar) y
+   * los pone en el store. Desde aquí cada petición lleva `X-Ver-Panel`. Si no
+   * se puede (cuenta desactivada, sin red), se olvida y queda la vista de
+   * administrador, con un aviso. Nunca lanza.
+   */
+  private async restaurarPanel(real: IUser): Promise<IUser | null> {
+    const guardado = leerPanelGuardado()
+    if (!guardado) return null
+    // De vuelta en la lista desde la que se entró (botón Atrás del navegador): es salir del panel.
+    if (window.location.pathname === guardado.volverA || window.location.pathname.startsWith(`${guardado.volverA}/`)) {
+      olvidarPanel()
+      return null
+    }
+    try {
+      const { data } = await apiClient.get<IDatosPanel>(`/admin/ver-panel/${guardado.perfilId}`)
+      const panel = { ...guardado, nombre: data.nombre || guardado.nombre, rol: data.permisos.rol }
+      guardarPanel(panel)
+      encenderPanel(panel, real.id)
+      const usuario = perfilAUsuario(data.usuario)
+      const store = useAuthStore.getState()
+      store.setUser(usuario)
+      store.setPermissions(data.permisos.permissions)
+      return usuario
+    } catch (error) {
+      olvidarPanel()
+      const nombre = guardado.nombre ? ` de «${guardado.nombre}»` : ''
+      // Con un 4xx la API dice la causa (p. ej. «La cuenta está desactivada…»); sin red o con un 5xx, no hay más que decir.
+      const causa =
+        error instanceof ApiClientError && error.statusCode >= 400 && error.statusCode < 500 && error.message
+          ? `: ${error.message.replace(/\.?$/, '.')}`
+          : '.'
+      import('sonner')
+        .then(({ toast }) => toast.error(`No se pudo abrir el panel${nombre}${causa} Volvió a su vista de Cofianza.`))
+        .catch(() => {})
+      return null
     }
   }
 
@@ -253,8 +300,9 @@ class AuthService {
       // guarda (el refresh token enviado ya no sirve), salvo que hp-rt haya
       // cambiado mientras tanto. La rotación normal entre pestañas de la misma
       // cuenta no recarga: el id coincide.
+      // Viendo el panel de una cuenta, el store tiene su usuario: la sesión es la del administrador.
       const actual = useAuthStore.getState().user
-      if (actual && response.data.user?.id !== actual.id) {
+      if (actual && response.data.user?.id !== (idRealDeLaSesion() ?? actual.id)) {
         if (new_refresh_token && localStorage.getItem(REFRESH_TOKEN_KEY) === refresh_token) {
           localStorage.setItem(REFRESH_TOKEN_KEY, new_refresh_token)
         }
@@ -434,8 +482,11 @@ class AuthService {
   async fetchPermissions(): Promise<void> {
     try {
       const response = await apiClient.get<PermissionsResponse>('/auth/permissions')
+      // Viendo el panel de una cuenta, los permisos son los de ella (restaurarPanel), no los del administrador.
+      if (panelActivo()) return
       useAuthStore.getState().setPermissions(response.data.permissions)
     } catch {
+      if (panelActivo()) return
       useAuthStore.getState().setPermissions(null)
     }
   }
