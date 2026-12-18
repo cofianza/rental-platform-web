@@ -26,6 +26,18 @@ import {
 } from '@/services/coarrendatarioService'
 import { esNombreValido, TIPO_DOC_OPTIONS } from './CoarrendatarioInviteForm'
 import { TEXTO_CANCELAR_INVITACION_REAPERTURA, TOAST_INVITACION_CANCELADA_REAPERTURA } from '@/lib/personaEstudio'
+import { ApiClientError } from '@/lib/api'
+
+/**
+ * Pantalla de resultado (Adenda 7 §4.4): los errores de la API que nombran al «titular», al «solicitante» o al
+ * «coarrendatario», dichos con los roles de esa pantalla. Por código: el texto de la API no cambia para las demás.
+ */
+const ERRORES_A7: Record<string, string> = {
+  COARRENDATARIO_MISMO_EMAIL: 'Ese correo es el del arrendatario. Escriba el del segundo firmante.',
+  COARRENDATARIO_MISMO_TELEFONO: 'Ese WhatsApp es el del arrendatario. Escriba el del segundo firmante o déjelo en blanco.',
+  COARRENDATARIO_MISMO_DOCUMENTO: 'El segundo firmante no puede ser la misma persona que el arrendatario: el número de documento coincide.',
+  CONDICION_COARRENDATARIO_VENCIDA: 'El plazo para presentar el segundo firmante ya venció.',
+}
 
 interface CoarrendatarioReenviarInvitacionProps {
   expedienteId: string
@@ -65,9 +77,12 @@ export function CoarrendatarioReenviarInvitacion({
   onCambio,
   reaperturaAbierta = false,
   embebido = false,
+  vocabularioA7 = false,
 }: CoarrendatarioReenviarInvitacionProps & {
   /** Dentro de una sección de otra tarjeta: sin marco propio (no una caja dentro de otra). */
   embebido?: boolean
+  /** Pantalla de resultado (Adenda 7 §4.4): «segundo firmante» en vez de «coarrendatario». */
+  vocabularioA7?: boolean
 }) {
   const [nombre, setNombre] = useState(coa.nombre)
   const [apellido, setApellido] = useState(coa.apellido)
@@ -119,7 +134,8 @@ export function CoarrendatarioReenviarInvitacion({
       )
       onCambio?.()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'No se pudo reenviar la invitación')
+      const a7 = vocabularioA7 && err instanceof ApiClientError && err.code ? ERRORES_A7[err.code] : undefined
+      toast.error(a7 ?? (err instanceof Error ? err.message : 'No se pudo reenviar la invitación'))
     } finally {
       setSending(false)
     }
@@ -215,7 +231,7 @@ export function CoarrendatarioReenviarInvitacion({
       <p className="text-[11px] text-gray-500 mb-2">
         {protegidos
           ? 'Si la cancela, el enlace que recibió deja de funcionar.'
-          : 'Si solo la reenvía, le llega el mismo enlace. Si corrige el nombre, el documento, el correo o el teléfono, le llega uno nuevo y el anterior deja de funcionar; al cancelarla, también. Reenviada, vale 7 días o hasta que venza el plazo para presentar el coarrendatario, lo que ocurra primero.'}
+          : `Si solo la reenvía, le llega el mismo enlace. Si corrige el nombre, el documento, el correo o el teléfono, le llega uno nuevo y el anterior deja de funcionar; al cancelarla, también. Reenviada, vale 7 días o hasta que venza el plazo para presentar ${vocabularioA7 ? 'el segundo firmante' : 'el coarrendatario'}, lo que ocurra primero.`}
       </p>
       <div className="flex items-center justify-end gap-2 flex-wrap">
         <button

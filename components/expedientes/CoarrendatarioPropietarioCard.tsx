@@ -81,7 +81,15 @@ interface CoarrendatarioPropietarioCardProps {
    * vista y no en «Pasos anteriores» (reporte de Gerencia, punto 10).
    */
   onSigueVivo?: (vivo: boolean) => void
+  /**
+   * Pantalla de resultado (Adenda 7 §4.4): los roles visibles son solo «arrendatario» y «segundo firmante», sin
+   * «coarrendatario», «solicitante», «titular del estudio» ni «se presentó como…». El detalle de siempre no cambia.
+   */
+  vocabularioA7?: boolean
 }
+
+/** Etiquetas de la API que no aprueban a la persona: con la Adenda 7 (§4.4) se muestran como «No aprobado». */
+const NO_APROBADO_A7 = ['no califica', 'no pasó', 'no alcanza', 'no alcanza como segundo firmante']
 
 /** Antes de que se decida al titular (Adenda 3 V2 §6.1). */
 const PREVIOS_A_LA_DECISION = ['borrador', 'en_revision', 'informacion_incompleta']
@@ -115,6 +123,7 @@ export function CoarrendatarioPropietarioCard({
   reaperturaAbierta = false,
   onExpedienteCambio,
   onSigueVivo,
+  vocabularioA7 = false,
 }: CoarrendatarioPropietarioCardProps) {
   const cierre = cierreProp !== undefined ? cierreProp : cierreDelEstudio(expedienteEstado)
   // Refresco en sitio cuando el detalle del estudio recarga.
@@ -238,7 +247,7 @@ export function CoarrendatarioPropietarioCard({
   if (!coa && errorCarga) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-4">
-        <p className="text-sm text-red-700">No pudimos cargar el coarrendatario de este estudio.</p>
+        <p className="text-sm text-red-700">{vocabularioA7 ? 'No pudimos cargar al segundo firmante de este estudio.' : 'No pudimos cargar el coarrendatario de este estudio.'}</p>
         <button
           type="button"
           onClick={() => void fetchCoa()}
@@ -260,9 +269,11 @@ export function CoarrendatarioPropietarioCard({
         <div role="status" className="flex items-start gap-3 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700 sm:p-5">
           <IconInfo size={18} className="mt-0.5 shrink-0 text-gray-500" aria-hidden="true" />
           <div className="min-w-0">
-            <p className="font-semibold text-gray-900">Segundo firmante (coarrendatario)</p>
+            <p className="font-semibold text-gray-900">{vocabularioA7 ? 'Segundo firmante' : 'Segundo firmante (coarrendatario)'}</p>
             <p className="mt-0.5">
-              Se gestiona en «Personas del estudio», en la evaluación de la pestaña Resumen. Ahí verá si ya se puede agregar, el valor de su consulta y el estado del pago.
+              {vocabularioA7
+                ? 'Se agrega desde las opciones de esta pantalla, donde verá el valor de su consulta antes de confirmar.'
+                : 'Se gestiona en «Personas del estudio», en la evaluación de la pestaña Resumen. Ahí verá si ya se puede agregar, el valor de su consulta y el estado del pago.'}
             </p>
           </div>
         </div>
@@ -275,7 +286,7 @@ export function CoarrendatarioPropietarioCard({
         <div role="status" className="flex items-start gap-3 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700 sm:p-5">
           <IconInfo size={18} className="mt-0.5 shrink-0 text-gray-500" aria-hidden="true" />
           <div className="min-w-0">
-            <p className="font-semibold text-gray-900">Segundo firmante (coarrendatario)</p>
+            <p className="font-semibold text-gray-900">{vocabularioA7 ? 'Segundo firmante' : 'Segundo firmante (coarrendatario)'}</p>
             <p className="mt-0.5">{motivoCanal}</p>
           </div>
         </div>
@@ -327,7 +338,7 @@ export function CoarrendatarioPropietarioCard({
   // de la evaluación. Sin él (reporte de Gerencia, punto 4), esta tarjeta no repite un resultado que pueda
   // contradecir a ese panel: solo dice en qué va la invitación.
   const personaA5d = estudioTerminado ? personaA5dUsable(estudioTerminado.persona_a5d) : null
-  const estado = estadoInvitacion(estudioTerminado ? { ...coa, estado: 'estudio_completado' } : coa, !vigente, antesDeLaDecision, reaperturaAbierta)
+  const estado = estadoInvitacion(estudioTerminado ? { ...coa, estado: 'estudio_completado' } : coa, !vigente, antesDeLaDecision, reaperturaAbierta, vocabularioA7)
   const tonoA5d = personaA5d ? tonoPersonaA5d(personaA5d, { estudioAprobado: expedienteEstado === 'aprobado', cierre }) : null
   // Reapertura con el enlace vencido: el cambio se cerró; reenviar ya no sirve.
   const reenviable = !(reaperturaAbierta && invitacionVencida(coa))
@@ -344,9 +355,19 @@ export function CoarrendatarioPropietarioCard({
             : estudioTerminado?.resultado === 'condicionado'
               ? 'revision'
               : 'neutro'
-  const papel = personaA5d ? papelEnElEstudio(personaA5d) : null
-  const insignia = personaA5d ? insigniaPersona(personaA5d) : null
-  const sePresento = personaA5d ? comoSePresento(personaA5d, true) : null
+  // §4.4: con la Adenda 7 el titular se llama «Arrendatario» y no se dice cómo se presentó la persona.
+  // Sin papel (p. ej. en verificación), con la Adenda 7 igual se dice su rol, como en la otra rama del título.
+  const papel = personaA5d
+    ? vocabularioA7 && personaA5d.papel === 'titular'
+      ? 'Arrendatario'
+      : (papelEnElEstudio(personaA5d) ?? (vocabularioA7 ? 'Segundo firmante' : null))
+    : null
+  // §4.4: cada rol solo con «Aprobado» o «No aprobado»; las etiquetas de la API que no aprueban se dicen así.
+  const insigniaApi = personaA5d ? insigniaPersona(personaA5d) : null
+  const insignia = vocabularioA7 && insigniaApi && NO_APROBADO_A7.includes(insigniaApi.trim().toLocaleLowerCase('es-CO')) ? 'No aprobado' : insigniaApi
+  const sePresento = personaA5d && !vocabularioA7 ? comoSePresento(personaA5d, true) : null
+  const rotulo = vocabularioA7 ? 'Segundo firmante' : 'Coarrendatario'
+  const ayuda = vocabularioA7 ? AYUDA.segundoFirmanteA7 : AYUDA.coarrendatario
   const externo = !esRolInterno(userRol)
 
   return (
@@ -360,17 +381,17 @@ export function CoarrendatarioPropietarioCard({
           personaA5d ? (
             <span className="relative inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
               <span className="min-w-0 break-words">
-                {`${coa.nombre} ${coa.apellido}`.trim() || 'Coarrendatario'}
+                {`${coa.nombre} ${coa.apellido}`.trim() || rotulo}
                 {papel && ` · ${papel}`}
               </span>
               {insignia && <span className={cn('rounded-full border bg-white px-2 py-0.5 text-xs font-medium', INSIGNIA_TONO[tono])}>{insignia}</span>}
-              <InfoTip texto={AYUDA.coarrendatario} lado="derecha" anclada />
+              <InfoTip texto={ayuda} lado="derecha" anclada />
               {sePresento && <span className="basis-full text-xs font-normal text-gray-600">{sePresento}</span>}
             </span>
           ) : (
             <span className="relative inline-flex flex-wrap items-center gap-x-1.5">
-              <span>Coarrendatario: {estado.label}</span>
-              <InfoTip texto={AYUDA.coarrendatario} lado="derecha" anclada />
+              <span>{rotulo}: {estado.label}</span>
+              <InfoTip texto={ayuda} lado="derecha" anclada />
             </span>
           )
         }
@@ -403,7 +424,8 @@ export function CoarrendatarioPropietarioCard({
 
         {/* Resultado de la evaluación: puntaje, fecha, observaciones y el detalle. Solo con el estado de la persona
             que manda la API: sin él, el resultado lo dice el panel de la evaluación (un solo lugar). */}
-        {estudioTerminado && personaA5d && (
+        {/* Con la Adenda 7 el resultado va una sola vez en la pantalla (§5.2) y no hay ventana de detalle (§5.5). */}
+        {estudioTerminado && personaA5d && !vocabularioA7 && (
           <SeccionPaso titulo="Resultado de la evaluación">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0 space-y-1">
@@ -444,6 +466,7 @@ export function CoarrendatarioPropietarioCard({
               expedienteId={expedienteId}
               coa={coa}
               reaperturaAbierta={reaperturaAbierta}
+              vocabularioA7={vocabularioA7}
               onCambio={() => {
                 void fetchCoa()
                 // Reenviar o cancelar mueve el turno del estudio (y, con la reapertura abierta, lo devuelve a
@@ -456,31 +479,33 @@ export function CoarrendatarioPropietarioCard({
         )}
       </TarjetaSiguientePaso>
 
-      <EstudioDetailModal
-        isOpen={showDetail}
-        onClose={() => {
-          setShowDetail(false)
-          // La verificación del segundo firmante (u otra acción del detalle) movió el estudio: tarjeta y encabezado al día.
-          if (detalleCambio.current) {
-            detalleCambio.current = false
-            void fetchCoa()
-            onExpedienteCambio?.()
-          }
-        }}
-        onApelacionCambiada={() => {
-          detalleCambio.current = true
-        }}
-        estudio={estudioFull}
-        readOnly={userRol === 'propietario' || userRol === 'inmobiliaria'}
-        cierre={cierre}
-        estudioAprobado={expedienteEstado === 'aprobado'}
-        solicitante={{
-          nombre: coa.nombre,
-          apellido: coa.apellido,
-          tipo_documento: coa.tipo_documento,
-          numero_documento: coa.numero_documento,
-        }}
-      />
+      {!vocabularioA7 && (
+        <EstudioDetailModal
+          isOpen={showDetail}
+          onClose={() => {
+            setShowDetail(false)
+            // La verificación del segundo firmante (u otra acción del detalle) movió el estudio: tarjeta y encabezado al día.
+            if (detalleCambio.current) {
+              detalleCambio.current = false
+              void fetchCoa()
+              onExpedienteCambio?.()
+            }
+          }}
+          onApelacionCambiada={() => {
+            detalleCambio.current = true
+          }}
+          estudio={estudioFull}
+          readOnly={userRol === 'propietario' || userRol === 'inmobiliaria'}
+          cierre={cierre}
+          estudioAprobado={expedienteEstado === 'aprobado'}
+          solicitante={{
+            nombre: coa.nombre,
+            apellido: coa.apellido,
+            tipo_documento: coa.tipo_documento,
+            numero_documento: coa.numero_documento,
+          }}
+        />
+      )}
     </>
   )
 }
@@ -503,6 +528,8 @@ function estadoInvitacion(
   antesDeLaDecision: boolean,
   /** Estudio reabierto por este cambio de persona (punto 5 del reporte). */
   reapertura = false,
+  /** Pantalla de resultado (Adenda 7 §4.4 y §5.5): «segundo firmante», y sin las pestañas del detalle de siempre. */
+  a7 = false,
 ): { tono: TonoPaso; label: string; mensaje: string } {
   // La aceptación todavía se registra: ni «aceptó» ni evaluación en curso (si no termina, se reabre).
   if (coa.estado === 'aceptado' && coa.aceptacion_en_curso) {
@@ -520,7 +547,7 @@ function estadoInvitacion(
       ? {
           tono: 'neutro',
           label: 'Invitación sin efecto',
-          mensaje: 'El estudio ya se resolvió sin coarrendatario, así que esta invitación ya no se puede aceptar.',
+          mensaje: `El estudio ya se resolvió sin ${a7 ? 'segundo firmante' : 'coarrendatario'}, así que esta invitación ya no se puede aceptar.`,
         }
       : invitacionVencida(coa)
       ? {
@@ -532,10 +559,13 @@ function estadoInvitacion(
         }
       : {
           tono: 'neutro',
-          label: 'Esperando respuesta',
+          // Con la Adenda 7, la misma etiqueta que «Quién firma» y la lista de estudios (§7.4).
+          label: a7 ? 'Esperando autorización' : 'Esperando respuesta',
           mensaje: antesDeLaDecision
             ? 'La invitación fue enviada. Su evaluación corre apenas autorice (con el estudio pagado); si no lo va a hacer, cancele la invitación.'
-            : 'La invitación fue enviada por correo. Cuando la persona acepte, dispararemos su evaluación crediticia.',
+            : a7
+              ? 'La invitación fue enviada por correo y, si tiene celular registrado, por WhatsApp. Cuando la persona acepte, empieza su evaluación.'
+              : 'La invitación fue enviada por correo. Cuando la persona acepte, dispararemos su evaluación crediticia.',
         },
     // Salió del estudio (cambio de persona): la API no la vuelve a mostrar; si llega, se dice sin motivo.
     retirado: {
@@ -545,7 +575,7 @@ function estadoInvitacion(
     },
     aceptado: {
       tono: fallida ? 'alerta' : 'neutro',
-      label: 'Aceptó la invitación',
+      label: a7 ? (fallida ? 'Evaluación sin completar' : 'En estudio') : 'Aceptó la invitación',
       // P2: sin evaluación terminada no entra al contrato ni al certificado.
       mensaje: fallida
         ? fallo !== 'tecnico'
@@ -554,11 +584,15 @@ function estadoInvitacion(
                 ? 'el estudio ya se resolvió sin él y no entra al contrato ni al certificado.'
                 : fallo === 'no_existe'
                   ? `si el documento está mal escrito, comuníquese con Cofianza ${CONTACTO_COFIANZA_TEXTO} para corregirlo.`
-                  : 'corrija el primer apellido y vuelva a consultar en la tarjeta «Evaluación del coarrendatario» del Resumen.'
+                  : a7
+                    ? 'corrija el primer apellido y vuelva a consultar desde «Ver el estudio completo» (en «Detalles del estudio»): en la evaluación de esta persona, «Volver a consultar».'
+                    : 'corrija el primer apellido y vuelva a consultar en la tarjeta «Evaluación del coarrendatario» del Resumen.'
             }`
           : sinEfecto
           ? 'Su evaluación falló por un problema técnico y el estudio ya se resolvió sin él: no entra al contrato ni al certificado.'
-          : 'Su evaluación falló por un problema técnico (no es un rechazo). Mientras no se complete no entra al contrato ni al certificado. Reinténtela en la tarjeta «Evaluación del coarrendatario» de la evaluación crediticia.'
+          : `Su evaluación falló por un problema técnico (no es un rechazo). Mientras no se complete no entra al contrato ni al certificado. ${
+              a7 ? 'Reinténtela desde «Ver el estudio completo» (en «Detalles del estudio»): en la evaluación de esta persona, «Volver a consultar».' : 'Reinténtela en la tarjeta «Evaluación del coarrendatario» de la evaluación crediticia.'
+            }`
         : coa.estudio?.estado === 'en_proceso'
           ? 'Estamos consultando su historial en las centrales de riesgo. Le avisaremos cuando termine.'
           : coa.estudio?.estado === 'pago_pendiente'
@@ -570,13 +604,15 @@ function estadoInvitacion(
     rechazado_invitacion: {
       tono: 'alerta',
       label: 'Declinó la invitación',
-      mensaje: 'La persona invitada declinó. El solicitante puede invitar a alguien más.',
+      mensaje: a7 ? 'La persona invitada declinó.' : 'La persona invitada declinó. El solicitante puede invitar a alguien más.',
     },
     estudio_completado: {
       tono: 'neutro',
       label: 'Evaluación completada',
       // El resultado va en un solo lugar (punto 4 del reporte): el panel de la evaluación del Resumen.
-      mensaje: 'La evaluación del coarrendatario terminó. Su resultado está en la evaluación crediticia del estudio.',
+      mensaje: a7
+        ? 'La evaluación del segundo firmante terminó.'
+        : 'La evaluación del coarrendatario terminó. Su resultado está en la evaluación crediticia del estudio.',
     },
   }
   return cfg[coa.estado]
