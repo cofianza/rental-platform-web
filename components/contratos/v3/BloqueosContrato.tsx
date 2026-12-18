@@ -38,6 +38,7 @@ import {
   trabaAdmiteSeguirSinEl,
 } from '@/lib/frenosSegundoFirmante'
 import { RUTA_DATOS_INMOBILIARIA } from '@/lib/datosArrendador'
+import { useTextoA7 } from '@/components/expedientes/VocabularioA7'
 
 export { COARRENDATARIO_EN_VERIFICACION, SEGUNDO_FIRMANTE_EN_CURSO, avisoPrimaDeTraba, bloqueoOfreceSeguirSinEl, trabaAdmiteSeguirSinEl }
 
@@ -270,6 +271,7 @@ export function BloqueosContrato({
   salidasCanon,
   avisoPrima,
 }: Props) {
+  const vocab = useTextoA7()
   const user = useUsuarioVista()
   const rol = user?.rol
   const puntos: Punto[] = [
@@ -411,7 +413,7 @@ export function BloqueosContrato({
         // Lo del segundo firmante se sigue en su tarjeta, en el resumen del estudio.
         if (enElEstudio) {
           return DE_LAS_PARTES.includes(b.codigo) ? (
-            <p className="text-xs text-gray-600">Su avance se ve en la tarjeta del coarrendatario de este estudio.</p>
+            <p className="text-xs text-gray-600">{vocab('Su avance se ve en la tarjeta del coarrendatario de este estudio.')}</p>
           ) : null
         }
         return (
@@ -506,7 +508,7 @@ export function BloqueosContrato({
               <div className="min-w-0 flex-1 space-y-1.5">
                 <p className="text-sm font-medium text-gray-900">
                   {p.esFaltante && onIrPaso && <span className="font-semibold">Paso {p.paso}: </span>}
-                  {p.texto}
+                  {vocab(p.texto)}
                 </p>
                 {p.razones && p.razones.length > 0 && (
                   <ul className="list-disc space-y-0.5 pl-5 text-sm text-gray-700">

@@ -20,6 +20,7 @@ import { estudioService } from '@/services/estudioService'
 import { useUsuarioVista } from '@/components/expedientes/VerComo'
 import { formatCurrency, formatDate } from '@/lib/constants'
 import type { IEstudio, ITarifaEstudio, ITarifaOverrideInput, ViaAprobacion } from '@/types/estudio'
+import { useTextoA7 } from '@/components/expedientes/VocabularioA7'
 
 const VIA_LABEL: Record<ViaAprobacion, string> = {
   automatica: 'automática',
@@ -42,6 +43,7 @@ function avisarCrc(d: ITarifaEstudio) {
 }
 
 export function TarifaEstudioBlock({ estudio }: { estudio: IEstudio }) {
+  const vocab = useTextoA7()
   const aplica =
     estudio.estado === 'completado' &&
     (estudio.resultado === 'aprobado' || estudio.resultado === 'condicionado')
@@ -119,7 +121,7 @@ export function TarifaEstudioBlock({ estudio }: { estudio: IEstudio }) {
         </div>
       </dl>
       {/* Con precio único (lo dice la API) la tarifa no depende del tipo de aprobación: no se rotula. */}
-      {!t.precio_unico && t.via && <p className="text-xs text-gray-500">Tipo de aprobación: {VIA_LABEL[t.via]}</p>}
+      {!t.precio_unico && t.via && <p className="text-xs text-gray-500">Tipo de aprobación: {vocab(VIA_LABEL[t.via])}</p>}
       {provisional && (
         <p className="text-xs text-gray-500">
           {t.via === 'automatica' && !t.precio_unico

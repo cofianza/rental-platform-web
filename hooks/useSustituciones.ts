@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { ApiClientError } from '@/lib/api'
+import { useVocabularioA7 } from '@/components/expedientes/VocabularioA7'
 import { sustitucionesService } from '@/services/sustitucionesService'
 import { coarrendatarioService, type IInvitarCoarrendatarioInput } from '@/services/coarrendatarioService'
 import type {
@@ -47,6 +48,7 @@ export function useSustituciones(estudioId: string, activo: boolean, version?: u
   const [cargando, setCargando] = useState(activo)
   const [error, setError] = useState(false)
   const [ocupado, setOcupado] = useState(false)
+  const a7 = useVocabularioA7()
 
   // `recarga` vuelve a pedir el estado (tras un cambio o al reintentar).
   const [recarga, setRecarga] = useState(0)
@@ -172,11 +174,13 @@ export function useSustituciones(estudioId: string, activo: boolean, version?: u
   const cargarSolicitante = useCallback(
     async (sustitucionId: string, input: ICargarSolicitanteInput) => {
       const r = await sustitucionesService.cargarSolicitante(estudioId, sustitucionId, input)
-      toast.success(r.enlace_enviado ? `${r.solicitante.nombre} quedó como solicitante. Se le envió su solicitud de autorización.` : `${r.solicitante.nombre} quedó como solicitante. Reenvíele la solicitud de autorización desde el estudio.`)
+      // Con la Adenda 7, sin rol (§4.4 y §4.5): su papel lo dirá su resultado.
+      const entra = a7 ? `${r.solicitante.nombre} entró al estudio.` : `${r.solicitante.nombre} quedó como solicitante.`
+      toast.success(r.enlace_enviado ? `${entra} Se le envió su solicitud de autorización.` : `${entra} Reenvíele la solicitud de autorización desde el estudio.`)
       terminar()
       return r
     },
-    [estudioId, terminar],
+    [estudioId, terminar, a7],
   )
 
   return { estado, cargando, error, ocupado, recargar: cargar, cotizar, crear, retirar, cancelar, cargarPersona, cargarSolicitante }

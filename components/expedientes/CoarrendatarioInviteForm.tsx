@@ -17,6 +17,7 @@
 'use client'
 
 import { useUsuarioVista } from '@/components/expedientes/VerComo'
+import { useTextoA7, useVocabularioA7 } from './VocabularioA7'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { PhoneInput } from '@/components/ui/PhoneInput'
@@ -123,10 +124,14 @@ export function CoarrendatarioInviteForm({
   enModal,
 }: CoarrendatarioInviteFormProps) {
   const esGestor = audience === 'gestor'
+  // Adenda 7 §4.4: a quien gestiona, con la adenda, «segundo firmante» y «arrendatario» (solo al mostrar).
+  const t = useTextoA7()
+  const a7 = useVocabularioA7()
+  const coa = t('coarrendatario')
   // Qué es el coarrendatario (revisión 11-nov, D3): texto neutral, porque con la Adenda 5 el invitado puede quedar
   // como arrendatario del contrato; tampoco es por fuerza quien vive en el inmueble.
   const noEsFiador = esGestor
-    ? 'No es fiador ni necesita finca raíz: firma el contrato con el titular y los dos responden solidariamente por todas las obligaciones del contrato.'
+    ? t('No es fiador ni necesita finca raíz: firma el contrato con el titular y los dos responden solidariamente por todas las obligaciones del contrato.')
     : 'No es fiador ni necesita finca raíz: firma el contrato con usted y los dos responden solidariamente por todas las obligaciones del contrato.'
   // Cofianza (también con «ver como» apagado) conserva su texto y su botón de siempre.
   const interno = esRolInterno(useUsuarioVista()?.rol)
@@ -231,7 +236,7 @@ export function CoarrendatarioInviteForm({
               : personaNueva
               ? 'Cargue a la persona nueva'
               : esGestor
-              ? 'Invite a un coarrendatario'
+              ? t('Invite a un coarrendatario')
               : conCondicion
                 ? 'Invite a su coarrendatario'
                 : 'Puede sumar un coarrendatario (opcional)'}
@@ -249,38 +254,39 @@ export function CoarrendatarioInviteForm({
               condicion?.obligatoria ? mensajeCondicionCoarrendatario(condicion) : `Está cerca. ${mensajeCondicionCoarrendatario(condicion ?? {})}`
             ) : aprobado ? (
               <>
-                {esGestor ? 'El estudio quedó aprobado y el solicitante puede firmar solo. ' : 'Su estudio fue aprobado y puede firmar solo. '}
+                {esGestor ? t('El estudio quedó aprobado y el solicitante puede firmar solo. ') : 'Su estudio fue aprobado y puede firmar solo. '}
                 {beneficioPrima ? 'Si antes del contrato suma a un ' : 'Antes del contrato puede sumar a un '}
-                <strong>coarrendatario</strong>
-                {beneficioPrima ? `, ${beneficioPrima}` : ''}; la evaluación del coarrendatario no tiene costo adicional.{' '}
+                <strong>{coa}</strong>
+                {beneficioPrima ? `, ${beneficioPrima}` : ''}{/* Adenda 7 §4.2: desde la tercera persona consultada hay cobro; el valor lo avisa la API antes de cargarla. */}
+                {a7 ? '.' : '; la evaluación del coarrendatario no tiene costo adicional.'}{' '}
                 <strong>{noEsFiador}</strong>
               </>
             ) : esGestor && antesDeLaDecision ? (
               <>
-                Puede agregar a un <strong>coarrendatario</strong> al estudio. Cada uno se consulta apenas autoriza (con el
+                Puede agregar a un <strong>{coa}</strong> al estudio. Cada uno se consulta apenas autoriza (con el
                 estudio pagado), y el estudio se decide con los dos. <strong>{noEsFiador}</strong>
               </>
             ) : esGestor && condicionGestor && !interno ? (
               <>
-                Para seguir con el estudio en el plazo falta un <strong>coarrendatario</strong>. La persona puede agregarlo desde su
+                Para seguir con el estudio en el plazo falta un <strong>{coa}</strong>. La persona puede agregarlo desde su
                 enlace, o usted puede invitarlo aquí: se evalúa a ambos y el estudio se decide con los dos.{' '}
                 <strong>{noEsFiador}</strong>
               </>
             ) : esGestor && interno ? (
               <>
-                El estudio quedó condicionado. Puede invitar a un <strong>coarrendatario</strong>: se evalúa a ambos y el
+                El estudio quedó condicionado. Puede invitar a un <strong>{coa}</strong>: se evalúa a ambos y el
                 estudio se decide con los dos. <strong>{noEsFiador}</strong>
               </>
             ) : esGestor ? (
               <>
                 El estudio está en revisión de Cofianza y no tiene que hacer nada para que avance. Si quiere reforzar el
-                caso, puede invitar a un <strong>coarrendatario</strong>: se evalúa a ambos y el estudio se decide con los
+                caso, puede invitar a un <strong>{coa}</strong>: se evalúa a ambos y el estudio se decide con los
                 dos. <strong>{noEsFiador}</strong>
               </>
             ) : (
               <>
                 Su estudio está en revisión con un analista de Cofianza; no tiene que hacer
-                nada para que avance. Si quiere reforzar su caso, invite a un <strong>coarrendatario</strong>: se evalúa a
+                nada para que avance. Si quiere reforzar su caso, invite a un <strong>{coa}</strong>: se evalúa a
                 los dos y el estudio se decide con ambos. <strong>{noEsFiador}</strong>
               </>
             )}
@@ -332,7 +338,7 @@ export function CoarrendatarioInviteForm({
               : 'inline-flex min-h-10 items-center gap-2 px-4 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500'
           }
         >
-          {agrega ? 'Cargar al segundo firmante' : personaNueva ? 'Cargar a la persona nueva' : botonPrincipal ? 'Agregar coarrendatario' : 'Invitar a un coarrendatario'}
+          {agrega ? 'Cargar al segundo firmante' : personaNueva ? 'Cargar a la persona nueva' : t(botonPrincipal ? 'Agregar coarrendatario' : 'Invitar a un coarrendatario')}
           <IconArrowRight size={16} aria-hidden="true" />
         </button>
       ) : (
@@ -343,7 +349,7 @@ export function CoarrendatarioInviteForm({
               : initial?.nombre
               ? `Ya nos contó de ${initial.nombre}: complete sus datos y envíele la invitación.`
               : esGestor
-                ? 'Escriba los datos del coarrendatario. Le enviaremos una invitación a su correo para que acepte y autorice su evaluación crediticia.'
+                ? t('Escriba los datos del coarrendatario. Le enviaremos una invitación a su correo para que acepte y autorice su evaluación crediticia.')
                 : 'Escriba los datos de la persona. Le enviaremos una invitación a su correo para que acepte y autorice su evaluación crediticia.'}
             {' '}Todos los campos son obligatorios.
           </p>

@@ -30,6 +30,7 @@ import { Skeleton, SkeletonText } from '@/components/ui/Skeleton'
 import { VerBiometria } from '@/components/expedientes/VerBiometria'
 import { esTextoV3 } from '@/lib/autorizacionV3'
 import { documentoAlCambiarTipo, documentoAlEscribir, tecladoDocumento } from '@/lib/documentoIdentidad'
+import { useTextoA7 } from '@/components/expedientes/VocabularioA7'
 
 interface AutorizacionSectionProps {
   expedienteId: string
@@ -101,6 +102,7 @@ export function AutorizacionSection({
   expedienteEstado,
 }: AutorizacionSectionProps) {
   // Con el estudio cerrado o rechazado no se reenvía ni se corrige (la API lo rechaza).
+  const vocab = useTextoA7()
   const soloLectura = soloLecturaProp || expedienteEstado === 'cerrado' || expedienteEstado === 'rechazado'
   // Refresco en sitio cuando el detalle del estudio recarga.
   const version = useRefrescoExpediente()
@@ -335,7 +337,7 @@ export function AutorizacionSection({
           </div>
           <div className="flex items-center justify-between gap-2">
             <p className="text-[11px] text-gray-500">
-              Al enviar, el contacto corregido se guarda también en los datos del solicitante.
+              {vocab('Al enviar, el contacto corregido se guarda también en los datos del solicitante.')}
             </p>
             <button
               type="button"
@@ -620,7 +622,7 @@ export function AutorizacionSection({
             </p>
             <p className="text-xs text-amber-700">
               Reportado el {formatDate(perfil.identidad_reporte_en)}. El enlace se detuvo y no se consultó
-              ninguna central de riesgo. Corrija los datos del solicitante y envíe un enlace nuevo.
+              ninguna central de riesgo. Corrija los datos {vocab('del solicitante')} y envíe un enlace nuevo.
             </p>
             {perfil.identidad_reporte_detalle && (
               <p className="text-xs italic text-amber-700">«{perfil.identidad_reporte_detalle}»</p>

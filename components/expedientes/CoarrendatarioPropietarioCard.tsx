@@ -50,6 +50,7 @@ import { textoVisible, esRolInterno, tipoFallo } from './textoVisible'
 import { CONTACTO_COFIANZA_TEXTO } from './ContactoCofianzaInline'
 import { sinEscribanos } from './ContratoSegundoFirmanteAviso'
 import { textoHabitara } from '@/lib/habitara'
+import { useTextoA7, useVocabularioA7 } from './VocabularioA7'
 
 interface CoarrendatarioPropietarioCardProps {
   expedienteId: string
@@ -128,6 +129,11 @@ export function CoarrendatarioPropietarioCard({
   const cierre = cierreProp !== undefined ? cierreProp : cierreDelEstudio(expedienteEstado)
   // Refresco en sitio cuando el detalle del estudio recarga.
   const version = useRefrescoExpediente()
+  // Adenda 7 §4.4: `vocabularioA7` es la pantalla de resultado (palabras y forma); el detalle de siempre trae solo
+  // las palabras por su proveedor (VocabularioA7).
+  const a7Detalle = useVocabularioA7()
+  const palabras = vocabularioA7 || a7Detalle
+  const t = useTextoA7()
   const [coa, setCoa] = useState<ICoarrendatario | null>(null)
   const [loading, setLoading] = useState(true)
   // Primera carga fallida: sin esto se ofrecía invitar aunque ya hubiera uno.
@@ -247,7 +253,7 @@ export function CoarrendatarioPropietarioCard({
   if (!coa && errorCarga) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-4">
-        <p className="text-sm text-red-700">{vocabularioA7 ? 'No pudimos cargar al segundo firmante de este estudio.' : 'No pudimos cargar el coarrendatario de este estudio.'}</p>
+        <p className="text-sm text-red-700">{palabras ? 'No pudimos cargar al segundo firmante de este estudio.' : 'No pudimos cargar el coarrendatario de este estudio.'}</p>
         <button
           type="button"
           onClick={() => void fetchCoa()}
@@ -269,7 +275,7 @@ export function CoarrendatarioPropietarioCard({
         <div role="status" className="flex items-start gap-3 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700 sm:p-5">
           <IconInfo size={18} className="mt-0.5 shrink-0 text-gray-500" aria-hidden="true" />
           <div className="min-w-0">
-            <p className="font-semibold text-gray-900">{vocabularioA7 ? 'Segundo firmante' : 'Segundo firmante (coarrendatario)'}</p>
+            <p className="font-semibold text-gray-900">{palabras ? 'Segundo firmante' : 'Segundo firmante (coarrendatario)'}</p>
             <p className="mt-0.5">
               {vocabularioA7
                 ? 'Se agrega desde las opciones de esta pantalla, donde verá el valor de su consulta antes de confirmar.'
@@ -286,7 +292,7 @@ export function CoarrendatarioPropietarioCard({
         <div role="status" className="flex items-start gap-3 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700 sm:p-5">
           <IconInfo size={18} className="mt-0.5 shrink-0 text-gray-500" aria-hidden="true" />
           <div className="min-w-0">
-            <p className="font-semibold text-gray-900">{vocabularioA7 ? 'Segundo firmante' : 'Segundo firmante (coarrendatario)'}</p>
+            <p className="font-semibold text-gray-900">{palabras ? 'Segundo firmante' : 'Segundo firmante (coarrendatario)'}</p>
             <p className="mt-0.5">{motivoCanal}</p>
           </div>
         </div>
@@ -358,16 +364,16 @@ export function CoarrendatarioPropietarioCard({
   // §4.4: con la Adenda 7 el titular se llama «Arrendatario» y no se dice cómo se presentó la persona.
   // Sin papel (p. ej. en verificación), con la Adenda 7 igual se dice su rol, como en la otra rama del título.
   const papel = personaA5d
-    ? vocabularioA7 && personaA5d.papel === 'titular'
+    ? palabras && personaA5d.papel === 'titular'
       ? 'Arrendatario'
-      : (papelEnElEstudio(personaA5d) ?? (vocabularioA7 ? 'Segundo firmante' : null))
+      : (papelEnElEstudio(personaA5d) ?? (palabras ? 'Segundo firmante' : null))
     : null
   // §4.4: cada rol solo con «Aprobado» o «No aprobado»; las etiquetas de la API que no aprueban se dicen así.
   const insigniaApi = personaA5d ? insigniaPersona(personaA5d) : null
-  const insignia = vocabularioA7 && insigniaApi && NO_APROBADO_A7.includes(insigniaApi.trim().toLocaleLowerCase('es-CO')) ? 'No aprobado' : insigniaApi
-  const sePresento = personaA5d && !vocabularioA7 ? comoSePresento(personaA5d, true) : null
-  const rotulo = vocabularioA7 ? 'Segundo firmante' : 'Coarrendatario'
-  const ayuda = vocabularioA7 ? AYUDA.segundoFirmanteA7 : AYUDA.coarrendatario
+  const insignia = palabras && insigniaApi && NO_APROBADO_A7.includes(insigniaApi.trim().toLocaleLowerCase('es-CO')) ? 'No aprobado' : insigniaApi
+  const sePresento = personaA5d && !palabras ? comoSePresento(personaA5d, true) : null
+  const rotulo = palabras ? 'Segundo firmante' : 'Coarrendatario'
+  const ayuda = palabras ? AYUDA.segundoFirmanteA7 : AYUDA.coarrendatario
   const externo = !esRolInterno(userRol)
 
   return (
@@ -390,12 +396,12 @@ export function CoarrendatarioPropietarioCard({
             </span>
           ) : (
             <span className="relative inline-flex flex-wrap items-center gap-x-1.5">
-              <span>{rotulo}: {estado.label}</span>
+              <span>{rotulo}: {t(estado.label)}</span>
               <InfoTip texto={ayuda} lado="derecha" anclada />
             </span>
           )
         }
-        descripcion={<p>{personaA5d ? personaA5d.texto : estado.mensaje}</p>}
+        descripcion={<p>{personaA5d ? personaA5d.texto : t(estado.mensaje)}</p>}
       >
         {/* Canal del propietario directo con un coarrendatario todavía en curso: la invitación ya no se puede
             aceptar y su evaluación no entra al contrato. Se dice por qué. */}
@@ -439,7 +445,7 @@ export function CoarrendatarioPropietarioCard({
                 )}
                 {textoVisible(estudioTerminado.observaciones, { externo }) && (
                   <p className="whitespace-pre-wrap text-gray-600">
-                    {textoVisible(estudioTerminado.observaciones, { externo })}
+                    {t(textoVisible(estudioTerminado.observaciones, { externo }))}
                   </p>
                 )}
               </div>
@@ -466,7 +472,7 @@ export function CoarrendatarioPropietarioCard({
               expedienteId={expedienteId}
               coa={coa}
               reaperturaAbierta={reaperturaAbierta}
-              vocabularioA7={vocabularioA7}
+              vocabularioA7={palabras}
               onCambio={() => {
                 void fetchCoa()
                 // Reenviar o cancelar mueve el turno del estudio (y, con la reapertura abierta, lo devuelve a
