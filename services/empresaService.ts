@@ -18,6 +18,10 @@ export interface EmpresaInfo {
   firmanteDocumento: string
   firmanteEmail: string
   firmanteCelular: string
+  /** Cuenta para pagar la tarifa mensual por transferencia. '' = sin configurar. */
+  pagoBanco: string
+  pagoTipoCuenta: '' | 'ahorros' | 'corriente'
+  pagoNumeroCuenta: string
 }
 
 export async function getEmpresa(): Promise<EmpresaInfo> {

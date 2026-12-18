@@ -1,6 +1,7 @@
 /**
  * Datos de la empresa (Cofianza) — edición por el administrador.
- * Nombre, NIT, dirección, teléfono, email y web. La vigencia del resultado NO se
+ * Nombre, NIT, dirección, teléfono, email y web, el firmante del acta de migración
+ * y la cuenta para pagar la tarifa mensual por transferencia. La vigencia del resultado NO se
  * edita aquí: es DIAS_VIGENCIA_RESULTADO (VIGENCIA_CRC_DIAS, la de los resultados anteriores) en /admin/calibracion.
  * Estos datos alimentan los certificados de estudio y la firma de Cofianza.
  */
@@ -33,7 +34,13 @@ const CAMPOS: Array<{ key: keyof EmpresaInfo; label: string; type?: string; help
     required: true,
     help: 'Obligatorio. A este WhatsApp le llega el enlace para que Cofianza firme el contrato. Debe ser un número real con código de país (ej. +57…) y distinto al del arrendatario y el arrendador.',
   },
-  { key: 'email', label: 'Correo', type: 'email', required: true, help: 'Correo de Cofianza para la firma y los certificados.' },
+  {
+    key: 'email',
+    label: 'Correo',
+    type: 'email',
+    required: true,
+    help: 'Correo de Cofianza para la firma, los certificados y los comprobantes de pago de la tarifa mensual.',
+  },
   { key: 'website', label: 'Sitio web' },
 ]
 
@@ -42,6 +49,7 @@ const CAMPOS: Array<{ key: keyof EmpresaInfo; label: string; type?: string; help
 type Errores = Partial<Record<keyof EmpresaInfo, string>>
 
 const FIRMANTE_KEYS = ['firmanteNombre', 'firmanteTipoDocumento', 'firmanteDocumento', 'firmanteEmail', 'firmanteCelular'] as const
+const PAGO_KEYS = ['pagoBanco', 'pagoTipoCuenta', 'pagoNumeroCuenta'] as const
 
 export default function EmpresaPage() {
   const esAdmin = useAuthStore((s) => s.user?.rol === 'administrador')
@@ -107,6 +115,21 @@ export default function EmpresaPage() {
     if (firmante.firmanteEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(firmante.firmanteEmail)) {
       nuevos.firmanteEmail = 'Correo no válido.'
     }
+    // Cuenta para la tarifa mensual: todo o nada (sin los tres datos no se muestra en ningún lado).
+    const pago = {
+      pagoBanco: (form.pagoBanco ?? '').trim(),
+      pagoTipoCuenta: form.pagoTipoCuenta ?? '',
+      pagoNumeroCuenta: (form.pagoNumeroCuenta ?? '').trim(),
+    }
+    const pagoLlenos = Object.values(pago).filter(Boolean).length
+    if (pagoLlenos > 0 && pagoLlenos < PAGO_KEYS.length) {
+      for (const k of PAGO_KEYS) {
+        if (!pago[k]) nuevos[k] = 'Falta este dato (o deje vacíos los tres de la cuenta).'
+      }
+    }
+    if (pago.pagoNumeroCuenta && !/^[0-9 -]+$/.test(pago.pagoNumeroCuenta)) {
+      nuevos.pagoNumeroCuenta = 'El número de cuenta solo lleva números, espacios o guiones.'
+    }
     setErrores(nuevos)
     if (Object.keys(nuevos).length > 0) {
       toast.error('Revise los campos marcados en rojo.')
@@ -117,7 +140,7 @@ export default function EmpresaPage() {
       // Solo los campos de esta pantalla: `certificateValidityDays` ya no se
       // edita aquí (vive en /admin/calibracion) y no se reenvía para no pisarlo.
       const { name, nit, address, email, website } = form
-      const updated = await updateEmpresa({ name, nit, address, phone, email, website, ...firmante })
+      const updated = await updateEmpresa({ name, nit, address, phone, email, website, ...firmante, ...pago })
       setForm(updated)
       void useFirmantePendienteStore.getState().cargar() // el aviso y el punto del menú se apagan al guardar
       toast.success('Datos de la empresa actualizados')
@@ -275,6 +298,66 @@ export default function EmpresaPage() {
               placeholder="300 123 4567"
               error={errores.firmanteCelular}
             />
+          </div>
+
+          <div className="border-t border-gray-100 pt-4 space-y-4">
+            <div>
+              <h2 className="text-sm font-semibold text-primary-700">Cuenta para pagos por transferencia</h2>
+              <p className="text-xs text-gray-500 mt-1">
+                Cuenta a la que las inmobiliarias transfieren la tarifa mensual. Sale en la cuenta de cobro (PDF), en el aviso
+                de cuenta emitida, en los recordatorios de pago y en la pestaña «Cuentas de cobro Cofianza». La cuenta sale a
+                nombre de la razón social y el NIT de arriba, y el comprobante se pide al correo de arriba. Si deja vacíos los
+                tres datos, no se muestra.
+              </p>
+            </div>
+            <div>
+              <label htmlFor="empresa-pagoBanco" className="block text-sm font-medium text-gray-700 mb-1">
+                Banco
+              </label>
+              <input
+                id="empresa-pagoBanco"
+                maxLength={100}
+                value={form.pagoBanco ?? ''}
+                onChange={(e) => setCampo('pagoBanco', e.target.value)}
+                aria-invalid={!!errores.pagoBanco}
+                className={inputCls('pagoBanco')}
+              />
+              {errorDe('pagoBanco')}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="empresa-pagoTipoCuenta" className="block text-sm font-medium text-gray-700 mb-1">
+                  Tipo de cuenta
+                </label>
+                <select
+                  id="empresa-pagoTipoCuenta"
+                  value={form.pagoTipoCuenta ?? ''}
+                  onChange={(e) => setCampo('pagoTipoCuenta', e.target.value)}
+                  aria-invalid={!!errores.pagoTipoCuenta}
+                  className={inputCls('pagoTipoCuenta')}
+                >
+                  <option value="">Seleccione…</option>
+                  <option value="ahorros">Ahorros</option>
+                  <option value="corriente">Corriente</option>
+                </select>
+                {errorDe('pagoTipoCuenta')}
+              </div>
+              <div>
+                <label htmlFor="empresa-pagoNumeroCuenta" className="block text-sm font-medium text-gray-700 mb-1">
+                  Número de cuenta
+                </label>
+                <input
+                  id="empresa-pagoNumeroCuenta"
+                  inputMode="numeric"
+                  maxLength={30}
+                  value={form.pagoNumeroCuenta ?? ''}
+                  onChange={(e) => setCampo('pagoNumeroCuenta', e.target.value)}
+                  aria-invalid={!!errores.pagoNumeroCuenta}
+                  className={inputCls('pagoNumeroCuenta')}
+                />
+                {errorDe('pagoNumeroCuenta')}
+              </div>
+            </div>
           </div>
 
           <div className="pt-2">

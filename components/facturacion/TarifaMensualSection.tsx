@@ -7,8 +7,9 @@
  * la cuenta pero no en la factura.
  *
  * Los titulares de la inmobiliaria (B8) ven aquí sus «Cuentas de cobro
- * Cofianza»: lista, detalle, PDF de la factura, «no recaudada» en Trasladada y
- * el aviso de datos fiscales faltantes. La API filtra por su organización.
+ * Cofianza»: lista, detalle, PDF de la factura, «no recaudada» en Trasladada,
+ * el aviso de datos fiscales faltantes y la cuenta de Cofianza a la que se
+ * transfiere (si el administrador la configuró). La API filtra por su organización.
  */
 
 'use client'
@@ -21,10 +22,12 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { MotivoDialog } from '@/components/ui/MotivoDialog'
 import {
   IconAlertTriangle,
+  IconBank,
   IconCalendar,
   IconCheck,
   IconChevronDown,
   IconChevronRight,
+  IconCopy,
   IconDownload,
   IconFileText,
   IconLoader,
@@ -44,11 +47,11 @@ import {
 } from '@/lib/tarifaCobro'
 import { hoyBogota } from '@/hooks/useContratoV3'
 import { SkeletonTable, SkeletonText } from '@/components/ui/Skeleton'
-import { useCuentaCobro, useCuentasCobro } from '@/hooks/useTarifaCobro'
+import { useCuentaCobro, useCuentasCobro, useDatosPagoTarifa } from '@/hooks/useTarifaCobro'
 import { tarifaCobroService } from '@/services/tarifaCobroService'
 import { facturacionService } from '@/services/facturacionService'
 import { useAuthStore } from '@/stores/auth.store'
-import type { ICuentaCobro, ICuentaCobroDetalle, ILineaCobro, SituacionCuenta } from '@/types/tarifaCobro'
+import type { ICuentaCobro, ICuentaCobroDetalle, IDatosTransferencia, ILineaCobro, SituacionCuenta } from '@/types/tarifaCobro'
 import { RUTA_DATOS_INMOBILIARIA } from '@/lib/datosArrendador'
 
 const mesTexto = (periodo: string) =>
@@ -80,6 +83,7 @@ export function TarifaMensualSection() {
   const rol = useAuthStore((s) => s.user?.rol)
   // La pestaña solo se le muestra al titular; la API también lo exige.
   const titular = rol === 'inmobiliaria'
+  const datosPago = useDatosPagoTarifa(titular)
   const [mes, setMes] = useState('') // AAAA-MM del <input type="month">
   const periodo = mes ? `${mes}-01` : ''
   const { cuentas: todas, cargando, error, recargar } = useCuentasCobro(periodo)
@@ -173,6 +177,7 @@ export function TarifaMensualSection() {
         </div>
         {!titular && <CalendarioCobro />}
         {titular && todas.length > 0 && <ProximaCuenta />}
+        {titular && cuentas.length > 0 && datosPago && <ComoPagar datos={datosPago} />}
         {titular && porSituacion.bloqueada_fiscal > 0 && <AvisoDatosFiscales />}
       </div>
 
@@ -449,6 +454,11 @@ function DetalleCuenta({ id, rol, onCambio }: { id: string; rol: string | undefi
             <IconDownload size={14} />
             PDF de la factura
           </button>
+        )}
+        {cuenta.referencia && cuenta.estado === 'emitida' && (
+          <span className="text-xs text-gray-600">
+            Referencia para el pago: <span className="font-medium tabular-nums text-gray-900">{cuenta.referencia}</span>
+          </span>
         )}
         {cuenta.cliente_nit && (
           <span className="text-xs text-gray-500">
@@ -771,6 +781,50 @@ function ProximaCuenta() {
         {formatDate(siguiente.vence)}. Cada cuenta cobra por adelantado la tarifa de su mes.
       </span>
     </p>
+  )
+}
+
+/** Para el titular: la cuenta de Cofianza a la que transfiere y adónde manda el comprobante. */
+function ComoPagar({ datos }: { datos: IDatosTransferencia }) {
+  const copiar = async () => {
+    try {
+      // Solo los dígitos: algunas apps de bancos no aceptan guiones ni espacios al pegar.
+      await navigator.clipboard.writeText(datos.numero_cuenta.replace(/\D/g, ''))
+      toast.success('Número de cuenta copiado')
+    } catch {
+      toast.error('No se pudo copiar el número de cuenta')
+    }
+  }
+  return (
+    <div className="text-sm text-gray-700 bg-primary-50 border border-primary-100 rounded-lg px-3 py-2.5">
+      <p className="flex items-center gap-1.5 font-medium text-primary-800">
+        <IconBank size={16} className="shrink-0" />
+        Cómo pagar
+      </p>
+      <p className="mt-1">
+        Transfiera a <span className="font-medium">{datos.banco}</span>,{' '}
+        {datos.tipo_cuenta === 'ahorros' ? 'cuenta de ahorros' : 'cuenta corriente'} N.°{' '}
+        <span className="font-medium tabular-nums break-all">{datos.numero_cuenta}</span>, a nombre de {datos.titular} (NIT{' '}
+        {datos.nit}).
+        {datos.correo && (
+          <>
+            {' '}Envíe el comprobante a{' '}
+            <a href={`mailto:${datos.correo}`} className="font-medium text-primary-700 underline break-all">
+              {datos.correo}
+            </a>{' '}
+            indicando la referencia de la cuenta que paga (aparece al abrir cada cuenta y en «Descargar cuenta de cobro»).
+          </>
+        )}
+      </p>
+      <button
+        type="button"
+        onClick={copiar}
+        className="mt-1 inline-flex min-h-10 items-center gap-1.5 text-xs font-medium text-primary-700 hover:text-primary-800"
+      >
+        <IconCopy size={14} />
+        Copiar número de cuenta
+      </button>
+    </div>
   )
 }
 

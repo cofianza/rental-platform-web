@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { tarifaCobroService } from '@/services/tarifaCobroService'
-import type { ICobroDeContrato, ICuentaCobro, ICuentaCobroDetalle } from '@/types/tarifaCobro'
+import type { ICobroDeContrato, ICuentaCobro, ICuentaCobroDetalle, IDatosTransferencia } from '@/types/tarifaCobro'
 
 function useCarga<T>(cargar: (() => Promise<T>) | null) {
   const [data, setData] = useState<T | null>(null)
@@ -52,4 +52,24 @@ export function useCobroDeContrato(contratoId: string | null) {
   const cargar = useCallback(() => tarifaCobroService.cobroDeContrato(contratoId!), [contratoId])
   const { data, recargar } = useCarga<ICobroDeContrato>(contratoId ? cargar : null)
   return { cobro: contratoId ? data : null, recargar }
+}
+
+/**
+ * Cuenta de Cofianza para pagar por transferencia (titular de la inmobiliaria).
+ * Si no se puede leer, no se muestra (la cuenta de cobro en PDF la trae igual).
+ */
+export function useDatosPagoTarifa(activo: boolean) {
+  const cargar = useCallback(() => tarifaCobroService.datosPago(), [])
+  const { data } = useCarga<IDatosTransferencia | null>(activo ? cargar : null)
+  return activo ? data : null
+}
+
+/**
+ * Las cuentas del titular para el aviso del Inicio («Tiene un pago pendiente con Cofianza»).
+ * null mientras carga, sin titular o si la lectura falla (el aviso no se muestra).
+ */
+export function usePagosCofianzaPendientes(activo: boolean) {
+  const cargar = useCallback(() => tarifaCobroService.listarCuentas(), [])
+  const { data } = useCarga<ICuentaCobro[]>(activo ? cargar : null)
+  return activo ? data : null
 }
