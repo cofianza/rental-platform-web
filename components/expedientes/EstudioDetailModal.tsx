@@ -341,7 +341,7 @@ export function EstudioDetailModal({ isOpen, onClose, estudio: initialEstudio, r
       isOpen={isOpen}
       onClose={onClose}
       title="Detalle de la evaluación"
-      size="lg"
+      size="xl"
       closeOnBackdrop
       footer={
         <ModalAcciones>
