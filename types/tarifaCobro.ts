@@ -43,6 +43,8 @@ export interface ICuentaCobro {
   saldo_cop: number | null
   lineas_n: number
   nota_credito_pendiente: boolean
+  /** La referencia que se indica al pagar (CC-AAAAMM-XXXXXXXX); ausente con la API anterior. */
+  referencia?: string
 }
 
 export interface ILineaCobro {
@@ -82,6 +84,20 @@ export interface IDatosPagoTarifa {
   referencia: string
   /** AAAA-MM-DD */
   fecha: string
+}
+
+/**
+ * Cuenta de Cofianza para pagar la tarifa por transferencia (GET /tarifa-cobro/datos-pago).
+ * La escribe el administrador en Configuración → Empresa; null = sin configurar.
+ */
+export interface IDatosTransferencia {
+  banco: string
+  tipo_cuenta: 'ahorros' | 'corriente'
+  numero_cuenta: string
+  titular: string
+  nit: string
+  /** Adonde se envía el comprobante. */
+  correo: string | null
 }
 
 /** Lo que la ficha del contrato necesita del cobro de la tarifa (GET /tarifa-cobro/contratos/:id/cobro). */

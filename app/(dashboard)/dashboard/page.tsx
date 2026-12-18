@@ -32,6 +32,7 @@ import type { DashboardSummary, ExpedientePorEstado } from '@/services/dashboard
 import type { IExpediente } from '@/types/expediente'
 import { AccionesPendientesWidget } from '@/components/dashboard/AccionesPendientesWidget'
 import { TareasInicio } from '@/components/dashboard/TareasInicio'
+import { PagosCofianzaAviso } from '@/components/dashboard/PagosCofianzaAviso'
 import { OficinaVirtualHero } from '@/components/dashboard/OficinaVirtualHero'
 import { MisInmueblesPropietario } from '@/components/dashboard/MisInmueblesPropietario'
 import { NotaApelacion } from '@/components/expedientes/NotaApelacion'
@@ -227,6 +228,8 @@ export default function DashboardPage() {
       <div className="space-y-6">
         {/* El h1 de la página es el de los pendientes: va primero (los primeros pasos y la franja llevan h2). */}
         <TareasInicio />
+        {/* Lo que el titular le debe a Cofianza por la tarifa mensual, con el camino directo para pagarlo. */}
+        <PagosCofianzaAviso />
         <PrimerosPasosWidget />
         <OficinaVirtualHero />
       </div>
