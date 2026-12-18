@@ -49,6 +49,7 @@ import { PerfilDetalleModal } from '@/components/dashboard/secciones/PerfilDetal
 import { dashboardService } from '@/services/dashboardService'
 import { userService } from '@/services/userService'
 import { ApiClientError } from '@/lib/api'
+import { normalizarTexto } from '@/lib/filtrosExpedientes'
 import type { IUserFormData, IUserProfile, UserRole } from '@/types/user'
 
 // Forma común de fila (InmobiliariaRow y PropietarioRow encajan).
@@ -161,7 +162,7 @@ export function GestionPerfilesPage({ rol }: Props) {
   }, [rows])
 
   const filtrados = useMemo(() => {
-    const q = busqueda.trim().toLowerCase()
+    const q = normalizarTexto(busqueda)
     // El teléfono se compara sin espacios ni signos: «3001234567» encuentra «+57 300 123 4567».
     const qDigitos = q.replace(/\D/g, '')
     // Solo una búsqueda hecha de números se compara con el teléfono: «Torre 2024» no trae teléfonos con 2024.
@@ -170,10 +171,13 @@ export function GestionPerfilesPage({ rol }: Props) {
       if (estado !== 'todos' && r.estado !== estado) return false
       if (ciudad !== 'todas' && r.ciudad !== ciudad) return false
       if (q) {
-        const texto = [r.nombre, r.nit, r.cedula, r.contacto].filter(Boolean).join(' ').toLowerCase()
-        const enTelefono =
-          esNumero && qDigitos.length >= 3 && (r.telefono ?? '').replace(/\D/g, '').includes(qDigitos)
-        if (!texto.includes(q) && !enTelefono) return false
+        const texto = normalizarTexto([r.nombre, r.nit, r.cedula, r.contacto].filter(Boolean).join(' '))
+        // Sin tildes («gomez» encuentra «Gómez»); NIT, cédula y teléfono también por sus dígitos.
+        const enNumeros =
+          esNumero &&
+          qDigitos.length >= 3 &&
+          [r.nit, r.cedula, r.telefono].some((v) => (v ?? '').replace(/\D/g, '').includes(qDigitos))
+        if (!texto.includes(q) && !enNumeros) return false
       }
       return true
     })
