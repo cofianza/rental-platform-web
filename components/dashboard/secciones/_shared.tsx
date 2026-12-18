@@ -401,7 +401,8 @@ export function Tabla({
   sticky = false,
   density = 'normal',
 }: {
-  head: string[]
+  /** Texto de cada columna; un nodo sirve para un encabezado solo para lector de pantalla. */
+  head: React.ReactNode[]
   children: React.ReactNode
   /** Filas alternas con fondo tenue (mejora legibilidad en tablas anchas). */
   zebra?: boolean
