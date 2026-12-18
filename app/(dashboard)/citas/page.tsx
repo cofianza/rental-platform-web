@@ -1,5 +1,5 @@
 /**
- * Panel /citas — kanban de visitas para propietario/inmobiliaria.
+ * Panel /citas — tablero de visitas para propietario/inmobiliaria (columnas con mucho ancho, secciones apiladas sin él).
  * Mismo backend endpoint sirve a admin/operador sin discriminación.
  * Solicitante NO accede: queda filtrado desde NAV_ITEMS.requiredRoles en Sidebar.
  */
@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { PageHeader, EmptyState } from '@/components/ui'
-import { IconCalendar, IconRefresh } from '@/components/icons'
+import { IconCalendar, IconRefresh, IconX } from '@/components/icons'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useAuthStore } from '@/stores/auth.store'
@@ -20,7 +20,7 @@ import { pagoEstudioService } from '@/services/pagoEstudioService'
 import type { EstadoCita } from '@/types/cita'
 
 /**
- * Columnas del kanban. 'sin_estudio' es virtual (no es un EstadoCita real):
+ * Columnas del tablero. 'sin_estudio' es virtual (no es un EstadoCita real):
  * agrupa citas realizadas cuyo expediente quedo con estudio_rechazado=true
  * tras la decision del propietario de no proceder.
  */
@@ -55,7 +55,7 @@ export default function CitasPage() {
   const [pagoEstudioByExp, setPagoEstudioByExp] = useState<Record<string, string | null>>({})
   // Estudios cuyo pago ya se pidió: cada confirmar/cancelar refresca la lista y
   // antes volvía a pedir el pago de TODAS las realizadas (hasta 50 peticiones
-  // por clic). «Refrescar» lo vacía para traer el estado al día.
+  // por clic). «Actualizar» lo vacía para traer el estado al día.
   const pagoPedidoRef = useRef<Set<string>>(new Set())
 
   // Llega desde el widget con #cita-<id>: el navegador no puede saltar solo
@@ -163,13 +163,14 @@ export default function CitasPage() {
   }, [citas])
 
   const totalCitas = citas.length
+  const estadosVacios = COLUMNAS.filter((e) => citasPorEstado[e].length === 0)
   const hasActiveFilters = Boolean(
     filters.estado || filters.fecha_desde || filters.fecha_hasta || filters.inmueble_id,
   )
 
   if (!isInitialized) {
     return (
-      <div className="space-y-6">
+      <div className="@container space-y-6">
         <PageHeader title="Visitas" subtitle="Gestione las visitas a sus inmuebles" />
         <Skeleton className="h-20 w-full rounded-lg" />
         <TableroSkeleton />
@@ -177,14 +178,36 @@ export default function CitasPage() {
     )
   }
 
-  return (
-    <div className="space-y-6">
-      <PageHeader title="Visitas" subtitle="Gestione las visitas a sus inmuebles" />
+  const actualizar = () => {
+    pagoPedidoRef.current.clear()
+    refetch()
+  }
 
-      {/* Filtros */}
+  return (
+    // @container: los filtros y el tablero se acomodan al ancho que le queda a la vista (con el menú lateral abierto o
+    // con zoom), no al de la ventana.
+    <div className="@container space-y-6">
+      <PageHeader
+        title="Visitas"
+        subtitle="Gestione las visitas a sus inmuebles"
+        // Antes era un ícono suelto al final de los filtros (en el celular, solo en su propia fila).
+        actions={
+          <button
+            type="button"
+            onClick={actualizar}
+            disabled={isLoading}
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60"
+          >
+            <IconRefresh size={16} className={isLoading ? 'animate-spin' : undefined} />
+            Actualizar
+          </button>
+        }
+      />
+
+      {/* Filtros: angosta, el inmueble a todo el ancho y las fechas juntas; con ancho, en una fila. */}
       <div className="bg-white rounded-lg border border-gray-200 p-4">
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="flex-1 min-w-[180px]">
+        <div className="grid grid-cols-2 items-end gap-3 @3xl:flex @3xl:flex-wrap">
+          <div className="col-span-2 min-w-0 @3xl:min-w-[16rem] @3xl:flex-1">
             <label htmlFor="citas-inmueble" className="block text-xs font-medium text-gray-700 mb-1">Inmueble</label>
             <select id="citas-inmueble"
               value={filters.inmueble_id || ''}
@@ -199,7 +222,7 @@ export default function CitasPage() {
               ))}
             </select>
           </div>
-          <div className="flex-1 min-w-[140px] sm:flex-none">
+          <div className="min-w-0 @3xl:w-44">
             <label htmlFor="citas-desde" className="block text-xs font-medium text-gray-700 mb-1">Desde</label>
             <input id="citas-desde"
               type="date"
@@ -208,7 +231,7 @@ export default function CitasPage() {
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
             />
           </div>
-          <div className="flex-1 min-w-[140px] sm:flex-none">
+          <div className="min-w-0 @3xl:w-44">
             <label htmlFor="citas-hasta" className="block text-xs font-medium text-gray-700 mb-1">Hasta</label>
             <input id="citas-hasta"
               type="date"
@@ -219,23 +242,14 @@ export default function CitasPage() {
           </div>
           {hasActiveFilters && (
             <button
+              type="button"
               onClick={resetFilters}
-              className="px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-lg"
+              className="col-span-2 inline-flex min-h-10 items-center justify-self-start gap-1.5 rounded-lg px-3 text-sm font-medium text-gray-600 hover:bg-gray-100"
             >
-              Limpiar
+              <IconX size={14} />
+              Limpiar filtros
             </button>
           )}
-          <button
-            onClick={() => {
-              pagoPedidoRef.current.clear()
-              refetch()
-            }}
-            className="p-2.5 text-gray-600 hover:bg-gray-100 rounded-lg"
-            title="Refrescar"
-            aria-label="Refrescar"
-          >
-            <IconRefresh size={18} />
-          </button>
         </div>
       </div>
 
@@ -247,7 +261,7 @@ export default function CitasPage() {
           <button
             type="button"
             onClick={() => refetch()}
-            className="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
           >
             <IconRefresh size={16} /> Reintentar
           </button>
@@ -266,7 +280,7 @@ export default function CitasPage() {
           description={
             hasActiveFilters
               ? 'Ajuste los filtros para ver otras citas.'
-              : 'Cuando un solicitante pida una visita a uno de sus inmuebles, aparecerá aquí.'
+              : 'Cuando un prospecto pida una visita a uno de sus inmuebles, aparecerá aquí.'
           }
           action={
             !hasActiveFilters
@@ -288,84 +302,102 @@ export default function CitasPage() {
         </p>
       )}
 
-      {/* Kanban — scroll horizontal forzado para que se vean los 5 estados.
-          Wrapper con fade en el borde derecho para indicar visualmente que
-          hay mas contenido fuera del viewport en pantallas angostas. */}
+      {/* Tablero sin scroll lateral. Con mucho ancho de vista (100rem), las seis columnas de siempre, repartidas en
+          el ancho. Más angosto, una sección por estado, en orden, con sus visitas de a una, dos o tres por fila; los
+          estados sin visitas van juntos en una línea al final. Antes eran seis columnas fijas de 288 px que obligaban
+          a correr el tablero de lado (en el celular se veía una columna y media). Cada tarjeta se pinta una sola vez:
+          el enlace #cita-<id> del widget sigue funcionando. */}
       {totalCitas > 0 && (
         <div
-          className={`relative -mx-4 transition-opacity ${isLoading ? 'pointer-events-none opacity-60' : ''}`}
+          className={`transition-opacity ${isLoading ? 'pointer-events-none opacity-60' : ''}`}
           aria-busy={isLoading}
         >
-          <div
-            className="flex gap-4 overflow-x-scroll pb-3 px-4 [scrollbar-color:theme(colors.gray.300)_theme(colors.gray.100)] [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-gray-400"
-          >
-          {COLUMNAS.map((estado) => {
-            const items = citasPorEstado[estado]
-            const config = COLUMNA_LABELS[estado]
-            return (
-              <div key={estado} className="w-72 shrink-0">
-                <div
-                  className={`sticky top-0 z-10 mb-3 rounded-lg border px-3 py-2 flex items-center justify-between ${config.bgColor}`}
+          <div className="grid grid-cols-1 gap-6 @[100rem]:grid-cols-6 @[100rem]:gap-4">
+            {COLUMNAS.map((estado) => {
+              const items = citasPorEstado[estado]
+              const config = COLUMNA_LABELS[estado]
+              return (
+                <section
+                  key={estado}
+                  // Sin visitas: en el tablero ancho, su columna vacía; más angosto, solo en la línea del final.
+                  className={`min-w-0 ${items.length === 0 ? 'hidden @[100rem]:block' : ''}`}
                 >
-                  <h2 className={`text-sm font-semibold ${config.color}`}>{config.label}</h2>
-                  <span
-                    className={`text-xs font-medium px-2 py-0.5 rounded-full bg-white border ${config.color}`}
-                  >
-                    {items.length}
-                  </span>
-                </div>
-                <div className="space-y-2 min-h-[100px]">
+                  {/* Sin sticky: la barra superior de la página lo tapaba. El conteo va en el encabezado (lo lee el
+                      lector de pantalla) y junto al nombre; en las columnas, al otro extremo como antes. */}
+                  <div className={`mb-3 rounded-lg border px-3 py-2 ${config.bgColor}`}>
+                    <h2 className={`flex items-center gap-2 text-sm font-semibold @[100rem]:justify-between ${config.color}`}>
+                      {config.label}
+                      <span className={`text-xs font-medium px-2 py-0.5 rounded-full bg-white border ${config.color}`}>
+                        {items.length}
+                        <span className="sr-only"> {items.length === 1 ? 'cita' : 'citas'}</span>
+                      </span>
+                    </h2>
+                  </div>
                   {items.length === 0 ? (
                     <p className="text-xs text-gray-500 text-center py-6 italic">
                       Sin citas en este estado
                     </p>
                   ) : (
-                    items.map((c) => {
-                      const expId = c.expediente?.id
-                      const mostrarPago =
-                        c.estado === 'realizada' && c.expediente?.estudio_habilitado === true
-                      const pagoEstudioEstado =
-                        mostrarPago && expId ? pagoEstudioByExp[expId] ?? null : undefined
-                      return (
-                        <CitaCard
-                          key={c.id}
-                          cita={c}
-                          onAction={refetch}
-                          pagoEstudioEstado={pagoEstudioEstado}
-                        />
-                      )
-                    })
+                    <div className="grid grid-cols-1 items-start gap-3 @xl:grid-cols-2 @4xl:grid-cols-3 @[100rem]:grid-cols-1 @[100rem]:gap-2">
+                      {items.map((c) => {
+                        const expId = c.expediente?.id
+                        const mostrarPago =
+                          c.estado === 'realizada' && c.expediente?.estudio_habilitado === true
+                        const pagoEstudioEstado =
+                          mostrarPago && expId ? pagoEstudioByExp[expId] ?? null : undefined
+                        return (
+                          <CitaCard
+                            key={c.id}
+                            cita={c}
+                            onAction={refetch}
+                            pagoEstudioEstado={pagoEstudioEstado}
+                          />
+                        )
+                      })}
+                    </div>
                   )}
-                </div>
-              </div>
-            )
-          })}
+                </section>
+              )
+            })}
           </div>
-          {/* Fade en el borde derecho para hint visual de scroll. pointer-events-none
-              evita que tape los clicks de las cards. Solo en >= sm (mobile usa el
-              swipe nativo y no necesita ayuda visual). */}
-          <div className="hidden sm:block absolute top-0 right-0 bottom-3 w-12 bg-gradient-to-l from-gray-50 to-transparent pointer-events-none" />
+          {estadosVacios.length > 0 && (
+            <p className="mt-6 rounded-lg border border-dashed border-gray-200 px-4 py-3 text-sm text-gray-500 @[100rem]:hidden">
+              {/* Con el aviso de «las N más recientes», puede haber citas anteriores en esos estados. */}
+              {meta && meta.total > totalCitas ? 'Sin citas recientes en: ' : 'Estados sin citas: '}
+              {estadosVacios.map((e) => COLUMNA_LABELS[e].label).join(' · ')}
+            </p>
+          )}
         </div>
       )}
     </div>
   )
 }
 
-/** Esqueleto del tablero: columnas por estado con un par de tarjetas. */
+/** Esqueleto del tablero, con la misma forma: secciones apiladas (de a una, dos o tres tarjetas) o, con mucho ancho, las seis columnas. */
 function TableroSkeleton() {
   return (
-    <div role="status" aria-live="polite" className="-mx-4 flex gap-4 overflow-hidden px-4 pb-3">
+    <div role="status" aria-live="polite" className="grid grid-cols-1 gap-6 @[100rem]:grid-cols-6 @[100rem]:gap-4">
       <span className="sr-only">Cargando citas…</span>
-      {[0, 1, 2, 3].map((col) => (
-        <div key={col} className="w-72 shrink-0 space-y-2">
+      {[0, 1, 2, 3, 4, 5].map((col) => (
+        <div key={col} className={col > 1 ? 'hidden @[100rem]:block' : undefined}>
           <Skeleton className="mb-3 h-9 w-full rounded-lg" />
-          {[0, 1].map((card) => (
-            <div key={card} className="space-y-2 rounded-lg border border-gray-200 bg-white p-3">
-              <Skeleton className="h-4 w-2/3" />
-              <Skeleton className="h-3 w-full" />
-              <Skeleton className="h-3 w-1/2" />
-            </div>
-          ))}
+          <div className="grid grid-cols-1 items-start gap-3 @xl:grid-cols-2 @4xl:grid-cols-3 @[100rem]:grid-cols-1 @[100rem]:gap-2">
+            {[0, 1].map((card) => (
+              <div key={card} className="space-y-2 rounded-lg border border-gray-200 bg-white p-4">
+                <Skeleton className="h-3 w-1/3" />
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-3 w-1/4" />
+                <div className="space-y-1.5 pt-2">
+                  <Skeleton className="h-4 w-1/2" />
+                  <Skeleton className="h-3 w-2/3" />
+                  <Skeleton className="h-3 w-1/2" />
+                </div>
+                <div className="border-t border-gray-100 pt-3">
+                  <Skeleton className="h-10 w-full rounded" />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       ))}
     </div>
