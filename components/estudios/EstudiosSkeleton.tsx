@@ -12,29 +12,29 @@ function Skeleton({ className }: { className?: string }) {
 function TableRowSkeleton() {
   return (
     <tr className="border-b border-gray-100">
-      <td className="px-4 py-3">
+      <td className="py-3 pl-4 pr-3">
         <div className="space-y-1">
           <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-3 w-20" />
+          <Skeleton className="h-3 w-28" />
         </div>
       </td>
-      <td className="px-4 py-3">
-        <Skeleton className="h-4 w-20" />
+      <td className="px-3 py-3">
+        <div className="space-y-1">
+          <Skeleton className="h-4 w-20" />
+          <Skeleton className="h-3 w-16" />
+        </div>
       </td>
-      <td className="px-4 py-3">
-        <Skeleton className="h-4 w-20" />
-      </td>
-      <td className="px-4 py-3">
+      <td className="px-3 py-3">
         <Skeleton className="h-6 w-24 rounded-full" />
       </td>
-      <td className="px-4 py-3">
+      <td className="px-3 py-3">
         <Skeleton className="h-6 w-20 rounded-full" />
       </td>
-      <td className="px-4 py-3">
-        <Skeleton className="h-4 w-16" />
+      <td className="px-3 py-3">
+        <Skeleton className="h-4 w-24" />
       </td>
-      <td className="px-4 py-3">
-        <Skeleton className="h-4 w-20" />
+      <td className="py-3 pl-3 pr-4">
+        <Skeleton className="ml-auto h-4 w-6" />
       </td>
     </tr>
   )
@@ -55,23 +55,29 @@ function CardSkeleton() {
         <Skeleton className="h-6 w-20 rounded-full" />
         <Skeleton className="h-3 w-16" />
       </div>
+      <div className="flex gap-2">
+        <Skeleton className="h-10 flex-1 rounded-lg" />
+        <Skeleton className="h-10 flex-1 rounded-lg" />
+      </div>
     </div>
   )
 }
 
+/** La misma forma que EstudiosTable: tabla desde 56rem de ancho de la vista (container query de la página). */
 export function EstudiosTableSkeleton({ rows = 5 }: { rows?: number }) {
   return (
-    <div className="hidden lg:block overflow-x-auto">
+    <div className="hidden overflow-x-auto @4xl:block">
       <table className="w-full">
         <thead>
           <tr className="bg-gray-50 border-b border-gray-200">
-            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Solicitante</th>
-            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Tipo</th>
-            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Proveedor</th>
-            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Estado</th>
-            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Resultado</th>
-            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Puntaje de la central</th>
-            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Fecha</th>
+            <th className="py-3 pl-4 pr-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Solicitante</th>
+            <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Proveedor · Fecha</th>
+            <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Estado</th>
+            <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Resultado</th>
+            <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider w-36">Puntaje de la central</th>
+            <th className="py-3 pl-3 pr-4">
+              <span className="sr-only">Acciones</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -86,7 +92,7 @@ export function EstudiosTableSkeleton({ rows = 5 }: { rows?: number }) {
 
 export function EstudiosCardsSkeleton({ count = 5 }: { count?: number }) {
   return (
-    <div className="lg:hidden space-y-3">
+    <div className="grid gap-3 @2xl:grid-cols-2 @4xl:hidden">
       {Array.from({ length: count }).map((_, i) => (
         <CardSkeleton key={i} />
       ))}
