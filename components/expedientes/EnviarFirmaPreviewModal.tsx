@@ -20,6 +20,7 @@ import { IconLoader, IconWhatsapp, IconAlertTriangle, IconUser, IconBuilding2, I
 import { solicitanteService } from '@/services/solicitanteService'
 import { perfilArrendadorService } from '@/services/perfilArrendadorService'
 import type { IFirmantePreview, RolFirmante } from '@/types/firma'
+import { useTextoA7 } from '@/components/expedientes/VocabularioA7'
 
 const ROL_META: Record<RolFirmante, { label: string; icon: typeof IconUser }> = {
   arrendatario: { label: 'Arrendatario', icon: IconUser },
@@ -45,6 +46,7 @@ interface Props {
 }
 
 export function EnviarFirmaPreviewModal({ isOpen, firmantes, puedeEnviar, biometria, cotejo, submitting, onConfirm, onClose, onFirmanteUpdated }: Props) {
+  const vocab = useTextoA7()
   const [editingRol, setEditingRol] = useState<RolFirmante | null>(null)
   const [editValue, setEditValue] = useState('')
   const [savingRol, setSavingRol] = useState<RolFirmante | null>(null)
@@ -150,7 +152,7 @@ export function EnviarFirmaPreviewModal({ isOpen, firmantes, puedeEnviar, biomet
               Todavía no se puede enviar: hay firmantes con el <strong>mismo número</strong>, con el
               <strong> mismo correo</strong> o con datos faltantes. Cada parte necesita un número de WhatsApp
               y un correo distintos. Corrija el teléfono con «Editar» en cada firmante (el correo, en la
-              ficha del solicitante o en Configuración › Datos de mi inmobiliaria o Mis datos de propietario) y
+              ficha {vocab('del solicitante')} o en Configuración › Datos de mi inmobiliaria o Mis datos de propietario) y
               vuelva a intentar.
             </span>
           </div>

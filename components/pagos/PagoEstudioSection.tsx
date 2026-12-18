@@ -32,6 +32,7 @@ import { useAuthStore } from '@/stores/auth.store'
 import { useRefrescoExpediente } from '@/components/expedientes/ExpedienteRefresco'
 import { MunicipioCombobox } from '@/components/registro/MunicipioCombobox'
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton'
+import { useTextoA7 } from '@/components/expedientes/VocabularioA7'
 
 // Botones de la tarjeta: 40 px de alto, como las filas de Documentos.
 const BOTON =
@@ -213,6 +214,7 @@ interface PagoEstudioSectionProps {
 
 export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, hideIfNoAction, solicitanteNombre, solicitanteEmail, solicitanteTelefono, sinInmueble = false }: PagoEstudioSectionProps) {
   // Refresco en sitio cuando el detalle del estudio recarga.
+  const vocab = useTextoA7()
   const version = useRefrescoExpediente()
   const [estado, setEstado] = useState<IPagoEstudioEstado | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -663,7 +665,8 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
 
       {/* Asumido por inmobiliaria */}
       {estado.estado === 'asumido_inmobiliaria' && (() => {
-        const { titulo, texto } = textoCubierto(estado, estudioTitular, userRole !== 'inmobiliaria')
+        const { titulo, texto: textoApi } = textoCubierto(estado, estudioTitular, userRole !== 'inmobiliaria')
+        const texto = vocab(textoApi)
         return (
           <TarjetaSiguientePaso
             tono="accion"
@@ -672,7 +675,7 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
               <span className="inline-flex items-center gap-1">
                 {titulo}
                 <InfoTip
-                  texto={/cupo/i.test(titulo) ? AYUDA.cupo : userRole === 'propietario' ? AYUDA.pagoPropietario : AYUDA.pago}
+                  texto={vocab(/cupo/i.test(titulo) ? AYUDA.cupo : userRole === 'propietario' ? AYUDA.pagoPropietario : AYUDA.pago)}
                   lado="derecha"
                 />
               </span>

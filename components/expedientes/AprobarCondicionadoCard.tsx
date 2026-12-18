@@ -50,6 +50,7 @@ import { coarrendatarioService } from '@/services/coarrendatarioService'
 import { CanalCofianza } from './ContactoCofianzaInline'
 import { sinEscribanos } from './ContratoSegundoFirmanteAviso'
 import { VerBiometria } from './VerBiometria'
+import { useTextoA7 } from './VocabularioA7'
 
 interface AprobarCondicionadoCardProps {
   expedienteId: string
@@ -193,6 +194,8 @@ export function AprobarCondicionadoCard({
     return () => { cancel = true }
   }, [esCofianza, expedienteEstado, condicion, expedienteId, versionBloqueo])
   const esDueno = userRol === 'propietario' || userRol === 'inmobiliaria'
+  // Adenda 7 §4.4: a quien gestiona, con la adenda, «arrendatario» y «segundo firmante» (solo al mostrar).
+  const t = useTextoA7()
   // Canal del propietario directo con la condición de segundo firmante: no se puede sumar (opción a, 11-nov).
   // El motivo lo da la ventana de la API; sin él, el texto de abajo.
   const sinSegundoFirmante = !!canalPropietario && !!condicion
@@ -251,9 +254,10 @@ export function AprobarCondicionadoCard({
     const fecha = fechaCondicion(condicion.vence_en)
     // Qué falta, con las palabras de la API (las de la franja): ella sabe si hay que presentar a alguien o si la
     // persona presentada se puede reemplazar. Sin su texto, el respaldo no promete el reemplazo: remite a donde se ve.
-    const queFalta =
+    const queFalta = t(
       siguienteAccionTexto?.trim() ||
-      `Falta un segundo firmante válido antes del ${fecha}. Si la persona presentada no alcanza, en «Personas del estudio» verá si puede reemplazarla.`
+      `Falta un segundo firmante válido antes del ${fecha}. Si la persona presentada no alcanza, en «Personas del estudio» verá si puede reemplazarla.`,
+    )
     const descripcion = segundoEnVerificacion
       ? esCofianza
         ? TEXTO_VERIFICAR_SEGUNDO_FIRMANTE
@@ -293,7 +297,7 @@ export function AprobarCondicionadoCard({
         titulo={
           <TituloConAyuda ayuda={ayudaCondicion}>{tituloCondicion}</TituloConAyuda>
         }
-        descripcion={textoCondicionCoarrendatario(condicion)}
+        descripcion={t(textoCondicionCoarrendatario(condicion))}
         pie={
           esCofianza ? (
             <>
@@ -303,9 +307,11 @@ export function AprobarCondicionadoCard({
           ) : (
             // La agencia nunca aprueba: «a mano» le hablaba de algo que no puede hacer. Sin la obligatoria,
             // al vencer no se cierra (pasa a revisión): falta el coarrendatario para seguir en el plazo.
-            condicion.obligatoria
-              ? 'Mientras la condición esté vigente, lo único que falta es el coarrendatario: no se piden más soportes ni se puede reasignar el estudio a otra propiedad.'
-              : 'Para seguir con el estudio en el plazo falta un coarrendatario: mientras la condición esté vigente no se piden más soportes ni se puede reasignar el estudio a otra propiedad.'
+            t(
+              condicion.obligatoria
+                ? 'Mientras la condición esté vigente, lo único que falta es el coarrendatario: no se piden más soportes ni se puede reasignar el estudio a otra propiedad.'
+                : 'Para seguir con el estudio en el plazo falta un coarrendatario: mientras la condición esté vigente no se piden más soportes ni se puede reasignar el estudio a otra propiedad.',
+            )
           )
         }
       >
@@ -317,14 +323,14 @@ export function AprobarCondicionadoCard({
               titulo={esCofianza ? 'La inmobiliaria o el prospecto invitan al coarrendatario' : 'La persona lo agrega desde su enlace, o usted lo invita (en el recuadro de abajo)'}
             >
               <p>
-                Es el segundo firmante. No es fiador ni necesita finca raíz: firma el contrato con el titular y los dos
-                responden solidariamente por todas las obligaciones del contrato. Se le hace su propia evaluación, y el
-                enlace de su invitación vence con la condición.
+                {t(
+                  'Es el segundo firmante. No es fiador ni necesita finca raíz: firma el contrato con el titular y los dos responden solidariamente por todas las obligaciones del contrato. Se le hace su propia evaluación, y el enlace de su invitación vence con la condición.',
+                )}
               </p>
             </Paso>
             <Paso n={2} titulo="Cuando el coarrendatario termine su evaluación">
               <p>
-                {noSeSabeSiCierra
+                {t(noSeSabeSiCierra
                   ? 'Si califica, el estudio continúa con los dos. Si no califica, Cofianza resuelve el estudio y le avisa el resultado.'
                   : condicion.decide_analista && !condicion.obligatoria && !seCierra
                   ? 'Si califica, un analista de Cofianza decide el estudio con los dos. Si no califica, no suma nada y el estudio pasa a revisión de un analista de Cofianza.'
@@ -332,16 +338,16 @@ export function AprobarCondicionadoCard({
                   ? 'Si califica, un analista de Cofianza decide el estudio con los dos. Si no califica, el estudio se cierra como no aprobado: solo se admite un coarrendatario, así que invite a quien tenga ingresos propios suficientes.'
                   : seCierra
                     ? 'Si califica y entre los dos se cumple el ingreso, el estudio queda aprobado (o lo decide un analista si hay algo por revisar). Si no califica, o con él no alcanza el ingreso, el estudio se cierra como no aprobado: solo se admite un coarrendatario, así que invite a quien tenga ingresos propios suficientes.'
-                    : 'Si califica, mejora el puntaje del estudio y su ingreso se suma al del solicitante. Con eso, si el estudio cumple y no hay nada por revisar, queda aprobado sin pasar por un analista; si no, lo decide un analista de Cofianza. Si no califica, no suma nada y el estudio pasa a revisión de un analista de Cofianza.'}
+                    : 'Si califica, mejora el puntaje del estudio y su ingreso se suma al del solicitante. Con eso, si el estudio cumple y no hay nada por revisar, queda aprobado sin pasar por un analista; si no, lo decide un analista de Cofianza. Si no califica, no suma nada y el estudio pasa a revisión de un analista de Cofianza.')}
               </p>
             </Paso>
             <Paso n={3} titulo="Si vence el plazo">
               <p>
-                {noSeSabeSiCierra
+                {t(noSeSabeSiCierra
                   ? 'Si vence el plazo sin un coarrendatario que cumpla, Cofianza resuelve el estudio y le avisa el resultado.'
                   : seCierra
                   ? 'Sin un coarrendatario que cumpla, el estudio se cierra como no aprobado, sin repetir la consulta a las centrales.'
-                  : 'El estudio pasa a revisión de un analista de Cofianza, sin repetir la consulta a las centrales.'}
+                  : 'El estudio pasa a revisión de un analista de Cofianza, sin repetir la consulta a las centrales.')}
               </p>
             </Paso>
           </ol>
@@ -354,7 +360,7 @@ export function AprobarCondicionadoCard({
     setEnviandoEnlace(true)
     try {
       const res = await expedienteService.enviarEnlaceDocumentos(expedienteId)
-      toast.success(`Enlace de carga enviado al solicitante (${res.email_destino}). El anterior ya no sirve.`)
+      toast.success(t(`Enlace de carga enviado al solicitante (${res.email_destino}). El anterior ya no sirve.`))
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'No se pudo enviar el enlace.')
     } finally {
@@ -497,7 +503,7 @@ export function AprobarCondicionadoCard({
         <>
           <span className="font-semibold text-gray-800">Cuando se decida.</span>{' '}
           <strong className="font-semibold text-gray-800">Aprobado:</strong> se crea el contrato desde este estudio.{' '}
-          <strong className="font-semibold text-gray-800">No aprobado:</strong> no se puede hacer contrato con este solicitante para este inmueble.
+          <strong className="font-semibold text-gray-800">No aprobado:</strong> {t('no se puede hacer contrato con este solicitante para este inmueble.')}
         </>
       }
     >
@@ -508,7 +514,7 @@ export function AprobarCondicionadoCard({
       >
         {sinSalidaAprobable ? (
           <p>
-            Sin historial en ninguna central, solo se puede aprobar con un coarrendatario, y en
+            Sin historial en ninguna central, solo se puede aprobar con un {t('coarrendatario')}, y en
             inmuebles sin inmobiliaria esa opción todavía no existe (llega con el Convenio). Por eso el caso no
             puede aprobarse y se cierra con el motivo
             {esCofianza
@@ -576,7 +582,7 @@ export function AprobarCondicionadoCard({
         icono={esDueno ? <IconPaperclip size={16} className="text-gray-500" /> : <IconUsers size={16} className="text-gray-500" />}
       >
         <div>
-          <p className="font-medium text-gray-900">Pedir soportes al solicitante</p>
+          <p className="font-medium text-gray-900">{t('Pedir soportes al solicitante')}</p>
           <p className="mt-0.5">
             Le llega un enlace para cargar documentos (certificado laboral, extractos, etc.). Aparecen aquí y
             el analista los tiene en cuenta. Cada envío genera un enlace nuevo: el anterior deja de servir.
@@ -588,23 +594,22 @@ export function AprobarCondicionadoCard({
             className="mt-2 min-h-10"
           >
             <IconMail size={16} />
-            {enviandoEnlace ? 'Enviando…' : 'Enviar enlace al solicitante'}
+            {enviandoEnlace ? 'Enviando…' : t('Enviar enlace al solicitante')}
           </Button>
         </div>
         {/* Lo que el solicitante subió por el enlace: aquí el gestor revisa y
             descarga; quien carga es el solicitante (permitirSubir=false). */}
         <div>
-          <p className="mb-1.5 font-medium text-gray-900">Documentos de soporte del solicitante</p>
+          <p className="mb-1.5 font-medium text-gray-900">{t('Documentos de soporte del solicitante')}</p>
           <SoportesCondicionadoSection expedienteId={expedienteId} permitirSubir={false} />
         </div>
         {!canalPropietario && (
           <div>
-            <p className="font-medium text-gray-900">Sumar un coarrendatario (en el recuadro de abajo)</p>
+            <p className="font-medium text-gray-900">{t('Sumar un coarrendatario (en el recuadro de abajo)')}</p>
             <p className="mt-0.5">
-              Es el segundo firmante: firma el contrato con el titular y los dos responden solidariamente por todas las
-              obligaciones del contrato. Se le hace su propia evaluación y el analista decide con los dos
-              resultados. Si el coarrendatario tiene un impedimento que no admite excepciones (por
-              ejemplo, aparecer en listas restrictivas), el estudio queda no aprobado.
+              {t(
+                'Es el segundo firmante: firma el contrato con el titular y los dos responden solidariamente por todas las obligaciones del contrato. Se le hace su propia evaluación y el analista decide con los dos resultados. Si el coarrendatario tiene un impedimento que no admite excepciones (por ejemplo, aparecer en listas restrictivas), el estudio queda no aprobado.',
+              )}
             </p>
           </div>
         )}
@@ -799,15 +804,17 @@ export function AprobarCondicionadoCard({
  * tarjeta (abierta desde el ícono quedaba fuera de la pantalla).
  */
 function TituloConAyuda({ ayuda, children }: { ayuda: string; children: ReactNode }) {
+  const t = useTextoA7()
   return (
     <span className="relative block">
-      {children}
-      <InfoTip texto={ayuda} lado="derecha" anclada className="ml-1" />
+      {typeof children === 'string' ? t(children) : children}
+      <InfoTip texto={t(ayuda)} lado="derecha" anclada className="ml-1" />
     </span>
   )
 }
 
 function Paso({ n, titulo, propio, children }: { n: number; titulo: string; propio?: boolean; children: ReactNode }) {
+  const t = useTextoA7()
   return (
     <li className="flex items-start gap-3">
       <span
@@ -819,7 +826,7 @@ function Paso({ n, titulo, propio, children }: { n: number; titulo: string; prop
         {n}
       </span>
       <div className="min-w-0 flex-1 text-sm leading-relaxed text-gray-700">
-        <p className={`mb-1 font-semibold ${propio ? 'text-coral-800' : 'text-gray-900'}`}>{titulo}</p>
+        <p className={`mb-1 font-semibold ${propio ? 'text-coral-800' : 'text-gray-900'}`}>{t(titulo)}</p>
         {children}
       </div>
     </li>

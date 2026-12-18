@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { IconUserX } from '@/components/icons'
 import { coarrendatarioService } from '@/services/coarrendatarioService'
+import { useTextoA7 } from '@/components/expedientes/VocabularioA7'
 
 /**
  * Los textos de cada caso: la invitación sin responder, o la persona que ya aceptó (en evaluación o en
@@ -55,6 +56,7 @@ interface Props {
 }
 
 export function SeguirSinCoarrendatario({ expedienteId, caso = 'invitacion', avisoPrima, onCambio }: Props) {
+  const vocab = useTextoA7()
   const [abierto, setAbierto] = useState(false)
   const [cancelando, setCancelando] = useState(false)
   const t = TEXTOS_SEGUIR_SIN[caso]
@@ -64,7 +66,7 @@ export function SeguirSinCoarrendatario({ expedienteId, caso = 'invitacion', avi
     try {
       const res = await coarrendatarioService.seguirSinEl(expedienteId)
       if (res?.expediente_estado === 'condicionado') toast.warning(TEXTO_SALIO_Y_YA_NO_APROBADO)
-      else toast.success(t.hecho)
+      else toast.success(vocab(t.hecho))
       onCambio?.()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t.error)
@@ -86,8 +88,8 @@ export function SeguirSinCoarrendatario({ expedienteId, caso = 'invitacion', avi
         title={t.titulo}
         message={
           <div className="space-y-2">
-            <p>{t.mensaje}</p>
-            {avisoPrima && <p>{avisoPrima}</p>}
+            <p>{vocab(t.mensaje)}</p>
+            {avisoPrima && <p>{vocab(avisoPrima)}</p>}
           </div>
         }
         confirmLabel={t.boton}

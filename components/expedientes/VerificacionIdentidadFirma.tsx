@@ -23,6 +23,7 @@ import { contratoService } from '@/services/contratoService'
 import { firmaService } from '@/services/firmaService'
 import { formatDateTime } from '@/lib/constants'
 import type { IVerificacionIdentidad } from '@/types/firma'
+import { useTextoA7 } from '@/components/expedientes/VocabularioA7'
 
 /** Adenda 6.1 §3: cómo terminó el cotejo al firmar (solo Cofianza). Sin revisión del analista: o firma digital o notaría. */
 function detalleCotejoFirma(v: IVerificacionIdentidad): { texto: string; tono: 'ok' | 'alerta' | 'error' | 'neutro' } {
@@ -73,6 +74,7 @@ export function VerificacionIdentidadFirma({
   canManage: boolean
   onChange: () => void
 }) {
+  const vocab = useTextoA7()
   const { user } = useAuth()
   const esAnalista = user?.rol === 'administrador' || user?.rol === 'operador_analista'
   const esCofianza = esAnalista || user?.rol === 'gerencia_consulta'
@@ -151,7 +153,7 @@ export function VerificacionIdentidadFirma({
           return (
             <li key={v.id} className="text-sm">
               <p className="font-medium text-gray-900">
-                {v.rol === 'cotitular' ? 'Coarrendatario' : 'Arrendatario'} <span className="font-normal text-gray-500">· {v.nombre}</span>
+                {v.rol === 'cotitular' ? vocab('Coarrendatario') : 'Arrendatario'} <span className="font-normal text-gray-500">· {v.nombre}</span>
               </p>
               {v.estado === 'pendiente' && v.no_requerida ? (
                 // Decisión del 30-nov-2026: sin margen para la firma digital el cotejo ya no se pide (en notaría la

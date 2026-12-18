@@ -32,6 +32,7 @@ import type { IEstudio, ICreateEstudioInput } from '@/types/estudio'
 import { useRefrescoExpediente } from '@/components/expedientes/ExpedienteRefresco'
 import { textoVisible, esRolInterno, centralDefinida } from './textoVisible'
 import { SkeletonTable } from '@/components/ui/Skeleton'
+import { useTextoA7, useVocabularioA7 } from './VocabularioA7'
 
 // ============================================
 // Constants
@@ -175,6 +176,9 @@ export function EstudiosSection({
   // Refresco en sitio cuando el detalle del estudio recarga.
   const version = useRefrescoExpediente()
   const user = useUsuarioVista()
+  // Adenda 7 §4.4: a quien gestiona, con la adenda, «arrendatario» y «segundo firmante», sin «cómo se presentó».
+  const a7 = useVocabularioA7()
+  const t = useTextoA7()
   const canManage = user?.rol === 'administrador' || user?.rol === 'operador_analista'
   // Propietario/inmobiliaria pueden ver el detalle completo del estudio
   // (TransUnion report) cuando ya esta completado — pagan por el reporte
@@ -369,7 +373,7 @@ export function EstudiosSection({
         <div className="min-w-0">
           <h3 className="inline-flex items-center gap-1.5 text-lg font-semibold text-gray-900">
             Evaluaciones crediticias
-            <InfoTip texto={AYUDA.evaluaciones} lado="derecha" />
+            <InfoTip texto={t(AYUDA.evaluaciones)} lado="derecha" />
           </h3>
           {canManage && hasActiveEstudio && (
             <p className="mt-1 text-sm text-gray-600">
@@ -459,12 +463,14 @@ export function EstudiosSection({
                     <div className="min-w-0">
                       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className={`text-base font-semibold ${cancelada ? 'text-gray-600' : 'text-gray-900'}`}>
-                          {persona?.nombre || 'Persona evaluada'}
+                          {persona?.nombre === SOLICITANTE_ANTERIOR ? t(SOLICITANTE_ANTERIOR) : persona?.nombre || 'Persona evaluada'}
                         </span>
-                        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">
-                          {/* Cómo se presentó, igual en todas las filas; el papel en el estudio (Adenda 5) va en la pastilla del resultado. */}
-                          {rolDeclarado(estudio.tipo === 'con_coarrendatario')}
-                        </span>
+                        {!a7 && (
+                          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">
+                            {/* Cómo se presentó, igual en todas las filas; el papel en el estudio (Adenda 5) va en la pastilla del resultado. */}
+                            {rolDeclarado(estudio.tipo === 'con_coarrendatario')}
+                          </span>
+                        )}
                         {estudio.estudio_padre_id && (
                           <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">
                             Reevaluación
@@ -480,7 +486,7 @@ export function EstudiosSection({
                     {/* Una sola pastilla, con el mismo nombre que el Resumen y el detalle. */}
                     <Badge
                       estado={colorEvaluacion(estudio, cierre, estudioAprobado)}
-                      label={rotuloEvaluacion(estudio, undefined, cierre)}
+                      label={t(rotuloEvaluacion(estudio, undefined, cierre))}
                       className="self-start"
                     />
                   </div>
@@ -520,7 +526,7 @@ export function EstudiosSection({
                           : 'bg-amber-50 text-amber-900'
                       }`}
                     >
-                      {motivo}
+                      {t(motivo)}
                     </p>
                   )}
                   {/* Nota interna (cifras, umbrales, centrales): la API solo

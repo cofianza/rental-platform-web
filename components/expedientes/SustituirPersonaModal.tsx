@@ -22,6 +22,7 @@ import { Modal, ModalAcciones, botonModal } from '@/components/ui/Modal'
 import { formatCurrency } from '@/lib/constants'
 import type { ICotizacionSustitucion, ISustitucionCreada } from '@/types/sustitucion'
 import { avisoReemplazoEnRechazado, textoFirmarHastaCambio } from '@/lib/personaEstudio'
+import { useTextoA7, useVocabularioA7 } from './VocabularioA7'
 
 interface SustituirPersonaModalProps {
   isOpen: boolean
@@ -37,14 +38,21 @@ interface SustituirPersonaModalProps {
 export function SustituirPersonaModal({ isOpen, onClose, cotizacion, onConfirmar, estudioRechazado = false }: SustituirPersonaModalProps) {
   const [confirmando, setConfirmando] = useState(false)
   const [creada, setCreada] = useState<ISustitucionCreada | null>(null)
+  // Adenda 7 §4.4: con la adenda, «arrendatario» en vez de «solicitante».
+  const t = useTextoA7()
+  const a7 = useVocabularioA7()
 
   if (!cotizacion) return null
   // null = nadie sale: se agrega al segundo firmante con su consulta.
   const sale = cotizacion.sale.persona === 'ninguna' ? null : cotizacion.sale
   const agrega = !sale
   const esSolicitante = sale?.persona === 'solicitante'
-  const nombre = sale?.nombre || (esSolicitante ? 'el solicitante' : 'el segundo firmante')
-  const rolNuevo = esSolicitante ? 'solicitante' : 'segundo firmante'
+  // §4.5: con la Adenda 7 quien abrió el estudio puede no ser el arrendatario (firma la otra persona) y quien entra
+  // en su lugar lo sabrá con su resultado: ahí no se nombra rol, como en los textos de la API.
+  const sinRol = a7 && esSolicitante
+  // Sin nombre, «El solicitante» al inicio de la frase; en el título, «Reemplazar al solicitante» (no «a el»).
+  const nombre = sale?.nombre || (sinRol ? 'Esta persona' : t(esSolicitante ? 'El solicitante' : 'El segundo firmante'))
+  const rolNuevo = t(esSolicitante ? 'solicitante' : 'segundo firmante')
   // La persona ya salió del estudio: solo falta cargar a otra en su lugar.
   const yaSalio = sale?.ya_salio === true
   const conCobro = cotizacion.requiere_pago && cotizacion.total_a_pagar_cop > 0
@@ -74,7 +82,7 @@ export function SustituirPersonaModal({ isOpen, onClose, cotizacion, onConfirmar
                 ? 'Agregar un segundo firmante'
                 : yaSalio
                   ? 'Cargar a otra persona'
-                  : `Reemplazar a ${nombre}`
+                  : sale?.nombre ? `Reemplazar a ${sale.nombre}` : sinRol ? 'Reemplazar a esta persona' : t(esSolicitante ? 'Reemplazar al solicitante' : 'Reemplazar al segundo firmante')
         }
         size="md"
         footer={
@@ -141,12 +149,12 @@ export function SustituirPersonaModal({ isOpen, onClose, cotizacion, onConfirmar
                   <>Usted invitará a otra persona como segundo firmante. Nadie sale del estudio.</>
                 ) : yaSalio ? (
                   <>
-                    <strong className="text-gray-900">{nombre}</strong> ya salió del estudio. Usted cargará a otra persona como {rolNuevo}.
+                    <strong className="text-gray-900">{nombre}</strong> ya salió del estudio. Usted cargará a otra persona {sinRol ? 'en su lugar' : `como ${rolNuevo}`}.
                   </>
                 ) : (
                   <>
                     <strong className="text-gray-900">{nombre}</strong> saldrá del estudio cuando usted cargue a otra persona en su lugar
-                    {esSolicitante ? ' como solicitante. Desde ese momento deja de tener acceso al estudio, y la persona nueva autoriza y se evalúa' : ''}.
+                    {esSolicitante ? `${sinRol ? '' : ' como solicitante'}. Desde ese momento deja de tener acceso al estudio, y la persona nueva autoriza y se evalúa` : ''}.
                   </>
                 )}{' '}
                 El estudio conserva su número, su inmueble y su historial.

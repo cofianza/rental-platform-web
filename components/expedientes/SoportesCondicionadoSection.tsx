@@ -17,6 +17,7 @@ import { expedienteSoportesService, type SoporteListItem, type PresignedUrlInput
 import type { PropositoSoporte } from '@/types/estudio'
 import { IconFileText, IconPlus } from '@/components/icons'
 import { SkeletonText } from '@/components/ui/Skeleton'
+import { useTextoA7 } from './VocabularioA7'
 
 const PROPOSITO_LABELS: Record<PropositoSoporte, string> = {
   certificacion_laboral: 'Certificación laboral',
@@ -57,6 +58,7 @@ export function SoportesCondicionadoSection({
   expedienteId,
   permitirSubir,
 }: SoportesCondicionadoSectionProps) {
+  const t = useTextoA7()
   const [soportes, setSoportes] = useState<SoporteListItem[]>([])
   const [loading, setLoading] = useState(true)
   const [fetchError, setFetchError] = useState(false)
@@ -160,7 +162,7 @@ export function SoportesCondicionadoSection({
         <p className="text-sm text-gray-600 italic">
           {permitirSubir
             ? 'Aún no ha subido documentos adicionales.'
-            : 'El solicitante aún no ha subido documentos adicionales.'}
+            : t('El solicitante aún no ha subido documentos adicionales.')}
         </p>
       ) : (
         <ul className="space-y-2">

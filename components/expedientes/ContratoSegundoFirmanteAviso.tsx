@@ -14,6 +14,7 @@ import { IconInfo } from '@/components/icons'
 import { useUsuarioVista } from './VerComo'
 import { esRolInterno } from './textoVisible'
 import { CanalCofianza } from './ContactoCofianzaInline'
+import { useTextoA7 } from '@/components/expedientes/VocabularioA7'
 
 /** Errores de la API al generar el contrato anterior que no se resuelven en la plataforma. */
 export const CODIGOS_CONTRATO_POR_COFIANZA = ['CONTRATO_REQUIERE_COARRENDATARIO', 'CONTRATO_REQUIERE_TITULAR']
@@ -34,8 +35,9 @@ interface Props {
 }
 
 export function ContratoSegundoFirmanteAviso({ titulo, codigo = 'CONTRATO_REQUIERE_COARRENDATARIO', mensaje }: Props) {
+  const vocab = useTextoA7()
   const interno = esRolInterno(useUsuarioVista()?.rol)
-  const motivo = (mensaje && sinEscribanos(mensaje)) || TEXTO_COARRENDATARIO
+  const motivo = vocab((mensaje && sinEscribanos(mensaje)) || TEXTO_COARRENDATARIO)
   return (
     <div role="status" className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
       <div className="flex items-start gap-3">
