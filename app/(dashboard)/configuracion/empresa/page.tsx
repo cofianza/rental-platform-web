@@ -1,21 +1,23 @@
 /**
  * Datos de la empresa (Cofianza) — edición por el administrador.
- * Nombre, NIT, dirección, teléfono, email y web, el firmante del acta de migración
- * y la cuenta para pagar la tarifa mensual por transferencia. La vigencia del resultado NO se
+ * Nombre, NIT, dirección, teléfono, email y web, el firmante del acta de migración,
+ * la cuenta para pagar la tarifa mensual por transferencia y quienes reciben los avisos internos por
+ * WhatsApp (estudio por revisar, registro nuevo). La vigencia del resultado NO se
  * edita aquí: es DIAS_VIGENCIA_RESULTADO (VIGENCIA_CRC_DIAS, la de los resultados anteriores) en /admin/calibracion.
  * Estos datos alimentan los certificados de estudio y la firma de Cofianza.
  */
 
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/ui'
-import { IconLoader, IconBuilding2, IconRefresh } from '@/components/icons'
+import { IconLoader, IconBuilding2, IconRefresh, IconPlus, IconTrash } from '@/components/icons'
 import { SkeletonDetail } from '@/components/ui/Skeleton'
 import { PhoneInput } from '@/components/ui/PhoneInput'
 import { getEmpresa, updateEmpresa, type EmpresaInfo } from '@/services/empresaService'
 import { TIPOS_DOCUMENTO } from '@/lib/constants'
+import { MAX_AVISOS_WHATSAPP, validarAvisos, type DestinoAvisoInterno, type ErroresFila } from '@/lib/avisosInternos'
 import { useFirmantePendienteStore } from '@/stores/firmantePendiente.store'
 import { useAuthStore } from '@/stores/auth.store'
 
@@ -51,6 +53,9 @@ type Errores = Partial<Record<keyof EmpresaInfo, string>>
 const FIRMANTE_KEYS = ['firmanteNombre', 'firmanteTipoDocumento', 'firmanteDocumento', 'firmanteEmail', 'firmanteCelular'] as const
 const PAGO_KEYS = ['pagoBanco', 'pagoTipoCuenta', 'pagoNumeroCuenta'] as const
 
+// Cada fila lleva una clave propia: con el índice, al quitar una el celular de la siguiente se pintaría en otra.
+type FilaAviso = DestinoAvisoInterno & { k: number }
+
 export default function EmpresaPage() {
   const esAdmin = useAuthStore((s) => s.user?.rol === 'administrador')
   const [form, setForm] = useState<EmpresaInfo | null>(null)
@@ -58,10 +63,23 @@ export default function EmpresaPage() {
   const [saving, setSaving] = useState(false)
   const [errorCarga, setErrorCarga] = useState<string | null>(null)
   const [errores, setErrores] = useState<Errores>({})
+  // La API anterior no conoce la lista: sin el campo, la sección no sale y no se manda (su esquema lo rechazaría).
+  const [avisosSoportados, setAvisosSoportados] = useState(false)
+  const [avisos, setAvisos] = useState<FilaAviso[]>([])
+  const [erroresAvisos, setErroresAvisos] = useState<Record<number, ErroresFila>>({})
+  const siguienteK = useRef(0)
+  const enfocarK = useRef<number | null>(null)
+  const agregarRef = useRef<HTMLButtonElement>(null)
+
+  const filasDe = (lista: DestinoAvisoInterno[] | undefined): FilaAviso[] =>
+    (lista ?? []).map((d) => ({ nombre: d.nombre, telefono: d.telefono, k: siguienteK.current++ }))
 
   const cargar = useCallback(async () => {
     try {
-      setForm(await getEmpresa())
+      const data = await getEmpresa()
+      setForm(data)
+      setAvisosSoportados(Array.isArray(data.avisosWhatsapp))
+      setAvisos((data.avisosWhatsapp ?? []).map((d) => ({ nombre: d.nombre, telefono: d.telefono, k: siguienteK.current++ })))
       setErrorCarga(null)
     } catch (err: unknown) {
       setErrorCarga((err as { message?: string }).message || 'No se pudieron cargar los datos de la empresa')
@@ -77,6 +95,25 @@ export default function EmpresaPage() {
   const setCampo = (key: keyof EmpresaInfo, value: string) => {
     setForm((f) => (f ? { ...f, [key]: value } : f))
     setErrores((e) => (e[key] ? { ...e, [key]: undefined } : e))
+  }
+
+  const setAviso = (k: number, campo: 'nombre' | 'telefono', valor: string) => {
+    setAvisos((l) => l.map((f) => (f.k === k ? { ...f, [campo]: valor } : f)))
+    setErroresAvisos((e) => (e[k]?.[campo] ? { ...e, [k]: { ...e[k], [campo]: undefined } } : e))
+  }
+  const agregarAviso = () => {
+    const k = siguienteK.current++
+    enfocarK.current = k
+    setAvisos((l) => [...l, { nombre: '', telefono: '', k }])
+  }
+  const quitarAviso = (k: number) => {
+    // El foco no se pierde con la fila: pasa al nombre de la siguiente (o la anterior) o a «Agregar persona».
+    const i = avisos.findIndex((f) => f.k === k)
+    const vecina = avisos[i + 1] ?? avisos[i - 1]
+    if (vecina) enfocarK.current = vecina.k
+    else requestAnimationFrame(() => agregarRef.current?.focus())
+    setAvisos((l) => l.filter((f) => f.k !== k))
+    setErroresAvisos((e) => Object.fromEntries(Object.entries(e).filter(([clave]) => Number(clave) !== k)))
   }
 
   const errorDe = (key: keyof EmpresaInfo) =>
@@ -110,7 +147,7 @@ export default function EmpresaPage() {
       }
     }
     if (firmante.firmanteCelular && !/^\+?\d{7,15}$/.test(firmante.firmanteCelular)) {
-      nuevos.firmanteCelular = 'Celular no válido: use el código de país (ej. +57…).'
+      nuevos.firmanteCelular = 'Celular no válido: revise el número y el código del país.'
     }
     if (firmante.firmanteEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(firmante.firmanteEmail)) {
       nuevos.firmanteEmail = 'Correo no válido.'
@@ -130,8 +167,12 @@ export default function EmpresaPage() {
     if (pago.pagoNumeroCuenta && !/^[0-9 -]+$/.test(pago.pagoNumeroCuenta)) {
       nuevos.pagoNumeroCuenta = 'El número de cuenta solo lleva números, espacios o guiones.'
     }
+    // Avisos internos por WhatsApp: errores por fila (por índice en la validación, por clave en pantalla).
+    const avisosValidados = validarAvisos(avisosSoportados ? avisos : [])
+    const erroresPorFila = Object.fromEntries(Object.entries(avisosValidados.errores).map(([i, e]) => [avisos[Number(i)].k, e]))
     setErrores(nuevos)
-    if (Object.keys(nuevos).length > 0) {
+    setErroresAvisos(erroresPorFila)
+    if (Object.keys(nuevos).length > 0 || Object.keys(erroresPorFila).length > 0) {
       toast.error('Revise los campos marcados en rojo.')
       return
     }
@@ -140,8 +181,20 @@ export default function EmpresaPage() {
       // Solo los campos de esta pantalla: `certificateValidityDays` ya no se
       // edita aquí (vive en /admin/calibracion) y no se reenvía para no pisarlo.
       const { name, nit, address, email, website } = form
-      const updated = await updateEmpresa({ name, nit, address, phone, email, website, ...firmante, ...pago })
+      const updated = await updateEmpresa({
+        name,
+        nit,
+        address,
+        phone,
+        email,
+        website,
+        ...firmante,
+        ...pago,
+        ...(avisosSoportados ? { avisosWhatsapp: avisosValidados.lista } : {}),
+      })
       setForm(updated)
+      setAvisosSoportados(Array.isArray(updated.avisosWhatsapp))
+      setAvisos(filasDe(updated.avisosWhatsapp))
       void useFirmantePendienteStore.getState().cargar() // el aviso y el punto del menú se apagan al guardar
       toast.success('Datos de la empresa actualizados')
     } catch (err: unknown) {
@@ -359,6 +412,97 @@ export default function EmpresaPage() {
               </div>
             </div>
           </div>
+
+          {avisosSoportados && (
+            <div className="border-t border-gray-100 pt-4 space-y-4">
+              <div>
+                <h2 className="text-sm font-semibold text-primary-700">Avisos internos por WhatsApp</h2>
+                <p className="text-xs text-gray-500 mt-1">
+                  Personas de Cofianza que reciben un WhatsApp cuando un estudio necesita revisión o aprobación y cuando se
+                  registra una inmobiliaria o un propietario. El mensaje las saluda por el nombre que escriba aquí; el botón del
+                  aviso de registro abre Usuarios, que solo ven los administradores. Si agrega personas, los avisos les llegan solo
+                  a ellas. Si deja la lista vacía, salen a los números configurados en el servidor, si los hay.
+                </p>
+              </div>
+              {avisos.length === 0 ? (
+                <p className="text-sm text-gray-500 rounded-lg border border-dashed border-gray-300 px-3 py-3">
+                  Todavía no hay nadie en esta lista. Mientras siga vacía, los avisos salen a los números configurados en el
+                  servidor, si los hay.
+                </p>
+              ) : (
+                <ul className="space-y-3">
+                  {avisos.map((f, i) => {
+                    const err = erroresAvisos[f.k] ?? {}
+                    return (
+                      <li
+                        key={f.k}
+                        role="group"
+                        aria-label={`Persona ${i + 1}`}
+                        className="rounded-lg border border-gray-200 p-3 space-y-3 sm:space-y-0 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto] sm:gap-3 sm:items-start"
+                      >
+                        <div>
+                          <label htmlFor={`aviso-nombre-${f.k}`} className="block text-sm font-medium text-gray-700 mb-1">
+                            Nombre
+                          </label>
+                          <input
+                            id={`aviso-nombre-${f.k}`}
+                            ref={(el) => {
+                              if (el && enfocarK.current === f.k) {
+                                el.focus()
+                                enfocarK.current = null
+                              }
+                            }}
+                            maxLength={60}
+                            value={f.nombre}
+                            onChange={(e) => setAviso(f.k, 'nombre', e.target.value)}
+                            aria-invalid={!!err.nombre}
+                            aria-describedby={err.nombre ? `aviso-nombre-${f.k}-error` : undefined}
+                            className={err.nombre ? INPUT_CLS.replace('border-gray-300', 'border-red-400') : INPUT_CLS}
+                          />
+                          {err.nombre && (
+                            <p id={`aviso-nombre-${f.k}-error`} className="text-xs text-red-600 mt-1">
+                              {err.nombre}
+                            </p>
+                          )}
+                        </div>
+                        <PhoneInput
+                          label="Celular (WhatsApp)"
+                          value={f.telefono}
+                          onChange={(v) => setAviso(f.k, 'telefono', v)}
+                          placeholder="300 123 4567"
+                          error={err.telefono}
+                        />
+                        <div className="flex justify-end sm:pt-6">
+                          <button
+                            type="button"
+                            onClick={() => quitarAviso(f.k)}
+                            aria-label={`Quitar a ${f.nombre.trim() || `la persona ${i + 1}`} de la lista`}
+                            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-red-700"
+                          >
+                            <IconTrash size={16} />
+                            Quitar
+                          </button>
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+              {avisos.length < MAX_AVISOS_WHATSAPP ? (
+                <button
+                  ref={agregarRef}
+                  type="button"
+                  onClick={agregarAviso}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-primary-200 px-3 text-sm font-medium text-primary-700 hover:bg-primary-50"
+                >
+                  <IconPlus size={16} />
+                  Agregar persona
+                </button>
+              ) : (
+                <p className="text-xs text-gray-500">Máximo {MAX_AVISOS_WHATSAPP} personas.</p>
+              )}
+            </div>
+          )}
 
           <div className="pt-2">
             <button

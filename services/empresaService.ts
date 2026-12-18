@@ -3,6 +3,7 @@
 // ============================================
 
 import { apiClient } from '@/lib/api'
+import type { DestinoAvisoInterno } from '@/lib/avisosInternos'
 
 export interface EmpresaInfo {
   name: string
@@ -22,6 +23,8 @@ export interface EmpresaInfo {
   pagoBanco: string
   pagoTipoCuenta: '' | 'ahorros' | 'corriente'
   pagoNumeroCuenta: string
+  /** Quienes reciben los avisos internos por WhatsApp. [] = los números configurados en el servidor. */
+  avisosWhatsapp?: DestinoAvisoInterno[]
 }
 
 export async function getEmpresa(): Promise<EmpresaInfo> {

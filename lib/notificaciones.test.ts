@@ -72,7 +72,7 @@ test('ningún tipo que la API manda hoy cae en la campana gris', () => {
     'estudio.antecedentes_tardios', 'estudio.caducado', 'estudio.devolucion_por_revisar', 'estudio.fallido',
     'estudio.resultado.sin_inmueble', 'factura.automatica_fallida', 'firma.conflicto', 'firma.suplantacion_fianza_activa',
     'inmobiliaria.registrada', 'inmueble.reservado_por_otro', 'interesado.vitrina', 'migracion.acta_incompleta',
-    'mora.fase_3', 'mora.reportada', 'tarifa.atraso', 'tarifa.cuenta_emitida', 'tarifa.saldo_a_favor',
+    'mora.fase_3', 'mora.reportada', 'propietario.registrado', 'tarifa.atraso', 'tarifa.cuenta_emitida', 'tarifa.saldo_a_favor',
     'expediente_asignado', 'inmueble_asignado',
   ]
   for (const tipo of tipos) assert.notEqual(presentacionDeTipo(tipo).icono, 'Bell', tipo)

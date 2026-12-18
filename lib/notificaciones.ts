@@ -120,6 +120,8 @@ const POR_TIPO: Record<string, Entrada> = {
   expediente_asignado: ['FolderOpen', 'neutro'],
   inmueble_asignado: ['Home', 'neutro'],
   'inmobiliaria.registrada': ['Building2', 'info'],
+  // Registro de un propietario (aviso a los administradores, reunión con Gerencia del 18-dic).
+  'propietario.registrado': ['UserCheck', 'info'],
   'inmobiliaria.rol_cambiado': ['Users', 'neutro'],
   'inmobiliaria.miembro_salio': ['UserX', 'aviso'],
   'inmobiliaria.miembro_acepto': ['Users', 'exito'],
