@@ -63,3 +63,13 @@ export function useDatosPagoTarifa(activo: boolean) {
   const { data } = useCarga<IDatosTransferencia | null>(activo ? cargar : null)
   return activo ? data : null
 }
+
+/**
+ * Las cuentas del titular para el aviso del Inicio («Tiene un pago pendiente con Cofianza»).
+ * null mientras carga, sin titular o si la lectura falla (el aviso no se muestra).
+ */
+export function usePagosCofianzaPendientes(activo: boolean) {
+  const cargar = useCallback(() => tarifaCobroService.listarCuentas(), [])
+  const { data } = useCarga<ICuentaCobro[]>(activo ? cargar : null)
+  return activo ? data : null
+}
