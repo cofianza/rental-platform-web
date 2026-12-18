@@ -5,6 +5,11 @@
  *
  * Un solo componente parametrizado por `rol` sirve a /inmobiliarias y
  * /propietarios.
+ *
+ * La lista se adapta al ancho que de verdad tiene (container query, no el de
+ * la ventana: el menú lateral abierto o cerrado cambia el espacio): tabla
+ * desde 56rem, con los textos de los botones desde 64rem; debajo, una tarjeta
+ * por aliado (dos columnas desde 42rem).
  */
 
 'use client'
@@ -31,6 +36,12 @@ import {
   IconDollarSign,
   IconAlertTriangle,
   IconPlus,
+  IconSearch,
+  IconPencil,
+  IconPower,
+  IconPhone,
+  IconUser,
+  IconEye,
 } from '@/components/icons'
 import { UserForm } from '@/components/users'
 import { ConfirmDialog } from '@/components/ui'
@@ -69,8 +80,35 @@ const inicial = (nombre: string) => {
   return c || '?'
 }
 
+/** «1 contrato» / «2 contratos». */
+const contar = (n: number, uno: string, varios: string) => `${n.toLocaleString('es-CO')} ${n === 1 ? uno : varios}`
+
+/** Número marcable desde el celular: solo dígitos y el «+». */
+const telHref = (tel: string) => `tel:${tel.replace(/[^\d+]/g, '')}`
+
+/** Textos que cambian con el género del rol (la inmobiliaria / el propietario). */
+function textosRol(esInmobiliaria: boolean) {
+  const a = esInmobiliaria ? 'a' : 'o'
+  return {
+    activo: `Activ${a}`,
+    inactivo: `Inactiv${a}`,
+    activos: `activ${a}s`,
+    afiliado: `Afiliad${a} desde`,
+    creado: `cread${a}`,
+    reactivar: `hasta que usted l${a} reactive`,
+  }
+}
+
+type Textos = ReturnType<typeof textosRol>
+
+const BTN_FILA =
+  'inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-ink-200 bg-white px-2.5 text-xs font-semibold text-ink-700 transition-colors hover:border-primary-400 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary-600/20'
+
+const BTN_PELIGRO = 'hover:border-red-400 hover:text-red-600'
+
 export function GestionPerfilesPage({ rol }: Props) {
   const esInmobiliaria = rol === 'inmobiliaria'
+  const t = textosRol(esInmobiliaria)
   const singular = esInmobiliaria ? 'inmobiliaria' : 'propietario'
   const titulo = esInmobiliaria ? 'Inmobiliarias' : 'Propietarios'
   const subtitulo = esInmobiliaria
@@ -124,10 +162,19 @@ export function GestionPerfilesPage({ rol }: Props) {
 
   const filtrados = useMemo(() => {
     const q = busqueda.trim().toLowerCase()
+    // El teléfono se compara sin espacios ni signos: «3001234567» encuentra «+57 300 123 4567».
+    const qDigitos = q.replace(/\D/g, '')
+    // Solo una búsqueda hecha de números se compara con el teléfono: «Torre 2024» no trae teléfonos con 2024.
+    const esNumero = /^[\d\s+().-]+$/.test(q)
     return rows.filter((r) => {
       if (estado !== 'todos' && r.estado !== estado) return false
       if (ciudad !== 'todas' && r.ciudad !== ciudad) return false
-      if (q && !r.nombre.toLowerCase().includes(q)) return false
+      if (q) {
+        const texto = [r.nombre, r.nit, r.cedula, r.contacto].filter(Boolean).join(' ').toLowerCase()
+        const enTelefono =
+          esNumero && qDigitos.length >= 3 && (r.telefono ?? '').replace(/\D/g, '').includes(qDigitos)
+        if (!texto.includes(q) && !enTelefono) return false
+      }
       return true
     })
   }, [rows, estado, ciudad, busqueda])
@@ -172,7 +219,7 @@ export function GestionPerfilesPage({ rol }: Props) {
     try {
       if (formMode === 'create') {
         await userService.createUser({ ...data, rol })
-        toast.success(`${esInmobiliaria ? 'Inmobiliaria' : 'Propietario'} creada correctamente.`)
+        toast.success(`${esInmobiliaria ? 'Inmobiliaria' : 'Propietario'} ${t.creado} correctamente.`)
       } else if (editUser) {
         // Rol fijo en esta página: no se reenvía.
         await userService.updateUser(editUser.id, { ...data, rol: undefined })
@@ -207,9 +254,22 @@ export function GestionPerfilesPage({ rol }: Props) {
 
   // ── Render ────────────────────────────────────────────────
 
-  const head = esInmobiliaria
-    ? ['Nombre', 'NIT', 'Contacto', 'Ciudad', 'Estado', 'Estudios comprados', 'Contratos', 'Canon', 'Mora', '']
-    : ['Nombre', 'Cédula', 'Teléfono', 'Ciudad', 'Estado', 'Estudios pagados', 'Contratos', 'Canon', 'Mora', '']
+  const acciones = {
+    onVer: (r: PerfilRow) => setDetalleId(r.id),
+    onEditar: (r: PerfilRow) => openEdit(r),
+    onToggle: (r: PerfilRow) => setConfirmTarget(r),
+  }
+
+  const head = [
+    esInmobiliaria ? 'Inmobiliaria' : 'Propietario',
+    esInmobiliaria ? 'Contacto' : 'Teléfono',
+    'Ciudad',
+    esInmobiliaria ? 'Cupos de estudios' : 'Estudios pagados',
+    'Canon mensual',
+    <span key="acciones" className="sr-only">
+      Acciones
+    </span>,
+  ]
 
   const nuevoBtn = (
     <button
@@ -228,10 +288,10 @@ export function GestionPerfilesPage({ rol }: Props) {
         <Kpi
           label={`Total ${titulo.toLowerCase()}`}
           value={total}
-          sub={`${activos} activas`}
+          sub={`${activos} ${t.activos}`}
           Icon={esInmobiliaria ? IconBuilding2 : IconUserCheck}
         />
-        <Kpi label="Activas" value={activos} tone="green" Icon={IconUserCheck} />
+        <Kpi label={`${t.activo}s`} value={activos} tone="green" Icon={IconUserCheck} />
         <Kpi
           label="Con mora activa"
           value={conMora}
@@ -242,29 +302,38 @@ export function GestionPerfilesPage({ rol }: Props) {
         <Kpi
           label="Canon total"
           value={moneyCompact(canon)}
-          sub={`${contratos} contratos`}
+          sub={contar(contratos, 'contrato', 'contratos')}
           tone="green"
           Icon={IconDollarSign}
         />
       </KpiRow>
 
       <FiltroBar count={`${filtrados.length} de ${total}`} onClear={hayFiltro ? limpiarFiltros : undefined}>
-        <input
-          type="search"
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-          placeholder="Buscar por nombre…"
-          aria-label="Buscar por nombre"
-          className="rounded-lg border border-ink-200 bg-white px-2.5 py-1.5 text-xs text-ink-700 placeholder:text-ink-400 focus:border-primary-600 focus:outline-none focus:ring-[3px] focus:ring-primary-600/10"
-        />
+        <div className="relative w-full sm:w-72">
+          <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-ink-400">
+            <IconSearch size={14} />
+          </span>
+          <input
+            type="search"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder={esInmobiliaria ? 'Nombre, NIT, contacto o teléfono…' : 'Nombre, cédula o teléfono…'}
+            aria-label={
+              esInmobiliaria
+                ? 'Buscar por nombre, NIT, contacto o teléfono'
+                : 'Buscar por nombre, cédula o teléfono'
+            }
+            className="w-full rounded-lg border border-ink-200 bg-white py-1.5 pl-8 pr-2.5 text-xs text-ink-700 placeholder:text-ink-400 focus:border-primary-600 focus:outline-none focus:ring-[3px] focus:ring-primary-600/10"
+          />
+        </div>
         <FiltroSelect
           label="Estado"
           value={estado}
           onChange={setEstado}
           options={[
-            { value: 'todos', label: 'Todos' },
-            { value: 'activo', label: 'Activo' },
-            { value: 'inactivo', label: 'Inactivo' },
+            { value: 'todos', label: 'Todos los estados' },
+            { value: 'activo', label: t.activo },
+            { value: 'inactivo', label: t.inactivo },
           ]}
         />
         {ciudades.length > 0 && (
@@ -298,95 +367,23 @@ export function GestionPerfilesPage({ rol }: Props) {
             : false
         }
       >
-        <Tabla head={head} zebra density="compact">
-          {filtrados.map((r) => (
-            <tr key={r.id}>
-              <Td>
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-50 text-xs font-bold text-primary-700">
-                    {inicial(r.nombre)}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="truncate font-semibold text-ink-900">{r.nombre}</div>
-                    <div className="text-[10px] text-ink-500">Afiliado desde {fechaCorta(r.desde)}</div>
-                  </div>
-                </div>
-              </Td>
-              {esInmobiliaria ? (
-                <>
-                  <Td>{r.nit ?? '—'}</Td>
-                  <Td>
-                    {r.contacto ?? '—'}
-                    {r.telefono && <div className="text-[10px] text-ink-500">{r.telefono}</div>}
-                  </Td>
-                  <Td>{r.ciudad ?? '—'}</Td>
-                </>
-              ) : (
-                <>
-                  <Td>{r.cedula ?? '—'}</Td>
-                  <Td>{r.telefono ?? '—'}</Td>
-                  <Td>{r.ciudad ?? '—'}</Td>
-                </>
-              )}
-              <Td>
-                <Chip tone={r.estado === 'activo' ? 'green' : 'gray'}>
-                  {r.estado === 'activo' ? 'Activo' : 'Inactivo'}
-                </Chip>
-              </Td>
-              <Td>
-                {esInmobiliaria ? (
-                  r.estudios && r.estudios.comprados > 0 ? (
-                    <>
-                      <div className="font-semibold text-ink-900">{r.estudios.comprados}</div>
-                      <div className="text-[10px] text-ink-500 whitespace-nowrap">
-                        {r.estudios.usados} usados · {r.estudios.disponibles} disponibles
-                      </div>
-                      {r.estudios.ultimaCompra && (
-                        <div className="text-[10px] text-ink-500">Última: {fechaCorta(r.estudios.ultimaCompra)}</div>
-                      )}
-                    </>
-                  ) : '—'
-                ) : r.estudiosPagados ? (
-                  <>
-                    <div className="font-semibold text-ink-900">{r.estudiosPagados}</div>
-                    {r.ultimoPagoEstudio && (
-                      <div className="text-[10px] text-ink-500">Último: {fechaCorta(r.ultimoPagoEstudio)}</div>
-                    )}
-                  </>
-                ) : '—'}
-              </Td>
-              <Td>{r.contratosActivos > 0 ? r.contratosActivos : '—'}</Td>
-              <Td>{r.canonTotal > 0 ? money(r.canonTotal) : '—'}</Td>
-              <Td>{r.moraActivaCount > 0 ? <Chip tone="red">{r.moraActivaCount}</Chip> : '—'}</Td>
-              <Td className="text-right whitespace-nowrap">
-                <div className="inline-flex items-center gap-1.5">
-                  <button
-                    onClick={() => setDetalleId(r.id)}
-                    className="rounded-lg border border-ink-200 px-2.5 py-1.5 text-xs font-semibold text-ink-700 hover:border-primary-400 hover:text-primary-600 transition-colors"
-                  >
-                    Ver
-                  </button>
-                  <button
-                    onClick={() => openEdit(r)}
-                    className="rounded-lg border border-ink-200 px-2.5 py-1.5 text-xs font-semibold text-ink-700 hover:border-primary-400 hover:text-primary-600 transition-colors"
-                  >
-                    Editar
-                  </button>
-                  <button
-                    onClick={() => setConfirmTarget(r)}
-                    className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                      r.estado === 'activo'
-                        ? 'border-ink-200 text-ink-700 hover:border-red-400 hover:text-red-600'
-                        : 'border-ink-200 text-ink-700 hover:border-primary-400 hover:text-primary-600'
-                    }`}
-                  >
-                    {r.estado === 'activo' ? 'Desactivar' : 'Activar'}
-                  </button>
-                </div>
-              </Td>
-            </tr>
-          ))}
-        </Tabla>
+        <div className="@container">
+          {/* Tabla: solo con ancho suficiente para que no haya que correrla de lado. */}
+          <div className="hidden @4xl:block">
+            <Tabla head={head} zebra>
+              {filtrados.map((r) => (
+                <FilaTabla key={r.id} r={r} esInmobiliaria={esInmobiliaria} t={t} {...acciones} />
+              ))}
+            </Tabla>
+          </div>
+
+          {/* Tarjetas: pantallas angostas, zoom alto o celular. */}
+          <ul className="grid gap-3 @2xl:grid-cols-2 @4xl:hidden">
+            {filtrados.map((r) => (
+              <TarjetaPerfil key={r.id} r={r} esInmobiliaria={esInmobiliaria} t={t} {...acciones} />
+            ))}
+          </ul>
+        </div>
       </SeccionEstado>
 
       {/* Modal crear/editar (rol fijo) */}
@@ -412,7 +409,10 @@ export function GestionPerfilesPage({ rol }: Props) {
         title={confirmTarget?.estado === 'activo' ? `Desactivar ${singular}` : `Activar ${singular}`}
         message={
           confirmTarget?.estado === 'activo'
-            ? `¿Desactivar a "${confirmTarget?.nombre}"? No podrá iniciar sesión hasta reactivarla.`
+            ? esInmobiliaria
+              ? // Desactivar pone inactivo solo el perfil del titular (API users.service): el equipo sigue entrando.
+                `¿Desactivar la cuenta de "${confirmTarget?.nombre}"? Su titular no podrá iniciar sesión ${t.reactivar}. Los demás miembros de su equipo conservan el acceso.`
+              : `¿Desactivar a "${confirmTarget?.nombre}"? No podrá iniciar sesión ${t.reactivar}.`
             : `¿Activar a "${confirmTarget?.nombre}"?`
         }
         variant={confirmTarget?.estado === 'activo' ? 'danger' : 'default'}
@@ -422,5 +422,255 @@ export function GestionPerfilesPage({ rol }: Props) {
       {/* Drawer de detalle 360° del aliado */}
       <PerfilDetalleModal perfilId={detalleId} onClose={() => setDetalleId(null)} />
     </div>
+  )
+}
+
+// ── Piezas de la lista ──────────────────────────────────────
+
+interface PiezaProps {
+  r: PerfilRow
+  esInmobiliaria: boolean
+  t: Textos
+  onVer: (r: PerfilRow) => void
+  onEditar: (r: PerfilRow) => void
+  onToggle: (r: PerfilRow) => void
+}
+
+function Avatar({ r }: { r: PerfilRow }) {
+  const activo = r.estado === 'activo'
+  return (
+    <span
+      aria-hidden="true"
+      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+        activo ? 'bg-primary-50 text-primary-700' : 'bg-ink-100 text-ink-500'
+      }`}
+    >
+      {inicial(r.nombre)}
+    </span>
+  )
+}
+
+/** Nombre (abre el detalle) + marca de inactivo. */
+function Nombre({ r, t, onVer }: Pick<PiezaProps, 'r' | 't' | 'onVer'>) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <button
+        type="button"
+        onClick={() => onVer(r)}
+        // Fuera del Tab: el botón «Ver» de la fila ya abre el mismo detalle.
+        tabIndex={-1}
+        className="rounded text-left text-[13px] font-semibold leading-snug text-ink-900 hover:text-primary-700 hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary-600/20"
+      >
+        <span className="sr-only">Ver detalle de </span>
+        {r.nombre}
+      </button>
+      {r.estado !== 'activo' && <Chip tone="gray">{t.inactivo}</Chip>}
+    </div>
+  )
+}
+
+const documento = (r: PerfilRow, esInmobiliaria: boolean) => {
+  const v = esInmobiliaria ? r.nit : r.cedula
+  return v ? `${esInmobiliaria ? 'NIT' : 'Cédula'} ${v}` : null
+}
+
+/** Estudios: créditos comprados (inmobiliaria) o estudios pagados (propietario). */
+function Estudios({ r, esInmobiliaria }: Pick<PiezaProps, 'r' | 'esInmobiliaria'>) {
+  if (esInmobiliaria) {
+    const e = r.estudios
+    // Los cupos de cortesía no son compra: con comprados = 0 puede haber usados o disponibles.
+    if (!e || (e.comprados <= 0 && e.usados <= 0 && e.disponibles <= 0)) return <span className="text-ink-400">—</span>
+    return (
+      <>
+        {e.comprados > 0 && (
+          <div className="text-ink-900">
+            <span className="font-semibold">{e.comprados.toLocaleString('es-CO')}</span> comprados
+          </div>
+        )}
+        <div className="text-[11px] text-ink-500">
+          {contar(e.usados, 'usado', 'usados')} · {contar(e.disponibles, 'disponible', 'disponibles')}
+        </div>
+        {e.ultimaCompra && (
+          <div className="whitespace-nowrap text-[11px] text-ink-500">Última: {fechaCorta(e.ultimaCompra)}</div>
+        )}
+      </>
+    )
+  }
+  if (!r.estudiosPagados) return <span className="text-ink-400">—</span>
+  return (
+    <>
+      <div className="font-semibold text-ink-900">{r.estudiosPagados.toLocaleString('es-CO')}</div>
+      {r.ultimoPagoEstudio && (
+        <div className="whitespace-nowrap text-[11px] text-ink-500">Último: {fechaCorta(r.ultimoPagoEstudio)}</div>
+      )}
+    </>
+  )
+}
+
+/** Canon activo, contratos y moras activas (puede haber una por canon vencido) en una sola celda. */
+function Cartera({ r, compacta = false }: { r: PerfilRow; compacta?: boolean }) {
+  if (r.contratosActivos <= 0 && r.canonTotal <= 0 && r.moraActivaCount <= 0) {
+    return <span className="text-ink-400">—</span>
+  }
+  return (
+    <>
+      <div className="whitespace-nowrap font-semibold tabular-nums text-ink-900">
+        {r.canonTotal > 0 ? (compacta ? moneyCompact(r.canonTotal) : money(r.canonTotal)) : '—'}
+      </div>
+      {r.contratosActivos > 0 && (
+        <div className="text-[11px] text-ink-500">{contar(r.contratosActivos, 'contrato', 'contratos')}</div>
+      )}
+      {r.moraActivaCount > 0 && (
+        <div className="mt-1">
+          <Chip tone="red">{contar(r.moraActivaCount, 'mora activa', 'moras activas')}</Chip>
+        </div>
+      )}
+    </>
+  )
+}
+
+function FilaTabla({ r, esInmobiliaria, t, onVer, onEditar, onToggle }: PiezaProps) {
+  const activo = r.estado === 'activo'
+  const doc = documento(r, esInmobiliaria)
+  return (
+    <tr>
+      <Td>
+        <div className="flex items-center gap-3">
+          <Avatar r={r} />
+          <div className="min-w-0">
+            <Nombre r={r} t={t} onVer={onVer} />
+            <div className="mt-0.5 text-[11px] text-ink-500">
+              {doc && <span className="whitespace-nowrap">{doc} · </span>}
+              <span className="whitespace-nowrap">
+                {t.afiliado} {fechaCorta(r.desde)}
+              </span>
+            </div>
+          </div>
+        </div>
+      </Td>
+      {/* Ancho mínimo: el nombre del contacto no se parte en tres líneas. */}
+      <Td className={esInmobiliaria ? 'min-w-[10rem]' : ''}>
+        {esInmobiliaria && r.contacto && <div className="text-ink-900">{r.contacto}</div>}
+        {r.telefono ? (
+          <div className={`whitespace-nowrap ${esInmobiliaria ? 'text-[11px] text-ink-500' : ''}`}>{r.telefono}</div>
+        ) : (
+          !(esInmobiliaria && r.contacto) && <span className="text-ink-400">—</span>
+        )}
+      </Td>
+      <Td>{r.ciudad ?? <span className="text-ink-400">—</span>}</Td>
+      <Td>
+        <Estudios r={r} esInmobiliaria={esInmobiliaria} />
+      </Td>
+      <Td>
+        <Cartera r={r} />
+      </Td>
+      <Td className="text-right">
+        <div className="inline-flex items-center gap-1.5">
+          <button type="button" onClick={() => onVer(r)} className={BTN_FILA} aria-label={`Ver detalle de ${r.nombre}`}>
+            Ver
+          </button>
+          {/* Sin espacio, el botón queda en ícono (con su nombre al pasar el mouse y para lector de pantalla).
+              Activar y Desactivar con el mismo ancho: los botones de todas las filas quedan en columna. */}
+          <button
+            type="button"
+            onClick={() => onEditar(r)}
+            className={`${BTN_FILA} w-8 px-0 @5xl:w-auto @5xl:px-2.5`}
+            title="Editar"
+            aria-label={`Editar ${r.nombre}`}
+          >
+            <IconPencil size={14} />
+            <span className="hidden @5xl:inline">Editar</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onToggle(r)}
+            className={`${BTN_FILA} w-8 px-0 @5xl:w-auto @5xl:min-w-[6.5rem] @5xl:px-2.5 ${activo ? BTN_PELIGRO : ''}`}
+            title={activo ? 'Desactivar' : 'Activar'}
+            aria-label={`${activo ? 'Desactivar' : 'Activar'} ${r.nombre}`}
+          >
+            <IconPower size={14} />
+            <span className="hidden @5xl:inline">{activo ? 'Desactivar' : 'Activar'}</span>
+          </button>
+        </div>
+      </Td>
+    </tr>
+  )
+}
+
+function Dato({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[10px] font-bold uppercase tracking-wide text-ink-500">{label}</dt>
+      <dd className="mt-0.5 text-xs text-ink-800">{children}</dd>
+    </div>
+  )
+}
+
+function TarjetaPerfil({ r, esInmobiliaria, t, onVer, onEditar, onToggle }: PiezaProps) {
+  const activo = r.estado === 'activo'
+  const doc = documento(r, esInmobiliaria)
+  const btn = `${BTN_FILA} h-10 flex-1`
+  return (
+    <li className="flex flex-col rounded-xl border border-ink-200 bg-white p-4">
+      <div className="flex items-start gap-3">
+        <Avatar r={r} />
+        <div className="min-w-0 flex-1">
+          <Nombre r={r} t={t} onVer={onVer} />
+          <p className="mt-0.5 text-[11px] text-ink-500">
+            {[doc, r.ciudad].filter(Boolean).join(' · ') || '—'}
+          </p>
+          <p className="text-[11px] text-ink-500">
+            {t.afiliado} {fechaCorta(r.desde)}
+          </p>
+        </div>
+      </div>
+
+      {((esInmobiliaria && r.contacto) || r.telefono) && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+          {esInmobiliaria && r.contacto && (
+            <span className="inline-flex min-w-0 items-center gap-1.5 text-ink-700">
+              <IconUser size={13} className="shrink-0 text-ink-400" />
+              <span className="truncate">{r.contacto}</span>
+            </span>
+          )}
+          {r.telefono && (
+            <a
+              href={telHref(r.telefono)}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap font-medium text-primary-700 hover:underline"
+            >
+              <IconPhone size={13} className="shrink-0" />
+              {r.telefono}
+            </a>
+          )}
+        </div>
+      )}
+
+      <dl className="mt-3 grid grid-cols-2 gap-3 rounded-lg bg-ink-50 p-3">
+        <Dato label={esInmobiliaria ? 'Cupos de estudios' : 'Estudios pagados'}>
+          <Estudios r={r} esInmobiliaria={esInmobiliaria} />
+        </Dato>
+        <Dato label="Canon mensual">
+          <Cartera r={r} compacta />
+        </Dato>
+      </dl>
+
+      {/* mt-auto: en la grilla de dos columnas los botones quedan alineados abajo. */}
+      <div className="mt-auto flex gap-2 pt-3">
+        <button type="button" onClick={() => onVer(r)} className={btn} aria-label={`Ver detalle de ${r.nombre}`}>
+          <IconEye size={14} /> Ver
+        </button>
+        <button type="button" onClick={() => onEditar(r)} className={btn} aria-label={`Editar ${r.nombre}`}>
+          <IconPencil size={14} /> Editar
+        </button>
+        <button
+          type="button"
+          onClick={() => onToggle(r)}
+          className={`${btn} ${activo ? BTN_PELIGRO : ''}`}
+          aria-label={`${activo ? 'Desactivar' : 'Activar'} ${r.nombre}`}
+        >
+          <IconPower size={14} /> {activo ? 'Desactivar' : 'Activar'}
+        </button>
+      </div>
+    </li>
   )
 }
