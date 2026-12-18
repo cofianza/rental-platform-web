@@ -76,5 +76,5 @@ export const ESTUDIO_UI_MESSAGES = {
   LOADING: 'Cargando evaluaciones...',
   ERROR_RETRY: 'Reintentar',
   CLEAR_FILTERS: 'Limpiar filtros',
-  SEARCH_PLACEHOLDER: 'Buscar por número de estudio, nombre o cédula',
+  SEARCH_PLACEHOLDER: 'Número, nombre o cédula',
 } as const

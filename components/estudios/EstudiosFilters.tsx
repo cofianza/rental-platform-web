@@ -5,7 +5,8 @@
 
 'use client'
 
-import { IconSearch, IconX, IconLoader, IconCalendar } from '@/components/icons'
+import { IconSearch, IconX, IconLoader } from '@/components/icons'
+import { cn } from '@/lib/utils'
 import { ESTUDIO_UI_MESSAGES, PROVEEDOR_LABELS } from './constants'
 import type { IEstudioFilters } from '@/types/estudio'
 
@@ -24,11 +25,16 @@ export function EstudiosFilters({
   onClearFilters,
   hasActiveFilters,
 }: EstudiosFiltersProps) {
+  const campo =
+    'w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white'
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col lg:flex-row gap-4">
+    <div className="space-y-3">
+      {/* Según el ancho de la vista (container query de la página), no el de la ventana: con el menú lateral abierto
+          o con zoom, «lg» ponía todo en una fila y la búsqueda quedaba reducida a la lupa. En una fila solo desde 72rem:
+          más angosta, la búsqueda no tendría lugar para su texto. */}
+      <div className="flex flex-col gap-3 @6xl:flex-row @6xl:items-end @6xl:gap-4">
         {/* Search */}
-        <div className="relative flex-1">
+        <div className="relative min-w-0 flex-1">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
             {isLoading ? (
               <IconLoader size={18} className="text-gray-500 animate-spin" />
@@ -39,7 +45,7 @@ export function EstudiosFilters({
           <input
             type="text"
             placeholder={ESTUDIO_UI_MESSAGES.SEARCH_PLACEHOLDER}
-            aria-label="Buscar evaluaciones"
+            aria-label="Buscar evaluaciones por número, nombre o cédula"
             value={filters.search}
             onChange={(e) => onFilterChange({ search: e.target.value })}
             className="w-full pl-10 pr-10 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
@@ -57,12 +63,13 @@ export function EstudiosFilters({
           )}
         </div>
 
-        {/* Resultado */}
-        <div className="lg:w-44">
+        {/* Angosta: cada lista en su fila y las dos fechas juntas; media: de a dos; ancha: todo en la fila. */}
+        <div className="grid grid-cols-2 items-end gap-3 @3xl:grid-cols-[minmax(0,6fr)_minmax(0,6fr)_minmax(0,5fr)_minmax(0,5fr)] @6xl:flex @6xl:gap-4">
           <select
             value={filters.resultado}
             onChange={(e) => onFilterChange({ resultado: e.target.value })}
-            className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
+            aria-label="Resultado"
+            className={cn(campo, 'col-span-2 @xl:col-span-1 @6xl:w-48')}
           >
             <option value="">Todos los resultados</option>
             <option value="aprobado">Aprobado</option>
@@ -71,14 +78,12 @@ export function EstudiosFilters({
             <option value="condicionado">En revisión de Cofianza</option>
             <option value="pendiente">Pendiente</option>
           </select>
-        </div>
 
-        {/* Proveedor */}
-        <div className="lg:w-44">
           <select
             value={filters.proveedor}
             onChange={(e) => onFilterChange({ proveedor: e.target.value })}
-            className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
+            aria-label="Proveedor"
+            className={cn(campo, 'col-span-2 @xl:col-span-1 @6xl:w-48')}
           >
             <option value="">Todos los proveedores</option>
             {Object.entries(PROVEEDOR_LABELS).map(([value, label]) => (
@@ -87,32 +92,24 @@ export function EstudiosFilters({
               </option>
             ))}
           </select>
-        </div>
 
-        {/* Dates */}
-        <div className="flex gap-2 lg:w-auto">
-          <div className="relative min-w-0 flex-1 lg:w-40">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <IconCalendar size={16} className="text-gray-500" />
-            </div>
-            <input
-              type="date"
-              value={filters.fecha_desde}
-              onChange={(e) => onFilterChange({ fecha_desde: e.target.value })}
-              className="w-full pl-9 pr-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            />
-          </div>
-          <div className="relative min-w-0 flex-1 lg:w-40">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <IconCalendar size={16} className="text-gray-500" />
-            </div>
-            <input
-              type="date"
-              value={filters.fecha_hasta}
-              onChange={(e) => onFilterChange({ fecha_hasta: e.target.value })}
-              className="w-full pl-9 pr-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            />
-          </div>
+          {/* La API filtra por la fecha en que se creó la evaluación (la columna «Fecha»): la etiqueta lo dice. */}
+          {(
+            [
+              ['fecha_desde', 'Creadas desde'],
+              ['fecha_hasta', 'Creadas hasta'],
+            ] as const
+          ).map(([clave, etiqueta]) => (
+            <label key={clave} className="min-w-0 @6xl:w-40">
+              <span className="mb-1 block text-xs font-medium text-gray-600">{etiqueta}</span>
+              <input
+                type="date"
+                value={filters[clave]}
+                onChange={(e) => onFilterChange({ [clave]: e.target.value })}
+                className={campo}
+              />
+            </label>
+          ))}
         </div>
       </div>
 
@@ -121,7 +118,8 @@ export function EstudiosFilters({
         <div className="flex justify-end">
           <button
             onClick={onClearFilters}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-full transition-colors"
+            type="button"
+            className="flex min-h-10 items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-full transition-colors"
           >
             <IconX size={14} />
             {ESTUDIO_UI_MESSAGES.CLEAR_FILTERS}
