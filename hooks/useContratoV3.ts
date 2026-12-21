@@ -75,6 +75,13 @@ export interface ErrorPaso {
   indice: number | null
 }
 
+/** `correosSinEntrega` solo viaja al abrir y al iniciar: sin esto, guardar un paso borraba la advertencia. */
+function conCorreosSinEntrega(nuevo: EstadoAsistente, antes: EstadoAsistente | undefined): EstadoAsistente {
+  const lista = antes?.contrato?.correosSinEntrega
+  if (!lista || !nuevo.contrato || nuevo.contrato.correosSinEntrega || nuevo.contrato.id !== antes?.contrato?.id) return nuevo
+  return { ...nuevo, contrato: { ...nuevo.contrato, correosSinEntrega: lista } }
+}
+
 export function useContratoV3(expedienteId: string) {
   // Por expediente: la página no se desmonta al pasar de un estudio a otro, y una
   // respuesta tardía del anterior no debe pisar ni mostrarse en el actual.
@@ -124,7 +131,9 @@ export function useContratoV3(expedienteId: string) {
     ) => {
       setAccion(tipo)
       try {
-        aplicar(await llamada())
+        const nuevo = await llamada()
+        setCargas((prev) => ({ ...prev, [expedienteId]: conCorreosSinEntrega(nuevo, prev[expedienteId]) }))
+        pintados.current.add(expedienteId)
         return true
       } catch (err) {
         toast.error(toastDe?.(err) ?? (err instanceof Error ? err.message : 'No se pudo completar la acción.'))
@@ -143,7 +152,7 @@ export function useContratoV3(expedienteId: string) {
         setAccion(null)
       }
     },
-    [aplicar, recargar],
+    [expedienteId, recargar],
   )
 
   /** true si el servidor aceptó. */

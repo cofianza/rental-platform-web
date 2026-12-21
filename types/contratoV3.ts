@@ -112,6 +112,11 @@ export interface EstadoAsistente {
      * aprobadas sale a firma digital; si alguna no lo completa, a notaría. Ausente si no rige.
      */
     cotejoFirma?: boolean;
+    /**
+     * Correos del paso 5 (guardado o sugerido, en minúsculas) a los que ya no se pudo entregar algo de este estudio: el
+     * paso lo advierte junto al campo, sin bloquear. Solo viaja al abrir y al iniciar, y si hay alguno.
+     */
+    correosSinEntrega?: string[];
     adicionales: {
       maximo: number; ordinales: string[] /* 25, desde la 1.ª adicional de ESTE contrato */;
       /** texto = responsabilidad (solo propias); modelos = los modelos sin cambios son texto de Cofianza (Adenda 1 contratos, resp. 13). */

@@ -27,6 +27,7 @@ import { EVENTO_BLOQUEOS } from '@/components/expedientes/BloqueosPendientesBann
 import { useRefrescoExpediente } from '@/components/expedientes/ExpedienteRefresco'
 import { fechaCompleta } from '@/lib/constants'
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton'
+import { SugerenciaCorreo } from '@/components/ui/SugerenciaCorreo'
 import { VerBiometria } from '@/components/expedientes/VerBiometria'
 import { esTextoV3 } from '@/lib/autorizacionV3'
 import { documentoAlCambiarTipo, documentoAlEscribir, tecladoDocumento } from '@/lib/documentoIdentidad'
@@ -327,6 +328,7 @@ export function AutorizacionSection({
                 className={`w-full px-3 py-2 border rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-50 ${errCorreo ? 'border-red-300' : 'border-gray-300'}`}
               />
               {errCorreo && <p id="autorizacion-section-correo-error" className="mt-1 text-xs text-red-600">{errCorreo}</p>}
+              <SugerenciaCorreo correo={emailEdit} onUsar={(v) => { setEmailEdit(v); setErrCorreo('') }} disabled={sending} />
             </div>
             <PhoneInput
               label="WhatsApp (opcional)"

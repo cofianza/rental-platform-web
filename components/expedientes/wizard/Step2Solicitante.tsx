@@ -20,6 +20,7 @@ import {
   IconAlertTriangle,
 } from '@/components/icons'
 import { PhoneInput } from '@/components/ui/PhoneInput'
+import { SugerenciaCorreo } from '@/components/ui/SugerenciaCorreo'
 import { MunicipioCombobox } from '@/components/registro/MunicipioCombobox'
 import { useAuthStore } from '@/stores/auth.store'
 import { solicitanteService } from '@/services/solicitanteService'
@@ -974,6 +975,7 @@ function SolicitanteForm({
             {errors.email && (
               <p className="mt-1 text-xs text-red-600">{errors.email}</p>
             )}
+            <SugerenciaCorreo correo={formData.email} onUsar={(v) => onUpdateField('email', v)} />
             <p className="mt-1 text-xs text-gray-500">Le enviamos copia de cada enlace a este correo.</p>
           </div>
 

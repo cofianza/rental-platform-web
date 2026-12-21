@@ -719,6 +719,8 @@ function Asistente({
             onChange={poner(5)}
             errores={errores}
             conCoarrendatario={conCoarrendatario}
+            correosSinEntrega={contrato.correosSinEntrega}
+            bloqueado={!editable || ocupado}
           />
         )}
       </fieldset>
