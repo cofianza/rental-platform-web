@@ -1,6 +1,7 @@
 'use client'
 
 import { useId } from 'react'
+import { SugerenciaCorreo } from '@/components/ui/SugerenciaCorreo'
 import { cn } from '@/lib/utils'
 import { correoResultadoValido } from '@/lib/correoResultado'
 
@@ -55,6 +56,7 @@ export function CampoCorreoResultado({
       <p id={`${id}-error`} aria-live="polite" className={invalido ? 'mt-1 text-xs text-red-600' : 'sr-only'}>
         {invalido ? 'Escriba un correo válido, por ejemplo nombre@correo.com.' : ''}
       </p>
+      <SugerenciaCorreo correo={valor} onUsar={onCambio} disabled={disabled} />
     </div>
   )
 }

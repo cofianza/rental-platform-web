@@ -18,6 +18,7 @@ import { toast } from 'sonner'
 import { IconLoader, IconRefresh, IconUserX } from '@/components/icons'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { PhoneInput } from '@/components/ui/PhoneInput'
+import { SugerenciaCorreo } from '@/components/ui/SugerenciaCorreo'
 import { documentoAlCambiarTipo, documentoAlEscribir, tecladoDocumento } from '@/lib/documentoIdentidad'
 import {
   coarrendatarioService,
@@ -205,6 +206,7 @@ export function CoarrendatarioReenviarInvitacion({
             placeholder="correo@ejemplo.com"
           />
           <MensajeError campo="invitacion-correo" error={errores['invitacion-correo']} />
+          <SugerenciaCorreo correo={email} onUsar={(v) => { setEmail(v); limpiar('invitacion-correo') }} disabled={sending} />
         </div>
         <div>
           <PhoneInput

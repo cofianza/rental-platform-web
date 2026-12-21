@@ -21,6 +21,7 @@ import { useTextoA7, useVocabularioA7 } from './VocabularioA7'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { PhoneInput } from '@/components/ui/PhoneInput'
+import { SugerenciaCorreo } from '@/components/ui/SugerenciaCorreo'
 import { documentoAlCambiarTipo, documentoAlEscribir, tecladoDocumento } from '@/lib/documentoIdentidad'
 import { formatCurrency } from '@/lib/constants'
 import { IconUsers, IconArrowRight, IconCalendar, IconDollarSign, IconAlertTriangle } from '@/components/icons'
@@ -383,7 +384,7 @@ export function CoarrendatarioInviteForm({
             </div>
           </div>
 
-          <FormField id={idDe('email')} label="Correo electrónico" type="email" value={email} error={errores.email} onChange={(v) => { setEmail(v); limpiar('email') }} />
+          <FormField id={idDe('email')} label="Correo electrónico" type="email" value={email} error={errores.email} onChange={(v) => { setEmail(v); limpiar('email') }} enviando={submitting} />
 
           <PhoneInput
             label="Celular (WhatsApp): le llega la invitación también por ahí"
@@ -415,12 +416,14 @@ export function CoarrendatarioInviteForm({
 }
 
 export function FormField({
-  id, label, value, onChange, error, type = 'text', inputMode,
+  id, label, value, onChange, error, type = 'text', inputMode, enviando,
 }: {
   /** Un id por campo: el padre enfoca el primero con error. */
   id: string
   label: string; value: string; onChange: (v: string) => void; error?: string; type?: string
   inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode']
+  /** Con el formulario en envío no se sugiere otro correo. */
+  enviando?: boolean
 }) {
   return (
     <div>
@@ -435,6 +438,7 @@ export function FormField({
         className={`w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 ${error ? 'border-red-300' : 'border-gray-300'}`}
       />
       {error && <p id={`${id}-error`} className="mt-1 text-xs text-red-600">{error}</p>}
+      {type === 'email' && <SugerenciaCorreo correo={value} onUsar={onChange} disabled={enviando} />}
     </div>
   )
 }

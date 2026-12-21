@@ -122,7 +122,7 @@ export function CargarSolicitanteForm({ nombreQueSale, papel = 'solicitante', ca
           <FormField id={idDe('numDoc')} label="Número de documento" value={numDoc} error={errores.numDoc} onChange={(v) => { setNumDoc(documentoAlEscribir(tipoDoc, v)); limpiar('numDoc') }} inputMode={tecladoDocumento(tipoDoc)} />
         </div>
       </div>
-      <FormField id={idDe('email')} label="Correo electrónico" type="email" value={email} error={errores.email} onChange={(v) => { setEmail(v); limpiar('email') }} />
+      <FormField id={idDe('email')} label="Correo electrónico" type="email" value={email} error={errores.email} onChange={(v) => { setEmail(v); limpiar('email') }} enviando={enviando} />
       <PhoneInput label="Celular (opcional)" value={telefono} onChange={(v) => { setTelefono(v); limpiar('telefono') }} error={errores.telefono} />
       {errorApi && (
         <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">

@@ -28,8 +28,10 @@ import {
   IconUpload,
 } from '@/components/icons'
 import { formatDateTime } from '@/lib/constants'
+import { correoEnmascarado } from '@/lib/correoParecido'
 import { abrirEnPestana, cn } from '@/lib/utils'
 import { SkeletonText } from '@/components/ui/Skeleton'
+import { SugerenciaCorreo } from '@/components/ui/SugerenciaCorreo'
 import { contratoService } from '@/services/contratoService'
 import type { Borrador, ErroresPaso, useContratoV3 } from '@/hooks/useContratoV3'
 import type { Contacto, EstadoAsistente, MarcaFirma, NumeroPaso, Paso5 } from '@/types/contratoV3'
@@ -51,9 +53,13 @@ interface Props {
   onChange: (v: Borrador<Paso5>) => void
   errores: ErroresPaso
   conCoarrendatario: boolean
+  /** Correos (en minúsculas) a los que ya no se pudo entregar algo de este estudio (API). */
+  correosSinEntrega?: string[]
+  /** Guardando o solo lectura: no se sugiere una corrección que no quedaría guardada. */
+  bloqueado: boolean
 }
 
-export function Paso5Notificaciones({ value, onChange, errores, conCoarrendatario }: Props) {
+export function Paso5Notificaciones({ value, onChange, errores, conCoarrendatario, correosSinEntrega, bloqueado }: Props) {
   const contactos = value.contactos ?? {}
   const partes: { clave: Parte; titulo: string }[] = [
     { clave: 'arrendador', titulo: 'Arrendador' },
@@ -94,16 +100,31 @@ export function Paso5Notificaciones({ value, onChange, errores, conCoarrendatari
                 onChange={(e) => poner(clave, { municipio: e.target.value })}
                 error={err('municipio')}
               />
-              <Campo
-                label="Correo electrónico"
-                requerido
-                type="email"
-                maxLength={254}
-                autoComplete="off"
-                value={c.email ?? ''}
-                onChange={(e) => poner(clave, { email: e.target.value })}
-                error={err('email')}
-              />
+              <div>
+                <Campo
+                  label="Correo electrónico"
+                  requerido
+                  type="email"
+                  maxLength={254}
+                  autoComplete="off"
+                  value={c.email ?? ''}
+                  onChange={(e) => poner(clave, { email: e.target.value })}
+                  error={err('email')}
+                />
+                <SugerenciaCorreo correo={c.email} onUsar={(email) => poner(clave, { email })} disabled={bloqueado} />
+                {/* Con la máscara: es lo que se guarda de cada envío, y el correo pudo corregirse después del rebote. */}
+                <div role="status">
+                  {c.email && correosSinEntrega?.includes(c.email.trim().toLowerCase()) && (
+                    <div className="mt-2">
+                      <Aviso tono="aviso">
+                        Un mensaje de este estudio a un correo como este (
+                        <span className="break-words">{correoEnmascarado(c.email)}</span>) no se pudo entregar. Si ya lo
+                        corrigió, puede seguir; si no, confirme que esté bien escrito: ahí llegan los avisos del contrato.
+                      </Aviso>
+                    </div>
+                  )}
+                </div>
+              </div>
               <PhoneInput
                 label="Celular"
                 required

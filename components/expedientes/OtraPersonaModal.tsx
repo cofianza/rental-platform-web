@@ -14,6 +14,7 @@ import { toast } from 'sonner'
 import { IconLoader } from '@/components/icons'
 import { Modal, ModalAcciones, botonModal } from '@/components/ui/Modal'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { SugerenciaCorreo } from '@/components/ui/SugerenciaCorreo'
 import { autorizacionService } from '@/services/autorizacionService'
 import type { FuenteVerificacion } from '@/types/autorizacion'
 import { TIPO_DOCUMENTO_OPTIONS as TIPOS } from './wizard/constants'
@@ -172,6 +173,7 @@ export function OtraPersonaModal({ isOpen, onClose, expedienteId }: { isOpen: bo
                 <Obligatorio />
               </label>
               <input id="otra-persona-email" type="email" value={f.email} onChange={set('email')} required disabled={guardando} className={`mt-1 ${campo}`} />
+              <SugerenciaCorreo correo={f.email} onUsar={(email) => setF({ ...f, email })} disabled={guardando} />
             </div>
             <div>
               <label htmlFor="otra-persona-telefono" className={etiqueta}>

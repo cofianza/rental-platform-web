@@ -32,6 +32,7 @@ import type { IEstudio, ICreateEstudioInput } from '@/types/estudio'
 import { useRefrescoExpediente } from '@/components/expedientes/ExpedienteRefresco'
 import { textoVisible, esRolInterno, centralDefinida } from './textoVisible'
 import { SkeletonTable } from '@/components/ui/Skeleton'
+import { SugerenciaCorreo } from '@/components/ui/SugerenciaCorreo'
 import { useTextoA7, useVocabularioA7 } from './VocabularioA7'
 
 // ============================================
@@ -708,6 +709,7 @@ export function EstudiosSection({
               placeholder="correo@ejemplo.com"
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-50"
             />
+            <SugerenciaCorreo correo={sendLinkEmail} onUsar={setSendLinkEmail} disabled={actionLoading} />
             <p className="mt-1 text-xs text-gray-500">
               {sendLinkTarget?.tipo === 'con_coarrendatario'
                 ? 'El enlace lo recibe el titular del estudio. Una corrección aquí solo cambia el destino de este envío.'
