@@ -11,7 +11,9 @@
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "npx --yes tsx@4 --test lib/*.test.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
