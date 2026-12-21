@@ -8,7 +8,8 @@
 
 export const WIZARD_STEPS = [
   'Inmueble',
-  'Solicitante',
+  // Adenda 7 §4.4: la persona del estudio se muestra como «arrendatario», nunca «solicitante».
+  'Arrendatario',
   'Pago',
   'Revisar y enviar',
 ] as const
@@ -69,12 +70,12 @@ export const WIZARD_MESSAGES = {
 
   // Paso 2
   STEP2_TITLE: '¿A quién va a evaluar?',
-  STEP2_SUBTITLE: 'Busque un solicitante existente o cree uno nuevo',
+  STEP2_SUBTITLE: 'Busque un arrendatario existente o cree uno nuevo',
   SEARCH_SOLICITANTE_PLACEHOLDER: 'Ingrese número de documento',
-  SOLICITANTE_NOT_FOUND: 'No se encontró solicitante con ese documento',
-  CREATE_NEW_SOLICITANTE: 'Crear nuevo solicitante',
-  USE_EXISTING_SOLICITANTE: 'Buscar solicitante existente',
-  SOLICITANTE_FOUND: 'Solicitante encontrado',
+  SOLICITANTE_NOT_FOUND: 'No se encontró arrendatario con ese documento',
+  CREATE_NEW_SOLICITANTE: 'Crear nuevo arrendatario',
+  USE_EXISTING_SOLICITANTE: 'Buscar arrendatario existente',
+  SOLICITANTE_FOUND: 'Arrendatario encontrado',
 
   // Paso 3
   STEP3_TITLE: '¿Quién paga el estudio?',

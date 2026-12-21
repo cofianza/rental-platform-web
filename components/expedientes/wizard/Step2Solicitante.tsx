@@ -41,6 +41,7 @@ import {
   esPersonaJuridica,
 } from './constants'
 import { cn, formatNumeroEstudio } from '@/lib/utils'
+import { textoA7 } from '@/lib/vocabularioA7'
 import { documentoAlCambiarTipo, documentoAlEscribir, tecladoDocumento } from '@/lib/documentoIdentidad'
 
 interface Step2SolicitanteProps {
@@ -192,11 +193,11 @@ export function Step2Solicitante({
       setEditingId(null)
       setEditForm(null)
       setEditBaseline(null)
-      toast.success('Solicitante actualizado')
+      toast.success('Arrendatario actualizado')
       // Refrescar el quick-pick para que muestre los datos actualizados.
       solicitanteService.list({ limit: 6, inmuebleId: inmuebleCarteraId }).then(setRecientes).catch(() => {})
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'No se pudieron guardar los cambios'
+      const msg = err instanceof Error ? textoA7(err.message) : 'No se pudieron guardar los cambios'
       setEditError(msg)
       toast.error(msg)
     } finally {
@@ -205,7 +206,7 @@ export function Step2Solicitante({
   }
 
   // Crear directo, sin tener que buscar primero. Con un número ya escrito se
-  // busca (§5.2): antes «Crear solicitante» se saltaba la consulta y el API
+  // busca (§5.2): antes «Crear arrendatario» se saltaba la consulta y el API
   // reutilizaba la ficha existente con su contacto viejo.
   const handleStartCreate = () => {
     if (searchTipoDoc && searchNumDoc.trim()) {
@@ -277,7 +278,7 @@ export function Step2Solicitante({
         })
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Error en la búsqueda'
+      const message = err instanceof Error ? textoA7(err.message) : 'Error en la búsqueda'
       setSearchError(message)
     } finally {
       setIsSearching(false)
@@ -322,7 +323,7 @@ export function Step2Solicitante({
       onUpdate({ solicitante: updated })
       toast.success('Contacto actualizado en la ficha')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'No se pudo actualizar el contacto')
+      toast.error(err instanceof Error ? textoA7(err.message) : 'No se pudo actualizar el contacto')
     } finally {
       setIsActualizandoContacto(false)
     }
@@ -415,7 +416,7 @@ export function Step2Solicitante({
           <div>
             <h2 className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-gray-900">
               <span className="inline-block h-2 w-2 rounded-full bg-primary-600" />
-              Editar solicitante
+              Editar arrendatario
             </h2>
             <p className="mt-1 text-sm text-gray-500">Actualice los datos y guarde los cambios.</p>
           </div>
@@ -615,7 +616,7 @@ export function Step2Solicitante({
             <IconSearch size={20} className="text-primary-600" />
           </span>
           <div>
-            <h3 className="text-base font-semibold text-gray-900">Buscar solicitante</h3>
+            <h3 className="text-base font-semibold text-gray-900">Buscar arrendatario</h3>
             <p className="text-xs text-gray-500 mt-0.5">
               Escriba el documento. Si no existe, abrimos el formulario para crearlo al instante.
             </p>
@@ -677,14 +678,14 @@ export function Step2Solicitante({
 
         {/* Atajo: crear directo sin buscar */}
         <div className="mt-4 pt-4 border-t border-gray-100 flex items-center justify-between gap-3">
-          <span className="text-sm text-gray-500">¿Es un solicitante nuevo?</span>
+          <span className="text-sm text-gray-500">¿Es un arrendatario nuevo?</span>
           <button
             type="button"
             onClick={handleStartCreate}
             className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-primary-700 bg-primary-50 border border-primary-200 rounded-lg hover:bg-primary-100 transition-colors"
           >
             <IconPlus size={16} />
-            Crear solicitante
+            Crear arrendatario
           </button>
         </div>
       </div>
@@ -775,7 +776,7 @@ function SolicitanteCard({
             <button
               type="button"
               onClick={onEdit}
-              title="Editar datos del solicitante"
+              title="Editar datos del arrendatario"
               className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-gray-600 hover:text-primary-700 hover:bg-white rounded-md"
             >
               <IconPencil size={14} /> Editar
