@@ -42,13 +42,13 @@ export function CoarrendatarioInicio({ value, errors, onChange, onClearError }: 
         <span>
           <span className="flex items-center gap-2 text-sm font-semibold text-gray-900">
             <IconUsers size={16} className="text-primary-700" />
-            Agregar un coarrendatario (opcional)
+            Agregar un segundo firmante (opcional)
           </span>
           <span className="mt-1 block text-sm text-gray-600">
-            Es el segundo firmante del estudio. No es fiador ni necesita finca raíz: firma el contrato con el titular
-            y los dos responden solidariamente por todas las obligaciones del contrato. Su consulta va incluida en
-            este estudio, sin costo adicional. Le enviamos su propia invitación por WhatsApp y correo para
-            que autorice la consulta.
+            No es fiador ni necesita finca raíz: firma el contrato con el arrendatario y los dos responden
+            solidariamente por todas las obligaciones del contrato. Su consulta va incluida en este estudio,
+            sin costo adicional. Le enviamos su propia invitación por WhatsApp y correo para que autorice la
+            consulta.
           </span>
         </span>
       </label>

@@ -310,11 +310,11 @@ export function validateCoarrendatario(
   else if (!esNombreValido(c.apellido.trim())) errors.apellido = 'El apellido solo puede tener letras.'
   if (!c.numero_documento.trim()) errors.numero_documento = 'Escriba el número de documento.'
   else if (titular?.numero_documento && c.numero_documento.replace(/\D/g, '') === titular.numero_documento.replace(/\D/g, ''))
-    errors.numero_documento = 'Es el documento del arrendatario: escriba el del coarrendatario.'
+    errors.numero_documento = 'Es el documento del arrendatario: escriba el del segundo firmante.'
   if (!c.email.trim()) errors.email = 'Escriba el correo: ahí le llega la invitación.'
   else if (!EMAIL_REGEX.test(c.email.trim())) errors.email = 'Revise el correo: parece incompleto.'
   else if (titular?.email && c.email.trim().toLowerCase() === titular.email.trim().toLowerCase())
-    errors.email = 'Es el correo del arrendatario: escriba el del coarrendatario.'
+    errors.email = 'Es el correo del arrendatario: escriba el del segundo firmante.'
   if (!c.telefono.trim()) errors.telefono = 'Escriba el celular: ahí le llega la invitación por WhatsApp.'
   else if (!isValidPhone(c.telefono)) errors.telefono = 'Celular colombiano (3XXXXXXXXX) o internacional con código de país'
   return errors
@@ -674,10 +674,10 @@ export function useExpedienteWizard() {
             telefono: c.telefono.trim(),
           })
         } catch (coaErr) {
-          const detalle = (coaErr instanceof ApiClientError ? coaErr.message : 'Error desconocido').replace(/\.$/, '')
+          const detalle = (coaErr instanceof ApiClientError ? textoA7(coaErr.message) : 'Error desconocido').replace(/\.$/, '')
           const nombreTitular = (data.step2.solicitante ?? data.step2.formData)?.nombre?.trim() || 'la persona'
           toast.warning(
-            `Creamos el estudio, pero no pudimos invitar al coarrendatario: ${detalle}. A ${nombreTitular} todavía no le enviamos nada: invite al coarrendatario desde el estudio y elija ahí quién paga.`,
+            `Creamos el estudio, pero no pudimos invitar al segundo firmante: ${detalle}. A ${nombreTitular} todavía no le enviamos nada: invite al segundo firmante desde el estudio y elija ahí quién paga.`,
             { duration: 12000 },
           )
           clearDraft()
