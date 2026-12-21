@@ -63,7 +63,7 @@ export function Step4Confirmation({
   // §7: el resumen debe mostrar "propiedad, canon, datos del prospecto y forma
   // de pago". Las tres primeras ya estaban; la forma de pago es lo que faltaba.
   const FORMA_PAGO_LABEL: Record<string, string> = {
-    credito: 'Se reserva un cupo de su paquete; se descuenta cuando la central entrega el resultado del titular o del coarrendatario',
+    credito: 'Se reserva un cupo de su paquete; se descuenta cuando la central entrega el resultado del arrendatario o del segundo firmante',
     // Adenda 2 §7: se paga en línea; la solicitud sale al confirmarse el pago.
     inmobiliaria: 'Usted paga ahora con Mercado Pago; la solicitud de autorización sale cuando se confirme el pago',
     prospecto: 'Enlace de pago al prospecto, después de que autorice',
@@ -335,7 +335,7 @@ export function Step4Confirmation({
           <div className="bg-gray-50 px-4 py-2.5 border-b border-gray-200 flex items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 text-sm font-bold text-gray-800">
               <IconUsers size={16} className="text-gray-500" />
-              Coarrendatario
+              Segundo firmante
             </h3>
             <button
               type="button"

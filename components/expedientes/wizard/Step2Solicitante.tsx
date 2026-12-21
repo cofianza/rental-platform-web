@@ -389,7 +389,7 @@ export function Step2Solicitante({
               ? 'Ábralo en lugar de crear otro: si necesita otro inmueble, se vincula o se reasigna desde ese estudio.'
               : reutilizable
                 ? 'Puede reutilizarlo para esta propiedad sin volver a cobrarlo: ábralo y use «Reasignar a otra propiedad».'
-                : `${estudioVigente.motivo_no_reutilizable ?? ''} Si sigue con este asistente, se crea un estudio nuevo y se cobra de nuevo (otro cupo o pago).`.trim()}
+                : `${textoA7(estudioVigente.motivo_no_reutilizable ?? '')} Si sigue con este asistente, se crea un estudio nuevo y se cobra de nuevo (otro cupo o pago).`.trim()}
           </p>
           {estudioVigente.expediente_id && (
             <Link
