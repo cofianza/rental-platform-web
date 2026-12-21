@@ -268,7 +268,7 @@ export function Step4Confirmation({
         <div className="bg-gray-50 px-4 py-2.5 border-b border-gray-200 flex items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-sm font-bold text-gray-800">
             <IconUser size={16} className="text-gray-500" />
-            Solicitante
+            Arrendatario
             {isNewSolicitante && (
               <span className="px-2 py-0.5 text-xs bg-green-100 text-green-700 rounded-full">
                 Nuevo

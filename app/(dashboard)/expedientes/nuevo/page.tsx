@@ -351,7 +351,7 @@ function NuevoExpedienteContent() {
             onCancel={handleCancel}
             blockedReason={
               step2EditDirty
-                ? 'Guarde o cancele la edición del solicitante para continuar'
+                ? 'Guarde o cancele la edición del arrendatario para continuar'
                 : currentStep === 1 && data.step1.destinacionBloqueada
                   ? 'Quite el inmueble y elija uno de vivienda para continuar.'
                   : undefined

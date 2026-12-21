@@ -18,6 +18,7 @@ import { esPersonaJuridica } from '@/components/expedientes/wizard/constants'
 import { MSG_DESTINACION_BLOQUEO } from '@/lib/destinacionInmueble'
 import { useAuthStore } from '@/stores/auth.store'
 import { inmuebleDeLaCartera } from '@/lib/carteraEstudio'
+import { textoA7 } from '@/lib/vocabularioA7'
 
 // ============================================
 // Tipos del Wizard
@@ -199,7 +200,7 @@ export function solicitanteTieneContacto(
 }
 
 export const MSG_SOLICITANTE_SIN_CONTACTO =
-  'El solicitante necesita celular y correo para recibir la solicitud. Use Editar para completarlos.'
+  'El arrendatario necesita celular y correo para recibir la solicitud. Use Editar para completarlos.'
 
 /** Celular comparable: solo dígitos y sin el 57 de Colombia delante. */
 const celularComparable = (t?: string | null) => (t ?? '').replace(/\D/g, '').replace(/^57(?=\d{10}$)/, '')
@@ -249,7 +250,7 @@ function validateStep2(data: WizardStep2Data): Record<string, string> {
 
   // Si no hay solicitante existente ni es nuevo
   if (!data.solicitante && !data.isNewSolicitante) {
-    errors.solicitante = 'Debe buscar o crear un solicitante'
+    errors.solicitante = 'Debe buscar o crear un arrendatario'
     return errors
   }
 
@@ -309,11 +310,11 @@ export function validateCoarrendatario(
   else if (!esNombreValido(c.apellido.trim())) errors.apellido = 'El apellido solo puede tener letras.'
   if (!c.numero_documento.trim()) errors.numero_documento = 'Escriba el número de documento.'
   else if (titular?.numero_documento && c.numero_documento.replace(/\D/g, '') === titular.numero_documento.replace(/\D/g, ''))
-    errors.numero_documento = 'Es el documento del solicitante: escriba el del coarrendatario.'
+    errors.numero_documento = 'Es el documento del arrendatario: escriba el del coarrendatario.'
   if (!c.email.trim()) errors.email = 'Escriba el correo: ahí le llega la invitación.'
   else if (!EMAIL_REGEX.test(c.email.trim())) errors.email = 'Revise el correo: parece incompleto.'
   else if (titular?.email && c.email.trim().toLowerCase() === titular.email.trim().toLowerCase())
-    errors.email = 'Es el correo del solicitante: escriba el del coarrendatario.'
+    errors.email = 'Es el correo del arrendatario: escriba el del coarrendatario.'
   if (!c.telefono.trim()) errors.telefono = 'Escriba el celular: ahí le llega la invitación por WhatsApp.'
   else if (!isValidPhone(c.telefono)) errors.telefono = 'Celular colombiano (3XXXXXXXXX) o internacional con código de país'
   return errors
@@ -439,7 +440,7 @@ export function useExpedienteWizard() {
       return false
     }
 
-    // §5.2: «Crear solicitante» con un documento que ya tiene ficha. Antes se
+    // §5.2: «Crear arrendatario» con un documento que ya tiene ficha. Antes se
     // seguía y el API reutilizaba la ficha en silencio, con su contacto viejo.
     // Si la búsqueda falla se sigue: el envío vuelve a mirarlo (submitExpediente).
     if (currentStep === 2 && data.step2.isNewSolicitante && data.step2.formData) {
@@ -643,7 +644,7 @@ export function useExpedienteWizard() {
       }
 
       if (!solicitanteId) {
-        throw new Error('No se pudo obtener el ID del solicitante')
+        throw new Error('No se pudo obtener el ID del arrendatario')
       }
 
       // Crear expediente
@@ -712,7 +713,7 @@ export function useExpedienteWizard() {
         // No se afirma lo que no se sabe.
         toast.success('Estudio creado. Le avisamos cuando el prospecto autorice.')
       } catch (inicioErr) {
-        const detalle = (inicioErr instanceof ApiClientError ? inicioErr.message : 'Error desconocido').replace(/\.$/, '')
+        const detalle = (inicioErr instanceof ApiClientError ? textoA7(inicioErr.message) : 'Error desconocido').replace(/\.$/, '')
         toast.warning(
           `Creamos el estudio, pero la solicitud no se terminó de enviar: ${detalle}. En el estudio, elija de nuevo quién paga para enviarla.`,
           { duration: 10000 },
@@ -736,7 +737,7 @@ export function useExpedienteWizard() {
           // evalúan en paralelo sobre la misma propiedad. Lo que sí sigue
           // bloqueando es duplicar el MISMO solicitante sobre el MISMO
           // inmueble, que es lo que este error protege.
-          message = 'Este solicitante ya tiene un estudio activo para este inmueble. Abra el existente en vez de crear otro.'
+          message = 'Este arrendatario ya tiene un estudio activo para este inmueble. Abra el existente en vez de crear otro.'
         } else if (err.code === 'INMUEBLE_RESERVADO' || err.code === 'INMUEBLE_YA_RESERVADO') {
           // La propiedad se comprometió con un candidato aprobado que ya va
           // camino al contrato: es el único bloqueo por inmueble que queda.
@@ -795,6 +796,8 @@ export function useExpedienteWizard() {
         message = err.message
       }
 
+      // Los errores de la API aún dicen «solicitante».
+      message = textoA7(message)
       setSubmitError(message)
       toast.error(message)
       return null
