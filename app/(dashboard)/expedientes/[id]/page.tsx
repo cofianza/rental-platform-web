@@ -122,6 +122,7 @@ import { ESTADOS_CON_PANTALLA } from '@/types/resultado'
 import { etiquetaMunicipio } from '@/lib/municipios'
 import { textoHabitara } from '@/lib/habitara'
 import { puedeMarcarPrueba } from '@/lib/marcaPrueba'
+import { rutaDeLaLista } from '@/lib/listaResultado'
 import { salidaReasignarDisponible } from '@/lib/notariaSinMargen'
 import { EtiquetaPrueba } from '@/components/expedientes/EtiquetaPrueba'
 import { MarcaPruebaAviso, MarcaPruebaBoton } from '@/components/expedientes/MarcaPrueba'
@@ -140,7 +141,7 @@ function ExpedienteDetalleContenido({ alRecargar }: { alRecargar?: () => void })
   const verComo = useVerComo()
   // El arrendatario vuelve a SU lista (el dashboard); /expedientes es la
   // bandeja operativa del equipo.
-  const rutaListado = user?.rol === 'solicitante' ? '/dashboard' : '/expedientes'
+  const rutaListado = user?.rol === 'solicitante' ? '/dashboard' : rutaDeLaLista(usuarioReal?.id)
   // Miembro del equipo (no titular) con perfil personal incompleto: no puede
   // administrar el expediente hasta completar sus datos (banner + acciones
   // deshabilitadas; el backend además bloquea las mutaciones).
@@ -1603,7 +1604,7 @@ function ExpedienteDetalleContenido({ alRecargar }: { alRecargar?: () => void })
                       <InfoRow
                         label="Estudios"
                         value={`${solicitanteExpCount} de esta persona · ver todos`}
-                        href={`/expedientes?search=${encodeURIComponent(expediente.solicitante.numero_documento)}`}
+                        href={`/expedientes?estudio_filtro=todos&search=${encodeURIComponent(expediente.solicitante.numero_documento)}`}
                       />
                     )}
                     <InfoRow label="Correo" value={expediente.solicitante.email} />

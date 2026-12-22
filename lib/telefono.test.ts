@@ -4,7 +4,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { celularVacio, noEsCelularColombiano, problemaCelular } from './telefono'
+import { celularVacio, noEsCelularColombiano, problemaCelular, problemaCelularCorregido } from './telefono'
 
 test('un celular de Colombia, escrito de varias formas, es celular', () => {
   for (const t of ['+57 300 111 2233', '+573001112233', '3001112233', '573001112233', '0057 300 111 2233', '(300) 111-2233']) {
@@ -53,4 +53,20 @@ test('sin número, aunque PhoneInput deje el indicativo', () => {
     assert.equal(problemaCelular(t), 'Celular requerido', String(t))
   }
   assert.equal(celularVacio('+573001112233'), false)
+})
+
+test('al corregir un celular, el que está a medias se dice; vacío o sin cambios sigue el registrado', () => {
+  assert.equal(problemaCelularCorregido('+57 300111', '+57 3001112233'), 'El celular debe tener 10 dígitos')
+  assert.equal(problemaCelularCorregido('+57 30011122', null), 'El celular debe tener 10 dígitos')
+  assert.equal(problemaCelularCorregido('+52 551', '+57 3001112233'), 'Escriba el celular completo')
+  for (const [valor, registrado] of [
+    ['+57 3004445566', '+57 3001112233'],
+    ['+57 ', '+57 3001112233'],
+    ['', null],
+    // El registrado, aunque hoy no pasara la validación: aquí no se está corrigiendo.
+    ['+57 3001112233', '+573001112233'],
+    ['+57 30011', '+57 30011'],
+  ] as const) {
+    assert.equal(problemaCelularCorregido(valor, registrado), null, valor)
+  }
 })

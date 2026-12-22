@@ -30,6 +30,7 @@ import { Skeleton, SkeletonText } from '@/components/ui/Skeleton'
 import { SugerenciaCorreo } from '@/components/ui/SugerenciaCorreo'
 import { VerBiometria } from '@/components/expedientes/VerBiometria'
 import { esTextoV3 } from '@/lib/autorizacionV3'
+import { celularVacio, problemaCelularCorregido } from '@/lib/telefono'
 import { documentoAlCambiarTipo, documentoAlEscribir, tecladoDocumento } from '@/lib/documentoIdentidad'
 import { useTextoA7 } from '@/components/expedientes/VocabularioA7'
 
@@ -122,6 +123,7 @@ export function AutorizacionSection({
   // Reenviar con el enlace vivo lo vence y gasta un reenvío: se confirma.
   const [confirmReenvio, setConfirmReenvio] = useState(false)
   const [errCorreo, setErrCorreo] = useState('')
+  const [errTel, setErrTel] = useState('')
   const [errDoc, setErrDoc] = useState('')
   // Revocar = registrar la solicitud que el TITULAR le hizo a Cofianza. Solo
   // Cofianza (admin/operador); el gestor no revoca por él: cancela el estudio.
@@ -207,12 +209,15 @@ export function AutorizacionSection({
         document.getElementById('autorizacion-section-correo')?.focus()
         return
       }
-      const telDigits = telEdit.replace(/\D/g, '').replace(/^57/, '')
+      const problemaTel = problemaCelularCorregido(telEdit, solicitanteTelefono)
+      if (problemaTel) {
+        setErrTel(problemaTel)
+        document.getElementById('autorizacion-section-tel')?.focus()
+        return
+      }
       contacto = {
         ...(emailNuevo !== (solicitanteEmail ?? '').toLowerCase() ? { email: emailNuevo } : {}),
-        ...(telDigits.length >= 7 && telEdit !== (solicitanteTelefono ?? '')
-          ? { telefono: telEdit }
-          : {}),
+        ...(!celularVacio(telEdit) && telEdit !== (solicitanteTelefono ?? '') ? { telefono: telEdit } : {}),
       }
       if (!contacto.email && !contacto.telefono) contacto = undefined
     }
@@ -340,12 +345,20 @@ export function AutorizacionSection({
               {errCorreo && <p id="autorizacion-section-correo-error" className="mt-1 text-xs text-red-600">{errCorreo}</p>}
               <SugerenciaCorreo correo={emailEdit} onUsar={(v) => { setEmailEdit(v); setErrCorreo('') }} disabled={sending} />
             </div>
-            <PhoneInput
-              label="WhatsApp (opcional)"
-              value={telEdit}
-              onChange={setTelEdit}
-              placeholder="300 123 4567"
-            />
+            <div>
+              <PhoneInput
+                id="autorizacion-section-tel"
+                label="WhatsApp (opcional)"
+                value={telEdit}
+                onChange={(v) => { setTelEdit(v); setErrTel('') }}
+                error={errTel}
+                disabled={sending}
+                placeholder="300 123 4567"
+              />
+              {!!solicitanteTelefono && celularVacio(telEdit) && (
+                <p className="mt-1 text-xs text-gray-600">Si lo deja vacío, sigue el WhatsApp registrado.</p>
+              )}
+            </div>
           </div>
           <div className="flex items-center justify-between gap-2">
             <p className="text-[11px] text-gray-500">
@@ -353,7 +366,7 @@ export function AutorizacionSection({
             </p>
             <button
               type="button"
-              onClick={() => { setEditContacto(false); setErrCorreo('') }}
+              onClick={() => { setEditContacto(false); setErrCorreo(''); setErrTel('') }}
               className="text-xs font-medium text-gray-500 hover:text-gray-700"
             >
               Cancelar corrección
