@@ -102,7 +102,7 @@ function Panel({ modo }: Props) {
     if (nuby.cargando) return <NubyCargando />
     if (error?.code === CODIGO_SOLO_TITULAR) return <NubySoloTitular />
     // La web puede publicarse antes que la API: sin el endpoint, la función aún no existe.
-    if (error?.statusCode === 404) return <NubyNoDisponible />
+    if (error?.statusCode === 404) return <NubyNoDisponible esAdmin={modo.tipo === 'admin'} />
     return (
       <NubyErrorCarga
         mensaje={error?.mensaje ?? 'No pudimos cargar la conexión con nuby.'}
@@ -111,7 +111,7 @@ function Panel({ modo }: Props) {
     )
   }
 
-  if (!estado.habilitada) return <NubyNoDisponible />
+  if (!estado.habilitada) return <NubyNoDisponible esAdmin={modo.tipo === 'admin'} />
 
   const conectar = async (credenciales: CredencialesNuby) => {
     const r = await nuby.conectar(credenciales)

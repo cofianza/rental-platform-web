@@ -5,11 +5,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  NUBY_ORG_CERRADA,
+  accionPilotoNuby,
+  avisoPilotoNuby,
   baseIntegracionNuby,
   cifrasDeResumen,
   cuantosMas,
   desenlaceDeCopia,
+  dialogoPilotoNuby,
   estadoDesconectado,
+  estadoPilotoNuby,
   etiquetaCampoDiferencia,
   etiquetaEstadoCandidato,
   etiquetaEstadoNuby,
@@ -570,4 +575,45 @@ test('el resumen de una API anterior llega sin códigos ni falta de espacio', ()
   assert.deepEqual(n.codigos_en_duda, [])
   assert.equal(n.fotos_sin_espacio, false)
   assert.equal(n.retirados_de_vitrina, 0)
+})
+
+test('interruptor por inmobiliaria: encendida con fecha y quién, apagada, y sin leer no dice «Apagada»', () => {
+  const fecha = (iso: string) => `[${iso.slice(0, 10)}]`
+  assert.equal(
+    estadoPilotoNuby(
+      { nuby_habilitado: true, nuby_habilitado_en: '2026-12-22T15:00:00Z', nuby_habilitado_por: 'Persona de Prueba' },
+      fecha,
+    ),
+    'Encendida el [2026-12-22] por Persona de Prueba',
+  )
+  assert.equal(estadoPilotoNuby({ nuby_habilitado: false }, fecha), 'Apagada')
+  // Una API anterior, sin el dato.
+  assert.equal(estadoPilotoNuby({}, fecha), 'Apagada')
+  const sinLeer = estadoPilotoNuby({ nuby_habilitado: false, nuby_habilitado_no_leido: true }, fecha)
+  assert.doesNotMatch(sinLeer, /Apagada/)
+  assert.match(sinLeer, /No se pudo leer/)
+})
+
+test('interruptor por inmobiliaria: no encender a una cerrada (sí apagarla), y nada sin poder leerlo', () => {
+  assert.equal(accionPilotoNuby({ estado: 'activa', nuby_habilitado: false }), 'encender')
+  assert.equal(accionPilotoNuby({ estado: 'activa', nuby_habilitado: true }), 'apagar')
+  assert.equal(accionPilotoNuby({ estado: 'cerrada', nuby_habilitado: false }), null)
+  assert.equal(accionPilotoNuby({ estado: 'cerrada', nuby_habilitado: true }), 'apagar')
+  assert.equal(accionPilotoNuby({ estado: 'activa', nuby_habilitado_no_leido: true }), null)
+  assert.match(NUBY_ORG_CERRADA, /cerrada/)
+})
+
+test('interruptor por inmobiliaria: el diálogo dice qué pasa con lo copiado y el aviso nombra a la inmobiliaria', () => {
+  const encender = dialogoPilotoNuby('Inmobiliaria Ejemplo', true)
+  assert.equal(encender.titulo, '¿Encender la conexión con nuby para Inmobiliaria Ejemplo?')
+  assert.match(encender.mensaje, /Mientras no se conecte, no se copia nada.*reemplazar con lo que diga nuby/)
+  const apagar = dialogoPilotoNuby('Inmobiliaria Ejemplo', false)
+  assert.equal(apagar.titulo, '¿Apagar la conexión con nuby para Inmobiliaria Ejemplo?')
+  for (const parte of [/No se borra nada/, /dejan de actualizarse/, /los inmuebles ya copiados siguen/, /se detiene en unos minutos/]) assert.match(apagar.mensaje, parte)
+  assert.match(apagar.mensaje, /guardada para cuando la encienda de nuevo/)
+  const cerrada = dialogoPilotoNuby('Inmobiliaria Ejemplo', false, true).mensaje
+  assert.match(cerrada, /después no podrá encenderla de nuevo/)
+  assert.doesNotMatch(cerrada, /guardada para cuando/)
+  assert.equal(avisoPilotoNuby('Inmobiliaria Ejemplo', true), 'Conexión con nuby encendida para Inmobiliaria Ejemplo.')
+  assert.equal(avisoPilotoNuby('Inmobiliaria Ejemplo', false), 'Conexión con nuby apagada para Inmobiliaria Ejemplo.')
 })

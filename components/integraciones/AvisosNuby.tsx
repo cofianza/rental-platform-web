@@ -7,7 +7,7 @@
 
 import { IconCheck, IconLock, IconPlug, IconRefresh } from '@/components/icons'
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton'
-import { textoHorasNuby } from '@/lib/integracionNuby'
+import { CONTACTO_NUBY, textoHorasNuby } from '@/lib/integracionNuby'
 
 const TARJETA = 'rounded-xl border border-gray-200 bg-white shadow-sm'
 
@@ -23,13 +23,15 @@ export function NubyCargando() {
 }
 
 /** La función está apagada en la plataforma: sin formulario. */
-export function NubyNoDisponible() {
+export function NubyNoDisponible({ esAdmin = false }: { esAdmin?: boolean }) {
   return (
     <div className={`${TARJETA} px-4 py-10 text-center sm:px-6`}>
       <IconPlug size={32} className="mx-auto mb-3 text-gray-500" />
-      <h2 className="text-base font-semibold text-gray-900">La conexión con nuby todavía no está disponible</h2>
+      <h2 className="text-base font-semibold text-gray-900">{esAdmin ? 'La conexión con nuby no está disponible para esta inmobiliaria' : 'La conexión con nuby no está disponible'}</h2>
       <p className="mx-auto mt-1 max-w-md text-sm text-gray-600">
-        Cuando se habilite, podrá conectarla desde esta pantalla.
+        {esAdmin
+          ? 'Puede que otro administrador la haya apagado o que esté apagada en toda la plataforma. Recargue la página para ver cómo quedó; si sigue encendida, avísele al equipo técnico.'
+          : `Cofianza la habilita inmobiliaria por inmobiliaria. Si la necesita, escríbanos ${CONTACTO_NUBY}.`}
       </p>
     </div>
   )

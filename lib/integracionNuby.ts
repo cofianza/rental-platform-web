@@ -385,3 +385,67 @@ export function leerErrorNuby(err: unknown, porDefecto: string): ErrorNuby {
   }
   return { mensaje: deLaApi || porDefecto, code, statusCode }
 }
+
+// ── Interruptor por inmobiliaria (gestión de inmobiliarias, administrador) ──
+
+export interface PilotoNubyOrg {
+  estado?: string | null
+  nuby_habilitado?: boolean
+  nuby_habilitado_en?: string | null
+  nuby_habilitado_por?: string | null
+  nuby_habilitado_no_leido?: boolean
+}
+
+/** Lo que dice la gestión de inmobiliarias. Sin poder leerlo no dice «Apagada». */
+export function estadoPilotoNuby(o: PilotoNubyOrg, formatoFecha: (iso: string) => string): string {
+  if (o.nuby_habilitado_no_leido) return 'No se pudo leer si está encendida. Recargue la página para intentarlo de nuevo.'
+  if (!o.nuby_habilitado) return 'Apagada'
+  const cuando = o.nuby_habilitado_en ? ` el ${formatoFecha(o.nuby_habilitado_en)}` : ''
+  const quien = o.nuby_habilitado_por ? ` por ${o.nuby_habilitado_por}` : ''
+  return `Encendida${cuando}${quien}`
+}
+
+/**
+ * Qué se ofrece: nada si no se pudo leer (no se sabe cómo está); apagar, si está encendida (también a una cerrada);
+ * encender, salvo a una cerrada (la API responde 409 INMOBILIARIA_CERRADA).
+ */
+export function accionPilotoNuby(o: PilotoNubyOrg): 'encender' | 'apagar' | null {
+  if (o.nuby_habilitado_no_leido) return null
+  if (o.nuby_habilitado) return 'apagar'
+  return o.estado === 'cerrada' ? null : 'encender'
+}
+
+/** Por qué no se ofrece encenderla. */
+export const NUBY_ORG_CERRADA = 'Esta inmobiliaria está cerrada: no se puede encender la conexión con nuby.'
+
+/** El diálogo de confirmación. A una cerrada no se le puede volver a encender: lo dice al apagarla. */
+export function dialogoPilotoNuby(nombre: string, encender: boolean, cerrada = false): { titulo: string; mensaje: string } {
+  return encender
+    ? {
+        titulo: `¿Encender la conexión con nuby para ${nombre}?`,
+        mensaje:
+          'El titular verá «Integraciones» en su configuración y podrá conectar el nuby de la inmobiliaria; usted también puede conectarlo desde aquí. Mientras no se conecte, no se copia nada. Si ya estaba conectado, las copias pueden reanudarse solas y reemplazar con lo que diga nuby los datos que se hayan cambiado en Cofianza. La inmobiliaria no recibe aviso automático. Puede apagarla cuando quiera.',
+      }
+    : {
+        titulo: `¿Apagar la conexión con nuby para ${nombre}?`,
+        mensaje: `El titular deja de ver la conexión y no se copia nada más desde nuby; si hay una copia en curso, se detiene en unos minutos. No se borra nada: los inmuebles ya copiados siguen en Cofianza como están, pero dejan de actualizarse; si uno publicado se arrienda en nuby, habrá que retirarlo de la vitrina a mano. ${cerrada ? 'Como la inmobiliaria está cerrada, después no podrá encenderla de nuevo.' : 'La conexión queda guardada para cuando la encienda de nuevo.'} Si quiere borrar las credenciales guardadas, use primero «Desconectar» en «Integración nuby». La inmobiliaria no recibe aviso automático.`,
+      }
+}
+
+/** El aviso al guardar el cambio. */
+export function avisoPilotoNuby(nombre: string, encendida: boolean): string {
+  return encendida ? `Conexión con nuby encendida para ${nombre}.` : `Conexión con nuby apagada para ${nombre}.`
+}
+
+/** La fila plegada de la inmobiliaria con la conexión encendida. */
+export const RESUMEN_NUBY_ENCENDIDA = 'Conexión con nuby: encendida'
+
+/** Otro administrador la cambió entre tanto (409) y ya se releyó cómo quedó. */
+export const NUBY_CAMBIO_EN_OTRA_SESION =
+  'Otro administrador encendió o apagó la conexión con nuby de esta inmobiliaria mientras tanto. Ya se muestra cómo quedó.'
+/** El mismo caso cuando no se pudo releer. */
+export const NUBY_CAMBIO_SIN_RELEER =
+  'Otro administrador encendió o apagó la conexión con nuby de esta inmobiliaria mientras tanto. Recargue la página para ver cómo quedó.'
+
+/** Falló el cambio sin un mensaje de la API. */
+export const NUBY_CAMBIO_FALLIDO = 'No se pudo encender ni apagar la conexión con nuby. Intente de nuevo.'
