@@ -4,7 +4,8 @@
  * el trato de tú a usted, sin cambiar el contenido (las aceptaciones previas
  * quedan con la fecha en que se registraron); v2.1.3 cambia el correo de
  * contacto a gerencia@cofianza.co (entonces hola@ no existía); v2.1.4 (Octubre 2026) lo devuelve a hola@cofianza.co; v2.1.5 (Diciembre 2026) nombra WhatsApp
- * entre los canales del enlace de firma (4.3) y publica el WhatsApp de atención (13). Página pública linkada desde el
+ * entre los canales del enlace de firma (4.3) y publica el WhatsApp de atención (13); v2.1.6 (Diciembre 2026) corrige la vigencia de las bolsas de estudios
+ * (5.2: 6 meses, la misma que informa la pantalla de compra; Adenda de precios §3.1). Página pública linkada desde el
  * checkbox de registro. Mantener la URL /terminos para no romper el link.
  *
  * NIT confirmado por el cliente el 09-jul-2026 (mismo dato que la Política de
@@ -31,7 +32,7 @@ export default function TerminosPage() {
         <header className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900">Términos y Condiciones de Uso</h1>
           <p className="text-base text-gray-700 mt-1">Plataforma digital Cofianza</p>
-          <p className="text-sm text-gray-500 mt-2">Versión 2.1.5 · Diciembre de 2026 · Titular: COFIANZA S.A.S.</p>
+          <p className="text-sm text-gray-500 mt-2">Versión 2.1.6 · Diciembre de 2026 · Titular: COFIANZA S.A.S.</p>
         </header>
 
         <article className="prose prose-sm max-w-none text-gray-700 space-y-7 leading-relaxed">
@@ -172,7 +173,7 @@ export default function TerminosPage() {
             <h3 className="text-base font-semibold text-gray-900 mt-4 mb-1">5.2 Duración y uso</h3>
             <p>Salvo que se indique otra cosa en la oferta concreta, como referencia general:</p>
             <ul className="list-disc pl-5 space-y-1 mt-2">
-              <li>Las bolsas de estudios de riesgo podrán utilizarse dentro de los 60 días siguientes a su compra.</li>
+              <li>Las bolsas de estudios de riesgo podrán utilizarse dentro de los 6 meses siguientes a su compra.</li>
               <li>Las bolsas de firmas e inventarios digitales podrán utilizarse dentro de los 12 meses siguientes.</li>
               <li>Los créditos incluidos en planes mensuales se consumirán durante el mes en curso y no se acumularán automáticamente al mes siguiente, salvo que se pacte lo contrario.</li>
             </ul>
