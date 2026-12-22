@@ -1,10 +1,9 @@
 /** Pruebas de lib/confirmarPagoEstudio (node:test). Correr con: npx --yes tsx@4 --test lib/confirmarPagoEstudio.test.ts */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { confirmacionDePago as confirmacion } from './confirmarPagoEstudio'
+import { confirmacionDePago } from './confirmarPagoEstudio'
 
-type Estado = Parameters<typeof confirmacion>[0]
-const confirmacionDePago = (e: Estado) => confirmacion(e, true)
+type Estado = Parameters<typeof confirmacionDePago>[0]
 const estado = (e: Partial<Omit<Estado, 'pago'>> & { correo?: string | null } = {}): Estado => ({
   estado: 'sin_definir',
   paga: null,
@@ -52,12 +51,6 @@ test('sin poder leer su saldo, se dice que se usaría primero, por cualquiera de
     confirmacionDePago(estado({ estado: 'pendiente', ...prospecto, saldo_a_favor: saldo(null) }))?.mensaje,
     `Se anula el enlace de pago enviado a ana@ejemplo.com. ${orden}`,
   )
-})
-
-test('a Cofianza no se le habla de un saldo a favor que no puede tener', () => {
-  const e = estado({ estado: 'pendiente', ...prospecto, saldo_a_favor: saldo(null) })
-  assert.equal(confirmacion(e, false)?.mensaje, 'Se anula el enlace de pago enviado a ana@ejemplo.com y usted paga $95.200 en Mercado Pago.')
-  assert.equal(confirmacion(estado({ saldo_a_favor: saldo(null) }), false), null)
 })
 
 test('un pago en proceso, hecho o suyo ya abierto no ofrece otro', () => {
