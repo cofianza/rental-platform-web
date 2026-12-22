@@ -172,7 +172,8 @@ export interface EnvioV3 {
    */
   acta: null | {
     pendiente: boolean;
-    archivos: { id: string; nombre: string; subidoEn: string }[];
+    /** `deInventario`: el PDF del inventario de entrada en firme, que vale como acta; no uno que se subió. */
+    archivos: { id: string; nombre: string; subidoEn: string; deInventario?: boolean }[];
     /** Adenda 1 contratos, respuesta 21: un administrador cerró el estudio sin acta (quién, cuándo y por qué). */
     cierreSinActa: null | { en: string; porNombre: string | null; motivo: string };
     datos: {
