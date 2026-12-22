@@ -57,7 +57,7 @@ Components import hooks, not services or stores directly, except for trivial rea
 **API client.** [lib/api.ts](lib/api.ts) exports an `apiClient` singleton (`ApiClient` class with `get/post/put/patch/delete`). It:
 - Reads the base URL from `API_BASE_URL` in [lib/constants.ts](lib/constants.ts) (sourced from `NEXT_PUBLIC_API_URL`).
 - Injects `Authorization: Bearer <token>` from the Zustand auth store when present.
-- Always sends `credentials: 'include'` so the `hp-session` refresh cookie travels.
+- Always sends `credentials: 'include'`. The session does not depend on it: the bearer token comes from the store and the refresh token is posted to `/auth/refresh`.
 - Throws `ApiClientError` (statusCode, code, details). Backend error envelope is `{ success: false, errorCode, message, details? }` — the client maps this into the error.
 - Network failures become `ApiClientError(NETWORK_ERROR, 0)`.
 
@@ -88,7 +88,7 @@ Components import hooks, not services or stores directly, except for trivial rea
 - **Naming:** components PascalCase, hooks `useFoo`, utilities camelCase, types/interfaces PascalCase (interfaces commonly prefixed `I…`, e.g. `IUser`), constants UPPER_SNAKE_CASE.
 - **Toasts:** `sonner` (`<Toaster position="top-right" richColors closeButton />` is mounted in the root layout — just `import { toast } from 'sonner'`).
 - **State conventions:** use a Zustand store for state that survives navigation or is shared across trees; use local React state otherwise. There is no TanStack Query here despite what the architecture doc may imply — the stores+hooks pattern is what the codebase actually uses.
-- **Cookie name:** `hp-session` (legacy prefix from earlier "Habitar Plus" branding — do not rename without coordinating with the API).
+- **Cookie name:** `hp-session` (legacy prefix from earlier "Habitar Plus" branding). The API does not read it. Do not rename it without changing `proxy.ts`, `services/authService.ts` and `lib/sesionMarcador.ts` (and its test) together.
 
 ---
 
