@@ -452,7 +452,12 @@ export interface IContratoCandidato {
   fecha: string
   estado: string
   /** Quienes pueden firmar el de entrada (arrendatario y coarrendatarios del contrato). */
-  arrendatarios: IPersonaFirma[]
+  arrendatarios: Array<
+    IPersonaFirma & {
+      /** Con su firma el inventario queda como acta de entrega del contrato; con la del segundo firmante, no. Ausente en una API anterior. */
+      vale_como_acta?: boolean
+    }
+  >
 }
 
 export interface IDatosParaFirmar {
