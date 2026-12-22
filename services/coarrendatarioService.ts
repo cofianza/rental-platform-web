@@ -8,6 +8,7 @@ import type { IBeneficioPrima } from '@/lib/textosPrima'
 import type { IPersonaA5d } from '@/types/estudio'
 import { apiClient } from '@/lib/api'
 import { coalesceRequest, descartarEnVuelo } from '@/lib/requestCoalesce'
+import { useAuthStore } from '@/stores/auth.store'
 import type { Habitara } from '@/lib/habitara'
 
 export type CoarrendatarioEstado =
@@ -56,6 +57,11 @@ export interface ICoarrendatario {
    * No llega al titular ni con una API anterior (undefined).
    */
   habitara_inmueble?: boolean | null
+  /**
+   * 'aceptado' sin evaluación: la aceptación todavía se está registrando (si no termina en unos minutos, la API
+   * la reabre y la invitación vuelve a quedar sin responder). Ausente con una API anterior.
+   */
+  aceptacion_en_curso?: boolean
   /** Solo en la respuesta de reenviar: true si se emitió un enlace nuevo (cambió la persona o el destino). */
   enlace_renovado?: boolean
   /** Estudio TransUnion del coarrendatario (embebido por el backend). */
@@ -84,6 +90,8 @@ export interface IVentanaCoarrendatario {
   /** Si cargar a la persona es directo o pasa por un cambio de persona (lo dice la API; ausente en un API anterior). */
   es_primer_segundo_firmante?: boolean
   cobra_consulta_adicional?: boolean
+  /** Solo al solicitante: el contrato va a nombre de su segundo firmante y él no forma parte (la tarjeta no se muestra). */
+  fuera_del_contrato?: boolean
 }
 
 export interface IInvitarCoarrendatarioInput {
@@ -133,20 +141,33 @@ export interface ICoarrendatarioPublicView {
   cotejo?: {
     autorizado: boolean | null
   }
+  /**
+   * Una aceptación que todavía no termina de registrarse (`estado` llega como pendiente): la página muestra «Estamos
+   * registrando su aceptación» en vez del formulario.
+   */
+  aceptacion_en_curso?: boolean
 }
 
 /** La clave con que se comparte la lectura del coarrendatario de un estudio. */
 const claveDelExpediente = (expedienteId: string) => `coarrendatario-exp:${expedienteId}`
+/**
+ * La de su ventana (si se puede invitar y si la invitación sigue en pie). Lleva la cuenta: una petición en vuelo
+ * de una sesión nunca se comparte con la siguiente que entre en la misma pestaña.
+ */
+const claveDeLaVentana = (expedienteId: string) =>
+  `coarrendatario-ventana:${useAuthStore.getState().user?.id ?? ''}:${expedienteId}`
 
 /**
  * Una acción sobre el coarrendatario (invitar, reenviar, cancelar): al terminar, la lectura que estuviera en
  * vuelo (de antes de la acción) ya no se comparte, así que la relectura de la tarjeta trae el dato nuevo.
+ * Igual con la ventana: invitar o cancelar cambian lo que responde.
  */
 async function conRelecturaFresca<T>(expedienteId: string, accion: () => Promise<T>): Promise<T> {
   try {
     return await accion()
   } finally {
     descartarEnVuelo(claveDelExpediente(expedienteId))
+    descartarEnVuelo(claveDeLaVentana(expedienteId))
   }
 }
 
@@ -223,12 +244,18 @@ export const coarrendatarioService = {
     })
   },
 
-  /** Si se puede invitar ahora y si la invitación enviada sigue en pie. */
+  /**
+   * Si se puede invitar ahora y si la invitación enviada sigue en pie. Coalescida: en el detalle la piden a la vez
+   * la página, la tarjeta del coarrendatario, la de la decisión y la del contrato. Solo se comparte la petición en
+   * vuelo (no se guarda la respuesta): la siguiente lectura va a la API.
+   */
   async getVentana(expedienteId: string): Promise<IVentanaCoarrendatario> {
-    const res = (await apiClient.get(`/expedientes/${expedienteId}/coarrendatario/ventana`)) as unknown as {
-      data: IVentanaCoarrendatario
-    }
-    return res.data
+    return coalesceRequest(claveDeLaVentana(expedienteId), async () => {
+      const res = (await apiClient.get(`/expedientes/${expedienteId}/coarrendatario/ventana`)) as unknown as {
+        data: IVentanaCoarrendatario
+      }
+      return res.data
+    })
   },
 
   /** Vista pública: el invitado abre el link y vemos info de la invitación. */

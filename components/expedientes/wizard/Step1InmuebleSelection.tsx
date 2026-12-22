@@ -36,6 +36,7 @@ import { estudioSegunDestinacion, MSG_DESTINACION_AVISO, MSG_DESTINACION_BLOQUEO
 import { cn, formatNumeroEstudio } from '@/lib/utils'
 import { SinInmuebleStep1 } from './SinInmuebleStep1'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { ErrorLectura } from '@/components/ui/ErrorLectura'
 import { etiquetaMunicipio } from '@/lib/municipios'
 
 interface Step1InmuebleSelectionProps {
@@ -121,6 +122,7 @@ export function Step1InmuebleSelection({
   const [isSearching, setIsSearching] = useState(false)
   const [searchResults, setSearchResults] = useState<IInmueble[]>([])
   const [showDropdown, setShowDropdown] = useState(false)
+  const [errorBusqueda, setErrorBusqueda] = useState(false)
   const [isCheckingExpediente, setIsCheckingExpediente] = useState(false)
   const [activeExpedienteInfo, setActiveExpedienteInfo] = useState<{
     numero: string
@@ -139,10 +141,13 @@ export function Step1InmuebleSelection({
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   // Fetch de "mis inmuebles" al montar (solo si aplica al rol).
+  const [errorMios, setErrorMios] = useState(false)
+  const [intentoMios, setIntentoMios] = useState(0)
   useEffect(() => {
     if (!usaDropdownPropios) return
     let cancelled = false
     setIsLoadingMios(true)
+    setErrorMios(false)
     inmuebleService
       // Sin filtro de estado: mostramos TODOS sus inmuebles con su badge de
       // estado (disponible / en estudio / arrendado) para que vea cuáles están
@@ -152,7 +157,8 @@ export function Step1InmuebleSelection({
         if (!cancelled) setMisInmuebles(res.data)
       })
       .catch(() => {
-        // Falla no bloqueante — el buscador sigue funcionando como fallback.
+        // No bloquea (queda el buscador), pero tampoco se dice «No tiene inmuebles».
+        if (!cancelled) setErrorMios(true)
       })
       .finally(() => {
         if (!cancelled) setIsLoadingMios(false)
@@ -160,7 +166,7 @@ export function Step1InmuebleSelection({
     return () => {
       cancelled = true
     }
-  }, [usaDropdownPropios])
+  }, [usaDropdownPropios, intentoMios])
 
   // Cerrar dropdown al hacer click fuera
   useEffect(() => {
@@ -193,10 +199,13 @@ export function Step1InmuebleSelection({
         limit: 10,
       })
       setSearchResults(response.data)
+      setErrorBusqueda(false)
       setShowDropdown(true)
     } catch (err) {
       console.error('Error searching inmuebles:', err)
       setSearchResults([])
+      setErrorBusqueda(true)
+      setShowDropdown(true)
     } finally {
       setIsSearching(false)
     }
@@ -383,6 +392,11 @@ export function Step1InmuebleSelection({
                   <span className="sr-only">Cargando sus inmuebles…</span>
                   <Skeleton className="h-11 w-full rounded-lg" />
                 </div>
+              ) : errorMios ? (
+                <ErrorLectura
+                  texto="No pudimos cargar sus inmuebles. También puede buscarlos abajo."
+                  onReintentar={() => setIntentoMios((n) => n + 1)}
+                />
               ) : misInmuebles.length === 0 ? (
                 <p className="text-sm text-gray-500">
                   No tiene inmuebles. Use el buscador de abajo para ver el catálogo completo, o{' '}
@@ -496,7 +510,13 @@ export function Step1InmuebleSelection({
           {/* Dropdown de resultados */}
           {showDropdown && (
             <div className="absolute z-10 mt-1.5 max-h-80 w-full overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-lg">
-              {searchResults.length === 0 ? (
+              {errorBusqueda ? (
+                <ErrorLectura
+                  texto="No pudimos buscar los inmuebles."
+                  onReintentar={() => searchInmuebles(searchTerm)}
+                  className="m-3"
+                />
+              ) : searchResults.length === 0 ? (
                 <div className="px-4 py-8 text-center text-gray-500">
                   <IconHome size={32} className="mx-auto mb-2 text-gray-300" />
                   <p className="text-sm">{WIZARD_MESSAGES.NO_INMUEBLES_FOUND}</p>
@@ -668,6 +688,8 @@ export function Step1InmuebleSelection({
                   src={data.inmueble.foto_fachada_url}
                   alt={data.inmueble.direccion}
                   fill
+                  // La tarjeta nunca pasa del ancho del asistente (max-w-3xl menos su margen).
+                  sizes="(max-width: 768px) 100vw, 720px"
                   className="object-cover"
                 />
               ) : (

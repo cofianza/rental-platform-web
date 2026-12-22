@@ -14,6 +14,10 @@ import { useEffect, useId, useState, type FormEvent } from 'react'
 import { Modal, ModalAcciones, botonModal } from '@/components/ui/Modal'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { IconLoader } from '@/components/icons'
+import { CanalCofianza } from '@/components/expedientes/ContactoCofianzaInline'
+import { useUsuarioVista } from '@/components/expedientes/VerComo'
+import { esRolInterno } from '@/components/expedientes/textoVisible'
+import { hallazgoPideCofianza } from '@/lib/clausulasCanal'
 import type { ResultadoGuardado } from '@/hooks/useClausulasAdicionales'
 import type { ClausulaEntrada } from '@/services/clausulasService'
 import type { ClausulaCatalogo, Hallazgo } from '@/types/contratoV3'
@@ -23,13 +27,18 @@ const TITULO_MAX = 120
 const TEXTO_MAX = 4000
 const miles = (n: number) => n.toLocaleString('es-CO')
 
-function Items({ lista }: { lista: Hallazgo[] }) {
+function Items({ lista, conCanal }: { lista: Hallazgo[]; conCanal: boolean }) {
   return (
     <ul className="mt-2 space-y-2.5">
       {lista.map((h, i) => (
         <li key={`${h.codigo}-${i}`}>
           <p className="font-semibold">{h.etiqueta}</p>
           <p>{h.mensaje}</p>
+          {conCanal && hallazgoPideCofianza(h) && (
+            <p className="mt-0.5">
+              Para pedir esa autorización, escríbanos <CanalCofianza className="font-semibold underline" />.
+            </p>
+          )}
           {h.norma && <p className="mt-0.5 text-xs opacity-80">Norma: {h.norma}</p>}
           {h.fragmento && <p className="mt-0.5 break-words text-xs opacity-80">Texto detectado: «{h.fragmento}»</p>}
         </li>
@@ -51,19 +60,21 @@ export function ListaHallazgos({
   avisos?: Hallazgo[]
   titulo?: string
 }) {
+  // A Cofianza (la biblioteca la edita el administrador) no se le dice que le escriba a Cofianza.
+  const conCanal = !esRolInterno(useUsuarioVista()?.rol)
   if (hallazgos.length === 0 && avisos.length === 0) return null
   return (
     <div className="space-y-2">
       {hallazgos.length > 0 && (
         <Aviso tono="error">
           <p className="font-medium">{titulo}</p>
-          <Items lista={hallazgos} />
+          <Items lista={hallazgos} conCanal={conCanal} />
         </Aviso>
       )}
       {avisos.length > 0 && (
         <Aviso tono="aviso">
           <p className="font-medium">Revise:</p>
-          <Items lista={avisos} />
+          <Items lista={avisos} conCanal={conCanal} />
         </Aviso>
       )}
     </div>

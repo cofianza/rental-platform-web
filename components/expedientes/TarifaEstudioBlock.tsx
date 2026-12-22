@@ -20,6 +20,7 @@ import { estudioService } from '@/services/estudioService'
 import { useUsuarioVista } from '@/components/expedientes/VerComo'
 import { formatCurrency, formatDate } from '@/lib/constants'
 import type { IEstudio, ITarifaEstudio, ITarifaOverrideInput, ViaAprobacion } from '@/types/estudio'
+import { useTextoA7 } from '@/components/expedientes/VocabularioA7'
 
 const VIA_LABEL: Record<ViaAprobacion, string> = {
   automatica: 'automática',
@@ -37,11 +38,12 @@ function pesosConIva(base: number | null, conIva: number | null | undefined): st
 }
 
 function avisarCrc(d: ITarifaEstudio) {
-  if (d.crc_regenerado) toast.success('CRC regenerado con las nuevas condiciones')
-  else if (d.crc_error) toast.warning(`La tarifa quedó guardada, pero el CRC no se regeneró: ${d.crc_error}`)
+  if (d.crc_regenerado) toast.success('Certificado regenerado con las nuevas condiciones')
+  else if (d.crc_error) toast.warning(`La tarifa quedó guardada, pero el certificado no se regeneró: ${d.crc_error}`)
 }
 
 export function TarifaEstudioBlock({ estudio }: { estudio: IEstudio }) {
+  const vocab = useTextoA7()
   const aplica =
     estudio.estado === 'completado' &&
     (estudio.resultado === 'aprobado' || estudio.resultado === 'condicionado')
@@ -119,7 +121,7 @@ export function TarifaEstudioBlock({ estudio }: { estudio: IEstudio }) {
         </div>
       </dl>
       {/* Con precio único (lo dice la API) la tarifa no depende del tipo de aprobación: no se rotula. */}
-      {!t.precio_unico && t.via && <p className="text-xs text-gray-500">Tipo de aprobación: {VIA_LABEL[t.via]}</p>}
+      {!t.precio_unico && t.via && <p className="text-xs text-gray-500">Tipo de aprobación: {vocab(VIA_LABEL[t.via])}</p>}
       {provisional && (
         <p className="text-xs text-gray-500">
           {t.via === 'automatica' && !t.precio_unico
@@ -173,7 +175,7 @@ export function TarifaEstudioBlock({ estudio }: { estudio: IEstudio }) {
         onConfirm={quitar}
         isLoading={quitando}
         title="Volver a la tabla estándar"
-        message="Se quitan las condiciones especiales y el certificado se regenera con la tarifa estándar. Queda registro de quién lo hizo."
+        message="Se quitan las condiciones especiales. Si el estudio ya tiene un certificado vigente, se regenera con la tarifa estándar. Queda registro de quién lo hizo."
         confirmLabel="Quitar condiciones"
       />
     </div>
@@ -278,7 +280,7 @@ function TarifaOverrideModal({
       >
         <p className="text-sm text-gray-700">
           Lo que deje vacío vuelve al valor estándar — no se conserva la negociación anterior. Queda registro de quién autorizó,
-          cuándo y por qué, y el CRC se regenera.
+          cuándo y por qué. Si el estudio ya tiene un certificado vigente, se regenera.
         </p>
         {campos.map(([label, placeholder, valor, setValor], i) => (
           <div key={label}>

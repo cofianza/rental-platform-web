@@ -25,6 +25,22 @@ const ORIGEN: Record<string, string> = {
   credito: 'Pagado con un cupo del paquete',
 }
 
+/**
+ * Lo que hace «Marcar resuelto» según la fila (igual que la API, resolverReembolso): solo la evaluación de un
+ * estudio que no se consultó, o la devolución de un saldo a favor, deja el cobro reembolsado; un cobro que ya
+ * pasó a saldo a favor no se toca.
+ */
+function descripcionResolver(fila: IReembolsoPendiente | null): string {
+  // La parte de una devolución de saldo que se paga a mano (fila `manual`, `saldo:…`) no tiene cobro: ninguno cambia.
+  if (fila?.motivo === 'saldo_a_favor_devolucion' && fila.proveedor !== 'manual') {
+    return 'La fila sale de la lista sin llamar a Mercado Pago y el cobro queda como reembolsado.'
+  }
+  if (fila?.motivo === 'estudio_cerrado_sin_consulta') {
+    return 'La fila sale de la lista sin llamar a Mercado Pago. Si la evaluación no se llegó a consultar, el cobro queda como reembolsado, salvo que ya haya pasado a saldo a favor: ese no se toca.'
+  }
+  return 'La fila sale de la lista sin llamar a Mercado Pago. El cobro no cambia.'
+}
+
 export function ReembolsosSection() {
   const [items, setItems] = useState<IReembolsoPendiente[]>([])
   const [loading, setLoading] = useState(true)
@@ -148,7 +164,7 @@ export function ReembolsosSection() {
         onConfirm={(nota) => (resolviendo ? resolver(resolviendo, nota) : undefined)}
         isLoading={reembolsando !== null}
         title="Marcar resuelto"
-        descripcion="La fila sale de la lista sin llamar a Mercado Pago. Si es el pago de un estudio de arrendamiento que terminó sin consultar las centrales de riesgo, queda como reembolsado."
+        descripcion={descripcionResolver(resolviendo)}
         label="Qué se hizo con el pago"
         placeholder="Ej.: transferencia devuelta el 24/09, comprobante 123…"
         confirmLabel="Marcar resuelto"

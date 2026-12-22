@@ -5,6 +5,7 @@
  */
 
 import type { ICuentaCobro, ILineaCobro, SituacionCuenta } from '@/types/tarifaCobro'
+import { pagosPendientesCofianza, tieneSaldoPorPagar } from '@/lib/pagosCofianza'
 
 export const SITUACION_LABELS: Record<SituacionCuenta, string> = {
   borrador: 'Borrador',
@@ -49,6 +50,37 @@ export const mesTexto = (f: string) =>
 export function mesCortado(hoy: string): string {
   const siguiente = primerDiaMesSiguiente(hoy)
   return Date.parse(siguiente) - Date.parse(hoy) === 86_400_000 ? siguiente : `${hoy.slice(0, 7)}-01`
+}
+
+/** Último día del mes anterior a un periodo (AAAA-MM-01): el corte de su cuenta. */
+export function corteDeCuenta(periodo: string): string {
+  const [a, m] = periodo.split('-').map(Number)
+  return new Date(Date.UTC(a, m - 1, 0)).toISOString().slice(0, 10)
+}
+
+/** Vence el día 10 del mes de la cuenta (venceCuenta de la API). */
+export const venceDeCuenta = (periodo: string) => `${periodo.slice(0, 7)}-10`
+
+/**
+ * El vencimiento con que saldría una cuenta emitida hoy: el día 10, o 10 días
+ * desde la emisión si sale tarde (venceAlEmitir de la API).
+ */
+export function venceAlEmitir(venceEn: string, hoy: string): string {
+  const minimo = new Date(Date.parse(hoy) + 10 * 86_400_000).toISOString().slice(0, 10)
+  return venceEn > minimo ? venceEn : minimo
+}
+
+/**
+ * El calendario del cobro visto desde hoy (AAAA-MM-DD, Bogotá). La cuenta del
+ * mes M cobra la tarifa de M por adelantado: la API la arma el último día de
+ * M-1 (el corte, mesCortado) y la emite en esa misma pasada; vence el 10 de M.
+ * `actual` = la última cuenta ya cortada; `siguiente` = la próxima.
+ */
+export function calendarioCobro(hoy: string) {
+  const actual = mesCortado(hoy)
+  const siguiente = primerDiaMesSiguiente(actual)
+  const fechas = (periodo: string) => ({ periodo, corte: corteDeCuenta(periodo), vence: venceDeCuenta(periodo) })
+  return { actual: fechas(actual), siguiente: fechas(siguiente) }
 }
 
 /**
@@ -109,4 +141,38 @@ export function aniversarioPorConfirmar(fechaInicio: string, hoy: string): strin
     if ((Date.parse(f) - Date.parse(hoy)) / 86_400_000 > DIAS_AVISO_ANIVERSARIO) return null
     return periodoDesde(f) > mesCortado(hoy) ? f : null
   }
+}
+
+/**
+ * Lo que el titular de la inmobiliaria debe pagar hoy: las cuentas emitidas con
+ * saldo (la API ya deja fuera las líneas no recaudadas y las cuentas en sombra),
+ * la más antigua primero, su total y el vencimiento más próximo. null si está al día.
+ */
+export function porPagar<C extends Pick<ICuentaCobro, 'id' | 'estado' | 'saldo_cop' | 'situacion' | 'vence_en' | 'periodo' | 'referencia'>>(
+  cuentas: C[],
+  hoy: string,
+) {
+  // Total y vencidas salen del mismo cálculo que el aviso del Inicio: las dos pantallas dan la misma cifra.
+  const resumen = pagosPendientesCofianza(cuentas, hoy)
+  if (!resumen) return null
+  const pendientes = cuentas.filter(tieneSaldoPorPagar).sort((a, b) => a.vence_en.localeCompare(b.vence_en))
+  return {
+    cuentas: pendientes,
+    total: resumen.total,
+    vence: resumen.primera.vence_en.slice(0, 10),
+    vencidas: resumen.vencidas,
+    referencias: pendientes.map((c) => c.referencia).filter((r): r is string => !!r),
+  }
+}
+
+/** Correo con el comprobante: asunto con las referencias, para que Cofianza lo cruce con la cuenta. */
+export function correoComprobante(correo: string, referencias: string[], total: string, inmobiliaria?: string | null) {
+  const refs = referencias.join(', ')
+  const asunto = refs ? `Comprobante de pago ${refs}` : 'Comprobante de pago de la tarifa mensual'
+  const cuerpo =
+    `Adjunto el comprobante de la transferencia por ${total}` +
+    (refs ? ` de ${referencias.length === 1 ? 'la cuenta de cobro' : 'las cuentas de cobro'} ${refs}.` : '.') +
+    (inmobiliaria ? `\n\n${inmobiliaria}` : '')
+  // La dirección también va codificada: un «?» o «&» en el correo configurado no puede agregar destinatarios.
+  return `mailto:${encodeURIComponent(correo.trim()).replace(/%40/g, '@')}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`
 }

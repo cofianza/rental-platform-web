@@ -4,9 +4,14 @@
  */
 
 import { apiClient, ApiClientError } from '@/lib/api'
+import { descartarTodoEnVuelo } from '@/lib/requestCoalesce'
+import { anotarCuenta, limpiarInventariosAlSalir } from '@/lib/inventario/cuenta'
+import { olvidarAccesoDeLaCuenta } from '@/lib/inventario/acceso'
+import { encenderPanel, guardarPanel, idRealDeLaSesion, leerPanelGuardado, olvidarPanel, panelActivo, type IDatosPanel } from '@/lib/verPanel'
 import { useAuthStore } from '@/stores/auth.store'
-import { AUTH_MESSAGES } from '@/lib/constants'
-import type { ILoginCredentials, ILoginResponse, IUser, IAuthError, IMeResponse, IRefreshResponse, IMyProfile, IUpdateMyProfilePayload } from '@/types/auth'
+import { AUTH_MESSAGES, API_BASE_URL } from '@/lib/constants'
+import { ULTIMA_VISTA } from '@/lib/listaResultado'
+import type { ILoginCredentials, ILoginResponse, IUser, IAuthError, IMeResponse, IRefreshResponse, IMyProfile, IUpdateMyProfilePayload, IEnlaceMagicoCanje } from '@/types/auth'
 import type { PermissionsResponse } from '@/types/permissions'
 
 // Nombre de la cookie de sesión para el middleware
@@ -14,6 +19,23 @@ const SESSION_COOKIE_NAME = 'hp-session'
 
 // Clave de localStorage para el refresh token
 const REFRESH_TOKEN_KEY = 'hp-rt'
+
+/**
+ * Lo que una cuenta deja en sessionStorage y no debe heredar la siguiente que
+ * entre en la misma pestaña: el borrador del asistente de estudio nuevo (datos
+ * personales de un tercero, hooks/useExpedienteWizard.ts), los enlaces de
+ * invitación pendientes y la última búsqueda de la lista de estudios.
+ */
+const BORRADOR_ESTUDIO = 'expediente_wizard_draft'
+const DATOS_DE_LA_SESION = [BORRADOR_ESTUDIO, 'invitacion_token', 'invitacion_miembro_token', ULTIMA_VISTA]
+
+function limpiarDatosDeLaSesion(claves: string[] = DATOS_DE_LA_SESION): void {
+  try {
+    for (const clave of claves) sessionStorage.removeItem(clave)
+  } catch {
+    // Storage bloqueado: no hay nada que limpiar.
+  }
+}
 
 /**
  * Establece una cookie de sesión (para que el middleware detecte autenticación)
@@ -51,6 +73,8 @@ function perfilAUsuario(profile: IMeResponse): IUser {
 class AuthService {
   private refreshTimerId: ReturnType<typeof setTimeout> | null = null
   private refreshPromise: Promise<string | null> | null = null
+  /** La pestaña se está recargando porque hp-rt pasó a ser de otra cuenta (doRefreshToken). */
+  private recargando = false
 
   /**
    * Inicia sesión con email y contraseña
@@ -88,8 +112,15 @@ class AuthService {
     session: { access_token: string; refresh_token: string; expires_at: number },
     cargarPermisos = true,
   ): void {
+    // Otra cuenta en la misma pestaña sin cerrar sesión: no hereda el borrador de
+    // la anterior. El enlace de invitación se deja: es el que trae a esta cuenta.
+    const anterior = useAuthStore.getState().user?.id
+    if (anterior && anterior !== user.id) limpiarDatosDeLaSesion([BORRADOR_ESTUDIO])
+    // Una sesión nueva nunca hereda el «ver el panel» de la anterior (lib/verPanel.ts).
+    olvidarPanel()
     useAuthStore.getState().login(user, session.access_token)
     localStorage.setItem(REFRESH_TOKEN_KEY, session.refresh_token)
+    anotarCuenta(user.id)
     setSessionCookie()
     // expires_at es Unix timestamp
     this.scheduleTokenRefreshFromTimestamp(session.expires_at)
@@ -110,10 +141,20 @@ class AuthService {
       // Continuar con logout local aunque falle el servidor
     }
 
-    // Limpiar estado local, cookie de sesión y refresh token
+    // Limpiar estado local, cookie de sesión, refresh token y lo que la cuenta
+    // dejó en la pestaña (quien entre después no lo hereda).
     store.logout()
     clearSessionCookie()
     localStorage.removeItem(REFRESH_TOKEN_KEY)
+    limpiarDatosDeLaSesion()
+    olvidarPanel()
+    // Lo que la captura del inventario guardó para trabajar sin señal no queda a la vista de quien entre después.
+    await limpiarInventariosAlSalir()
+    // Si su inmobiliaria tiene los inventarios (piloto): quien entre después vuelve a preguntar.
+    olvidarAccesoDeLaCuenta()
+    // Segunda barrera (la primera es la recarga completa al salir): ninguna lectura en vuelo de esta cuenta se
+    // comparte con la que entre después.
+    descartarTodoEnVuelo()
     this.clearTokenRefreshTimer()
   }
 
@@ -133,6 +174,9 @@ class AuthService {
       // Primero refrescar el token para tener accessToken en memoria
       // Pasamos false para que no haga logout automático si falla
       const token = await this.refreshToken(false)
+      // Se está recargando (hp-rt es de otra cuenta): sin cerrar la sesión ni
+      // borrar la cookie, o la recarga caería en el ingreso.
+      if (!token && this.recargando) return null
       if (!token) {
         store.logout()
         clearSessionCookie()
@@ -154,6 +198,10 @@ class AuthService {
 
       // Renovar cookie de sesión
       setSessionCookie()
+      anotarCuenta(user.id)
+
+      // El administrador que estaba viendo el panel de una cuenta (lib/verPanel.ts) vuelve a él tras recargar.
+      if (user.rol === 'administrador') user = (await this.restaurarPanel(user)) ?? user
 
       return user
     } catch {
@@ -165,6 +213,54 @@ class AuthService {
       store.setLoading(false)
       store.setInitialized(true)
     }
+  }
+
+  /**
+   * «Ver el panel» guardado en esta pestaña: pide a la API el usuario y los
+   * permisos de la cuenta (sin registrar en la bitácora; eso fue al entrar) y
+   * los pone en el store. Desde aquí cada petición lleva `X-Ver-Panel`. Si no
+   * se puede (cuenta desactivada, sin red), se olvida y queda la vista de
+   * administrador, con un aviso. Nunca lanza.
+   */
+  private async restaurarPanel(real: IUser): Promise<IUser | null> {
+    const guardado = leerPanelGuardado()
+    if (!guardado) return null
+    // De vuelta en la lista desde la que se entró (botón Atrás del navegador): es salir del panel.
+    if (window.location.pathname === guardado.volverA || window.location.pathname.startsWith(`${guardado.volverA}/`)) {
+      olvidarPanel()
+      return null
+    }
+    try {
+      const { data } = await apiClient.get<IDatosPanel>(`/admin/ver-panel/${guardado.perfilId}`)
+      const panel = { ...guardado, nombre: data.nombre || guardado.nombre, rol: data.permisos.rol }
+      guardarPanel(panel)
+      encenderPanel(panel, real.id)
+      const usuario = perfilAUsuario(data.usuario)
+      const store = useAuthStore.getState()
+      store.setUser(usuario)
+      store.setPermissions(data.permisos.permissions)
+      return usuario
+    } catch (error) {
+      olvidarPanel()
+      const nombre = guardado.nombre ? ` de «${guardado.nombre}»` : ''
+      // Con un 4xx la API dice la causa (p. ej. «La cuenta está desactivada…»); sin red o con un 5xx, no hay más que decir.
+      const causa =
+        error instanceof ApiClientError && error.statusCode >= 400 && error.statusCode < 500 && error.message
+          ? `: ${error.message.replace(/\.?$/, '.')}`
+          : '.'
+      import('sonner')
+        .then(({ toast }) => toast.error(`No se pudo abrir el panel${nombre}${causa} Volvió a su vista de Cofianza.`))
+        .catch(() => {})
+      return null
+    }
+  }
+
+  /**
+   * Si este navegador guarda el token de renovación. Un refresh que falla por red lo conserva; uno que la API
+   * rechaza lo borra. Así se distingue «sin conexión con Cofianza» de «sin sesión».
+   */
+  tieneTokenDeRenovacion(): boolean {
+    return localStorage.getItem(REFRESH_TOKEN_KEY) !== null
   }
 
   /**
@@ -196,6 +292,26 @@ class AuthService {
 
       const response = await apiClient.post<IRefreshResponse>('/auth/refresh', { refresh_token })
       const { access_token, refresh_token: new_refresh_token, expires_at } = response.data
+
+      // hp-rt es de todas las pestañas: si otra abrió otra cuenta (p. ej. con un
+      // enlace mágico), este token es de ESA cuenta. Nunca se instala junto al
+      // usuario que muestra esta pestaña: se recarga y checkSession, con el store
+      // vacío, trae el usuario de verdad (sin bucle: tras recargar no hay usuario
+      // previo). Lo mismo si el refresh no dice de quién es. La rotación sí se
+      // guarda (el refresh token enviado ya no sirve), salvo que hp-rt haya
+      // cambiado mientras tanto. La rotación normal entre pestañas de la misma
+      // cuenta no recarga: el id coincide.
+      // Viendo el panel de una cuenta, el store tiene su usuario: la sesión es la del administrador.
+      const actual = useAuthStore.getState().user
+      if (actual && response.data.user?.id !== (idRealDeLaSesion() ?? actual.id)) {
+        if (new_refresh_token && localStorage.getItem(REFRESH_TOKEN_KEY) === refresh_token) {
+          localStorage.setItem(REFRESH_TOKEN_KEY, new_refresh_token)
+        }
+        this.recargando = true
+        this.clearTokenRefreshTimer()
+        window.location.reload()
+        return null
+      }
 
       useAuthStore.getState().setAccessToken(access_token)
       // Solo al abrir la app (sin usuario aún): a mitad de sesión no se cambia
@@ -269,17 +385,53 @@ class AuthService {
   }
 
   /**
-   * Canjea el enlace (un solo uso) y deja la sesión abierta como el login.
-   * Devuelve a dónde seguir (la invitación pendiente, si hay).
+   * Canjea el enlace (un solo uso) SIN abrir la sesión: un enlace reenviado lo
+   * puede abrir otra persona (auditoría 4-dic, #8). La página muestra a qué
+   * cuenta se entra (el correo que devuelve la API, nunca el de la URL) y solo
+   * si la persona confirma llama a adoptarSesion; si no, descartarSesionEmitida.
    */
-  async verificarEnlaceMagico(tokenHash: string): Promise<string> {
-    const response = await apiClient.post<ILoginResponse & { redirect?: string }>(
-      '/auth/enlace-magico/verificar',
-      { token_hash: tokenHash },
-    )
-    const { user, session, redirect } = response.data
-    this.adoptarSesion({ id: user.id, email: user.email, rol: user.rol }, session)
-    return redirect || '/dashboard'
+  async canjearEnlaceMagico(tokenHash: string): Promise<IEnlaceMagicoCanje> {
+    const response = await apiClient.post<IEnlaceMagicoCanje>('/auth/enlace-magico/verificar', { token_hash: tokenHash })
+    return response.data
+  }
+
+  /**
+   * «No soy yo»: cierra en la API la sesión recién emitida por el enlace, con su
+   * propio token. fetch directo y no apiClient: este mandaría el token de la
+   * sesión ya abierta en el navegador (cerraría esa) y ante un 401 la renovaría.
+   * No toca el store, hp-rt ni la cookie. Si falla, la sesión queda huérfana:
+   * sus tokens solo estuvieron en la memoria de la página.
+   */
+  async descartarSesionEmitida(accessToken: string): Promise<void> {
+    try {
+      await fetch(`${API_BASE_URL}/auth/logout`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      })
+    } catch {
+      // Sin red: ver arriba.
+    }
+  }
+
+  /**
+   * M7: con la sesión del enlace ya adoptada, la API registra la aceptación de
+   * términos y datos de quien confirmó (su IP y su navegador). Nunca lanza: una
+   * API anterior a esta ruta (404) ya la registró al canjear el enlace. Un corte
+   * de red o un 5xx se reintenta (hasta tres intentos): el canje ya no la registra,
+   * así que sin esta llamada la cuenta quedaría sin aceptación.
+   */
+  async registrarAceptacionEnlaceMagico(): Promise<void> {
+    for (let intento = 1; intento <= 3; intento++) {
+      try {
+        await apiClient.post('/auth/enlace-magico/aceptacion')
+        return
+      } catch (err) {
+        const status = err instanceof ApiClientError ? err.statusCode : 0
+        // 4xx (404 incluido): reintentar no cambia nada; no frena la entrada.
+        if (status >= 400 && status < 500) return
+        if (intento < 3) await new Promise((r) => setTimeout(r, 800 * intento))
+      }
+    }
   }
 
   // ============================================
@@ -331,8 +483,11 @@ class AuthService {
   async fetchPermissions(): Promise<void> {
     try {
       const response = await apiClient.get<PermissionsResponse>('/auth/permissions')
+      // Viendo el panel de una cuenta, los permisos son los de ella (restaurarPanel), no los del administrador.
+      if (panelActivo()) return
       useAuthStore.getState().setPermissions(response.data.permissions)
     } catch {
+      if (panelActivo()) return
       useAuthStore.getState().setPermissions(null)
     }
   }

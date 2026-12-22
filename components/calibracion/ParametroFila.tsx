@@ -5,7 +5,7 @@ import type { IHistorialCalibracion, IParametroCalibracion } from '@/services/ca
 import { IconAlertTriangle, IconArrowRight, IconChevronDown, IconClock, IconLock } from '@/components/icons'
 import { formatDate } from '@/lib/constants'
 import { cn } from '@/lib/utils'
-import { a5dDisponible, a5dEncendida, conUnidad, excepcionesDe, humanizar, metaDe, type Valores } from './parametros'
+import { a5dDisponible, a5dEncendida, a7Disponible, adendaPendiente, conUnidad, excepcionesDe, humanizar, interruptorSinCompletar, metaDe, type Valores } from './parametros'
 
 interface Props {
   p: IParametroCalibracion
@@ -44,6 +44,8 @@ export function ParametroFila({ p, valores, ultimo, onAbrir }: Props) {
   const idLista = useId()
   const a5d = a5dEncendida(valores)
   const notasA5d = a5dDisponible(valores)
+  const pendiente = adendaPendiente(meta, valores)
+  const sinCompletar = interruptorSinCompletar(p)
 
   return (
     <div className="px-4 py-4 sm:px-5">
@@ -56,10 +58,10 @@ export function ParametroFila({ p, valores, ultimo, onAbrir }: Props) {
               Solo Gerencia General
             </span>
           )}
-          {meta.rige === 'a5d' && !a5d && (
+          {pendiente && (
             <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-medium text-primary-800">
               <IconClock size={11} />
-              Aplica al encender la Adenda 5
+              Aplica al encender la {pendiente}
             </span>
           )}
         </div>
@@ -120,6 +122,12 @@ export function ParametroFila({ p, valores, ultimo, onAbrir }: Props) {
             <span className="font-semibold text-gray-700">Ejemplo:</span> {ejemplo}
           </p>
         )}
+        {sinCompletar && (
+          <p className="mt-1 flex items-start gap-1.5 text-xs font-medium text-gray-700">
+            <IconLock size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>{sinCompletar}</span>
+          </p>
+        )}
         {meta.nota && <p className="mt-1 text-xs text-gray-600">{meta.nota}</p>}
         {notasA5d && meta.saleConA5d && (
           <p className="mt-1 text-xs text-gray-600">
@@ -130,6 +138,11 @@ export function ParametroFila({ p, valores, ultimo, onAbrir }: Props) {
         {notasA5d && meta.conA5d && (
           <p className="mt-1 text-xs text-gray-600">
             <span className="font-semibold">Con la Adenda 5:</span> {meta.conA5d}.
+          </p>
+        )}
+        {a7Disponible(valores) && meta.conA7 && (
+          <p className="mt-1 text-xs text-gray-600">
+            <span className="font-semibold">Con la Adenda 7:</span> {meta.conA7}.
           </p>
         )}
         {meta.notaRige && (

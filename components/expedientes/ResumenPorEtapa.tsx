@@ -8,6 +8,7 @@
 
 'use client'
 
+import { RefrescoSoloVisible } from './ExpedienteRefresco'
 import { useId, useState, type ReactNode } from 'react'
 import type { EtapaEstudio } from '@/hooks/useEtapaEstudio'
 import { IconChevronDown } from '@/components/icons'
@@ -141,7 +142,8 @@ export function ResumenPorEtapa({ etapa, bloques, coarrendatarioVivo = false }: 
   // sin otra petición ni salto. Una tarjeta que no aplica se pinta vacía y su contenedor no ocupa lugar.
   const items: ReactNode[] = conBloque([...ahora, ...detalle]).map((b) => (
     <div key={b} className="empty:hidden">
-      {bloques[b]}
+      {/* El mismo envoltorio que en «Pasos anteriores»: al cambiar de grupo la tarjeta no se vuelve a montar. */}
+      <RefrescoSoloVisible activo>{bloques[b]}</RefrescoSoloVisible>
     </div>
   ))
   if (pasado.length > 0) {
@@ -162,7 +164,9 @@ export function ResumenPorEtapa({ etapa, bloques, coarrendatarioVivo = false }: 
       ...pasado.map((b) => (
         // Plegados siguen montados (como en el <details> de antes): al abrir no se vuelven a pedir.
         <div key={b} id={idDe(b)} hidden={!anterioresAbiertos} className="empty:hidden border-l-2 border-gray-200 pl-3 sm:ml-1 sm:pl-4">
-          {bloques[b]}
+          {/* Plegados no se vuelven a pedir en cada carga (E6); al abrir, se ponen al día. El segundo firmante sí:
+              su tarjeta le dice a la página si sigue vivo (`onSigueVivo`), y eso decide en qué grupo va. */}
+          <RefrescoSoloVisible activo={anterioresAbiertos || b === 'coarrendatario'}>{bloques[b]}</RefrescoSoloVisible>
         </div>
       )),
     )

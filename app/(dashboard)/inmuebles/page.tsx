@@ -65,7 +65,7 @@ function InmueblesInmobiliaria() {
         title="Propiedades y Vitrina"
         subtitle={
           meta
-            ? `${meta.total} propiedades · gestione el catálogo y publique en la vitrina`
+            ? `${meta.total} ${meta.total === 1 ? 'propiedad' : 'propiedades'} · gestione el catálogo y publique en la vitrina`
             : error
               ? 'Gestione el catálogo y publique en la vitrina'
               : 'Cargando...'
@@ -193,12 +193,18 @@ function InmueblesGestion() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="@container space-y-6">
 
       {/* Header */}
       <PageHeader
         title="Propiedades y Vitrina"
-        subtitle={meta ? `${meta.total} propiedades · gestiona el catálogo y publica en la vitrina` : 'Cargando...'}
+        subtitle={
+          meta
+            ? `${meta.total} ${meta.total === 1 ? 'propiedad' : 'propiedades'} · gestione el catálogo y publique en la vitrina`
+            : error
+              ? 'Gestione el catálogo y publique en la vitrina'
+              : 'Cargando...'
+        }
         actions={
           <ExportButton
             endpoint="/export/inmuebles"
@@ -214,12 +220,7 @@ function InmueblesGestion() {
         }
       />
 
-      {/* Error global */}
-      {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {/* El error de carga lo muestra la lista, con «Reintentar» (antes salía también aquí, repetido). */}
 
       {/* Banner: perfil de arrendador incompleto */}
       {perfilIncompleto && <PerfilIncompletoBanner completitud={completitud} />}
@@ -283,7 +284,7 @@ function InmueblesGestion() {
         onClose={closeDeleteDialog}
         onConfirm={handleConfirmDelete}
         title="Desactivar inmueble"
-        message={`¿Está seguro de que desea eliminar el inmueble ${deleteDialog.inmueble?.codigo}? Esta acción marcará el inmueble como inactivo.`}
+        message={`¿Desea desactivar el inmueble ${deleteDialog.inmueble?.codigo ?? ''}? Quedará inactivo y saldrá de la vitrina. Podrá reactivarlo desde su ficha.`}
         confirmLabel="Desactivar"
         variant="danger"
         isLoading={isDeleteLoading}
@@ -328,15 +329,17 @@ function VitrinaFilterChips({ filters, onSelect }: VitrinaFilterChipsProps) {
   ]
 
   return (
-    <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1">
+    // Se acomodan en dos filas si no caben (antes se corrían de lado con barra de scroll).
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Ver propiedades">
       {chips.map((c) => {
         const isActive = active === c.key
         return (
           <button
             key={c.key}
             type="button"
+            aria-pressed={isActive}
             onClick={() => onSelect(c.patch)}
-            className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium transition-colors border ${
+            className={`inline-flex min-h-10 items-center whitespace-nowrap px-4 rounded-full text-sm font-medium transition-colors border ${
               isActive
                 ? 'bg-primary-700 text-white border-primary-700 shadow-sm'
                 : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'

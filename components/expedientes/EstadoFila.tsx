@@ -20,7 +20,7 @@ import {
   type VistaTurno,
 } from '@/lib/etapaEstudio'
 import { queSigue } from '@/lib/ayudaEstudio'
-import { etapaDeFila, accionDeFila, esperaCargaNotaria, fraseCanonGestor, revisionDemorada, segundoEnVerificacion, TURNO_GESTOR_TRABA } from '@/lib/etapaFila'
+import { etapaDeFila, accionDeFila, esperaCargaNotaria, fraseCanonGestor, puntajeDeFila, revisionDemorada, segundoEnVerificacion, TURNO_GESTOR_TRABA } from '@/lib/etapaFila'
 import { IconClock } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { InfoTip } from '@/components/ui/InfoTip'
@@ -29,6 +29,15 @@ import { fechaCondicion } from './textoVisible'
 
 export const AYUDA_PUNTAJE =
   'Puntaje de la central de riesgo, de 0 a 999. Cofianza decide con ese puntaje y además con ingresos, deudas y el canon: por eso un puntaje alto puede no aprobarse.'
+
+/**
+ * El titular de la decisión es quien se presentó como coarrendatario (Adenda 5): el puntaje de la fila es el suyo.
+ * «Coarrendatario» (el rol declarado), no «segundo firmante»: en esa fila el segundo firmante puede ser el solicitante.
+ */
+export const ROTULO_PUNTAJE_COARRENDATARIO = 'del coarrendatario'
+export const AYUDA_PUNTAJE_SEGUNDO = 'Es el puntaje del coarrendatario: el estudio se decidió con esa persona como titular.'
+/** Al pie de las listas, solo si alguna fila lo muestra (el `title` no se ve en el celular). */
+export const PIE_PUNTAJE_COARRENDATARIO = '«Del coarrendatario»: el estudio se decidió con esa persona como titular.'
 
 export type Tono = 'verde' | 'rojo' | 'ambar' | 'azul' | 'gris'
 
@@ -152,8 +161,10 @@ export interface DatosEstadoFila {
   tono: Tono
   /** La frase «Qué sigue» del detalle, según quién mira (title de la etapa). */
   ayuda: string
-  /** Puntaje de la central; 0 = no se muestra. */
+  /** Puntaje de la central del titular de la decisión; 0 = no se muestra. */
   score: number
+  /** El titular de la decisión es quien se presentó como coarrendatario: el puntaje es el suyo (se rotula). */
+  scoreDeSegundo: boolean
   /** Pastilla de turno; null = no se muestra. */
   turno: ({ turno: Turno } & OpcionesTurno) | null
   /**
@@ -197,7 +208,8 @@ export function datosEstadoFila(
   const ev = expediente.estudio_vigente
   // U4: en un estudio no aprobable o cancelado el puntaje ya no orienta nada.
   const conPuntaje = etapa !== 'no_aprobado' && etapa !== 'cancelado'
-  const score = conPuntaje && ev?.resultado && ev.resultado !== 'pendiente' ? (ev.score ?? 0) : 0
+  // El del titular de la decisión: con el segundo firmante de titular, el suyo (no el del solicitante).
+  const puntaje = conPuntaje && ev?.resultado && ev.resultado !== 'pendiente' ? puntajeDeFila(ev) : { score: 0, deSegundo: false }
   const c = ev?.condicion_coarrendatario
   // Cofianza verifica al segundo firmante ya evaluado (lo dice la API): el turno es suyo, no una decisión del estudio.
   const verificacion =
@@ -251,7 +263,8 @@ export function datosEstadoFila(
       firmaNotaria: esperaCargaNotaria(expediente),
       textoNotariaSinMargen: expediente.notaria_sin_margen?.texto ?? null,
     }),
-    score,
+    score: puntaje.score,
+    scoreDeSegundo: puntaje.deSegundo,
     turno:
       conTurno && turno
         ? {
@@ -392,8 +405,9 @@ export function EstadoFila({
       <PastillaEtapa texto={d.texto} tono={d.tono} ayuda={d.ayuda} />
       {d.vigencia && <VigenciaFila vigencia={d.vigencia} />}
       {d.score > 0 && (
-        <span title={AYUDA_PUNTAJE} className="text-[11px] text-gray-500">
-          Puntaje de la central: {d.score} (no es el de Cofianza)
+        <span title={d.scoreDeSegundo ? `${AYUDA_PUNTAJE_SEGUNDO} ${AYUDA_PUNTAJE}` : AYUDA_PUNTAJE} className="text-[11px] text-gray-500">
+          Puntaje de la central: {d.score}{' '}
+          <span className="whitespace-nowrap">({d.scoreDeSegundo ? `${ROTULO_PUNTAJE_COARRENDATARIO}; ` : ''}no es el de Cofianza)</span>
         </span>
       )}
       {d.turno && <PastillaTurno vista={vista} {...d.turno} />}

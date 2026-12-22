@@ -13,14 +13,16 @@ import { toast } from 'sonner'
 
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { ConfirmDialog } from '@/components/ui'
-import {
-  EstratoIndicator,
-  InmuebleDetailSkeleton,
-  ExpedientesSection,
-  HistorialSection,
-  GaleriaSection,
-  PlantillaContratoPreview,
-} from '@/components/inmuebles'
+// Un import por archivo, no el barril '@/components/inmuebles': arrastraba la vista del listado.
+import { EstratoIndicator } from '@/components/inmuebles/EstratoIndicator'
+import { InmuebleDetailSkeleton } from '@/components/inmuebles/InmuebleDetailSkeleton'
+import { ExpedientesSection } from '@/components/inmuebles/ExpedientesSection'
+import { HistorialSection } from '@/components/inmuebles/HistorialSection'
+import { GaleriaSection } from '@/components/inmuebles/GaleriaSection'
+import { PlantillaContratoPreview } from '@/components/inmuebles/PlantillaContratoPreview'
+import { InventarioBaseSection } from '@/components/inmuebles/InventarioBaseSection'
+import { InventariosSection } from '@/components/inmuebles/InventariosSection'
+import { TareasInventarioSection } from '@/components/inmuebles/TareasInventarioSection'
 import type { IExpediente } from '@/types/expediente'
 import { TIPO_LABELS, ESTADO_LABELS, ESTADO_BADGE_CLASSES } from '@/components/inmuebles/constants'
 import { EstudiosActivosBadge } from '@/components/inmuebles/InmuebleBadges'
@@ -48,6 +50,7 @@ import {
   IconFileText,
   IconLoader,
   IconRefresh,
+  IconClipboardList,
 } from '@/components/icons'
 import { AvisoInmuebleNuby } from '@/components/integraciones/AvisoInmuebleNuby'
 import { inmuebleService } from '@/services/inmuebleService'
@@ -55,13 +58,19 @@ import { contratoService } from '@/services/contratoService'
 import { ContratoTransicionModal } from '@/components/expedientes/ContratoTransicionModal'
 import { useAuthStore } from '@/stores/auth.store'
 import { useInmueblesStore } from '@/stores/inmuebles.store'
+import { useInventarioAcceso } from '@/hooks/useInventarioAcceso'
+import {
+  INVENTARIOS_NO_DISPONIBLES,
+  INVENTARIOS_NO_DISPONIBLES_INMUEBLE,
+  INVENTARIOS_SIN_VERIFICAR_INMUEBLE,
+} from '@/lib/inventario/acceso'
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/constants'
 import type { IInmueble, EstadoInmueble } from '@/types/inmueble'
 import type { EstadoContrato } from '@/types/contrato'
 import { cn } from '@/lib/utils'
 import { etiquetaMunicipio } from '@/lib/municipios'
 
-type TabId = 'info' | 'expedientes' | 'historial' | 'galeria' | 'contrato'
+type TabId = 'info' | 'expedientes' | 'historial' | 'galeria' | 'contrato' | 'inventario'
 
 export default function InmuebleDetailPage() {
   const params = useParams()
@@ -76,6 +85,10 @@ export default function InmuebleDetailPage() {
   const [expedientesError, setExpedientesError] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<TabId>('info')
+  // Pestaña Inventario: si hay inventario base (sin él no se ofrece iniciar captación ni entrada) y, si la API dice que
+  // falta, se vuelve a cargar la sección.
+  const [hayBaseInventario, setHayBaseInventario] = useState<boolean | null>(null)
+  const [recargaBase, setRecargaBase] = useState(0)
   // Keep-alive del tab Contrato: se monta en la primera visita y luego solo se
   // oculta con CSS — evita re-pedir el preview compilado en cada entrada al tab.
   const [contratoTabVisitado, setContratoTabVisitado] = useState(false)
@@ -85,9 +98,13 @@ export default function InmuebleDetailPage() {
   // Al navegar detalle→detalle (mismo componente, id distinto) resetear el
   // keep-alive y el tab: si no, el preview del contrato se montaría (oculto)
   // para el inmueble nuevo aunque nunca se abra el tab.
+  // Al volver de pagar inventarios (`?compra_inventario=`), abre la pestaña Inventario: ahí se confirma la compra. Las
+  // tareas de inventario de la Oficina Virtual enlazan con `?tab=inventario`.
   useEffect(() => {
     setContratoTabVisitado(false)
-    setActiveTab('info')
+    setHayBaseInventario(null)
+    const q = new URLSearchParams(window.location.search)
+    setActiveTab(q.has('compra_inventario') || q.get('tab') === 'inventario' ? 'inventario' : 'info')
   }, [id])
   const [isTogglingVitrina, setIsTogglingVitrina] = useState(false)
   const [showDeactivateDialog, setShowDeactivateDialog] = useState(false)
@@ -115,6 +132,25 @@ export default function InmuebleDetailPage() {
   const canEdit = (isAdmin || isOperador || isPropietario || isInmobiliaria) && !isViewer
   const canDeactivate = isAdmin
   const canCreate = (isAdmin || isOperador || isPropietario || isInmobiliaria) && !isViewer
+  // Inventario base: la inmobiliaria y Cofianza (Gerencia solo lee). La API decide; esto solo evita mostrar un 403.
+  const verInventario = isInmobiliaria || isAdmin || isOperador || user?.rol === 'gerencia_consulta'
+  // Piloto por inmobiliaria: la pestaña Inventario solo si la inmobiliaria del inmueble tiene el módulo encendido
+  // (mientras se sabe o si no se pudo leer, no se muestra). Sin inmobiliaria no hay módulo: no se pregunta.
+  const conInventario = verInventario && Boolean(inmueble?.inmobiliaria_id)
+  const accesoInventario = useInventarioAcceso(id, conInventario)
+  const inventarioHabilitado = conInventario && accesoInventario.habilitado === true
+  // Llegó con la pestaña Inventario (`?tab=inventario`, vuelta del pago) y el módulo no está: se ve Información con un
+  // aviso de por qué. Mientras se sabe, el panel queda vacío.
+  const tabMostrada: TabId =
+    activeTab === 'inventario' && !inventarioHabilitado && !accesoInventario.isLoading ? 'info' : activeTab
+  const avisoSinInventario =
+    activeTab === 'inventario' && conInventario && !inventarioHabilitado && !accesoInventario.isLoading
+      ? accesoInventario.habilitado === false
+        ? isInmobiliaria
+          ? INVENTARIOS_NO_DISPONIBLES
+          : INVENTARIOS_NO_DISPONIBLES_INMUEBLE
+        : INVENTARIOS_SIN_VERIFICAR_INMUEBLE
+      : null
 
   // Cargar inmueble.
   // opts.silent = refresco EN SITIO (p. ej. tras terminar el contrato): NO toca
@@ -490,6 +526,10 @@ export default function InmuebleDetailPage() {
     { id: 'expedientes' as TabId, label: 'Estudios', icon: IconFolderOpen },
     { id: 'historial' as TabId, label: 'Historial', icon: IconHistory },
     { id: 'galeria' as TabId, label: 'Galería', icon: IconImages },
+    // Inventario base (módulo de inventario v1.1, numeral 3). Fase 1: solo inmobiliarias; el propietario directo no lo ve.
+    ...(inventarioHabilitado
+      ? [{ id: 'inventario' as TabId, label: 'Inventario', icon: IconClipboardList }]
+      : []),
   ]
 
   return (
@@ -571,7 +611,7 @@ export default function InmuebleDetailPage() {
                       onClick={() => setActiveTab(tab.id)}
                       className={cn(
                         'flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 transition-colors',
-                        activeTab === tab.id
+                        tabMostrada === tab.id
                           ? 'border-primary-600 text-primary-600'
                           : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                       )}
@@ -585,7 +625,16 @@ export default function InmuebleDetailPage() {
             </div>
 
             <div className="p-4">
-              {activeTab === 'info' && (
+              {avisoSinInventario && (
+                <p
+                  role="status"
+                  className="mb-4 flex items-start gap-2 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700"
+                >
+                  <IconInfo className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" aria-hidden />
+                  {avisoSinInventario}
+                </p>
+              )}
+              {tabMostrada === 'info' && (
                 <div className="space-y-6">
                   {/* Responsable (multi-tenant Fase 3) — solo inmobiliaria */}
                   {isInmobiliaria && (
@@ -754,6 +803,33 @@ export default function InmuebleDetailPage() {
 
               {activeTab === 'historial' && (
                 <HistorialSection inmuebleId={inmueble.id} />
+              )}
+
+              {tabMostrada === 'inventario' && inventarioHabilitado && (
+                <div className="space-y-6">
+                  {/* 9 y 10.1: lo que falta por tomar (sin tareas, no aparece). */}
+                  <TareasInventarioSection inmuebleId={inmueble.id} puedeGestionar={isInmobiliaria && !isViewer} />
+                  {/* Aquí lleva «Nuevo inventario» cuando falta el inventario base. */}
+                  <div id="inventario-base" className="scroll-mt-24">
+                    <InventarioBaseSection
+                      key={`${inmueble.id}-${recargaBase}`}
+                      inmuebleId={inmueble.id}
+                      tipoInmueble={inmueble.tipo}
+                      habitaciones={inmueble.habitaciones}
+                      banos={inmueble.banos}
+                      puedeEditar={(isAdmin || isOperador || isInmobiliaria) && !isViewer}
+                      onBase={setHayBaseInventario}
+                    />
+                  </div>
+                  {/* Los toma el asesor de la inmobiliaria (2.4); Cofianza y Gerencia los consultan. */}
+                  <InventariosSection
+                    inmuebleId={inmueble.id}
+                    puedeCapturar={isInmobiliaria && !isViewer}
+                    verSaldo={isInmobiliaria}
+                    hayBase={hayBaseInventario}
+                    onSinBase={() => setRecargaBase((n) => n + 1)}
+                  />
+                </div>
               )}
 
               {activeTab === 'galeria' && (

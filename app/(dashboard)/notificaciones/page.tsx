@@ -1,338 +1,327 @@
 /**
- * Pagina de notificaciones — historial completo paginado.
+ * Página de notificaciones — el historial completo, aviso por aviso.
  *
- * El campanario del header muestra solo las mas recientes; aqui el usuario
- * puede revisar todo lo que paso: la lista carga de 50 en 50 con "Cargar mas"
- * hasta agotar el total que reporta el backend.
+ * La campana del header resume por asunto; aquí está todo lo que pasó, en orden, partido por día («Hoy», «Ayer»…)
+ * y con dos vistas: «Todas» y «Sin leer» (la vista va en la URL, `?filtro=sin-leer`, para que la campana pueda
+ * traer aquí). Carga de 50 en 50 con «Cargar más».
  *
- * La lista se guarda en estado local (`todas`) y NO en el store: el store
- * trunca a 50 (MAX_KEEP) porque alimenta la campana. Aun asi se usa el store
- * como fuente de verdad del estado de lectura de esas 50 primeras, para que
- * marcar-leida y el realtime se reflejen aqui al instante.
+ * La lista vive en estado local (el store solo guarda lo que pinta la campana). Del store salen el total real de
+ * no leídas, lo que la sesión ya marcó (para que leer algo en la campana se vea aquí al instante) y los avisos
+ * que llegan en vivo, que se ponen arriba.
  */
 
 'use client'
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Tabs } from '@/components/ui/Tabs'
+import { Button } from '@/components/ui/Button'
 import { useNotificationStore } from '@/stores/notification.store'
+import { marcarLeidas, marcarTodasLeidas, refrescarNoLeidas, useNotificaciones } from '@/hooks/useNotificaciones'
 import { notificacionService, type INotificacion } from '@/services/notificacionService'
-import {
-  IconLoader,
-  IconBell,
-  IconCalendar,
-  IconCheckCircle,
-  IconRefresh,
-  IconX,
-  IconUserCheck,
-  IconUserX,
-  IconShield,
-  IconShieldCheck,
-  IconAlertTriangle,
-  IconCreditCard,
-  IconReceipt,
-  IconPencil,
-  IconFileCheck,
-  IconPaperclip,
-  IconFolderOpen,
-  IconHome,
-  IconMail,
-  IconUsers,
-  IconClock,
-  IconTrendingUp,
-  IconPlug,
-  type IconProps,
-} from '@/components/icons'
+import { BotonMarcarLeida, NotificacionIcono, NotificacionesCargando } from '@/components/notificaciones/NotificacionPiezas'
+import { IconBell, IconCheckCircle, IconLoader } from '@/components/icons'
+import { TITULO_TRAMO, esPrioritaria, fechaEnLista, incorporar, paginaSiguiente, porTramos, type TramoFecha } from '@/lib/notificaciones'
+import { leidaEn } from '@/lib/notificacionesEstado'
 import { cn, sinReferenciasInternas } from '@/lib/utils'
 
-type NotifIconEntry = { icon: React.ComponentType<IconProps>; badge: string }
+type Filtro = 'todas' | 'sin-leer'
 
-/**
- * Mapa tipo de notificacion -> { componente de icono, clases de color del badge }.
- * Debe mantenerse identico al de components/layout/NotificationBell.tsx.
- */
-const TIPO_ICON: Record<string, NotifIconEntry> = {
-  'cita.solicitada': { icon: IconCalendar, badge: 'bg-sky-50 text-sky-600' },
-  'cita.confirmada': { icon: IconCheckCircle, badge: 'bg-emerald-50 text-emerald-600' },
-  'cita.reprogramada': { icon: IconRefresh, badge: 'bg-sky-50 text-sky-600' },
-  'cita.cancelada': { icon: IconX, badge: 'bg-red-50 text-red-600' },
-  'cita.acuse_solicitante': { icon: IconUserCheck, badge: 'bg-emerald-50 text-emerald-600' },
-  'cita.confirmacion_asistencia': { icon: IconUserCheck, badge: 'bg-emerald-50 text-emerald-600' },
-  'estudio.habilitado': { icon: IconShield, badge: 'bg-primary-50 text-primary-600' },
-  'estudio.aprobado': { icon: IconShieldCheck, badge: 'bg-emerald-50 text-emerald-600' },
-  'estudio.aprobado.propietario': { icon: IconShieldCheck, badge: 'bg-emerald-50 text-emerald-600' },
-  'estudio.rechazado': { icon: IconAlertTriangle, badge: 'bg-amber-50 text-amber-600' },
-  'estudio.rechazado.propietario': { icon: IconAlertTriangle, badge: 'bg-amber-50 text-amber-600' },
-  'estudio.condicionado': { icon: IconAlertTriangle, badge: 'bg-amber-50 text-amber-600' },
-  'estudio.condicionado.propietario': { icon: IconAlertTriangle, badge: 'bg-amber-50 text-amber-600' },
-  'pago.disponible': { icon: IconCreditCard, badge: 'bg-indigo-50 text-indigo-600' },
-  'pago.confirmado': { icon: IconReceipt, badge: 'bg-indigo-50 text-indigo-600' },
-  'pago.no_conciliado': { icon: IconAlertTriangle, badge: 'bg-red-50 text-red-600' },
-  // P1 y P22: evaluación por devolver y contracargo de una compra de créditos.
-  'pago.reembolso_pendiente': { icon: IconAlertTriangle, badge: 'bg-red-50 text-red-600' },
-  'creditos.contracargo': { icon: IconAlertTriangle, badge: 'bg-red-50 text-red-600' },
-  // P1/P22: contracargo ganado — restituir a mano la compra o el cobro.
-  'pago.contracargo_ganado': { icon: IconAlertTriangle, badge: 'bg-amber-50 text-amber-600' },
-  // P1: cobro reembolsado que ya tenía factura: falta su nota crédito en Factus.
-  'factura.nota_credito': { icon: IconReceipt, badge: 'bg-amber-50 text-amber-600' },
-  'contrato.pendiente_firma': { icon: IconPencil, badge: 'bg-violet-50 text-violet-600' },
-  'contrato.vigente': { icon: IconFileCheck, badge: 'bg-emerald-50 text-emerald-600' },
-  'contrato.prorrogado': { icon: IconRefresh, badge: 'bg-emerald-50 text-emerald-600' },
-  'contrato.fianza_activa': { icon: IconShieldCheck, badge: 'bg-emerald-50 text-emerald-600' },
-  'contrato.firma_incompleta': { icon: IconAlertTriangle, badge: 'bg-red-50 text-red-600' },
-  // Adenda 1 contratos: reserva del inmueble vencida (respuesta 15) y canon sobre el tope escalado a la Gerencia (§2.4).
-  'contrato.reserva_vencida': { icon: IconClock, badge: 'bg-amber-50 text-amber-600' },
-  'contrato.tope_canon': { icon: IconTrendingUp, badge: 'bg-red-50 text-red-600' },
-  // Firma completa: la prima de vinculación queda causada (cuenta por cobrar).
-  'contrato.prima_por_cobrar': { icon: IconReceipt, badge: 'bg-amber-50 text-amber-600' },
-  'firma.bloqueada': { icon: IconAlertTriangle, badge: 'bg-amber-50 text-amber-600' },
-  // BLQ §2.1: prioritaria (payload.prioridad='alta'); el banner de la oficina virtual la repite.
-  'autorizacion.bloqueo_documento': { icon: IconUserX, badge: 'bg-red-100 text-red-700' },
-  'estudio.limite_correcciones_documento': { icon: IconAlertTriangle, badge: 'bg-red-50 text-red-600' },
-  'soporte.subido': { icon: IconPaperclip, badge: 'bg-slate-50 text-slate-600' },
-  'expediente_asignado': { icon: IconFolderOpen, badge: 'bg-slate-50 text-slate-600' },
-  'inmueble_asignado': { icon: IconHome, badge: 'bg-slate-50 text-slate-600' },
-  'coarrendatario.invitado': { icon: IconMail, badge: 'bg-slate-50 text-slate-600' },
-  'coarrendatario.acepto': { icon: IconUserCheck, badge: 'bg-emerald-50 text-emerald-600' },
-  'coarrendatario.rechazo': { icon: IconUserX, badge: 'bg-amber-50 text-amber-600' },
-  'inmobiliaria.rol_cambiado': { icon: IconUsers, badge: 'bg-slate-50 text-slate-600' },
-  'inmobiliaria.miembro_salio': { icon: IconUserX, badge: 'bg-amber-50 text-amber-600' },
-  'inmobiliaria.miembro_acepto': { icon: IconUsers, badge: 'bg-emerald-50 text-emerald-600' },
-  'solicitud.vitrina': { icon: IconHome, badge: 'bg-sky-50 text-sky-600' },
-  // Integración nuby: avisos de la copia (mismo tono que la entrada de Configuración).
-  'integracion.nuby': { icon: IconPlug, badge: 'bg-orange-50 text-orange-600' },
-}
-
-const FALLBACK_ICON: NotifIconEntry = { icon: IconBell, badge: 'bg-slate-50 text-slate-500' }
-
-/** Notificaciones por peticion. Coincide con el cap del store (MAX_KEEP). */
+/** Notificaciones por petición. */
 const PAGE_SIZE = 50
 
-/** Badge redondeado con el icono semantico de la notificacion. */
-function NotificationIcon({ tipo, titulo }: { tipo: string; titulo: string }) {
-  const { icon: Icon, badge } = TIPO_ICON[tipo] ?? FALLBACK_ICON
+interface Cargada {
+  vista: Filtro
+  items: INotificacion[]
+  total: number
+}
+
+/**
+ * Suma arriba lo que llegó después de cargar (canal en vivo o sondeo). Entra a la lista y al total, no se calcula al
+ * pintar: así, al leerlo, la fila se queda como leída en vez de desaparecer.
+ */
+function conLoNuevo(cargada: Cargada, sinLeer: readonly INotificacion[]): Cargada {
+  const tope = cargada.items.length ? Date.parse(cargada.items[0].created_at) : 0
+  const items = incorporar(cargada.items, sinLeer.filter((n) => Date.parse(n.created_at) > tope))
+  const nuevas = items.length - cargada.items.length
+  return nuevas ? { ...cargada, items, total: cargada.total + nuevas } : cargada
+}
+
+// useSearchParams necesita un Suspense por encima (si no, la build falla al prerenderizar la página).
+export default function NotificacionesPage() {
   return (
-    <span
-      className={cn('h-9 w-9 shrink-0 grid place-items-center rounded-lg', badge)}
-      role="img"
-      aria-label={titulo}
-    >
-      <Icon size={18} aria-hidden />
-    </span>
+    <Suspense fallback={null}>
+      <Notificaciones />
+    </Suspense>
   )
 }
 
-function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString('es-CO', {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+function Fila({ n, tramo, leida }: { n: INotificacion; tramo: TramoFecha; leida: boolean }) {
+  // Misma regla que la campana: leída, ya no se resalta.
+  const prioritaria = !leida && esPrioritaria(n)
+  const abrir = () => {
+    if (!leida) marcarLeidas([n.id])
+  }
+  const clases = cn(
+    'flex min-w-0 flex-1 gap-3 py-3.5 pl-4 pr-1 text-left',
+    // El anillo de foco global (globals.css) por dentro: por fuera lo corta el borde de la lista.
+    'focus-visible:-outline-offset-2!',
+  )
+  const contenido = (
+    <>
+      <NotificacionIcono tipo={n.tipo} className="mt-0.5" />
+      <span className="block min-w-0 flex-1">
+        <span className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+          <span className={cn('min-w-0 break-words text-sm leading-snug', leida ? 'text-gray-700' : 'font-semibold text-gray-900')}>
+            {n.titulo}
+            {prioritaria && (
+              <span className="ml-2 rounded bg-red-600 px-1.5 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-white">
+                Prioritaria
+              </span>
+            )}
+          </span>
+          <time dateTime={n.created_at} className={cn('shrink-0 text-xs tabular-nums', prioritaria ? 'text-red-900/80' : 'text-gray-500')}>
+            {fechaEnLista(n.created_at, tramo)}
+          </time>
+        </span>
+        <span className={cn('mt-1 block max-w-prose break-words text-sm leading-relaxed', prioritaria ? 'text-red-950/80' : 'text-gray-600')}>
+          {sinReferenciasInternas(n.mensaje)}
+        </span>
+      </span>
+    </>
+  )
+  return (
+    <li className={cn('flex items-start transition-colors', prioritaria ? 'bg-red-50/70 hover:bg-red-50' : 'hover:bg-gray-50')}>
+      {n.link ? (
+        <Link href={n.link} onClick={abrir} className={clases}>
+          {contenido}
+        </Link>
+      ) : (
+        <button type="button" onClick={abrir} className={clases}>
+          {contenido}
+        </button>
+      )}
+      {leida ? (
+        <span aria-hidden className="mr-1 w-10 shrink-0" />
+      ) : (
+        <BotonMarcarLeida className="mr-1 mt-2.5" etiqueta={`Marcar como leída: ${n.titulo}`} onClick={() => marcarLeidas([n.id])} />
+      )}
+    </li>
+  )
 }
 
-export default function NotificacionesPage() {
+function Notificaciones() {
   const router = useRouter()
-  const items = useNotificationStore((s) => s.items)
-  const setItems = useNotificationStore((s) => s.setItems)
-  const markRead = useNotificationStore((s) => s.markRead)
-  const markAllRead = useNotificationStore((s) => s.markAllRead)
-  const unreadCount = useNotificationStore((s) => s.unreadCount)
+  const filtro: Filtro = useSearchParams().get('filtro') === 'sin-leer' ? 'sin-leer' : 'todas'
+  const { unreadCount, error: falloContador, isLoading: cargandoContador } = useNotificaciones()
+  const leidasEn = useNotificationStore((s) => s.leidasEn)
+  const todasLeidasHasta = useNotificationStore((s) => s.todasLeidasHasta)
 
-  const [loading, setLoading] = useState(true)
-  // Historial acumulado (todas las paginas cargadas), independiente del store.
-  const [todas, setTodas] = useState<INotificacion[]>([])
-  const [total, setTotal] = useState(0)
-  const [page, setPage] = useState(1)
+  // Lo cargado por HTTP (todas las páginas pedidas) y de qué vista es. Al cambiar de vista, lo anterior se queda
+  // en pantalla atenuado hasta que llega lo nuevo.
+  const [cargada, setCargada] = useState<Cargada | null>(null)
+  // La vista cuya carga falló: se dice en el recuadro, no como «Sin notificaciones».
+  const [falloDe, setFalloDe] = useState<Filtro | null>(null)
+  const [intento, setIntento] = useState(0)
   const [loadingMore, setLoadingMore] = useState(false)
-  // Sin esto, el fallo se iba con el toast y quedaba "Sin notificaciones" — que
-  // encima puede convivir con un subtitulo "N sin leer" del store global.
-  const [fallo, setFallo] = useState(false)
+  const [marcando, setMarcando] = useState(false)
+  // Con qué hora se parten los tramos («Hoy», «Ayer»…): se pone al día al cargar, al llegar un aviso y al volver a
+  // la pestaña, para que una página abierta de un día para otro no siga diciendo «Hoy».
+  const [ahora, setAhora] = useState(() => new Date())
+  // Qué carga de la lista está vigente: un «Cargar más» pedido sobre una anterior se descarta.
+  const carga = useRef(0)
 
-  const cargar = useCallback(() => {
-    setLoading(true)
+  useEffect(() => {
+    // Solo cuenta la última petición: la respuesta de la vista anterior no pisa la vigente.
+    let vigente = true
+    carga.current += 1
+    // Si la campana no pudo contar las no leídas, se reintenta al entrar aquí.
+    if (useNotificationStore.getState().error) refrescarNoLeidas().catch(() => undefined)
     notificacionService
-      .list({ limit: PAGE_SIZE })
+      .list({ limit: PAGE_SIZE, soloNoLeidas: filtro === 'sin-leer' })
       .then((res) => {
-        setItems(res.data)
-        setTodas(res.data)
-        setTotal(res.total)
-        setFallo(false)
+        if (!vigente) return
+        // La vista «Sin leer» es la misma consulta de la campana: de paso deja al día su número.
+        if (filtro === 'sin-leer') useNotificationStore.getState().setSinLeer(res.data, res.total)
+        setCargada(conLoNuevo({ vista: filtro, items: res.data, total: res.total }, useNotificationStore.getState().sinLeer))
+        setAhora(new Date())
+        setFalloDe(null)
       })
-      .catch((err) => {
-        setFallo(true)
-        toast.error(err instanceof Error ? err.message : 'Error al cargar notificaciones')
+      .catch(() => {
+        if (vigente) setFalloDe(filtro)
       })
-      .finally(() => setLoading(false))
-  }, [setItems])
+    return () => {
+      vigente = false
+    }
+  }, [filtro, intento])
 
-  useEffect(() => { cargar() }, [cargar])
+  useEffect(() => {
+    const ponerHora = () => setAhora(new Date())
+    const soltar = useNotificationStore.subscribe((s, antes) => {
+      if (s.sinLeer === antes.sinLeer) return
+      setCargada((prev) => prev && conLoNuevo(prev, s.sinLeer))
+      ponerHora()
+    })
+    document.addEventListener('visibilitychange', ponerHora)
+    return () => {
+      soltar()
+      document.removeEventListener('visibilitychange', ponerHora)
+    }
+  }, [])
 
-  // Estado de lectura vigente de las 50 primeras (store: realtime + acciones).
-  const leidasStore = useMemo(() => new Map(items.map((n) => [n.id, n.leida_at])), [items])
-  const estaLeida = (n: INotificacion) => Boolean(leidasStore.get(n.id) ?? n.leida_at)
-  // Las que llegan en vivo (Realtime → store) van arriba del historial: antes
-  // subía el contador pero la fila no aparecía hasta recargar.
-  const lista = useMemo(() => {
-    const ids = new Set(todas.map((n) => n.id))
-    const tope = todas[0]?.created_at ?? ''
-    const nuevas = items.filter((n) => !ids.has(n.id) && n.created_at > tope)
-    return nuevas.length ? [...nuevas, ...todas] : todas
-  }, [items, todas])
+  const alDia = cargada?.vista === filtro
+  // Con la lista de esta vista en pantalla, una recarga fallida no la cambia por el error.
+  const fallo = falloDe === filtro && !alDia
+  const loading = !alDia && !fallo
+  const primeraCarga = loading && cargada === null
+
+  const estaLeida = useCallback(
+    (n: INotificacion) => leidaEn({ leidasEn, todasLeidasHasta }, n) !== null,
+    [leidasEn, todasLeidasHasta],
+  )
+
+  const lista = useMemo(() => cargada?.items ?? [], [cargada])
+  const tramos = useMemo(() => porTramos(lista, ahora), [lista, ahora])
+
+  // Cuántas quedan por traer. En «Sin leer» manda el total real del store: baja al leer y sube si llega una.
+  const vigentes = filtro === 'sin-leer' ? lista.filter((n) => !estaLeida(n)).length : lista.length
+  const totalVista = filtro === 'sin-leer' ? unreadCount : (cargada?.total ?? 0)
+  const quedan = alDia ? Math.max(0, totalVista - vigentes) : 0
+
+  const cambiarFiltro = (id: string) => {
+    if (id === filtro) return
+    router.replace(id === 'sin-leer' ? '/notificaciones?filtro=sin-leer' : '/notificaciones', { scroll: false })
+  }
+
+  const reintentar = () => {
+    setFalloDe(null)
+    setIntento((i) => i + 1)
+  }
 
   const handleLoadMore = async () => {
+    const vista = filtro
+    const n = carga.current
     setLoadingMore(true)
     try {
-      const res = await notificacionService.list({ page: page + 1, limit: PAGE_SIZE })
-      // Filtramos por id: si llego una notificacion nueva entre peticiones, la
-      // pagina 2 se desplaza y podria repetir un elemento de la 1.
-      setTodas((prev) => [...prev, ...res.data.filter((n) => !prev.some((p) => p.id === n.id))])
-      setTotal(res.total)
-      setPage((p) => p + 1)
+      const res = await notificacionService.list({
+        page: paginaSiguiente(vigentes, PAGE_SIZE),
+        limit: PAGE_SIZE,
+        soloNoLeidas: vista === 'sin-leer',
+      })
+      // Si la persona cambió de vista mientras tanto, esta respuesta ya no es de la lista que hay.
+      if (n !== carga.current) return
+      // La página pedida puede repetir avisos que ya están en pantalla (ver paginaSiguiente): incorporar los quita.
+      setCargada((prev) => prev && { ...prev, total: res.total, items: incorporar(prev.items, res.data) })
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'No se pudieron cargar mas notificaciones')
+      toast.error(err instanceof Error ? err.message : 'No se pudieron cargar más notificaciones')
     } finally {
       setLoadingMore(false)
     }
   }
 
-  const handleClick = async (n: INotificacion) => {
-    if (!estaLeida(n)) {
-      const ahora = new Date().toISOString()
-      markRead(n.id, ahora)
-      setTodas((prev) => prev.map((x) => (x.id === n.id ? { ...x, leida_at: ahora } : x)))
-      notificacionService.markAsRead(n.id).catch(() => {})
-    }
-    if (n.link) router.push(n.link)
-  }
-
   const handleMarkAll = async () => {
-    if (unreadCount === 0) return
-    const ahora = new Date().toISOString()
-    markAllRead(ahora)
-    // El backend marca TODO el historial, no solo lo que esta en pantalla.
-    setTodas((prev) => prev.map((x) => (x.leida_at ? x : { ...x, leida_at: ahora })))
-    try {
-      await notificacionService.markAllAsRead()
-    } catch {
-      toast.error('No se pudieron marcar todas como leídas')
-    }
+    setMarcando(true)
+    await marcarTodasLeidas()
+    setMarcando(false)
   }
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto">
+    <div className="mx-auto max-w-3xl space-y-4">
       <PageHeader
+        className="mb-2"
         title="Notificaciones"
-        subtitle={
-          unreadCount > 0
-            ? `${unreadCount} sin leer`
-            : lista.length === 0
-            ? 'Sin actividad reciente'
-            : 'Todo al día'
-        }
+        subtitle={unreadCount > 0 ? `${unreadCount} sin leer` : primeraCarga || fallo || falloContador || cargandoContador ? undefined : 'Todo al día'}
         actions={
           unreadCount > 0 ? (
-            <button
-              onClick={handleMarkAll}
-              className="px-3 py-2 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50"
-            >
+            <Button variante="secondary" onClick={handleMarkAll} disabled={marcando}>
+              {marcando && <IconLoader size={16} className="animate-spin" />}
               Marcar todas como leídas
-            </button>
+            </Button>
           ) : undefined
         }
       />
 
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-        {loading && lista.length === 0 ? (
-          <div role="status" aria-live="polite" className="divide-y divide-gray-100">
-            <span className="sr-only">Cargando notificaciones…</span>
-            {Array.from({ length: 5 }, (_, i) => (
-              <div key={i} className="flex gap-3 px-4 py-4">
-                <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
-                <div className="flex-1 space-y-2">
-                  <Skeleton className="h-4 w-2/3" />
-                  <Skeleton className="h-3 w-full" />
-                </div>
-              </div>
+      <Tabs
+        tabs={[
+          { id: 'todas', label: 'Todas' },
+          { id: 'sin-leer', label: 'Sin leer', count: unreadCount > 0 ? unreadCount : undefined },
+        ]}
+        activeTab={filtro}
+        onChange={cambiarFiltro}
+      />
+
+      <div
+        role="tabpanel"
+        id={`panel-${filtro}`}
+        aria-labelledby={`tab-${filtro}`}
+        aria-busy={loading}
+        className="overflow-hidden rounded-xl border border-gray-200 bg-white"
+      >
+        {primeraCarga ? (
+          <NotificacionesCargando filas={6} />
+        ) : fallo ? (
+          <div role="alert" className="flex flex-col items-center px-6 py-16 text-center">
+            <p className="text-sm font-medium text-gray-900">No pudimos cargar sus notificaciones</p>
+            <p className="mt-1 text-sm text-gray-600">Esto no significa que no tenga avisos.</p>
+            <Button variante="secondary" className="mt-4" onClick={reintentar}>
+              Reintentar
+            </Button>
+          </div>
+        ) : lista.length === 0 && alDia ? (
+          filtro === 'sin-leer' ? (
+            <div className="flex flex-col items-center px-6 py-16 text-center">
+              <IconCheckCircle size={32} className="mb-3 text-primary-600" />
+              <p className="text-sm font-medium text-gray-900">Está al día</p>
+              <p className="mt-1 text-sm text-gray-600">No tiene notificaciones sin leer.</p>
+              <Button variante="secondary" className="mt-4" onClick={() => cambiarFiltro('todas')}>
+                Ver todas
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center px-6 py-16 text-center">
+              <IconBell size={32} className="mb-3 text-gray-400" />
+              <p className="text-sm font-medium text-gray-900">Sin notificaciones</p>
+              <p className="mt-1 text-sm text-gray-600">Aquí verá los avisos de sus estudios, contratos y pagos.</p>
+            </div>
+          )
+        ) : lista.length === 0 ? (
+          // Cambio de vista desde una lista vacía: no hay nada que atenuar.
+          <NotificacionesCargando filas={6} />
+        ) : (
+          <div className={cn('transition-opacity', loading && 'pointer-events-none opacity-60')}>
+            {tramos.map(({ tramo, items }) => (
+              <section key={tramo} aria-labelledby={`tramo-${tramo}`} className="border-t border-gray-100 first:border-t-0">
+                <h2 id={`tramo-${tramo}`} className="border-b border-gray-100 bg-gray-50 px-4 py-2 text-xs font-semibold text-gray-600">
+                  {TITULO_TRAMO[tramo]}
+                </h2>
+                <ul className="divide-y divide-gray-100">
+                  {items.map((n) => (
+                    <Fila key={n.id} n={n} tramo={tramo} leida={estaLeida(n)} />
+                  ))}
+                </ul>
+              </section>
             ))}
           </div>
-        ) : fallo && lista.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <IconBell size={36} className="text-amber-300 mb-3" />
-            <p className="text-sm font-medium text-amber-900">No se pudieron cargar</p>
-            <p className="text-xs text-amber-800 mt-1">Esto no significa que no tenga avisos.</p>
-            <button
-              type="button"
-              onClick={cargar}
-              className="mt-4 rounded-md border border-amber-300 bg-white px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-50"
-            >
-              Reintentar
-            </button>
-          </div>
-        ) : lista.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <IconBell size={36} className="text-gray-300 mb-3" />
-            <p className="text-sm font-medium text-gray-700">Sin notificaciones</p>
-            <p className="text-xs text-gray-500 mt-1">Aquí verá los avisos de sus estudios.</p>
-          </div>
-        ) : (
-          <ul className="divide-y divide-gray-100">
-            {lista.map((n) => {
-              const unread = !estaLeida(n)
-              // BLQ §2.1: misma regla que la campanita.
-              const prioritaria = n.payload?.prioridad === 'alta'
-              return (
-                <li key={n.id}>
-                  <button
-                    onClick={() => handleClick(n)}
-                    className={cn(
-                      'w-full text-left px-4 py-4 hover:bg-gray-50 transition-colors flex gap-3',
-                      unread && 'bg-primary-50/40',
-                      prioritaria && 'border-l-4 border-red-500 bg-red-50/60',
-                    )}
-                  >
-                    <NotificationIcon tipo={n.tipo} titulo={n.titulo} />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
-                        <p className={cn('text-sm text-gray-900 break-words', unread && 'font-semibold')}>
-                          {n.titulo}
-                          {prioritaria && (
-                            <span className="ml-2 rounded bg-red-600 px-1.5 py-0.5 align-middle text-[10px] font-bold uppercase text-white">
-                              Prioritaria
-                            </span>
-                          )}
-                        </p>
-                        <span className="text-xs text-gray-500 shrink-0">{formatDateTime(n.created_at)}</span>
-                      </div>
-                      <p className="text-sm text-gray-600 mt-1 break-words">{sinReferenciasInternas(n.mensaje)}</p>
-                    </div>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
         )}
 
-        {/* Pie de paginacion: antes la lista cortaba en 50 sin decirlo, asi
-            que un aviso de hace semanas parecia no existir. */}
-        {todas.length > 0 && (
-          <div className="border-t border-gray-100 px-4 py-3 flex flex-col items-center gap-2">
-            {todas.length < total && (
-              <button
-                type="button"
-                onClick={handleLoadMore}
-                disabled={loadingMore}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-60"
-              >
+        {/* Pie de paginación: la lista no corta en 50 sin decirlo. */}
+        {alDia && lista.length > 0 && (
+          <div className="flex flex-col items-center gap-2 border-t border-gray-100 px-4 py-3">
+            {quedan > 0 && (
+              <Button variante="secondary" onClick={handleLoadMore} disabled={loadingMore}>
                 {loadingMore && <IconLoader size={16} className="animate-spin" />}
-                Cargar más ({total - todas.length} anteriores)
-              </button>
+                Cargar más ({quedan} {filtro === 'sin-leer' ? 'sin leer' : 'anteriores'})
+              </Button>
             )}
             <p className="text-xs text-gray-500">
-              Mostrando {todas.length} de {total}
+              {quedan > 0
+                ? `Mostrando ${lista.length} de ${lista.length + quedan}`
+                : filtro === 'sin-leer'
+                  ? 'No hay más notificaciones sin leer'
+                  : `${lista.length} ${lista.length === 1 ? 'notificación' : 'notificaciones'} en total`}
             </p>
           </div>
         )}

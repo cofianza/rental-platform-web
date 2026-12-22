@@ -11,7 +11,7 @@
 
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
@@ -19,6 +19,7 @@ import { apiClient } from '@/lib/api'
 import { sinReferenciasInternas } from '@/lib/utils'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Modal } from '@/components/ui/Modal'
+import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useAuth } from '@/hooks/useAuth'
 import { usePuedeEditar } from '@/hooks/usePuedeEditar'
@@ -41,6 +42,7 @@ import {
   IconCheckCircle,
   IconAlertTriangle,
   IconReceipt,
+  IconRefresh,
   IconClock,
   IconDollarSign,
   IconFileText,
@@ -50,6 +52,8 @@ import { SkeletonPage } from '@/components/ui/Skeleton'
 import { RUTA_DATOS_INMOBILIARIA } from '@/lib/datosArrendador'
 import { ahorroPaquete, condicionesCompraPaquete, textoAhorro } from '@/lib/ahorroPaquete'
 import { saldoEnPaquete } from '@/lib/saldoPaquete'
+import { useEnVerPanel } from '@/lib/verPanel'
+import { avisoVueltaCompra, compraEnProceso } from '@/lib/compraCupos'
 
 const TIPO_LABELS: Record<string, string> = {
   compra: 'Compra',
@@ -70,11 +74,14 @@ const ESTADO_PAQUETE: Record<IDetallePaquete['estado'], { label: string; clase: 
 
 export default function CreditosEstudiosPage() {
   const { user } = useAuth()
+  // «Ver el panel» (lib/verPanel.ts): solo lectura, sin enlaces que lleven a pagar.
+  const enPanel = useEnVerPanel()
   // El miembro «Sólo lectura» ve su saldo, pero no compra ni factura (el API le
   // niega esas acciones y el botón terminaba en error).
   const puedeEditar = usePuedeEditar()
   const searchParams = useSearchParams()
   const compraStatus = searchParams?.get('status')
+  const compraVuelta = searchParams?.get('compra')
   // MP agrega el id del pago a la URL de retorno — lo usamos para confirmar la
   // compra directo con la pasarela (el webhook puede no llegar, p. ej. sandbox).
   const paymentId = searchParams?.get('payment_id') || searchParams?.get('collection_id')
@@ -85,6 +92,8 @@ export default function CreditosEstudiosPage() {
   const [comprasPendientes, setComprasPendientes] = useState<ICompraCredito[]>([])
   const [detallePaquetes, setDetallePaquetes] = useState<IDetallePaquete[]>([])
   const [loading, setLoading] = useState(true)
+  // La lectura falló sin nada cargado: no es un saldo de 0 ni «no hay paquetes».
+  const [errorCarga, setErrorCarga] = useState(false)
   const [comprando, setComprando] = useState<string | null>(null)
   // Adenda 6.1 §6: el saldo a favor de la inmobiliaria se descuenta solo de la compra (la API decide la cifra; aquí
   // solo se anticipa). Sin el interruptor de la API llega `habilitado: false` y no se muestra nada.
@@ -113,7 +122,8 @@ export default function CreditosEstudiosPage() {
   } | null>(null)
   const [facturando, setFacturando] = useState<string | null>(null)
 
-  const fetchAll = async () => {
+  const saldoLeido = useRef(false)
+  const fetchAll = async (): Promise<ICompraCredito[] | null> => {
     try {
       creditosEstudiosService.getDatosFacturacion().then(setDatosFact).catch(() => setDatosFact(null))
       const [s, p, m, c, d] = await Promise.all([
@@ -123,17 +133,24 @@ export default function CreditosEstudiosPage() {
         // El endpoint ya existia y esta pantalla nunca lo llamaba: una compra
         // pagada cuyo webhook aun no habia llegado quedaba invisible, y el
         // riesgo real es que el usuario vuelva a comprar en esa ventana.
-        creditosEstudiosService.getMisCompras().catch(() => [] as ICompraCredito[]),
-        // Adenda de precios §3.8. Si falla, el resto de la pantalla sigue.
-        creditosEstudiosService.getMisPaquetes().catch(() => [] as IDetallePaquete[]),
+        // Si estas dos fallan, el resto de la pantalla sigue con lo último que se leyó de ellas.
+        creditosEstudiosService.getMisCompras().catch(() => null),
+        // Adenda de precios §3.8.
+        creditosEstudiosService.getMisPaquetes().catch(() => null),
       ])
       setSaldo(s)
+      saldoLeido.current = true
       setPaquetes(p)
       setMovimientos(m.movimientos)
-      setComprasPendientes(c.filter((x) => x.estado === 'pendiente'))
-      setDetallePaquetes(d)
+      if (c) setComprasPendientes(c.filter(compraEnProceso))
+      if (d) setDetallePaquetes(d)
+      setErrorCarga(false)
+      return c
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'No pudimos cargar sus cupos')
+      setErrorCarga(true)
+      // Sin nada en pantalla lo dice la tarjeta con «Reintentar».
+      if (saldoLeido.current) toast.error(err instanceof Error ? err.message : 'No pudimos actualizar sus cupos')
+      return null
     } finally {
       setLoading(false)
     }
@@ -144,21 +161,25 @@ export default function CreditosEstudiosPage() {
   }, [])
 
   useEffect(() => {
-    if (compraStatus === 'success') {
-      toast.success('Pago confirmado: los cupos se sumarán a su saldo en unos segundos.')
-      // Reconciliación: confirma la compra consultando la pasarela con el
-      // payment_id (red de seguridad si el webhook no llega) y refresca el saldo.
-      if (paymentId) {
-        apiClient
-          .post('/publico/pago-resultado/reconciliar', { payment_id: paymentId })
-          .catch(() => { /* el webhook es el camino primario */ })
-          .finally(() => { fetchAll() })
+    if (!compraStatus) return
+    void (async () => {
+      let estadoCompra: string | undefined
+      if (compraStatus === 'success') {
+        // Reconciliación: confirma la compra consultando la pasarela con el
+        // payment_id (red de seguridad si el webhook no llega) y refresca el saldo.
+        if (paymentId) {
+          await apiClient
+            .post('/publico/pago-resultado/reconciliar', { payment_id: paymentId })
+            .catch(() => { /* el webhook es el camino primario */ })
+        }
+        // «Pago confirmado» solo si la compra ya quedó acreditada.
+        estadoCompra = (await fetchAll())?.find((x) => x.id === compraVuelta)?.estado
       }
-    } else if (compraStatus === 'cancelled') {
-      toast.info('Pago cancelado.')
-    }
+      const aviso = avisoVueltaCompra(compraStatus, estadoCompra)
+      if (aviso) toast[aviso.tono](aviso.texto, { duration: 12000 })
+    })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [compraStatus, paymentId])
+  }, [compraStatus, compraVuelta, paymentId])
 
   const tryFacturarCompra = async (compraId: string, datos?: IDatosFiscalesFactura) => {
     try {
@@ -309,6 +330,27 @@ export default function CreditosEstudiosPage() {
     )
   }
 
+  if (errorCarga && !saldo) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Cupos de estudios" />
+        <div role="alert" className="flex flex-col items-start gap-3 rounded-lg border border-gray-200 bg-white p-4 sm:p-6">
+          <p className="text-sm text-gray-700">No pudimos cargar sus cupos ni los paquetes disponibles.</p>
+          <Button
+            variante="secondary"
+            className="min-h-10"
+            onClick={() => {
+              setLoading(true)
+              void fetchAll()
+            }}
+          >
+            <IconRefresh size={16} /> Reintentar
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -416,7 +458,7 @@ export default function CreditosEstudiosPage() {
                   <tr key={d.lote_id}>
                     <td className="px-4 py-3 text-sm text-gray-700 whitespace-nowrap">
                       {new Date(d.fecha_compra).toLocaleDateString('es-CO')}
-                      {d.origen !== 'compra' && <span className="ml-1 text-xs text-gray-500">(ajuste)</span>}
+                      {d.origen !== 'compra' && <span className="ml-1 text-xs text-gray-500">(cortesía de Cofianza)</span>}
                     </td>
                     <td className="px-4 py-3 text-sm text-right text-gray-900">{d.comprados}</td>
                     <td className="px-4 py-3 text-sm text-right text-gray-700">{d.consumidos}</td>
@@ -435,6 +477,44 @@ export default function CreditosEstudiosPage() {
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {/* Antes de «Comprar paquete»: quien ya pagó no debe comprar otra vez. */}
+      {comprasPendientes.length > 0 && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
+          <p className="text-sm font-semibold text-amber-900">
+            {comprasPendientes.length === 1 ? 'Hay una compra en proceso' : `Hay ${comprasPendientes.length} compras en proceso`}
+          </p>
+          <p className="mt-1 text-xs text-amber-800">
+            {puedeEditar
+              ? 'Si ya la pagó, no compre otra vez: los cupos entran a su saldo cuando se confirme el pago. Si no la pagó, retómela o compre otro paquete.'
+              : 'Los cupos entran al saldo cuando se confirme el pago.'}
+          </p>
+          <ul className="mt-3 space-y-2">
+            {comprasPendientes.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
+                <span>
+                  {c.cantidad_estudios} estudios ·{' '}
+                  {!!c.saldo_aplicado_cop && Number(c.saldo_aplicado_cop) > 0
+                    ? Number(c.total_cop) <= 0
+                      ? 'pagada con su saldo a favor: los cupos quedan disponibles en menos de media hora'
+                      : `${formatCOP(Number(c.total_cop))} por pagar (se reservaron ${formatCOP(Number(c.saldo_aplicado_cop))} de su saldo a favor; si no la paga, ese saldo vuelve en un día)`
+                    : formatCOP(Number(c.total_cop ?? c.precio_cop))}
+                </span>
+                {c.payment_link_url && puedeEditar && !enPanel && (
+                  <a
+                    href={c.payment_link_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-10 items-center rounded-md border border-amber-300 bg-white px-3 font-medium hover:bg-amber-100"
+                  >
+                    Retomar el pago
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
@@ -645,41 +725,6 @@ export default function CreditosEstudiosPage() {
 
       {/* Historial */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
-        {comprasPendientes.length > 0 && (
-          <div className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-4">
-            <p className="text-sm font-semibold text-amber-900">
-              {comprasPendientes.length === 1 ? 'Tiene una compra en proceso' : `Tiene ${comprasPendientes.length} compras en proceso`}
-            </p>
-            <p className="mt-1 text-xs text-amber-800">
-              Si ya pagó, los cupos entran en unos minutos. No vuelva a comprar.
-            </p>
-            <ul className="mt-3 space-y-2">
-              {comprasPendientes.map((c) => (
-                <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
-                  <span>
-                    {c.cantidad_estudios} estudios ·{' '}
-                    {!!c.saldo_aplicado_cop && Number(c.saldo_aplicado_cop) > 0
-                      ? Number(c.total_cop) <= 0
-                        ? 'pagada con su saldo a favor: los cupos quedan disponibles en menos de media hora'
-                        : `${formatCOP(Number(c.total_cop))} por pagar (se reservaron ${formatCOP(Number(c.saldo_aplicado_cop))} de su saldo a favor; si no la paga, ese saldo vuelve en un día)`
-                      : formatCOP(Number(c.total_cop ?? c.precio_cop))}
-                  </span>
-                  {c.payment_link_url && (
-                    <a
-                      href={c.payment_link_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="rounded-md border border-amber-300 bg-white px-3 py-1.5 font-medium hover:bg-amber-100"
-                    >
-                      Retomar el pago
-                    </a>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
         <h2 className="text-lg font-semibold text-gray-900 mb-4">Historial de movimientos</h2>
 
         {movimientos.length === 0 ? (

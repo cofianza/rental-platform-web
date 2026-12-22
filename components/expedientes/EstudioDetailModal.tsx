@@ -33,7 +33,8 @@ import { formatCurrency, formatDateTime, TIPOS_DOCUMENTO } from '@/lib/constants
 import { useUsuarioVista } from '@/components/expedientes/VerComo'
 import { motivoCoarrendatario, textoVisible, esRolInterno, centralDefinida } from './textoVisible'
 import { colorEvaluacion, rotuloEvaluacion } from './EstudioEstadoCard'
-import { rolDeclarado, type CierreEstudio } from '@/lib/personaEstudio'
+import { SOLICITANTE_ANTERIOR, rolDeclarado, type CierreEstudio } from '@/lib/personaEstudio'
+import { useTextoA7, useVocabularioA7 } from './VocabularioA7'
 
 interface EstudioDetailModalProps {
   isOpen: boolean
@@ -125,6 +126,9 @@ export function EstudioDetailModal({ isOpen, onClose, estudio: initialEstudio, r
   const rol = useUsuarioVista()?.rol
   // Texto de la API: sin citas a documentos, y sin datos internos del modelo para quien no es de Cofianza.
   const externo = !esRolInterno(rol)
+  // Adenda 7 §4.4: a quien gestiona, con la adenda, «arrendatario» y «segundo firmante», sin «cómo se presentó».
+  const a7 = useVocabularioA7()
+  const vocab = useTextoA7()
   // Solo admin/operador escriben aquí (certificado, re-evaluación, listas); Gerencia
   // y los demás roles ven el modal en solo lectura aunque el llamador no lo pida.
   const readOnly = readOnlyProp || !(rol === 'administrador' || rol === 'operador_analista')
@@ -313,7 +317,9 @@ export function EstudioDetailModal({ isOpen, onClose, estudio: initialEstudio, r
       ? estudio.tipo === 'con_coarrendatario' ? motivoCoarrendatario(motivoRechazo) : motivoRechazo
       : '',
     estudio.resultado === 'condicionado' ? textoVisible(estudio.condiciones, { externo }) : '',
-  ].filter((t, i, todos) => t && todos.indexOf(t) === i)
+  ]
+    .map((t) => vocab(t))
+    .filter((t, i, todos) => t && todos.indexOf(t) === i)
   const aprobadoSinTexto = estudio.estado === 'completado' && estudio.resultado === 'aprobado'
   // Regla del 30-sep: sin citas a documentos, también para Cofianza.
   const nota = textoVisible((estudio as IEstudioConNota).nota_interna, { externo: false })
@@ -335,7 +341,7 @@ export function EstudioDetailModal({ isOpen, onClose, estudio: initialEstudio, r
       isOpen={isOpen}
       onClose={onClose}
       title="Detalle de la evaluación"
-      size="lg"
+      size="xl"
       closeOnBackdrop
       footer={
         <ModalAcciones>
@@ -350,16 +356,16 @@ export function EstudioDetailModal({ isOpen, onClose, estudio: initialEstudio, r
         <div>
           <h3 className="sr-only">Resultado</h3>
           <div className="flex flex-col items-center gap-2 py-2">
-            <Badge estado={colorEvaluacion(estudio, cierre, estudioAprobado)} label={rotuloEvaluacion(estudio, undefined, cierre)} />
+            <Badge estado={colorEvaluacion(estudio, cierre, estudioAprobado)} label={vocab(rotuloEvaluacion(estudio, undefined, cierre))} />
             {/* La API la manda sin puntaje a los externos. Como en el Resumen: solo
                 con resultado y en el titular (sin resultado la ruta dice «En revisión manual»). */}
             {estudio.estado === 'completado' && estudio.tipo !== 'con_coarrendatario' && estudio.ruta?.etiquetaGestor && (
-              <p className="text-sm text-gray-700 text-center">{estudio.ruta.etiquetaGestor}</p>
+              <p className="text-sm text-gray-700 text-center">{vocab(estudio.ruta.etiquetaGestor)}</p>
             )}
             {(isBuroCompleted || estudio.score != null) && <ScoreGauge score={estudio.score} size="md" leyenda={!externo} />}
             {/* Qué sigue, con el texto de la API (cuando lo envía). */}
             {estudio.tipo !== 'con_coarrendatario' && estudio.siguiente_accion_texto && (
-              <p className="max-w-prose text-center text-sm text-gray-700">{estudio.siguiente_accion_texto}</p>
+              <p className="max-w-prose text-center text-sm text-gray-700">{vocab(estudio.siguiente_accion_texto)}</p>
             )}
           </div>
         </div>
@@ -442,7 +448,8 @@ export function EstudioDetailModal({ isOpen, onClose, estudio: initialEstudio, r
             {isCertificable && (
               <div>
                 <h3 className="mb-2 text-sm font-semibold text-gray-900">Certificado</h3>
-                {estudio.certificado_url ? (
+                {/* Sin efecto, quien lo recibe no lo baja (la API responde 409); Cofianza conserva su registro. */}
+                {estudio.certificado_url && !(externo && estudio.certificado_sin_efecto) ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
@@ -475,9 +482,10 @@ export function EstudioDetailModal({ isOpen, onClose, estudio: initialEstudio, r
                   </div>
                 ) : readOnly || estudio.certificado_sin_efecto ? (
                   <p className="text-sm text-gray-500 bg-gray-50 p-3 rounded-lg">
-                    {/* Nunca se emitió: no hay un certificado que haya perdido efecto. */}
                     {estudio.certificado_sin_efecto
-                      ? 'Este estudio no tiene un certificado vigente.'
+                      ? estudio.decision_cofianza === 'en_curso'
+                        ? 'El certificado se entrega cuando el estudio queda aprobado.'
+                        : 'Este estudio no tiene un certificado vigente.'
                       : 'El certificado aún no ha sido generado por el equipo de Cofianza.'}
                   </p>
                 ) : (
@@ -591,7 +599,7 @@ export function EstudioDetailModal({ isOpen, onClose, estudio: initialEstudio, r
                   <>
                     <DetailRow
                       label="Persona evaluada"
-                      value={`${solicitante.nombre} ${solicitante.apellido}`.trim() || '—'}
+                      value={(solicitante.nombre === SOLICITANTE_ANTERIOR ? vocab(SOLICITANTE_ANTERIOR) : `${solicitante.nombre} ${solicitante.apellido}`.trim()) || '—'}
                     />
                     {solicitante.numero_documento && (
                       <DetailRow
@@ -602,7 +610,7 @@ export function EstudioDetailModal({ isOpen, onClose, estudio: initialEstudio, r
                   </>
                 )}
                 {/* Cómo se presentó (el mismo nombre que la pestaña Evaluación); el papel en el estudio lo dice la pastilla. */}
-                <DetailRow label="Evaluación de" value={rolDeclarado(estudio.tipo === 'con_coarrendatario')} />
+                {!a7 && <DetailRow label="Evaluación de" value={rolDeclarado(estudio.tipo === 'con_coarrendatario')} />}
                 {/* Reunión con Gerencia 23-oct: la central consultada es reserva de Cofianza. */}
                 {!externo && centralDefinida(estudio) && <DetailRow label="Proveedor" value={PROVEEDOR_LABELS[estudio.proveedor] || estudio.proveedor} />}
                 {estudio.duracion_contrato_meses != null && estudio.duracion_contrato_meses > 0 && (

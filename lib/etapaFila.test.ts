@@ -9,6 +9,7 @@ import {
   accionSegundoFirmante,
   esperaCargaNotaria,
   etapaDeFila,
+  puntajeDeFila,
   accionDeFila,
   tomarDisponible,
   actividadConAlerta,
@@ -386,4 +387,15 @@ test('revisión del 30-nov-2026: en la ventana sin margen (va a notaría) la fra
   assert.equal(fraseCanonGestor(hasta), 'Aprobado hasta $1.050.000. Elija un inmueble de ese valor o pida bajar el canon')
   assert.equal(fraseCanonGestor(hasta, { sinReasignar: false }), fraseCanonGestor(hasta))
   assert.equal(accionCanon(hasta, { sinReasignar: false }), accionCanon(hasta))
+})
+
+test('puntaje de la fila: el del titular de la decisión (con el segundo firmante de titular, el suyo y rotulado)', () => {
+  // Sin el campo (API anterior) o con el solicitante de titular: el de siempre.
+  assert.deepEqual(puntajeDeFila({ score: 610 }), { score: 610, deSegundo: false })
+  assert.deepEqual(puntajeDeFila({ score: null }), { score: 0, deSegundo: false })
+  assert.deepEqual(puntajeDeFila(null), { score: 0, deSegundo: false })
+  // El titular es el segundo firmante: su puntaje, nunca el del solicitante.
+  assert.deepEqual(puntajeDeFila({ score: 610, titular_es_segundo: true, titular_score: 683 }), { score: 683, deSegundo: true })
+  // Su central no reportó puntaje: no se muestra ninguno (tampoco el del solicitante).
+  assert.deepEqual(puntajeDeFila({ score: 610, titular_es_segundo: true, titular_score: null }), { score: 0, deSegundo: false })
 })

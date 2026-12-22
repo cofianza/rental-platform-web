@@ -18,6 +18,7 @@ import { esPersonaJuridica } from '@/components/expedientes/wizard/constants'
 import { MSG_DESTINACION_BLOQUEO } from '@/lib/destinacionInmueble'
 import { useAuthStore } from '@/stores/auth.store'
 import { inmuebleDeLaCartera } from '@/lib/carteraEstudio'
+import { textoA7 } from '@/lib/vocabularioA7'
 
 // ============================================
 // Tipos del Wizard
@@ -137,13 +138,37 @@ const initialErrors: WizardErrors = {
  * pestaña del shell (o recargar) borraba un solicitante recién diligenciado sin
  * aviso. Guardamos un borrador por pestaña para poder ofrecer "continuar".
  * sessionStorage (no localStorage): datos personales que no deben sobrevivir al
- * cierre de la pestaña.
+ * cierre de la pestaña. Cerrar sesión lo borra (authService) y solo lo recupera
+ * la cuenta que lo diligenció.
  */
 const DRAFT_KEY = 'expediente_wizard_draft'
 
 interface WizardDraft {
+  /** La cuenta que lo diligenció: solo esa lo recupera. */
+  userId?: string
   currentStep: number
   data: WizardData
+}
+
+/**
+ * El borrador de ESTA cuenta, o null. Uno de otra cuenta (o sin dueño) se
+ * borra: lleva datos personales de un tercero y no puede pasar a quien entre
+ * después en la misma pestaña. Sin la cuenta cargada no se decide nada.
+ */
+function leerBorrador(userId: string | undefined): WizardDraft | null {
+  if (!userId) return null
+  try {
+    const raw = sessionStorage.getItem(DRAFT_KEY)
+    if (!raw) return null
+    const draft = JSON.parse(raw) as WizardDraft
+    if (draft?.userId !== userId || !draft?.data?.step1) {
+      sessionStorage.removeItem(DRAFT_KEY)
+      return null
+    }
+    return draft
+  } catch {
+    return null
+  }
 }
 
 // ============================================
@@ -175,7 +200,7 @@ export function solicitanteTieneContacto(
 }
 
 export const MSG_SOLICITANTE_SIN_CONTACTO =
-  'El solicitante necesita celular y correo para recibir la solicitud. Use Editar para completarlos.'
+  'El arrendatario necesita celular y correo para recibir la solicitud. Use Editar para completarlos.'
 
 /** Celular comparable: solo dígitos y sin el 57 de Colombia delante. */
 const celularComparable = (t?: string | null) => (t ?? '').replace(/\D/g, '').replace(/^57(?=\d{10}$)/, '')
@@ -225,7 +250,7 @@ function validateStep2(data: WizardStep2Data): Record<string, string> {
 
   // Si no hay solicitante existente ni es nuevo
   if (!data.solicitante && !data.isNewSolicitante) {
-    errors.solicitante = 'Debe buscar o crear un solicitante'
+    errors.solicitante = 'Debe buscar o crear un arrendatario'
     return errors
   }
 
@@ -285,11 +310,11 @@ export function validateCoarrendatario(
   else if (!esNombreValido(c.apellido.trim())) errors.apellido = 'El apellido solo puede tener letras.'
   if (!c.numero_documento.trim()) errors.numero_documento = 'Escriba el número de documento.'
   else if (titular?.numero_documento && c.numero_documento.replace(/\D/g, '') === titular.numero_documento.replace(/\D/g, ''))
-    errors.numero_documento = 'Es el documento del solicitante: escriba el del coarrendatario.'
+    errors.numero_documento = 'Es el documento del arrendatario: escriba el del segundo firmante.'
   if (!c.email.trim()) errors.email = 'Escriba el correo: ahí le llega la invitación.'
   else if (!EMAIL_REGEX.test(c.email.trim())) errors.email = 'Revise el correo: parece incompleto.'
   else if (titular?.email && c.email.trim().toLowerCase() === titular.email.trim().toLowerCase())
-    errors.email = 'Es el correo del solicitante: escriba el del coarrendatario.'
+    errors.email = 'Es el correo del arrendatario: escriba el del segundo firmante.'
   if (!c.telefono.trim()) errors.telefono = 'Escriba el celular: ahí le llega la invitación por WhatsApp.'
   else if (!isValidPhone(c.telefono)) errors.telefono = 'Celular colombiano (3XXXXXXXXX) o internacional con código de país'
   return errors
@@ -333,6 +358,7 @@ export function useExpedienteWizard() {
   const conCoarrendatario = !!data.step1.coarrendatarioDesdeInicio && !data.step1.sinInmueble && !!coarrendatario
   const titularDelPaso2 = data.step2.solicitante ?? data.step2.formData
   const rol = useAuthStore((st) => st.user?.rol)
+  const userId = useAuthStore((st) => st.user?.id)
   const inmuebleCarteraId = inmuebleDeLaCartera(data.step1, rol)
 
   // ============================================
@@ -352,22 +378,20 @@ export function useExpedienteWizard() {
   }, [])
 
   useEffect(() => {
-    if (!hayDatos) return
+    if (!hayDatos || !userId) return
     try {
-      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ currentStep, data } satisfies WizardDraft))
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ userId, currentStep, data } satisfies WizardDraft))
     } catch {
       // Cuota llena o storage bloqueado: el asistente funciona igual, solo que
       // sin red de seguridad.
     }
-  }, [hayDatos, currentStep, data])
+  }, [hayDatos, userId, currentStep, data])
 
   /** Restaura el borrador guardado. Devuelve false si no había o no se pudo leer. */
   const restoreDraft = useCallback((): boolean => {
     try {
-      const raw = sessionStorage.getItem(DRAFT_KEY)
-      if (!raw) return false
-      const draft = JSON.parse(raw) as WizardDraft
-      if (!draft?.data?.step1) return false
+      const draft = leerBorrador(userId)
+      if (!draft) return false
       setData({
         step1: { ...initialStep1, ...draft.data.step1 },
         step2: { ...initialStep2, ...draft.data.step2 },
@@ -378,16 +402,10 @@ export function useExpedienteWizard() {
     } catch {
       return false
     }
-  }, [])
+  }, [userId])
 
-  /** true si hay un borrador guardado que ofrecer (sin restaurarlo todavía). */
-  const hasDraft = useCallback((): boolean => {
-    try {
-      return !!sessionStorage.getItem(DRAFT_KEY)
-    } catch {
-      return false
-    }
-  }, [])
+  /** true si hay un borrador de esta cuenta que ofrecer (sin restaurarlo todavía). */
+  const hasDraft = useCallback((): boolean => !!leerBorrador(userId), [userId])
 
   // ============================================
   // Navegacion
@@ -422,7 +440,7 @@ export function useExpedienteWizard() {
       return false
     }
 
-    // §5.2: «Crear solicitante» con un documento que ya tiene ficha. Antes se
+    // §5.2: «Crear arrendatario» con un documento que ya tiene ficha. Antes se
     // seguía y el API reutilizaba la ficha en silencio, con su contacto viejo.
     // Si la búsqueda falla se sigue: el envío vuelve a mirarlo (submitExpediente).
     if (currentStep === 2 && data.step2.isNewSolicitante && data.step2.formData) {
@@ -626,7 +644,7 @@ export function useExpedienteWizard() {
       }
 
       if (!solicitanteId) {
-        throw new Error('No se pudo obtener el ID del solicitante')
+        throw new Error('No se pudo obtener el ID del arrendatario')
       }
 
       // Crear expediente
@@ -656,10 +674,10 @@ export function useExpedienteWizard() {
             telefono: c.telefono.trim(),
           })
         } catch (coaErr) {
-          const detalle = (coaErr instanceof ApiClientError ? coaErr.message : 'Error desconocido').replace(/\.$/, '')
+          const detalle = (coaErr instanceof ApiClientError ? textoA7(coaErr.message) : 'Error desconocido').replace(/\.$/, '')
           const nombreTitular = (data.step2.solicitante ?? data.step2.formData)?.nombre?.trim() || 'la persona'
           toast.warning(
-            `Creamos el estudio, pero no pudimos invitar al coarrendatario: ${detalle}. A ${nombreTitular} todavía no le enviamos nada: invite al coarrendatario desde el estudio y elija ahí quién paga.`,
+            `Creamos el estudio, pero no pudimos invitar al segundo firmante: ${detalle}. A ${nombreTitular} todavía no le enviamos nada: invite al segundo firmante desde el estudio y elija ahí quién paga.`,
             { duration: 12000 },
           )
           clearDraft()
@@ -695,7 +713,7 @@ export function useExpedienteWizard() {
         // No se afirma lo que no se sabe.
         toast.success('Estudio creado. Le avisamos cuando el prospecto autorice.')
       } catch (inicioErr) {
-        const detalle = (inicioErr instanceof ApiClientError ? inicioErr.message : 'Error desconocido').replace(/\.$/, '')
+        const detalle = (inicioErr instanceof ApiClientError ? textoA7(inicioErr.message) : 'Error desconocido').replace(/\.$/, '')
         toast.warning(
           `Creamos el estudio, pero la solicitud no se terminó de enviar: ${detalle}. En el estudio, elija de nuevo quién paga para enviarla.`,
           { duration: 10000 },
@@ -719,7 +737,7 @@ export function useExpedienteWizard() {
           // evalúan en paralelo sobre la misma propiedad. Lo que sí sigue
           // bloqueando es duplicar el MISMO solicitante sobre el MISMO
           // inmueble, que es lo que este error protege.
-          message = 'Este solicitante ya tiene un estudio activo para este inmueble. Abra el existente en vez de crear otro.'
+          message = 'Este arrendatario ya tiene un estudio activo para este inmueble. Abra el existente en vez de crear otro.'
         } else if (err.code === 'INMUEBLE_RESERVADO' || err.code === 'INMUEBLE_YA_RESERVADO') {
           // La propiedad se comprometió con un candidato aprobado que ya va
           // camino al contrato: es el único bloqueo por inmueble que queda.
@@ -778,6 +796,8 @@ export function useExpedienteWizard() {
         message = err.message
       }
 
+      // Los errores de la API aún dicen «solicitante».
+      message = textoA7(message)
       setSubmitError(message)
       toast.error(message)
       return null

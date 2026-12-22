@@ -28,6 +28,8 @@ import SlotSelector, {
 import { useRefrescoExpediente } from '@/components/expedientes/ExpedienteRefresco'
 import { usePuedeEditar } from '@/hooks/usePuedeEditar'
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton'
+import { ErrorLectura } from '@/components/ui/ErrorLectura'
+import { esFallaDeLectura } from '@/lib/erroresApi'
 
 interface CitasSectionProps {
   expedienteId: string
@@ -47,10 +49,11 @@ interface CitasSectionProps {
   solicitanteTelefono?: string | null
   /** Refresca el expediente en el padre tras guardar el teléfono del solicitante. */
   onSolicitanteUpdated?: () => void
-  onCitaRealizada?: () => void
+  /** Una visita se agendó o cambió: la página recarga «Qué sigue». */
+  onCitaCambio?: () => void
 }
 
-export function CitasSection({ expedienteId, expedienteEstado, citaOmitida, inmuebleId, solicitanteId, solicitanteTelefono, onSolicitanteUpdated, onCitaRealizada }: CitasSectionProps) {
+export function CitasSection({ expedienteId, expedienteEstado, citaOmitida, inmuebleId, solicitanteId, solicitanteTelefono, onSolicitanteUpdated, onCitaCambio }: CitasSectionProps) {
   // Refresco en sitio cuando el detalle del estudio recarga.
   const version = useRefrescoExpediente()
   // El estudio ya corrió (o el expediente cerró): el pago del estudio ya no es
@@ -61,6 +64,8 @@ export function CitasSection({ expedienteId, expedienteEstado, citaOmitida, inmu
   const [confirmRealizar, setConfirmRealizar] = useState<ICita | null>(null)
   const [confirmNoAsistio, setConfirmNoAsistio] = useState<ICita | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  // No se pudieron leer: no es «sin visitas» (ofrecía agendar otra).
+  const [errorCarga, setErrorCarga] = useState(false)
   const [showCrearModal, setShowCrearModal] = useState(false)
   const [showConfirmarModal, setShowConfirmarModal] = useState<ICita | null>(null)
   const [showReprogramarModal, setShowReprogramarModal] = useState<ICita | null>(null)
@@ -82,14 +87,21 @@ export function CitasSection({ expedienteId, expedienteEstado, citaOmitida, inmu
     try {
       const data = await citaService.getCitasByExpediente(expedienteId)
       setCitas(data)
-    } catch {
-      // Silently fail - section is optional
+      setErrorCarga(false)
+    } catch (err) {
+      setErrorCarga(esFallaDeLectura(err))
     } finally {
       setIsLoading(false)
     }
   }, [expedienteId])
 
   useEffect(() => { fetchCitas() }, [fetchCitas, version])
+
+  // Tras una acción: esta tarjeta y la página (que dice si toca agendar la visita o marcarla como realizada).
+  const refrescar = () => {
+    void fetchCitas()
+    onCitaCambio?.()
+  }
 
   // Disparar fetch del pago de estudio cuando la cita realizada tenga el
   // estudio habilitado. Si el endpoint falla (ej. solicitante sin permisos
@@ -114,8 +126,7 @@ export function CitasSection({ expedienteId, expedienteEstado, citaOmitida, inmu
     try {
       await citaService.realizarCita(cita.id)
       toast.success('Cita marcada como realizada')
-      fetchCitas()
-      onCitaRealizada?.()
+      refrescar()
     } catch {
       toast.error('Error al marcar la cita')
     } finally {
@@ -127,8 +138,8 @@ export function CitasSection({ expedienteId, expedienteEstado, citaOmitida, inmu
     setActionLoading(cita.id)
     try {
       await citaService.marcarNoAsistio(cita.id)
-      toast.success('Cita marcada como no asistio')
-      fetchCitas()
+      toast.success('Cita marcada como no asistió')
+      refrescar()
     } catch {
       toast.error('Error al marcar la cita')
     } finally {
@@ -140,8 +151,8 @@ export function CitasSection({ expedienteId, expedienteEstado, citaOmitida, inmu
     setActionLoading(cita.id)
     try {
       await citaService.acusarReprogramacion(cita.id)
-      toast.success('Aceptó el nuevo horario. El propietario sera notificado.')
-      fetchCitas()
+      toast.success('Aceptó el nuevo horario. El propietario será notificado.')
+      refrescar()
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Error al aceptar el horario'
       toast.error(msg)
@@ -157,7 +168,7 @@ export function CitasSection({ expedienteId, expedienteEstado, citaOmitida, inmu
         motivo_cancelacion: 'El prospecto rechazó la fecha reprogramada.',
       })
       toast.success('Cita cancelada. Puede solicitar otra fecha.')
-      fetchCitas()
+      refrescar()
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Error al rechazar el horario'
       toast.error(msg)
@@ -177,6 +188,10 @@ export function CitasSection({ expedienteId, expedienteEstado, citaOmitida, inmu
         <SkeletonText lineas={2} />
       </div>
     )
+  }
+
+  if (errorCarga && citas.length === 0 && !citaOmitida) {
+    return <ErrorLectura texto="No pudimos cargar las visitas de este estudio." onReintentar={fetchCitas} />
   }
 
   const hasNoActiveCita = !activeCita && !completedCita && citas.filter((c) => c.estado !== 'cancelada' && c.estado !== 'no_asistio').length === 0
@@ -381,7 +396,7 @@ export function CitasSection({ expedienteId, expedienteEstado, citaOmitida, inmu
         solicitanteId={solicitanteId}
         solicitanteTelefono={solicitanteTelefono}
         onSolicitanteUpdated={onSolicitanteUpdated}
-        onCreated={() => { setShowCrearModal(false); fetchCitas() }}
+        onCreated={() => { setShowCrearModal(false); refrescar() }}
       />
 
       {/* Modal Confirmar Cita — solo notas, sin cambio de fecha. Para
@@ -391,7 +406,7 @@ export function CitasSection({ expedienteId, expedienteEstado, citaOmitida, inmu
           isOpen={!!showConfirmarModal}
           onClose={() => setShowConfirmarModal(null)}
           cita={showConfirmarModal}
-          onConfirmed={() => { setShowConfirmarModal(null); fetchCitas() }}
+          onConfirmed={() => { setShowConfirmarModal(null); refrescar() }}
         />
       )}
 
@@ -403,7 +418,7 @@ export function CitasSection({ expedienteId, expedienteEstado, citaOmitida, inmu
           cita={showReprogramarModal}
           inmuebleId={inmuebleId}
           isSolicitante={user?.rol === 'solicitante'}
-          onReprogramado={() => { setShowReprogramarModal(null); fetchCitas() }}
+          onReprogramado={() => { setShowReprogramarModal(null); refrescar() }}
         />
       )}
 
@@ -413,7 +428,7 @@ export function CitasSection({ expedienteId, expedienteEstado, citaOmitida, inmu
           isOpen={!!showCancelarModal}
           onClose={() => setShowCancelarModal(null)}
           cita={showCancelarModal}
-          onCancelled={() => { setShowCancelarModal(null); fetchCitas() }}
+          onCancelled={() => { setShowCancelarModal(null); refrescar() }}
         />
       )}
     </div>

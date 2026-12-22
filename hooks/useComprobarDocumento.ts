@@ -9,8 +9,13 @@ import { useCallback, useState } from 'react'
 import { coarrendatarioService } from '@/services/coarrendatarioService'
 import { ApiClientError } from '@/lib/api'
 import { mensajeParaProspecto } from '@/lib/errorMessages'
+import { esEnlaceReemplazado, esInvitacionYaProcesada, tituloInvitacionCerrada } from '@/lib/coarrendatarioPublico'
 
-/** `alNoDisponible`: la API dejó de pedir la comprobación; quien llama recarga la invitación. */
+/**
+ * `alNoDisponible`: la API dejó de pedir la comprobación, el enlace ya no existe (404), la invitación ya no se puede
+ * responder (vencida, el estudio siguió sin ella) o ya la respondió por otro lado; quien llama recarga la invitación,
+ * que entonces muestra en qué quedó.
+ */
 export function useComprobarDocumento(token: string | undefined, alNoDisponible?: () => void) {
   const [comprobando, setComprobando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -25,7 +30,12 @@ export function useComprobarDocumento(token: string | undefined, alNoDisponible?
         const r = await coarrendatarioService.confirmarDocumento(token, numero.trim())
         return r.correo_resultado ?? ''
       } catch (err) {
-        if (alNoDisponible && err instanceof ApiClientError && err.code === 'A5D_NO_VIGENTE') {
+        const yaNoAplica =
+          (err instanceof ApiClientError && err.code === 'A5D_NO_VIGENTE') ||
+          esEnlaceReemplazado(err) ||
+          tituloInvitacionCerrada(err) !== null ||
+          esInvitacionYaProcesada(err)
+        if (alNoDisponible && yaNoAplica) {
           alNoDisponible()
           return null
         }

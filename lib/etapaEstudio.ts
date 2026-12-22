@@ -329,7 +329,7 @@ export function vigenciaResultado(
     return {
       texto: `Irá a notaría · ${o.registroDirecto ? 'regístrelo' : 'envíe a firma'} ${cuando}`,
       tono: 'ambar',
-      titulo: `Ya no alcanza el tiempo para la firma digital: el contrato se firmará con firma autenticada en notaría. El resultado vence el ${fechaLegible(o.hasta)}${horaColombia(o.hasta) ? ` a las ${horaColombia(o.hasta)}` : ''} (hora de Colombia)`,
+      titulo: `Ya no alcanza el tiempo para la firma digital: el contrato se firmará con firma autenticada en notaría, a costo del arrendatario. El resultado vence el ${fechaLegible(o.hasta)}${horaColombia(o.hasta) ? ` a las ${horaColombia(o.hasta)}` : ''} (hora de Colombia)`,
     }
   }
   const firma = o.firmarHasta ? plazoHasta(o.firmarHasta, o.ahoraMs) : null

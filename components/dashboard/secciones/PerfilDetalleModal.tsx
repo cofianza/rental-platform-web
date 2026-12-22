@@ -72,6 +72,8 @@ export function PerfilDetalleModal({
     }
   }, [perfilId])
 
+  const esInmobiliaria = data?.rol === 'inmobiliaria'
+
   const recaudoVacio =
     !!data &&
     !data.recaudo.banco &&
@@ -97,14 +99,14 @@ export function PerfilDetalleModal({
           {/* Identidad */}
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <Chip tone={data.estado === 'activo' ? 'green' : 'gray'}>
-              {data.estado === 'activo' ? 'Activo' : 'Inactivo'}
+              {`${data.estado === 'activo' ? 'Activ' : 'Inactiv'}${esInmobiliaria ? 'a' : 'o'}`}
             </Chip>
             <span className="text-ink-500">
               {data.rol === 'inmobiliaria' ? 'Inmobiliaria' : 'Propietario'}
             </span>
             {data.ciudad && <span className="text-ink-500">· {data.ciudad}</span>}
             <span className="ml-auto text-[11px] text-ink-400">
-              Afiliado desde {fechaCorta(data.desde)}
+              {esInmobiliaria ? 'Afiliada' : 'Afiliado'} desde {fechaCorta(data.desde)}
             </span>
           </div>
 

@@ -3,8 +3,11 @@
  * imports de Next para poder probarla con node:test.
  *
  * DASHBOARD_SEGMENTOS debe listar TODOS los segmentos de primer nivel de
- * app/(dashboard). La prueba lib/rutasProtegidas.test.ts lee esa carpeta y
- * falla si aparece uno nuevo sin agregarlo aquí.
+ * app/(dashboard), y también los de app/(captura) (la captura del inventario:
+ * pide sesión, pero va sin el panel para poder abrirse sin conexión). La prueba lib/rutasProtegidas.test.ts lee esa carpeta y
+ * falla si aparece uno nuevo sin agregarlo aquí. Cada uno va también, escrito a
+ * mano, en el `matcher` de proxy.ts (Next solo acepta literales ahí): el proxy
+ * no corre en lo que el matcher no nombra. La misma prueba lo compara.
  *
  * El proxy solo mira si existe la cookie marcador; no es la barrera de
  * seguridad (la API valida el token en cada petición). Su trabajo es mandar al
@@ -16,6 +19,7 @@ export const DASHBOARD_SEGMENTOS = [
   'bitacora',
   'citas',
   'configuracion',
+  'captura-inventario',
   'contratos',
   'dashboard',
   'disponibilidad',
@@ -27,6 +31,7 @@ export const DASHBOARD_SEGMENTOS = [
   'inmuebles',
   'inquilinos',
   'interesados',
+  'inventarios',
   'moras',
   'notificaciones',
   'plantillas-contrato',
@@ -47,11 +52,13 @@ export const PUBLICO_SEGMENTOS = [
   'cargar-documentos',
   'coarrendatario',
   'estudio',
+  'inventario-firmante',
   'invitacion',
   'invitacion-miembro',
   'pago',
   'verificar',
   'verificar-identidad',
+  'verificar-inventario',
   'visita',
 ] as const
 

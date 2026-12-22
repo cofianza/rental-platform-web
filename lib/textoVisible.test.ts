@@ -13,6 +13,8 @@ import {
   motivoCoarrendatario,
   partirObservaciones,
   seCierraSiVence,
+  siNoAceptaATiempo,
+  textoPlazoInvitadoVencido,
   sinCierreEvaluacionNueva,
   textoCondicionCoarrendatario,
   textoVisible,
@@ -139,8 +141,21 @@ test('sinCierreEvaluacionNueva: quita el cierre de los motivos de una evaluació
   assert.equal(sinCierreEvaluacionNueva(`${base} Se requiere una nueva evaluación.`), base)
   assert.equal(sinCierreEvaluacionNueva(`${base} Hay que renovar la evaluación.`), base)
   // Solo al final, y nada más.
-  const crc = 'Al certificado de riesgo (CRC) le quedan menos de tres días de vigencia (vence el 18/09/2026 a las 11:00): no alcanza para el proceso de firma.'
+  const crc = 'Al certificado del estudio le quedan menos de tres días de vigencia (vence el 18/09/2026 a las 11:00): no alcanza para el proceso de firma.'
   assert.equal(sinCierreEvaluacionNueva(`${crc} Para continuar, cree un estudio nuevo (con su propio cobro).`), crc)
   assert.equal(sinCierreEvaluacionNueva(base), base)
   assert.equal(sinCierreEvaluacionNueva('Para continuar, cree un estudio nuevo (con su propio cobro). Escríbanos.'), 'Para continuar, cree un estudio nuevo (con su propio cobro). Escríbanos.')
+})
+
+test('siNoAceptaATiempo: un solo texto por desenlace; sin saberlo, sin promesa', () => {
+  assert.equal(siNoAceptaATiempo('rechazo'), '; si no, su estudio no podrá aprobarse.')
+  assert.equal(siNoAceptaATiempo('revision'), '; si no, un analista de Cofianza revisará su estudio sin esa persona.')
+  assert.equal(siNoAceptaATiempo(null), '.')
+  assert.equal(siNoAceptaATiempo(undefined), '.')
+})
+
+test('textoPlazoInvitadoVencido: nombra a la persona y no habla de un plazo que ya pasó', () => {
+  const t = textoPlazoInvitadoVencido('Luis')
+  assert.match(t, /^Enviamos la invitación a Luis, pero el plazo/)
+  assert.doesNotMatch(t, /dentro del plazo/)
 })

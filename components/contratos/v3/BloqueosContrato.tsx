@@ -20,6 +20,7 @@ import { SeguirSinCoarrendatario } from '@/components/expedientes/SeguirSinCoarr
 import { formatCurrency } from '@/lib/constants'
 import { PagarConsultaAdicional } from '@/components/expedientes/PagarConsultaAdicional'
 import { CanalCofianza } from '@/components/expedientes/ContactoCofianzaInline'
+import { bloqueoPideCofianza } from '@/lib/clausulasCanal'
 import { estudioService } from '@/services/estudioService'
 import { ApiClientError } from '@/lib/api'
 import { useReevaluarCanon } from '@/hooks/useReevaluarCanon'
@@ -37,6 +38,7 @@ import {
   trabaAdmiteSeguirSinEl,
 } from '@/lib/frenosSegundoFirmante'
 import { RUTA_DATOS_INMOBILIARIA } from '@/lib/datosArrendador'
+import { useTextoA7 } from '@/components/expedientes/VocabularioA7'
 
 export { COARRENDATARIO_EN_VERIFICACION, SEGUNDO_FIRMANTE_EN_CURSO, avisoPrimaDeTraba, bloqueoOfreceSeguirSinEl, trabaAdmiteSeguirSinEl }
 
@@ -244,7 +246,7 @@ function puntosDe(bloqueos: Bloqueo[], evaluadoA5D?: boolean): Punto[] {
         razones: evaluacion.map((e) => sinCierreEvaluacionNueva(e.mensaje)),
         nota:
           'La evaluación nueva se hace en un estudio nuevo, con su cobro' +
-          (juntos.length > evaluacion.length ? '; al aprobarse emite sola su certificado de riesgo (CRC).' : '.'),
+          (juntos.length > evaluacion.length ? '; al aprobarse emite sola su certificado.' : '.'),
         nuevaEvaluacion: true,
       })
     }
@@ -269,6 +271,7 @@ export function BloqueosContrato({
   salidasCanon,
   avisoPrima,
 }: Props) {
+  const vocab = useTextoA7()
   const user = useUsuarioVista()
   const rol = user?.rol
   const puntos: Punto[] = [
@@ -410,7 +413,7 @@ export function BloqueosContrato({
         // Lo del segundo firmante se sigue en su tarjeta, en el resumen del estudio.
         if (enElEstudio) {
           return DE_LAS_PARTES.includes(b.codigo) ? (
-            <p className="text-xs text-gray-600">Su avance se ve en la tarjeta del coarrendatario de este estudio.</p>
+            <p className="text-xs text-gray-600">{vocab('Su avance se ve en la tarjeta del coarrendatario de este estudio.')}</p>
           ) : null
         }
         return (
@@ -436,6 +439,15 @@ export function BloqueosContrato({
           </p>
         )
       default:
+        // Cláusula adicional que modifica el contrato: su mensaje dice «escriba a Cofianza» y aquí va el canal.
+        if (bloqueoPideCofianza(b)) {
+          if (esRolInterno(rol)) return null
+          return (
+            <p className="text-xs text-gray-600">
+              Para pedir esa autorización, escríbanos <CanalCofianza />.
+            </p>
+          )
+        }
         if (ESCRIBANOS.includes(b.codigo)) {
           // TITULAR_NO_DISPONIBLE por otro contrato del estudio: se cancela en su pestaña Contratos.
           if (!/Escr[ií]banos/i.test(b.mensaje)) {
@@ -496,7 +508,7 @@ export function BloqueosContrato({
               <div className="min-w-0 flex-1 space-y-1.5">
                 <p className="text-sm font-medium text-gray-900">
                   {p.esFaltante && onIrPaso && <span className="font-semibold">Paso {p.paso}: </span>}
-                  {p.texto}
+                  {vocab(p.texto)}
                 </p>
                 {p.razones && p.razones.length > 0 && (
                   <ul className="list-disc space-y-0.5 pl-5 text-sm text-gray-700">
@@ -644,7 +656,7 @@ export function AvisosContrato({ avisos, tono = 'info' }: { avisos: string[]; to
  * Sin saber el costo (`conCosto` ausente, el freno armado con traba_contrato) dice solo «Evaluar de nuevo».
  * Si la API responde que no, su mensaje queda a la vista.
  */
-function ReevaluarCanon({
+export function ReevaluarCanon({
   estudioId,
   inmuebleId,
   conCosto,

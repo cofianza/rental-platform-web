@@ -32,6 +32,11 @@ import { useAuthStore } from '@/stores/auth.store'
 import { useRefrescoExpediente } from '@/components/expedientes/ExpedienteRefresco'
 import { MunicipioCombobox } from '@/components/registro/MunicipioCombobox'
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton'
+import { esFallaDeLectura } from '@/lib/erroresApi'
+import { confirmacionDePago } from '@/lib/confirmarPagoEstudio'
+import { celularVacio, problemaCelularCorregido } from '@/lib/telefono'
+import { useTextoA7 } from '@/components/expedientes/VocabularioA7'
+import { useEnVerPanel } from '@/lib/verPanel'
 
 // Botones de la tarjeta: 40 px de alto, como las filas de Documentos.
 const BOTON =
@@ -39,6 +44,7 @@ const BOTON =
 const BOTON_PRINCIPAL = 'bg-primary-700 text-white hover:bg-primary-800'
 const BOTON_SECUNDARIO = 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
 const BOTON_FANTASMA = 'text-gray-700 hover:bg-gray-100'
+const PAGAR_CON_CUPO = 'Pagar con un cupo del paquete en lugar del prospecto'
 // Una opción de «quién paga»: tarjeta pulsable con el texto a la izquierda.
 const OPCION =
   'flex items-start gap-3 rounded-xl border border-gray-200 bg-white p-4 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50'
@@ -194,6 +200,7 @@ export function LineaPagoEstudio({
 
 interface PagoEstudioSectionProps {
   expedienteId: string
+  /** El pago cambió (se confirmó, se envió el cobro o se eligió quién paga): la página recarga el estudio. */
   onPagoCompletado?: () => void
   /** Rol del usuario actual — el solicitante ve un CTA "Pagar ahora" en lugar
    *  de los controles del gestor (enviar link / pagar él). */
@@ -212,7 +219,10 @@ interface PagoEstudioSectionProps {
 }
 
 export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, hideIfNoAction, solicitanteNombre, solicitanteEmail, solicitanteTelefono, sinInmueble = false }: PagoEstudioSectionProps) {
+  // «Ver el panel» (lib/verPanel.ts): solo lectura, sin enlaces que lleven a pagar.
+  const enPanel = useEnVerPanel()
   // Refresco en sitio cuando el detalle del estudio recarga.
+  const vocab = useTextoA7()
   const version = useRefrescoExpediente()
   const [estado, setEstado] = useState<IPagoEstudioEstado | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -227,6 +237,7 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
   const [errorCarga, setErrorCarga] = useState(false)
   const [showLinkModal, setShowLinkModal] = useState(false)
   const [saldoCreditos, setSaldoCreditos] = useState<ISaldoCreditos | null>(null)
+  const [lecturaSaldo, setLecturaSaldo] = useState<'cargando' | 'lista' | 'fallida'>('cargando')
   const puedeUsarCreditos = userRole === 'inmobiliaria' && !sinInmueble
   // Opción B (Adenda 2 §7): el gestor paga él mismo por Mercado Pago. Ya no
   // existe "el costo queda a mi cargo" (a cuenta): no se aprobó. Adenda de
@@ -241,8 +252,9 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
   const pagaGestor = estado?.paga === 'gestor'
   // B fallida → C: confirmación antes de pasarle el cobro al arrendatario.
   const [confirmPasarArrendatario, setConfirmPasarArrendatario] = useState(false)
-  // Adenda 6 §6: pagar con el saldo a favor (lo cubre todo) no pasa por Mercado Pago: se confirma antes.
-  const [confirmPagarConSaldo, setConfirmPagarConSaldo] = useState(false)
+  // Pagar él gasta su saldo a favor (Adenda 6 §6) y anula el enlace del prospecto: se confirma antes, por
+  // cualquiera de los botones. Guarda en qué estado se abrió: si cambia (el prospecto pagó), el diálogo se cierra.
+  const [confirmPago, setConfirmPago] = useState<IPagoEstudioEstado['estado'] | null>(null)
 
   // Estudio del titular: solo para la tarjeta «cubierto» (reservado → consumido o devuelto).
   const [estudioTitular, setEstudioTitular] = useState<IEstudio | null>(null)
@@ -269,11 +281,14 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
 
   const fetchSaldo = useCallback(async () => {
     if (!puedeUsarCreditos) return
+    setLecturaSaldo('cargando')
     try {
       const data = await creditosEstudiosService.getMiSaldo()
       setSaldoCreditos(data)
-    } catch {
-      setSaldoCreditos(null)
+      setLecturaSaldo('lista')
+    } catch (err) {
+      // Con un saldo ya leído se sigue mostrando el último; sin él, no se dice «Sin cupos».
+      setLecturaSaldo(esFallaDeLectura(err) ? 'fallida' : 'lista')
     }
   }, [puedeUsarCreditos])
 
@@ -299,9 +314,8 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
       const fresco = await pagoEstudioService.getEstado(expedienteId).catch(() => null)
       if (!fresco) return
       setEstado(fresco)
-      if (fresco.estado !== 'pendiente' && fresco.estado !== 'procesando' && fresco.estado !== 'esperando_autorizacion') {
-        onPagoCompletado?.()
-      }
+      // También al salir el cobro (autorizó): «Qué sigue» pasa de esperar la firma a esperar el pago.
+      if (fresco.estado !== estado.estado) onPagoCompletado?.()
     }, 12000)
     return () => clearInterval(id)
   }, [estado, expedienteId, onPagoCompletado])
@@ -384,6 +398,7 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
       })
       toast.success('Listo: el cobro del estudio de arrendamiento pasa al prospecto.')
       await fetchEstado()
+      onPagoCompletado?.()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo pasar el cobro al prospecto')
     } finally {
@@ -437,13 +452,8 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
     }
   }
 
-  // Inmobiliaria paga con un cupo; los demás (propietario/admin) pagan ellos
-  // mismos por Mercado Pago (opción B).
-  const cancelarConCredito = userRole === 'inmobiliaria'
-  const onCancelar = cancelarConCredito ? () => setConfirmCancelarLiberar(true) : () => { void handlePagar(true) }
-  const labelCancelar = cancelarConCredito
-    ? 'Pagar con un cupo del paquete en lugar del prospecto'
-    : 'Cancelar y pagar yo (Mercado Pago)'
+  // El estado cambió con el diálogo abierto: se olvida, o reaparecería solo si vuelve al de antes.
+  if (estado && confirmPago && confirmPago !== estado.estado) setConfirmPago(null)
 
   if (isLoading) {
     return (
@@ -497,6 +507,9 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
   const saldoDisponible = puedePagarSuelto ? textoSaldoDisponible(estado) : null
   const cubreConSaldo =
     puedePagarSuelto && !!estado.saldo_a_favor?.disponible_cop && estado.saldo_a_favor.disponible_cop >= estado.saldo_a_favor.total_cop
+  const confirmacionPago = confirmacionDePago(estado)
+  const pagarYo = () => (confirmacionPago ? setConfirmPago(estado.estado) : void handlePagar())
+  const textoPagarYo = cubreConSaldo ? 'Pagar yo con mi saldo a favor' : 'Pagar yo con Mercado Pago'
   const emailEnlace = estado.pago?.email_pagador || null
   const confirmLiberarDialog = (
     <ConfirmDialog
@@ -519,16 +532,18 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
         <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>
       )}
       <ConfirmDialog
-        isOpen={confirmPagarConSaldo}
-        onClose={() => setConfirmPagarConSaldo(false)}
+        isOpen={!!confirmacionPago && !!confirmPago}
+        onClose={() => setConfirmPago(null)}
         onConfirm={() => {
-          setConfirmPagarConSaldo(false)
-          return handlePagar()
+          setConfirmPago(null)
+          // Solo el enlace vivo del prospecto se reemplaza; si apareció después de abrir esto, el API lo rechaza.
+          return handlePagar(estado.estado === 'pendiente')
         }}
         isLoading={isSubmitting}
-        title="Pagar con su saldo a favor"
-        message={`Se descuentan ${fmtCOP(estado.saldo_a_favor?.total_cop ?? 0)} de su saldo a favor y el estudio queda pagado, sin pasar por Mercado Pago.`}
-        confirmLabel="Pagar con mi saldo"
+        title={confirmacionPago?.titulo ?? ''}
+        message={confirmacionPago?.mensaje ?? ''}
+        confirmLabel={confirmacionPago?.boton}
+        cancelLabel="Volver"
       />
 
       {/* Sin definir — mostrar selector (acción requerida) */}
@@ -569,6 +584,22 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
                     </span>
                   </button>
                 </>
+              ) : !saldoCreditos && lecturaSaldo !== 'lista' ? (
+                <button
+                  type="button"
+                  onClick={() => void fetchSaldo()}
+                  disabled={lecturaSaldo === 'cargando'}
+                  className={cn(OPCION, 'hover:border-primary-500 hover:bg-primary-50/50')}
+                >
+                  <IconRefresh size={22} className={cn('shrink-0 text-gray-500', lecturaSaldo === 'cargando' && 'animate-spin')} aria-hidden="true" />
+                  <span className="min-w-0" aria-live="polite">
+                    <span className="block text-sm font-semibold text-gray-900">Pagar con un cupo</span>
+                    <span className="mt-0.5 block text-xs font-medium text-gray-700">
+                      {lecturaSaldo === 'cargando' ? 'Consultando su saldo…' : 'No pudimos leer su saldo de cupos'}
+                    </span>
+                    {lecturaSaldo === 'fallida' && <span className="mt-1 block text-xs font-semibold leading-snug text-primary-800">Reintentar</span>}
+                  </span>
+                </button>
               ) : (
                 <Link href="/configuracion/creditos-estudios" className={cn(OPCION, 'border-amber-300 hover:border-amber-500 hover:bg-amber-50')}>
                   <IconDollarSign size={22} className="shrink-0 text-amber-700" aria-hidden="true" />
@@ -589,7 +620,7 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
             {puedePagarSuelto && (
               <button
                 type="button"
-                onClick={() => (cubreConSaldo ? setConfirmPagarConSaldo(true) : void handlePagar())}
+                onClick={pagarYo}
                 disabled={isSubmitting}
                 className={cn(OPCION, 'hover:border-primary-500 hover:bg-primary-50/50')}
               >
@@ -650,9 +681,9 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
                 </>
               )}
               {puedePagarSuelto && (
-                <button type="button" onClick={() => { void handlePagar() }} disabled={isSubmitting} className={cn(BOTON, BOTON_SECUNDARIO)}>
+                <button type="button" onClick={pagarYo} disabled={isSubmitting} className={cn(BOTON, BOTON_SECUNDARIO)}>
                   <IconCreditCard size={16} />
-                  Pagar yo con Mercado Pago
+                  {textoPagarYo}
                 </button>
               )}
               {saldoDisponible && <p className="w-full text-xs font-medium text-primary-800">{saldoDisponible}</p>}
@@ -663,7 +694,8 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
 
       {/* Asumido por inmobiliaria */}
       {estado.estado === 'asumido_inmobiliaria' && (() => {
-        const { titulo, texto } = textoCubierto(estado, estudioTitular, userRole !== 'inmobiliaria')
+        const { titulo, texto: textoApi } = textoCubierto(estado, estudioTitular, userRole !== 'inmobiliaria')
+        const texto = vocab(textoApi)
         return (
           <TarjetaSiguientePaso
             tono="accion"
@@ -672,7 +704,7 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
               <span className="inline-flex items-center gap-1">
                 {titulo}
                 <InfoTip
-                  texto={/cupo/i.test(titulo) ? AYUDA.cupo : userRole === 'propietario' ? AYUDA.pagoPropietario : AYUDA.pago}
+                  texto={vocab(/cupo/i.test(titulo) ? AYUDA.cupo : userRole === 'propietario' ? AYUDA.pagoPropietario : AYUDA.pago)}
                   lado="derecha"
                 />
               </span>
@@ -711,7 +743,7 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
           titulo="Su pago está pendiente en Mercado Pago"
           descripcion={`${saldoAplicado ? `${saldoAplicado} ` : montoCOP ? `${montoCOP}. ` : ''}El estudio sigue cuando se confirme.`}
         >
-          {estado.pago?.payment_link_url && (
+          {estado.pago?.payment_link_url && !enPanel && (
             <div className="px-4 py-4 sm:px-5">
               <a href={estado.pago.payment_link_url} className={cn(BOTON, BOTON_PRINCIPAL)}>
                 <IconCreditCard size={16} />
@@ -793,12 +825,19 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
                   Cancelar corrección
                 </button>
               )}
-              {cancelarConCredito && !hayCreditosUsables ? (
-                // Sin saldo la API lo rechaza (SIN_CREDITOS): no se ofrece.
-                <span className="text-sm text-gray-600">Sin cupos disponibles para pagarlo con el paquete.</span>
-              ) : (
-                <button type="button" onClick={onCancelar} disabled={isSubmitting} className={cn(BOTON, BOTON_SECUNDARIO, 'text-left')}>
-                  {labelCancelar}
+              {/* Aquí el pago suelto es solo del propietario; el estudio sin propiedad lo paga el prospecto (la API rechaza otra forma). */}
+              {puedeUsarCreditos &&
+                (hayCreditosUsables ? (
+                  <button type="button" onClick={() => setConfirmCancelarLiberar(true)} disabled={isSubmitting} className={cn(BOTON, BOTON_SECUNDARIO, 'text-left')}>
+                    {PAGAR_CON_CUPO}
+                  </button>
+                ) : (
+                  // Sin saldo la API lo rechaza (SIN_CREDITOS): no se ofrece.
+                  <span className="text-sm text-gray-600">Sin cupos disponibles para pagarlo con el paquete.</span>
+                ))}
+              {puedePagarSuelto && (
+                <button type="button" onClick={pagarYo} disabled={isSubmitting} className={cn(BOTON, BOTON_SECUNDARIO, 'text-left')}>
+                  {cubreConSaldo ? 'Cancelar y pagar yo con mi saldo a favor' : 'Cancelar y pagar yo (Mercado Pago)'}
                 </button>
               )}
             </div>
@@ -814,10 +853,10 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
           titulo="Pago en proceso"
           descripcion={
             <>
-              {saldoAplicado ? `${saldoAplicado} ` : montoCOP && `${montoCOP}. `}El pago se inició (PSE o efectivo) y se confirma automáticamente.{' '}
+              {saldoAplicado ? `${saldoAplicado} ` : montoCOP && `${montoCOP}. `}El pago se inició (PSE o efectivo) y se confirma automáticamente.
               {/* Sin "cancelar": el PSE o el recibo de efectivo ya salió y
                   cancelarlo cobraría el estudio dos veces (el API responde 409). */}
-              Si el pago vence, podrá {cancelarConCredito ? 'pagarlo con un cupo del paquete' : 'pagarlo usted'}.
+              {(puedeUsarCreditos || puedePagarSuelto) && ` Si el pago vence, podrá ${puedeUsarCreditos ? 'pagarlo con un cupo del paquete' : 'pagarlo usted'}.`}
             </>
           }
         />
@@ -838,7 +877,7 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
                     reintentarlo; pasárselo al arrendatario es otra decisión (la C)
                     y se confirma aparte. */}
                 {puedePagarSuelto && (
-                  <button type="button" onClick={() => { void handlePagar() }} disabled={isSubmitting} className={cn(BOTON, BOTON_PRINCIPAL)}>
+                  <button type="button" onClick={pagarYo} disabled={isSubmitting} className={cn(BOTON, BOTON_PRINCIPAL)}>
                     <IconCreditCard size={16} />
                     Pagar de nuevo
                   </button>
@@ -864,17 +903,17 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
                   Reenviar enlace
                 </button>
                 {puedePagarSuelto && (
-                  <button type="button" onClick={() => { void handlePagar() }} disabled={isSubmitting} className={cn(BOTON, BOTON_SECUNDARIO)}>
+                  <button type="button" onClick={pagarYo} disabled={isSubmitting} className={cn(BOTON, BOTON_SECUNDARIO)}>
                     <IconCreditCard size={16} />
-                    Pagar yo con Mercado Pago
+                    {textoPagarYo}
                   </button>
                 )}
               </>
             )}
             {/* El API cierra el cobro fallido (su link seguía pagable) y reserva el cupo. */}
-            {cancelarConCredito && hayCreditosUsables && (
+            {puedeUsarCreditos && hayCreditosUsables && (
               <button type="button" onClick={() => setConfirmCancelarLiberar(true)} disabled={isSubmitting} className={cn(BOTON, BOTON_SECUNDARIO)}>
-                {labelCancelar}
+                {PAGAR_CON_CUPO}
               </button>
             )}
           </div>
@@ -906,6 +945,7 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
           // Se espera la recarga antes de cerrar: el botón no se suelta con el estado viejo.
           await fetchEstado()
           setShowLinkModal(false)
+          onPagoCompletado?.()
         }}
       />
     </div>
@@ -941,6 +981,7 @@ function EnviarLinkModal({
   const [email, setEmail] = useState('')
   const [nombre, setNombre] = useState('')
   const [telefono, setTelefono] = useState('')
+  const [errTel, setErrTel] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -951,6 +992,7 @@ function EnviarLinkModal({
       setNombre(defaultNombre ?? '')
       setEmail(defaultEmail ?? '')
       setTelefono(defaultTelefono ?? '')
+      setErrTel('')
       setError(null)
     }
   }, [isOpen, defaultNombre, defaultEmail, defaultTelefono])
@@ -979,6 +1021,12 @@ function EnviarLinkModal({
       setError(autorizado ? 'Escriba el nombre y el correo del prospecto.' : 'Escriba el correo del prospecto.')
       return
     }
+    const problemaTel = problemaCelularCorregido(telefono, defaultTelefono)
+    if (problemaTel) {
+      setErrTel(problemaTel)
+      document.getElementById('pago-telefono')?.focus()
+      return
+    }
 
     setIsSubmitting(true)
     try {
@@ -986,7 +1034,7 @@ function EnviarLinkModal({
         email_pagador: email,
         // La API lo exige aunque antes de autorizar no lo use.
         nombre_pagador: nombre.trim() || email,
-        telefono: telefono || undefined,
+        telefono: celularVacio(telefono) ? undefined : telefono,
       })
       if ('ficha_no_actualizada' in r && r.ficha_no_actualizada) {
         toast.warning('No pudimos actualizar la ficha; el cobro posterior podría ir al contacto anterior.')
@@ -994,6 +1042,12 @@ function EnviarLinkModal({
       // Adenda 6.1 §6: el saldo a favor de quien paga cubrió el estudio entero: no se le envió cobro.
       if ('cubierto_con_saldo' in r && r.cubierto_con_saldo) {
         toast.success('El saldo a favor de quien paga cubrió el estudio: no se le envió cobro.')
+      } else {
+        toast.success(
+          autorizado
+            ? 'Cobro enviado. Si al prospecto no le llega, reenvíelo desde este estudio.'
+            : 'Solicitud de autorización enviada. Si al prospecto no le llega, reenvíela desde este estudio.',
+        )
       }
       await onSuccess()
       resetForm()
@@ -1096,9 +1150,11 @@ function EnviarLinkModal({
 
         <div>
           <PhoneInput
+            id="pago-telefono"
             label="WhatsApp (opcional)"
             value={telefono}
-            onChange={setTelefono}
+            onChange={(v) => { setTelefono(v); setErrTel('') }}
+            error={errTel}
             placeholder="300 123 4567"
             disabled={isSubmitting}
           />

@@ -19,7 +19,7 @@ import { InfoTip } from '@/components/ui/InfoTip'
 import { cn, formatNumeroEstudio } from '@/lib/utils'
 import type { EtapaEstudio, VistaTurno } from '@/lib/etapaEstudio'
 import type { IExpediente } from '@/types/expediente'
-import { AYUDA_PUNTAJE, PastillaEtapa, PrioridadBaja, VigenciaFila, datosEstadoFila, type DatosEstadoFila } from './EstadoFila'
+import { AYUDA_PUNTAJE, AYUDA_PUNTAJE_SEGUNDO, PIE_PUNTAJE_COARRENDATARIO, ROTULO_PUNTAJE_COARRENDATARIO, PastillaEtapa, PrioridadBaja, VigenciaFila, datosEstadoFila, type DatosEstadoFila } from './EstadoFila'
 import { textoTurno, turnoPropio } from './PastillaTurno'
 import { direccionLegible } from '@/lib/direccionLegible'
 import {
@@ -84,8 +84,14 @@ function Etapa({ datos }: { datos: DatosEstadoFila }) {
       {datos.vigencia && <VigenciaFila vigencia={datos.vigencia} />}
       {/* Qué es el puntaje: una sola vez, en la burbuja del pie. */}
       {datos.score > 0 && (
-        <span className="text-xs tabular-nums text-gray-500">
+        <span title={datos.scoreDeSegundo ? AYUDA_PUNTAJE_SEGUNDO : undefined} className="text-xs tabular-nums text-gray-500">
           Puntaje de la central: {datos.score}
+          {datos.scoreDeSegundo && (
+            <>
+              {' '}
+              <span className="whitespace-nowrap">({ROTULO_PUNTAJE_COARRENDATARIO})</span>
+            </>
+          )}
         </span>
       )}
     </div>
@@ -168,6 +174,7 @@ export function ExpedientesTablaCofianza({
     }
   })
   const conPuntaje = filas.some((f) => f.datos.score > 0)
+  const conPuntajeDeCoarrendatario = filas.some((f) => f.datos.score > 0 && f.datos.scoreDeSegundo)
 
   // Con el ratón, toda la fila abre el estudio. Con teclado y lector de pantalla
   // se usa el enlace del nombre: una fila role="button" con «Tomar» adentro
@@ -375,7 +382,10 @@ export function ExpedientesTablaCofianza({
         // La burbuja va al inicio de la línea y abre a la derecha: al final, en 390 px, se salía del borde.
         <p className="flex items-start gap-1 pt-3 text-xs text-gray-500">
           <InfoTip texto={AYUDA_PUNTAJE} etiqueta="Qué es el puntaje de la central" lado="derecha" className="-mt-0.5 shrink-0" />
-          <span>Puntaje de la central: el de la central de riesgo, de 0 a 999. No es el puntaje de Cofianza.</span>
+          <span>
+            Puntaje de la central: el de la central de riesgo, de 0 a 999. No es el puntaje de Cofianza.
+            {conPuntajeDeCoarrendatario && ` ${PIE_PUNTAJE_COARRENDATARIO}`}
+          </span>
         </p>
       )}
 

@@ -104,6 +104,7 @@ class ContratoService {
           page: Number(response.pagination?.page) || 1,
           limit: Number(response.pagination?.limit) || 10,
           totalPages: response.pagination?.totalPages || 0,
+          ...(response.pagination?.fuera_del_contrato === true ? { fuera_del_contrato: true } : {}),
         },
       }
     })

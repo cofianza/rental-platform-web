@@ -18,7 +18,9 @@ import { toast } from 'sonner'
 import { IconLoader, IconRefresh, IconUserX } from '@/components/icons'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { PhoneInput } from '@/components/ui/PhoneInput'
+import { SugerenciaCorreo } from '@/components/ui/SugerenciaCorreo'
 import { documentoAlCambiarTipo, documentoAlEscribir, tecladoDocumento } from '@/lib/documentoIdentidad'
+import { celularVacio, problemaCelularCorregido } from '@/lib/telefono'
 import {
   coarrendatarioService,
   type ICoarrendatario,
@@ -42,7 +44,7 @@ interface CoarrendatarioReenviarInvitacionProps {
 const INPUT =
   'w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-50'
 
-type Campo = 'nombre' | 'apellido' | 'num-doc' | 'invitacion-correo'
+type Campo = 'nombre' | 'apellido' | 'num-doc' | 'invitacion-correo' | 'telefono'
 const idDe = (c: Campo) => `coarrendatario-reenviar-${c}`
 
 /** Atributos del campo con su error (borde rojo + aria) y el mensaje debajo. */
@@ -65,9 +67,12 @@ export function CoarrendatarioReenviarInvitacion({
   onCambio,
   reaperturaAbierta = false,
   embebido = false,
+  vocabularioA7 = false,
 }: CoarrendatarioReenviarInvitacionProps & {
   /** Dentro de una sección de otra tarjeta: sin marco propio (no una caja dentro de otra). */
   embebido?: boolean
+  /** Pantalla de resultado (Adenda 7 §4.4): «segundo firmante» en vez de «coarrendatario». */
+  vocabularioA7?: boolean
 }) {
   const [nombre, setNombre] = useState(coa.nombre)
   const [apellido, setApellido] = useState(coa.apellido)
@@ -92,6 +97,8 @@ export function CoarrendatarioReenviarInvitacion({
     else if (!esNombreValido(apellido.trim())) e.apellido = 'El apellido solo puede tener letras.'
     if (!numDoc.trim()) e['num-doc'] = 'Escriba el número de documento.'
     if (!emailNorm || !/.+@.+\..+/.test(emailNorm)) e['invitacion-correo'] = 'Escriba un correo válido: ahí le llega la invitación.'
+    const problemaTel = problemaCelularCorregido(telefono, coa.telefono)
+    if (problemaTel) e.telefono = problemaTel
     setErrores(e)
     const primero = (Object.keys(e) as Campo[])[0]
     if (primero) {
@@ -101,12 +108,10 @@ export function CoarrendatarioReenviarInvitacion({
     setSending(true)
     try {
       // Solo mandamos lo que cambió; sin cambios = reenviar a la misma persona.
-      // El teléfono va solo si tiene dígitos reales (PhoneInput deja '+57 '
-      // cuando se borra el número).
-      const telDigits = telefono.replace(/\D/g, '').replace(/^57/, '')
+      // El teléfono borrado no se manda (PhoneInput deja «+57 »): sigue el registrado.
       const r = await coarrendatarioService.reenviar(expedienteId, {
         ...(emailNorm !== coa.email.toLowerCase() ? { email: emailNorm } : {}),
-        ...(telDigits.length >= 7 && telefono !== (coa.telefono ?? '') ? { telefono } : {}),
+        ...(!celularVacio(telefono) && telefono !== (coa.telefono ?? '') ? { telefono } : {}),
         ...(nombre.trim() !== coa.nombre ? { nombre: nombre.trim() } : {}),
         ...(apellido.trim() !== coa.apellido ? { apellido: apellido.trim() } : {}),
         ...(tipoDoc !== coa.tipo_documento ? { tipo_documento: tipoDoc } : {}),
@@ -119,6 +124,7 @@ export function CoarrendatarioReenviarInvitacion({
       )
       onCambio?.()
     } catch (err) {
+      // Con la Adenda 7 la API ya los dice con «arrendatario» y «segundo firmante» (§4.4).
       toast.error(err instanceof Error ? err.message : 'No se pudo reenviar la invitación')
     } finally {
       setSending(false)
@@ -201,21 +207,28 @@ export function CoarrendatarioReenviarInvitacion({
             placeholder="correo@ejemplo.com"
           />
           <MensajeError campo="invitacion-correo" error={errores['invitacion-correo']} />
+          <SugerenciaCorreo correo={email} onUsar={(v) => { setEmail(v); limpiar('invitacion-correo') }} disabled={sending} />
         </div>
         <div>
           <PhoneInput
+            id={idDe('telefono')}
             label="Teléfono (opcional)"
             value={telefono}
-            onChange={setTelefono}
+            onChange={(v) => { setTelefono(v); limpiar('telefono') }}
+            error={errores.telefono}
+            disabled={sending}
             placeholder="300 123 4567"
           />
+          {!!coa.telefono && celularVacio(telefono) && (
+            <p className="mt-1 text-xs text-gray-600">Si lo deja vacío, sigue el teléfono registrado.</p>
+          )}
         </div>
       </div>
       )}
       <p className="text-[11px] text-gray-500 mb-2">
         {protegidos
           ? 'Si la cancela, el enlace que recibió deja de funcionar.'
-          : 'Si solo la reenvía, le llega el mismo enlace. Si corrige el nombre, el documento, el correo o el teléfono, le llega uno nuevo y el anterior deja de funcionar; al cancelarla, también. Reenviada, vale 7 días o hasta que venza el plazo para presentar el coarrendatario, lo que ocurra primero.'}
+          : `Si solo la reenvía, le llega el mismo enlace. Si corrige el nombre, el documento, el correo o el teléfono, le llega uno nuevo y el anterior deja de funcionar; al cancelarla, también. Reenviada, vale 7 días o hasta que venza el plazo para presentar ${vocabularioA7 ? 'el segundo firmante' : 'el coarrendatario'}, lo que ocurra primero.`}
       </p>
       <div className="flex items-center justify-end gap-2 flex-wrap">
         <button

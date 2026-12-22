@@ -166,7 +166,7 @@ export default function AdminCalibracionPage() {
   const encontrados = q
     ? params.filter((p) => {
         const m = metaDe(p.clave)
-        return `${m.nombre} ${textoCompleto(m, valores)} ${m.conA5d ?? ''} ${m.saleConA5d ?? ''} ${p.descripcion} ${p.clave}`.toLowerCase().includes(q)
+        return `${m.nombre} ${textoCompleto(m, valores)} ${m.conA5d ?? ''} ${m.saleConA5d ?? ''} ${m.conA7 ?? ''} ${p.descripcion} ${p.clave}`.toLowerCase().includes(q)
       })
     : []
   const conteo =
@@ -367,7 +367,7 @@ export default function AdminCalibracionPage() {
                       </ul>
                     </li>
                   )}
-                  {navDespues.map((v) => itemMenu(v, false))}
+                  {navDespues.map((v, i) => itemMenu(v, i === 0))}
                 </ul>
                 <p className="mt-2 text-xs text-gray-600 lg:mt-3 lg:px-3">El número es cuántos valores de la sección aplican hoy.</p>
               </nav>
@@ -504,7 +504,7 @@ function Seccion({
             </div>
           </details>
         )}
-        {s.relacionados && <Relacionados titulo={s.relacionados.titulo} claves={s.relacionados.claves} params={params} onAbrir={onAbrir} />}
+        {s.relacionados && <Relacionados titulo={s.relacionados.titulo} claves={s.relacionados.claves} params={params} valores={valores} onAbrir={onAbrir} />}
         {inactivos.length > 0 && (
           <details className="group rounded-xl border border-dashed border-gray-300 bg-gray-50">
             <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm text-gray-700 hover:bg-gray-100 [&::-webkit-details-marker]:hidden">

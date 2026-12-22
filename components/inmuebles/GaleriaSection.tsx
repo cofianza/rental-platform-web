@@ -679,6 +679,8 @@ export function GaleriaSection({ inmuebleId, canEdit = false, onFachadaChange }:
                 src={editingFoto.url}
                 alt="Preview"
                 fill
+                // El modal es max-w-md con p-4: la foto nunca pasa de 416 px.
+                sizes="(max-width: 480px) 100vw, 416px"
                 className="object-cover"
               />
             </div>

@@ -75,6 +75,13 @@ export interface ErrorPaso {
   indice: number | null
 }
 
+/** `correosSinEntrega` solo viaja al abrir y al iniciar: sin esto, guardar un paso borraba la advertencia. */
+function conCorreosSinEntrega(nuevo: EstadoAsistente, antes: EstadoAsistente | undefined): EstadoAsistente {
+  const lista = antes?.contrato?.correosSinEntrega
+  if (!lista || !nuevo.contrato || nuevo.contrato.correosSinEntrega || nuevo.contrato.id !== antes?.contrato?.id) return nuevo
+  return { ...nuevo, contrato: { ...nuevo.contrato, correosSinEntrega: lista } }
+}
+
 export function useContratoV3(expedienteId: string) {
   // Por expediente: la página no se desmonta al pasar de un estudio a otro, y una
   // respuesta tardía del anterior no debe pisar ni mostrarse en el actual.
@@ -116,13 +123,20 @@ export function useContratoV3(expedienteId: string) {
   }, [recargar])
 
   const mutar = useCallback(
-    async (tipo: Exclude<AccionContratoV3, null>, llamada: () => Promise<EstadoAsistente>) => {
+    async (
+      tipo: Exclude<AccionContratoV3, null>,
+      llamada: () => Promise<EstadoAsistente>,
+      /** Otro toast para este error (el detalle ya se pinta en la pantalla). */
+      toastDe?: (err: unknown) => string | null,
+    ) => {
       setAccion(tipo)
       try {
-        aplicar(await llamada())
+        const nuevo = await llamada()
+        setCargas((prev) => ({ ...prev, [expedienteId]: conCorreosSinEntrega(nuevo, prev[expedienteId]) }))
+        pintados.current.add(expedienteId)
         return true
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : 'No se pudo completar la acción.')
+        toast.error(toastDe?.(err) ?? (err instanceof Error ? err.message : 'No se pudo completar la acción.'))
         // 409 (bloqueo, borrador cambiado) y 422 (faltantes): se recarga para
         // pintar los bloqueos y faltantes vigentes. 404 (borrador cancelado en
         // otra sesión, asistente apagado): se recarga para salir del asistente
@@ -138,7 +152,7 @@ export function useContratoV3(expedienteId: string) {
         setAccion(null)
       }
     },
-    [aplicar, recargar],
+    [expedienteId, recargar],
   )
 
   /** true si el servidor aceptó. */
@@ -162,7 +176,13 @@ export function useContratoV3(expedienteId: string) {
           }
           throw err
         }
-      })
+      }, (err) =>
+        // Las cláusulas rechazadas se listan en el paso 4 (con el canal de Cofianza, si aplica): el toast no repite
+        // el mensaje entero.
+        err instanceof ApiClientError && err.statusCode === 422 && hallazgosDe(err).hallazgos.length
+          ? 'Hay cláusulas que no se pueden incorporar: vea el detalle en el paso 4.'
+          : null,
+      )
       return ok ? nuevo : null
     },
     [mutar, expedienteId],
@@ -222,7 +242,7 @@ export function useContratoV3(expedienteId: string) {
     const estudio = data
       .filter((e) => e.tipo === 'individual' && e.estado === 'completado')
       .sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
-    if (!estudio) throw new Error('Este estudio no tiene un CRC emitido.')
+    if (!estudio) throw new Error('Este estudio no tiene un certificado emitido.')
     return (await estudioService.descargarCertificado(estudio.id)).url
   }, [expedienteId])
   /** Devuelve el estado tras el envío (lo que de verdad pasó: Auco, verificación o notaría), o null si falló. */

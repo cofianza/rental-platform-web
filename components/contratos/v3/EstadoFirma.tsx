@@ -203,7 +203,7 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
         url: () => urlContrato(false),
       },
     },
-    { clave: 'crc', etiqueta: 'CRC', cargar: v3.crcUrl },
+    { clave: 'crc', etiqueta: 'Certificado del estudio', cargar: v3.crcUrl },
     ...(e.ruta === 'B' ? [{ clave: 'propio', etiqueta: 'Contrato original de la inmobiliaria', cargar: v3.propioUrl }] : []),
     ...(e.acta?.archivos ?? []).map((a, i) => ({
       clave: `acta-${a.id}`,
@@ -234,6 +234,7 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
   const notariaSinMargen = e.notariaSinMargenHasta ? avisoNotariaSinMargen(formatDateTime(e.notariaSinMargenHasta)) : null
   // Con cotejos pendientes cuando se acabó el margen: no se muestran el avance ni «Reenviar enlace» (ya no se piden).
   const cotejoYaNoSePide = !!e.notariaSinMargenHasta && e.identidadPendientes > 0
+  const faltanIdentidades = enFirma && e.identidadPendientes > 0 && !notaria && !cotejoYaNoSePide
   const reintentar = async () => {
     if (await v3.reintentar()) toast.success(notariaSinMargen ? `Contrato ${e.numero} listo para firma en notaría` : `Contrato ${e.numero} enviado a firma`)
   }
@@ -456,7 +457,7 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
 
         {incompleta && motivo && !rechazoDatos && <p className="text-sm font-medium text-gray-900">{motivo}</p>}
         {nota && <Aviso>{nota}</Aviso>}
-        {enFirma && e.identidadPendientes > 0 && !notaria && !cotejoYaNoSePide && (
+        {faltanIdentidades && (
           <Aviso>
             {e.cotejo ? (
               // Adenda 6.1 §3: el avance, sin el resultado de nadie.
@@ -464,9 +465,9 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
                 <p className="font-semibold text-gray-900">{textoAvanceCotejo(e.cotejo)}</p>
                 <p className="mt-1">
                   Cada persona arrendataria hace su cotejo de identidad con el enlace que le llegó por correo. Cuando todas lo
-                  aprueben, el contrato sale a firma digital por WhatsApp; si alguna no lo completa, se firma en notaría. Si al
-                  resultado del estudio le quedan menos de tres días antes de que todas terminen, el cotejo ya no se pide y el
-                  contrato se firma en notaría, sin estudio nuevo.
+                  aprueben, el contrato sale a firma digital por WhatsApp; si alguna no lo completa, se firma en notaría, a costo
+                  del arrendatario. Si al resultado del estudio le quedan menos de tres días antes de que todas terminen, el
+                  cotejo ya no se pide y el contrato se firma en notaría, también a costo del arrendatario, sin estudio nuevo.
                 </p>
               </>
             ) : (
@@ -476,8 +477,10 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
                 si no lo hacen dentro del plazo para firmar, el contrato queda con la firma incompleta.
               </p>
             )}
+            {/* El analista los ve con su resultado en RevisionIdentidad, justo debajo. */}
+            {!esAnalista && <FaltaIdentidad contratoId={e.id} pendientes={e.identidadPendientes} />}
             {editable && (
-              <Button variante="secondary" tamano="sm" className="mt-2" onClick={reenviarIdentidad} disabled={ocupado}>
+              <Button variante="secondary" tamano="sm" className="mt-2 min-h-10" onClick={reenviarIdentidad} disabled={ocupado}>
                 {accion === 'reenviarIdentidad' ? <IconLoader size={14} className="animate-spin" /> : <IconMail size={14} />}
                 {e.cotejo ? 'Reenviar enlace del cotejo' : 'Reenviar enlace de verificación'}
               </Button>
@@ -567,7 +570,7 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
         )}
 
         {firmantes.length > 0 && !notaria && <ListaFirmantes firmantes={firmantes} cerrado={s?.estado !== 'en_firma'} />}
-        {editable && (enFirma || incompleta) && firmantes.length > 0 && !notaria && (
+        {editable && (enFirma || incompleta) && (firmantes.length > 0 || faltanIdentidades) && !notaria && (
           <p className="text-xs text-gray-500">
             ¿Un celular o un correo está mal? Cancele el contrato y créelo de nuevo desde el estudio: el asistente trae lo que
             usted ya llenó. Corrija el dato y vuelva a enviarlo.
@@ -650,8 +653,8 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
           <h2 className="font-display text-lg font-bold text-gray-900">Documentos</h2>
           <p className="mt-1 text-sm text-gray-500">
             {e.ruta === 'B'
-              ? 'Lo que se firma es un solo PDF: el contrato de la inmobiliaria sin modificaciones, una página divisoria, el Anexo de condiciones y el CRC.'
-              : 'Lo que se firma es un solo PDF: el contrato y el CRC.'}
+              ? 'Lo que se firma es un solo PDF: el contrato de la inmobiliaria sin modificaciones, una página divisoria, el Anexo de condiciones y el certificado del estudio.'
+              : 'Lo que se firma es un solo PDF: el contrato y el certificado del estudio.'}
           </p>
         </div>
         <VisorDocumentos docs={docs} visor={visor} />
@@ -682,7 +685,7 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
         title="¿Prorrogar el plazo para firmar?"
         message={
           s && e.prorroga?.hasta
-            ? `El plazo pasa del ${formatDateTime(s.expiraEn)} al ${formatDateTime(e.prorroga.hasta)}. Es la única prórroga de este proceso de firma y nunca va más allá de la vigencia del certificado de riesgo.`
+            ? `El plazo pasa del ${formatDateTime(s.expiraEn)} al ${formatDateTime(e.prorroga.hasta)}. Es la única prórroga de este proceso de firma y nunca va más allá de la vigencia del certificado del estudio.`
             : ''
         }
         confirmLabel="Prorrogar plazo"
@@ -785,6 +788,53 @@ function RevisionIdentidad({ contratoId, onCambio }: { contratoId: string; onCam
         onCambio()
       }}
     />
+  )
+}
+
+/**
+ * Quién falta por verificar su identidad y a qué correo le llegó el enlace. Solo si terminó o no: el resultado del
+ * cotejo es de Cofianza y la API no se lo manda a quien gestiona.
+ */
+function FaltaIdentidad({ contratoId, pendientes }: { contratoId: string; pendientes: number }) {
+  const [faltan, setFaltan] = useState<IVerificacionIdentidad[]>([])
+  const [error, setError] = useState(false)
+  const cargar = useCallback(async () => {
+    try {
+      const { verificaciones } = await firmaService.listarFirmantes(contratoId)
+      setFaltan(verificaciones.filter((v) => v.estado === 'pendiente' && !v.no_requerida))
+      setError(false)
+    } catch {
+      setError(true)
+    }
+  }, [contratoId])
+  // `pendientes`: al terminar alguien, la lista se vuelve a leer.
+  useEffect(() => {
+    void cargar()
+  }, [cargar, pendientes])
+
+  if (error && faltan.length === 0) {
+    return (
+      <p className="mt-2">
+        No pudimos leer quién falta.{' '}
+        <button type="button" onClick={() => void cargar()} className="inline-flex min-h-10 items-center font-semibold underline underline-offset-2">
+          Reintentar
+        </button>
+      </p>
+    )
+  }
+  if (faltan.length === 0) return null
+  return (
+    <div className="mt-2">
+      <p className="font-semibold text-gray-900">{faltan.length === 1 ? 'Falta' : 'Faltan'}:</p>
+      <ul className="mt-0.5 space-y-0.5">
+        {faltan.map((v) => (
+          <li key={v.id} className="break-words">
+            <span className="font-medium text-gray-900">{v.nombre}</span>
+            {v.email && <span className="break-all text-gray-600"> · {v.email}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 

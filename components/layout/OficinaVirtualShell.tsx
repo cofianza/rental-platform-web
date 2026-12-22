@@ -33,6 +33,9 @@ import { BloqueosPendientesBanner } from '@/components/expedientes/BloqueosPendi
 import { PerfilPersonalIncompletoBanner } from '@/components/expedientes/PerfilPersonalIncompletoBanner'
 import { AvisosServicioBanner } from '@/components/avisos/AvisosServicioBanner'
 import { RUTA_DATOS_INMOBILIARIA } from '@/lib/datosArrendador'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { inventariosConPendientes } from '@/lib/inventario/almacen'
+import { esDeLaCuenta } from '@/lib/inventario/cuenta'
 
 const SUBTITULO_MIEMBRO = {
   owner: 'Titular',
@@ -58,6 +61,24 @@ export function OficinaVirtualShell({ rol, children }: Props) {
   const [razonSocial, setRazonSocial] = useState<string | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  // Inventarios con fotos o cambios de esta cuenta sin enviar en este celular: se avisa antes de cerrar sesión.
+  const [avisoSinEnviar, setAvisoSinEnviar] = useState(false)
+
+  const cerrarSesion = async () => {
+    setMenuOpen(false)
+    if (rol === 'inmobiliaria' && user?.id) {
+      // Con tope: si el almacenamiento del celular no responde, se cierra igual (lo pendiente no se borra al salir).
+      const lista = await Promise.race([
+        inventariosConPendientes().catch(() => []),
+        new Promise<Awaited<ReturnType<typeof inventariosConPendientes>>>((r) => setTimeout(() => r([]), 2_000)),
+      ])
+      if (lista.some((i) => esDeLaCuenta(i.usuario_id, user.id))) {
+        setAvisoSinEnviar(true)
+        return
+      }
+    }
+    logout()
+  }
 
   useEffect(() => {
     let cancelado = false
@@ -205,10 +226,7 @@ export function OficinaVirtualShell({ rol, children }: Props) {
                   <button
                     type="button"
                     role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      logout()
-                    }}
+                    onClick={() => void cerrarSesion()}
                     className="w-full min-h-10 flex items-center gap-2.5 px-3 py-2 text-sm text-gray-700 hover:bg-coral-50 hover:text-coral-700 transition-colors"
                   >
                     <IconLogOut size={16} />
@@ -230,6 +248,17 @@ export function OficinaVirtualShell({ rol, children }: Props) {
         <BloqueosPendientesBanner />
         {children}
       </main>
+
+      <ConfirmDialog
+        isOpen={avisoSinEnviar}
+        onClose={() => setAvisoSinEnviar(false)}
+        onConfirm={() => logout()}
+        title="Hay inventarios sin enviar"
+        message="En este celular hay fotos o cambios de inventarios que todavía no llegan a Cofianza. Se quedan guardados aquí y se envían cuando vuelva a entrar con esta cuenta y abra cada inventario con señal; con otra cuenta no se envían. Si puede, ábralos con señal antes de cerrar sesión."
+        confirmLabel="Cerrar sesión igual"
+        cancelLabel="Volver"
+        focoEnCancelar
+      />
     </div>
   )
 }

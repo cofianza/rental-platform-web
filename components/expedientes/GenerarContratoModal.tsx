@@ -303,7 +303,7 @@ export function GenerarContratoModal({
                 servicios públicos, daños al inmueble ni cláusula penal.
               </p>
               <p className="mt-0.5">
-                La comisión mensual y la prima de vinculación son las del certificado del estudio (CRC),
+                La comisión mensual y la prima de vinculación son las del certificado del estudio,
                 según cómo se aprobó.
               </p>
             </div>

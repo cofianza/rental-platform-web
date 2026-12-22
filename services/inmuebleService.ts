@@ -3,6 +3,7 @@
  * Llamadas a la API para CRUD de inmuebles + upload de fotos
  */
 
+import { comprimirImagen } from '@/lib/comprimirImagen'
 import { apiClient } from '@/lib/api'
 import type {
   IInmueble,
@@ -231,12 +232,14 @@ class InmuebleService {
    * Sube una foto de fachada a Supabase Storage
    * @returns URL pública de la imagen
    */
-  async uploadFotoFachada(file: File, inmuebleId?: string): Promise<string> {
+  async uploadFotoFachada(original: File, inmuebleId?: string): Promise<string> {
     // Validar tipo de archivo
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
-    if (!allowedTypes.includes(file.type)) {
+    if (!allowedTypes.includes(original.type)) {
       throw new Error('Tipo de archivo no permitido. Solo se aceptan JPEG, PNG y WebP.')
     }
+    // Más liviana antes de subirla (lib/comprimirImagen.ts); si no se puede, va la original.
+    const file = await comprimirImagen(original)
 
     // Validar tamaño (5MB max)
     const maxSize = 5 * 1024 * 1024
@@ -366,16 +369,18 @@ class InmuebleService {
    */
   async uploadFoto(
     inmuebleId: string,
-    file: File,
+    original: File,
     options?: { descripcion?: string; orden?: number; es_fachada?: boolean }
   ): Promise<IFotoInmueble> {
     // Validar tipo de archivo
     const allowedTypes: readonly string[] = FOTO_LIMITS.ALLOWED_TYPES
-    if (!allowedTypes.includes(file.type)) {
+    if (!allowedTypes.includes(original.type)) {
       throw new Error('Tipo de archivo no permitido. Solo se aceptan JPEG, PNG y WebP.')
     }
+    // Más liviana antes de subirla (lib/comprimirImagen.ts); si no se puede, va la original.
+    const file = await comprimirImagen(original)
 
-    // Validar tamaño
+    // Validar tamaño (después de reducirla: es lo que llega a la API, que recibe hasta 5 MB).
     if (file.size > FOTO_LIMITS.MAX_FILE_SIZE) {
       throw new Error('El archivo excede el tamaño máximo de 5MB.')
     }

@@ -435,14 +435,15 @@ export function MisInmueblesPropietario() {
       {/* 4 KPIs, no 5: con 1-2 inmuebles "Total" es redundante con la lista de
           abajo. Y "Ingreso mes" mentía: no es plata recaudada, es la suma de
           los cánones contratados (con mora o sin ella). */}
+      {/* Sin leerlas (cargando o con error) no se pintan ceros. */}
       <KpiRow cols={4}>
-        <Kpi label="Arrendados" value={r?.arrendados ?? 0} sub={notaCancelados ?? undefined} tone="green" Icon={IconCheckCircle} />
-        <Kpi label="Disponibles" value={r?.disponibles ?? 0} tone="orange" Icon={IconClock} />
-        <Kpi label="En vitrina" value={r?.enVitrina ?? 0} tone="blue" Icon={IconBuilding2} />
+        <Kpi label="Arrendados" value={r?.arrendados ?? '—'} sub={notaCancelados ?? undefined} tone="green" Icon={IconCheckCircle} />
+        <Kpi label="Disponibles" value={r?.disponibles ?? '—'} tone="orange" Icon={IconClock} />
+        <Kpi label="En vitrina" value={r?.enVitrina ?? '—'} tone="blue" Icon={IconBuilding2} />
         <Kpi
           label="Canon contratado / mes"
           sub="Suma de los cánones de sus contratos vigentes"
-          value={moneyCompact(r?.ingresoMes ?? 0)}
+          value={r ? moneyCompact(r.ingresoMes) : '—'}
           tone="green"
           Icon={IconDollarSign}
         />

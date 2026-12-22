@@ -38,6 +38,7 @@ import { motivoCoarrendatario, textoVisible, esRolInterno, tipoFallo, textoCondi
 import { MotivosRevision } from './MotivosRevision'
 import { MarcarRestitucionModal } from './MarcarRestitucionModal'
 import { SustitucionesEstudio } from './SustitucionesEstudio'
+import { useTextoA7, useVocabularioA7 } from './VocabularioA7'
 import { MotivoDialog } from '@/components/ui/MotivoDialog'
 import { useMarcaEstudio } from '@/hooks/useMarcaEstudio'
 import { useVerificacionSegundoDetalle } from '@/hooks/useVerificacionSegundoFirmante'
@@ -126,6 +127,8 @@ interface EstudioEstadoCardProps {
    * expediente para que el encabezado, el banner del rechazo y esta tarjeta digan lo mismo.
    */
   onExpedienteCambio?: () => void
+  /** Una evaluación que se estaba consultando terminó: la página recarga el estudio (y pasa al resultado si ya lo hay). */
+  onEvaluacionTerminada?: () => void
 }
 
 // Mapeo estado → label legible. Los estados internos del flujo (pago_pendiente,
@@ -480,10 +483,13 @@ export function EstudioEstadoCard({
   venceReapertura = null,
   reevaluacionSinCosto,
   onExpedienteCambio,
+  onEvaluacionTerminada,
 }: EstudioEstadoCardProps) {
   const cierre = cierreProp !== undefined ? cierreProp : cierreDelEstudio(expedienteEstado)
   // Refresco en sitio cuando el detalle del estudio recarga.
   const version = useRefrescoExpediente()
+  // Adenda 7 §4.4: a quien gestiona, «Arrendatario» y «Segundo firmante» (solo al mostrar).
+  const t = useTextoA7()
   // Guardamos hasta 2 estudios: el del titular (tipo='individual') y el del
   // coarrendatario (tipo='con_coarrendatario'). Cuando existen los dos, los
   // mostramos en paneles separados para que cada uno muestre los datos y el
@@ -497,6 +503,7 @@ export function EstudioEstadoCard({
   const [loading, setLoading] = useState(true)
   const [errorCarga, setErrorCarga] = useState(false)
 
+  /** Los estados leídos (null = no se pudo leer). */
   const fetchEstudios = useCallback(async () => {
     try {
       const [res, contratos, coaVigente] = await Promise.all([
@@ -525,10 +532,12 @@ export function EstudioEstadoCard({
       setEstudioCoa(coa.estudio)
       setCoaSalio(coa.salio)
       setErrorCarga(false)
+      return { titular: titular?.estado, coa: coa.estudio?.estado }
     } catch {
       // Se conserva lo último cargado: vaciarlo borraba la evaluación del
       // Resumen sin aviso y, de paso, detenía el polling del «en proceso».
       setErrorCarga(true)
+      return null
     } finally {
       setLoading(false)
     }
@@ -537,13 +546,28 @@ export function EstudioEstadoCard({
   useEffect(() => { fetchEstudios() }, [fetchEstudios, version])
 
   // Polling suave mientras alguno este en_proceso para que el propietario vea
-  // el resultado en cuanto entre, sin recargar la pagina.
+  // el resultado en cuanto entre, sin recargar la pagina. Con la pestaña oculta
+  // no se pregunta (como las tarjetas vecinas); al volver a ella se pregunta
+  // enseguida, sin esperar al siguiente turno.
   useEffect(() => {
-    const enProceso = estudioTitular?.estado === 'en_proceso' || estudioCoa?.estado === 'en_proceso'
-    if (!enProceso) return
-    const id = setInterval(fetchEstudios, 8000)
-    return () => clearInterval(id)
-  }, [estudioTitular?.estado, estudioCoa?.estado, fetchEstudios])
+    const titularCorre = estudioTitular?.estado === 'en_proceso'
+    const coaCorre = estudioCoa?.estado === 'en_proceso'
+    if (!titularCorre && !coaCorre) return
+    const preguntar = async () => {
+      if (document.hidden) return
+      const leidos = await fetchEstudios()
+      // Terminó una: la página recarga el estado, «Qué sigue» y, si ya hay resultado, pasa a su pantalla.
+      if (leidos && ((titularCorre && leidos.titular !== 'en_proceso') || (coaCorre && leidos.coa !== 'en_proceso'))) {
+        onEvaluacionTerminada?.()
+      }
+    }
+    const id = setInterval(preguntar, 8000)
+    document.addEventListener('visibilitychange', preguntar)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', preguntar)
+    }
+  }, [estudioTitular?.estado, estudioCoa?.estado, fetchEstudios, onEvaluacionTerminada])
 
   // Sin marcador gris: la tarjeta aparece cuando hay algo que decir.
   if (loading) return null
@@ -571,7 +595,7 @@ export function EstudioEstadoCard({
   // Reporte de Gerencia, punto 11: la evaluación de quien ya fue reemplazado no lleva el nombre del solicitante actual.
   const titularSolicitante =
     estudioTitular && evaluacionDeOtroSolicitante(estudioTitular.datos_formulario, solicitante?.numero_documento, personaA5dUsable(estudioTitular.persona_a5d))
-      ? { nombre: SOLICITANTE_ANTERIOR, apellido: '' }
+      ? { nombre: t(SOLICITANTE_ANTERIOR), apellido: '' }
       : (solicitante ?? null)
   const coaSolicitante = estudioCoa ? getCoarrendatarioFromEstudio(estudioCoa) : null
 
@@ -711,6 +735,7 @@ function EstudioPanel({
   // como rol 'inmobiliaria' y hasta aquí veía Reintentar y Reasignar, dos
   // mutaciones que el API le niega. Gerencia no llega a esGestor.
   const puedeEditar = usePuedeEditar()
+  const a7 = useVocabularioA7()
   // Quien gestiona el estudio, aunque sea de solo lectura (ve; no cambia).
   const rolGestor = userRol === 'inmobiliaria' || userRol === 'propietario' || userRol === 'administrador' || userRol === 'operador_analista'
   const esGestor = rolGestor && puedeEditar
@@ -781,6 +806,8 @@ function EstudioPanel({
   // Bloque 4: el segundo firmante en verificación se resuelve aquí mismo (antes, solo abriendo su detalle).
   // La API manda `verificacion_segundo_firmante` en el detalle de la evaluación, y solo si hay algo que resolver.
   const version = useRefrescoExpediente()
+  // Adenda 7 §4.4: a quien gestiona, «Arrendatario» y «Segundo firmante» (solo al mostrar).
+  const t = useTextoA7()
   const segundoPorVerificar =
     esAnalista &&
     esCoarrendatario &&
@@ -852,36 +879,37 @@ function EstudioPanel({
             <>
               <span className="min-w-0 break-words">
                 {nombreCompleto || 'Persona evaluada'}
-                {papel && ` · ${papel}`}
+                {papel && ` · ${t(papel)}`}
               </span>
               {insignia && (
-                <span className={cn('rounded-full border bg-white px-2 py-0.5 text-xs font-medium', INSIGNIA_TONO[tone])}>{insignia}</span>
+                <span className={cn('rounded-full border bg-white px-2 py-0.5 text-xs font-medium', INSIGNIA_TONO[tone])}>{t(insignia)}</span>
               )}
             </>
           ) : (
             <span>
-              {esCoarrendatario ? 'Evaluación del coarrendatario' : 'Evaluación crediticia del titular'}: {rotulo}
+              {t(esCoarrendatario ? 'Evaluación del coarrendatario' : 'Evaluación crediticia del titular')}: {t(rotulo)}
             </span>
           )}
-          <InfoTip texto={AYUDA.evaluacion} lado="derecha" anclada />
+          <InfoTip texto={t(AYUDA.evaluacion)} lado="derecha" anclada />
           {estudio.expiracion?.expirado && (
             <span className="rounded-full border border-amber-300 bg-white px-2 py-0.5 text-xs font-medium text-amber-900">
               {estudio.expiracion.detenida ? 'Enlace detenido' : 'Expirado'}
             </span>
           )}
-          {sePresento && <span className="basis-full text-xs font-normal text-gray-600">{sePresento}</span>}
+          {/* §4.4: «Se presentó como…» sale de la interfaz de quien gestiona con la Adenda 7. */}
+          {sePresento && !a7 && <span className="basis-full text-xs font-normal text-gray-600">{sePresento}</span>}
         </span>
       }
       descripcion={
         siguientePaso || mostrarPorQueRevision || mostrarFallo ? (
           <div className="space-y-2">
-            {siguientePaso && <p>{siguientePaso}</p>}
+            {siguientePaso && <p>{t(siguientePaso)}</p>}
             {/* El motivo de la revisión (R2, R4, listas, identidad, puntaje de la
                 central…): antes solo se veía abriendo el detalle. Compara con el
                 rótulo de rotuloEvaluacion (antes con «Condicionado», que ya no sale). */}
             {/* Una viñeta por motivo; el resumen de la central va aparte: no es un motivo. */}
             {mostrarPorQueRevision && (
-              <MotivosRevision titulo="Por qué está en revisión:" {...partirObservaciones(visible(estudio.observaciones))} />
+              <MotivosRevision titulo="Por qué está en revisión:" {...partirObservaciones(t(visible(estudio.observaciones)))} />
             )}
             {/* Motivo real del fallo. El texto de arriba es genérico para
                 cualquier error; el backend guarda en `observaciones` la causa
@@ -890,7 +918,7 @@ function EstudioPanel({
                 datos para saber qué corregir. */}
             {mostrarFallo && (
               <p>
-                <span className="font-semibold">Respuesta de la consulta:</span> {visible(estudio.observaciones)}
+                <span className="font-semibold">Respuesta de la consulta:</span> {t(visible(estudio.observaciones))}
               </p>
             )}
           </div>
@@ -903,8 +931,8 @@ function EstudioPanel({
           {/* Adenda 5: la insignia es de la persona; el resultado del estudio sigue a la vista. */}
           {/* Reabierto, «Se decide de nuevo…» ya lo dicen la franja y el texto de la persona: no una tercera vez. */}
           {personaA5d && estudio.desenlace && estudio.desenlace_texto && !reaperturaAbierta &&
-            estudio.desenlace_texto.trim() !== personaA5d.texto.trim() && (
-            <Dato etiqueta="Resultado del estudio">{estudio.desenlace_texto}</Dato>
+            t(estudio.desenlace_texto).trim() !== t(personaA5d.texto).trim() && (
+            <Dato etiqueta="Resultado del estudio">{t(estudio.desenlace_texto)}</Dato>
           )}
           {persona && (
             <Dato etiqueta="Persona evaluada">
@@ -977,13 +1005,13 @@ function EstudioPanel({
           {visible(estudio.motivo_rechazo) && (
             <Dato etiqueta="Motivo" className="sm:col-span-2">
               <span className="text-red-800">
-                {estudio.tipo === 'con_coarrendatario' ? motivoCoarrendatario(visible(estudio.motivo_rechazo)) : visible(estudio.motivo_rechazo)}
+                {t(estudio.tipo === 'con_coarrendatario' ? motivoCoarrendatario(visible(estudio.motivo_rechazo)) : visible(estudio.motivo_rechazo))}
               </span>
             </Dato>
           )}
           {visible(estudio.condiciones) && (
             <Dato etiqueta="Condiciones" className="sm:col-span-2">
-              <span className="text-amber-900">{visible(estudio.condiciones)}</span>
+              <span className="text-amber-900">{t(visible(estudio.condiciones))}</span>
             </Dato>
           )}
         </dl>
@@ -1109,6 +1137,8 @@ function EstudioPanel({
           estudioRechazado={cierre === 'no_aprobable'}
           reaperturaAbierta={reaperturaAbierta}
           venceReapertura={venceReapertura}
+          segundoOpcional={expedienteEstado === 'aprobado'}
+          papelSolicitante={personaA5d?.papel ?? null}
         />
       )}
 

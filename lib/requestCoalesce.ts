@@ -37,3 +37,11 @@ export function coalesceRequest<T>(key: string, fn: () => Promise<T>): Promise<T
 export function descartarEnVuelo(key: string): void {
   inflight.delete(key)
 }
+
+/**
+ * Al entrar o salir de «ver como»: ninguna petición en vuelo (pedida con el modo anterior) se comparte con las
+ * lecturas siguientes. Quien ya la esperaba recibe su respuesta; lo que se pida después va a la red con el modo nuevo.
+ */
+export function descartarTodoEnVuelo(): void {
+  inflight.clear()
+}

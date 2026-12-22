@@ -100,6 +100,15 @@ export interface ILoginResponse {
 }
 
 /**
+ * Respuesta de POST /auth/enlace-magico/verificar: la sesión que emitió el
+ * enlace, AÚN SIN ADOPTAR (la página pide confirmar la cuenta antes), y a
+ * dónde seguir (la invitación pendiente, si hay).
+ */
+export interface IEnlaceMagicoCanje extends ILoginResponse {
+  redirect?: string
+}
+
+/**
  * Respuesta del endpoint /auth/me
  * (directamente el perfil, sin wrapper)
  */

@@ -9,10 +9,12 @@
 import { AYUDA, queSigue } from '@/lib/ayudaEstudio'
 import { InfoTip } from '@/components/ui/InfoTip'
 import { Button } from '@/components/ui/Button'
+import { ErrorLectura } from '@/components/ui/ErrorLectura'
 import { MotivoDialog } from '@/components/ui/MotivoDialog'
 import { ExcepcionTopeBlock } from '@/components/expedientes/ExcepcionTopeBlock'
 import { ApiClientError } from '@/lib/api'
 import { usePuedeEditar } from '@/hooks/usePuedeEditar'
+import { useFueraDelContrato } from '@/hooks/useFueraDelContrato'
 import { useState, useEffect, useCallback, useRef, Suspense, type ReactNode } from 'react'
 import { ExpedienteRefrescoContext } from '@/components/expedientes/ExpedienteRefresco'
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -37,30 +39,31 @@ import {
   IconBuilding2,
   IconEye,
 } from '@/components/icons'
-import {
-  ExpedienteProgressBar,
-  TransicionModal,
-  ComentariosSection,
-  TimelineSection,
-  WhatsappMensajesSection,
-  AsignacionResponsableModal,
-  DocumentosSection,
-  EstudiosSection,
-  AutorizacionSection,
-  ContratosSection,
-  CitasSection,
-  EstudioSolicitanteCard,
-  ContratoSolicitanteCard,
-  AccionContratoPendienteCard,
-  AccionHabilitarEstudioCard,
-  AprobarCondicionadoCard,
-  CoarrendatarioCard,
-  CoarrendatarioPropietarioCard,
-  ExpedienteRechazadoBanner,
-  miembroDebeCompletarPerfil,
-  ContratoEstadoCard,
-  EstudioEstadoCard,
-} from '@/components/expedientes'
+// Un import por archivo, no el barril '@/components/expedientes': el barril
+// arrastraba al detalle el asistente de creación y la tabla del listado.
+import { ExpedienteProgressBar } from '@/components/expedientes/ExpedienteProgressBar'
+import { TransicionModal } from '@/components/expedientes/TransicionModal'
+import { ComentariosSection } from '@/components/expedientes/ComentariosSection'
+import { TimelineSection } from '@/components/expedientes/TimelineSection'
+import { WhatsappMensajesSection } from '@/components/expedientes/WhatsappMensajesSection'
+import { CorreoMensajesSection } from '@/components/expedientes/CorreoMensajesSection'
+import { AsignacionResponsableModal } from '@/components/expedientes/AsignacionResponsableModal'
+import { DocumentosSection } from '@/components/expedientes/DocumentosSection'
+import { EstudiosSection } from '@/components/expedientes/EstudiosSection'
+import { AutorizacionSection } from '@/components/expedientes/AutorizacionSection'
+import { ContratosSection } from '@/components/expedientes/ContratosSection'
+import { CitasSection } from '@/components/expedientes/CitasSection'
+import { EstudioSolicitanteCard } from '@/components/expedientes/EstudioSolicitanteCard'
+import { ContratoSolicitanteCard } from '@/components/expedientes/ContratoSolicitanteCard'
+import { AccionContratoPendienteCard } from '@/components/expedientes/AccionContratoPendienteCard'
+import { AccionHabilitarEstudioCard } from '@/components/expedientes/AccionHabilitarEstudioCard'
+import { AprobarCondicionadoCard } from '@/components/expedientes/AprobarCondicionadoCard'
+import { CoarrendatarioCard } from '@/components/expedientes/CoarrendatarioCard'
+import { CoarrendatarioPropietarioCard } from '@/components/expedientes/CoarrendatarioPropietarioCard'
+import { ExpedienteRechazadoBanner } from '@/components/expedientes/ExpedienteRechazadoBanner'
+import { miembroDebeCompletarPerfil } from '@/components/expedientes/PerfilPersonalIncompletoBanner'
+import { ContratoEstadoCard } from '@/components/expedientes/ContratoEstadoCard'
+import { EstudioEstadoCard } from '@/components/expedientes/EstudioEstadoCard'
 import { esCondicionadoSinInfo } from '@/components/expedientes/ReintentarEstudioForm'
 import { ResumenPorEtapa, Plegable } from '@/components/expedientes/ResumenPorEtapa'
 import { EvaluarEnEstudioNuevo } from '@/components/expedientes/EvaluarEnEstudioNuevo'
@@ -111,24 +114,34 @@ import {
   type RolVista,
 } from '@/components/expedientes/VerComo'
 import { setVerComoApi } from '@/lib/api'
+import { useResultadoEstudio } from '@/hooks/useResultadoEstudio'
+import { useRecargaDiferida } from '@/hooks/useRecargaDiferida'
+import { PantallaResultado } from '@/components/expedientes/resultado/PantallaResultado'
+import { useTextoA7, useVocabularioA7, VocabularioA7Context } from '@/components/expedientes/VocabularioA7'
+import { ESTADOS_CON_PANTALLA } from '@/types/resultado'
 import { etiquetaMunicipio } from '@/lib/municipios'
 import { textoHabitara } from '@/lib/habitara'
 import { puedeMarcarPrueba } from '@/lib/marcaPrueba'
+import { rutaDeLaLista } from '@/lib/listaResultado'
 import { salidaReasignarDisponible } from '@/lib/notariaSinMargen'
 import { EtiquetaPrueba } from '@/components/expedientes/EtiquetaPrueba'
 import { MarcaPruebaAviso, MarcaPruebaBoton } from '@/components/expedientes/MarcaPrueba'
 
-function ExpedienteDetalleContenido() {
+/** `alRecargar`: cada recarga del estudio (no la primera carga); quien la contiene relee si ya hay pantalla de resultado. */
+function ExpedienteDetalleContenido({ alRecargar }: { alRecargar?: () => void }) {
   const params = useParams()
   const id = params.id as string
   // En modo «ver como» (solo administrador) es el titular de la inmobiliaria o
   // el propietario simulado: todo lo que sigue decide con ese rol.
   const user = useUsuarioVista()
+  // Adenda 7 §4.4: a quien gestiona, «Arrendatario» y «Segundo firmante» (solo al mostrar, nunca al comparar).
+  const vocabularioA7 = useVocabularioA7()
+  const t = useTextoA7()
   const usuarioReal = useAuthStore((s) => s.user)
   const verComo = useVerComo()
   // El arrendatario vuelve a SU lista (el dashboard); /expedientes es la
   // bandeja operativa del equipo.
-  const rutaListado = user?.rol === 'solicitante' ? '/dashboard' : '/expedientes'
+  const rutaListado = user?.rol === 'solicitante' ? '/dashboard' : rutaDeLaLista(usuarioReal?.id)
   // Miembro del equipo (no titular) con perfil personal incompleto: no puede
   // administrar el expediente hasta completar sus datos (banner + acciones
   // deshabilitadas; el backend además bloquea las mutaciones).
@@ -181,8 +194,14 @@ function ExpedienteDetalleContenido() {
   // Sube en cada carga correcta; las tarjetas lo leen por contexto y se
   // refrescan en sitio (sin desmontarse ni pasar por el skeleton de página).
   const [cargas, setCargas] = useState(0)
+  // El solicitante que quedó fuera del contrato (va a nombre de su segundo firmante): con el estudio cerrado no se le
+  // dice «¡Estudio finalizado! Todos los pasos…»; su tarjeta del estudio ya le explica la situación.
+  const preguntaFueraDelContrato = user?.rol === 'solicitante' && expediente?.estado === 'cerrado' && !expediente.estado_pre_cancelacion
+  const fueraDelContrato = useFueraDelContrato(id, preguntaFueraDelContrato, cargas)
+  // Mientras se lee, tampoco (no aparece y desaparece).
+  const ocultarFinalizado = preguntaFueraDelContrato && fueraDelContrato !== false
   // Etapa real del estudio (revisión del Resumen, 23-oct): ordena el Resumen, la barra y el chip.
-  const { etapa, esperaHasta, coaFallido, citaActiva, firmaNotaria } = useEtapaEstudio(
+  const { etapa, esperaHasta, coaFallido, citaActiva, firmaNotaria, errorEtapa } = useEtapaEstudio(
     user?.rol === 'solicitante' ? null : expediente,
     user?.rol !== 'gerencia_consulta',
     cargas,
@@ -420,6 +439,7 @@ function ExpedienteDetalleContenido() {
       setExpediente(expedienteData)
       setTransiciones(transicionesData)
       setCargas((n) => n + 1)
+      if (expedienteCargadoRef.current) alRecargar?.()
       expedienteCargadoRef.current = true
     } catch (err) {
       // Con el estudio ya en pantalla, un refresco que falla (red, límite de
@@ -437,7 +457,7 @@ function ExpedienteDetalleContenido() {
     } finally {
       setIsLoading(false)
     }
-  }, [id])
+  }, [id, alRecargar])
 
   useEffect(() => {
     fetchExpediente()
@@ -454,19 +474,15 @@ function ExpedienteDetalleContenido() {
   // una sola vez (onAllSigned está guardado en FirmantesContratoSection), así que
   // no hay loop de refetch. Generar, regenerar, enviar a firma y cambiar de
   // estado también lo llaman: el Resumen oculto se refresca con esta carga.
-  // El temporizador se guarda para cancelarlo al salir de la página (y para no
-  // apilar recargas si llegan varios avisos seguidos: cuenta el último).
-  const recargaDiferidaRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(() => () => {
-    if (recargaDiferidaRef.current) clearTimeout(recargaDiferidaRef.current)
-  }, [])
-  const handleContratoActualizado = useCallback(() => {
-    if (recargaDiferidaRef.current) clearTimeout(recargaDiferidaRef.current)
-    recargaDiferidaRef.current = setTimeout(() => {
-      recargaDiferidaRef.current = null
-      fetchExpediente()
-    }, 2500)
-  }, [fetchExpediente])
+  const recargarLuego = useRecargaDiferida(fetchExpediente)
+  const handleContratoActualizado = useCallback(() => recargarLuego([2500]), [recargarLuego])
+  // La autorización, el pago o una evaluación avanzaron: el API mueve el estudio un momento después (arranca la
+  // consulta, decide con las dos personas). La segunda recarga cubre lo que a los 2,5 s todavía no estaba.
+  const handleAvanceDelEstudio = useCallback(() => recargarLuego([2500, 10_000]), [recargarLuego])
+  const handlePagoCompletado = useCallback(() => {
+    void fetchExpediente()
+    handleAvanceDelEstudio()
+  }, [fetchExpediente, handleAvanceDelEstudio])
 
   // Ejecutar transición
   const handleEjecutarTransicion = async (
@@ -635,7 +651,7 @@ function ExpedienteDetalleContenido() {
   // coarrendatario» ni el plazo para agregarlo mientras se le dice que no tiene que hacer nada.
   const prospectoSinAccion = user?.rol === 'solicitante' && sinAccionSegundoFirmante(titularCondicionado)
   // Un solo nombre para dónde está el estudio: el chip, la barra y el modal de cambio de estado.
-  const etiquetaEtapa =
+  const etiquetaEtapa = t(
     user?.rol === 'solicitante'
       ? // El vocabulario de su barra y de rutas-resultado (no «Borrador» ni «Condicionado»).
         expediente.estado === 'borrador'
@@ -660,7 +676,18 @@ function ExpedienteDetalleContenido() {
           ? condicionCoa.obligatoria ? 'Requiere coarrendatario' : 'Aprobado con condición'
           : etapa
             ? ETAPA_LABEL[etapa]
-            : undefined
+            : undefined,
+  )
+  // §4.4 y §4.5: la persona con que se abrió el estudio, por su papel de hoy. Sin papel (fuera de un estudio no
+  // aprobado, donde sigue siendo el arrendatario no aprobado), la otra puede firmar «como Arrendatario»: no se le da rol.
+  const papelSolicitante = titular?.persona_a5d?.papel
+  const rotuloPersona = !vocabularioA7
+    ? 'Solicitante'
+    : papelSolicitante === 'segundo_firmante'
+      ? 'Segundo firmante'
+      : papelSolicitante === 'sin_papel' && expediente.estado !== 'rechazado'
+        ? 'Persona'
+        : 'Arrendatario'
   // «Aprobado con segundo firmante» con el segundo ya evaluado y en verificación de Cofianza: el turno es de
   // Cofianza (la API niega invitar y reemplazar mientras tanto). 'api' = lo dice el estudio
   // (`segundo_en_verificacion`); 'web' = se deduce de la evaluación del segundo firmante (una API anterior).
@@ -854,7 +881,7 @@ function ExpedienteDetalleContenido() {
             </Dato>
           )}
           {expediente.solicitante && (
-            <Dato etiqueta="Solicitante">
+            <Dato etiqueta={rotuloPersona}>
               {`${expediente.solicitante.nombre} ${expediente.solicitante.apellido}`.trim()}
             </Dato>
           )}
@@ -1032,12 +1059,12 @@ function ExpedienteDetalleContenido() {
                       className={`flex items-start gap-1.5 text-sm font-semibold ${propio ? 'text-coral-800' : 'text-gray-800'}`}
                     >
                       {propio && <IconArrowRight size={16} className="mt-0.5 shrink-0" aria-hidden="true" />}
-                      {textoTurno(turno, vistaTurno, opcionesTurno)}
+                      {t(textoTurno(turno, vistaTurno, opcionesTurno))}
                     </p>
                   )}
                 </div>
                 <p className={`text-sm leading-relaxed text-gray-700 ${turno ? 'mt-0.5' : ''} ${propio ? 'pl-[22px]' : ''}`}>
-                  {queSigue(etapaTurno, {
+                  {t(queSigue(etapaTurno, {
                     vista: vistaTurno,
                     analista: puedeAsignar,
                     fechaCondicion: condicionCoa ? fechaCondicion(condicionCoa.vence_en) : null,
@@ -1051,7 +1078,7 @@ function ExpedienteDetalleContenido() {
                     reemplazoPosible,
                     firmaNotaria,
                     textoNotariaSinMargen: expediente.notaria_sin_margen?.texto ?? null,
-                  })}
+                  }))}
                 </p>
               </div>
               {(demora || irADecision || irAVerificacion) && (
@@ -1121,7 +1148,9 @@ function ExpedienteDetalleContenido() {
       >
         {/* Tab: Resumen. Siempre montado (oculto en las otras pestañas): al
             volver no se desmontan y re-piden sus tarjetas. Se mantienen al día
-            con el contador de cargas (fetchExpediente), no remontándose. */}
+            con el contador de cargas (fetchExpediente), no remontándose. Oculto
+            también: sus botones tienen que estar al día al volver (solo «Pasos
+            anteriores» plegados espera a abrirse, ResumenPorEtapa). */}
         <div className={user?.rol === 'solicitante' ? 'p-4 sm:p-6 space-y-6 bg-white rounded-xl shadow-sm border border-gray-200' : 'space-y-4'} hidden={activeTab !== 'resumen'}>
             {/* Banner del cierre del expediente — distinto si fue cancelado
                 vs cierre natural vs rechazado. Aplica a todos los roles. */}
@@ -1179,7 +1208,7 @@ function ExpedienteDetalleContenido() {
                     {textoVisible(expediente.motivo_rechazo, { externo: !esRolInterno(user?.rol) }) && (
                       <p className="mt-1">
                         <span className="font-semibold">Motivo:</span>{' '}
-                        {textoVisible(expediente.motivo_rechazo, { externo: !esRolInterno(user?.rol) })}
+                        {t(textoVisible(expediente.motivo_rechazo, { externo: !esRolInterno(user?.rol) }))}
                       </p>
                     )}
                   </>
@@ -1204,7 +1233,7 @@ function ExpedienteDetalleContenido() {
                   </>
                 }
               />
-            ) : expediente.estado === 'cerrado' && (
+            ) : expediente.estado === 'cerrado' && !ocultarFinalizado && (
               <TarjetaSiguientePaso
                 tono="accion"
                 icono={<IconCheck size={18} />}
@@ -1224,7 +1253,7 @@ function ExpedienteDetalleContenido() {
                   sinInmueble={!expediente.inmueble}
                   expedienteId={id}
                   userRole={user?.rol}
-                  onPagoCompletado={fetchExpediente}
+                  onPagoCompletado={handlePagoCompletado}
                   hideIfNoAction
                 />
                 <EstudioSolicitanteCard
@@ -1252,7 +1281,13 @@ function ExpedienteDetalleContenido() {
                 3) lo que ya pasó, plegado (autorización, pago, visita, coarrendatario).
                 Las tarjetas se siguen ocultando solas si no aplican. Un miembro
                 con el perfil incompleto ve las tarjetas sin las acciones. */}
-            {user?.rol !== 'solicitante' && (
+            {user?.rol !== 'solicitante' && errorEtapa && !etapa && (
+              <ErrorLectura
+                texto="No pudimos leer en qué paso va este estudio."
+                onReintentar={fetchExpediente}
+              />
+            )}
+            {user?.rol !== 'solicitante' && !(errorEtapa && !etapa) && (
               <ResumenPorEtapa
                 etapa={etapa}
                 coarrendatarioVivo={coaVivo}
@@ -1373,6 +1408,7 @@ function ExpedienteDetalleContenido() {
                       reevaluacionSinCosto={expediente.reevaluacion_sin_costo === true}
                       // Un cambio de persona mueve el estado del estudio: encabezado, banner y tarjeta, coherentes.
                       onExpedienteCambio={fetchExpediente}
+                      onEvaluacionTerminada={handleAvanceDelEstudio}
                     />
                   ),
                   // §6.3: primero la autorización, después el cobro.
@@ -1387,6 +1423,7 @@ function ExpedienteDetalleContenido() {
                         solicitanteNombre={expediente.solicitante?.nombre}
                         solicitanteApellido={expediente.solicitante?.apellido}
                         onContactoActualizado={fetchExpediente}
+                        onEstadoCambio={handleAvanceDelEstudio}
                         soloLectura={!puedeActuar}
                         expedienteEstado={expediente.estado}
                       />
@@ -1400,7 +1437,7 @@ function ExpedienteDetalleContenido() {
                         sinInmueble={!expediente.inmueble}
                         expedienteId={id}
                         userRole={user?.rol}
-                        onPagoCompletado={fetchExpediente}
+                        onPagoCompletado={handlePagoCompletado}
                         solicitanteNombre={`${expediente.solicitante?.nombre ?? ''} ${expediente.solicitante?.apellido ?? ''}`.trim()}
                         solicitanteEmail={expediente.solicitante?.email}
                         solicitanteTelefono={expediente.solicitante?.telefono}
@@ -1423,7 +1460,7 @@ function ExpedienteDetalleContenido() {
                       userRol={user?.rol}
                       // La ponderación puede mover el expediente sola al completar el
                       // estudio del coarrendatario: se recarga.
-                      onEstudioCompletado={fetchExpediente}
+                      onEstudioCompletado={handleAvanceDelEstudio}
                       conCondicion={!!condicionCoa}
                       pideSegundoFirmante={esEsperaDePersona(etapa, !!condicionCoa)}
                       onSigueVivo={setCoaVivo}
@@ -1439,7 +1476,7 @@ function ExpedienteDetalleContenido() {
                         solicitanteId={expediente.solicitante?.id}
                         solicitanteTelefono={expediente.solicitante?.telefono}
                         onSolicitanteUpdated={fetchExpediente}
-                        onCitaRealizada={fetchExpediente}
+                        onCitaCambio={fetchExpediente}
                       />
                     </div>
                   ) : null,
@@ -1458,13 +1495,13 @@ function ExpedienteDetalleContenido() {
                 solicitanteId={expediente.solicitante?.id}
                 solicitanteTelefono={expediente.solicitante?.telefono}
                 onSolicitanteUpdated={fetchExpediente}
-                onCitaRealizada={fetchExpediente}
+                onCitaCambio={fetchExpediente}
               />
             </div>
             )}
 
             {/* Datos de consulta: al prospecto, a la vista; a quien gestiona, plegados al final. */}
-            <DatosPlegables plegar={user?.rol !== 'solicitante'}>
+            <DatosPlegables plegar={user?.rol !== 'solicitante'} persona={rotuloPersona}>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Sección Inmueble */}
               <div className="border border-gray-200 rounded-lg p-4 sm:p-5">
@@ -1542,7 +1579,7 @@ function ExpedienteDetalleContenido() {
               {/* Sección Solicitante */}
               <div className="border border-gray-200 rounded-lg p-4 sm:p-5">
                 <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">
-                  Solicitante
+                  {rotuloPersona}
                 </h3>
                 {expediente.solicitante ? (
                   <div className="space-y-3 text-sm">
@@ -1567,7 +1604,7 @@ function ExpedienteDetalleContenido() {
                       <InfoRow
                         label="Estudios"
                         value={`${solicitanteExpCount} de esta persona · ver todos`}
-                        href={`/expedientes?search=${encodeURIComponent(expediente.solicitante.numero_documento)}`}
+                        href={`/expedientes?estudio_filtro=todos&search=${encodeURIComponent(expediente.solicitante.numero_documento)}`}
                       />
                     )}
                     <InfoRow label="Correo" value={expediente.solicitante.email} />
@@ -1597,7 +1634,7 @@ function ExpedienteDetalleContenido() {
                     <InfoRow label="Habitará el inmueble" value={textoHabitara(expediente.solicitante.habitara_inmueble)} />
                   </div>
                 ) : (
-                  <p className="text-sm text-gray-500">Sin solicitante asociado</p>
+                  <p className="text-sm text-gray-500">{t('Sin solicitante asociado')}</p>
                 )}
               </div>
 
@@ -1675,7 +1712,7 @@ function ExpedienteDetalleContenido() {
                   reaperturaAbierta={!!expediente.reapertura_abierta}
                   onExpedienteCambio={fetchExpediente}
                   userRol={user?.rol}
-                  onEstudioCompletado={fetchExpediente}
+                  onEstudioCompletado={handleAvanceDelEstudio}
                   conCondicion={!!condicionCoa}
                   pideSegundoFirmante={esEsperaDePersona(etapa, !!condicionCoa)}
                 />
@@ -1721,6 +1758,7 @@ function ExpedienteDetalleContenido() {
         {activeTab === 'timeline' && (
           <div className="p-4 sm:p-6">
             <WhatsappMensajesSection expedienteId={id} />
+            <CorreoMensajesSection expedienteId={id} />
             <TimelineSection expedienteId={id} />
           </div>
         )}
@@ -1859,10 +1897,10 @@ function ExpedienteDetalleSkeleton() {
 }
 
 /** Inmueble, solicitante y datos del estudio: plegados para quien gestiona (revisión del Resumen, 23-oct). */
-function DatosPlegables({ plegar, children }: { plegar: boolean; children: ReactNode }) {
+function DatosPlegables({ plegar, persona, children }: { plegar: boolean; persona: string; children: ReactNode }) {
   if (!plegar) return <>{children}</>
   return (
-    <Plegable titulo="Datos del estudio" resumen="Inmueble · Solicitante · Notas">
+    <Plegable titulo="Datos del estudio" resumen={`Inmueble · ${persona} · Notas`}>
       <div className="p-4">{children}</div>
     </Plegable>
   )
@@ -1931,7 +1969,7 @@ function ExpedienteDetalleConVista() {
   }, [clave, pedido, id, pathname, router])
 
   // Sin modo (o no administrador): la página de siempre.
-  if (!pedido || (usuarioReal && !esAdmin)) return <ExpedienteDetalleContenido key="normal" />
+  if (!pedido || (usuarioReal && !esAdmin)) return <DetalleOResultado key="normal" />
   // Aún no se sabe quién es, o la activación no ha respondido: nada se lee sin la cabecera.
   if (!usuarioReal || !vista || vista.clave !== clave) return <ExpedienteDetalleSkeleton />
 
@@ -1948,8 +1986,43 @@ function ExpedienteDetalleConVista() {
   return (
     <VerComoContext.Provider value={contexto}>
       <VerComoBanner vista={contexto} />
-      <ExpedienteDetalleContenido key={`vista-${vista.rol}`} />
+      <DetalleOResultado key={`vista-${vista.rol}`} />
     </VerComoContext.Provider>
+  )
+}
+
+/**
+ * Adenda 7 §5: quien gestiona el estudio (inmobiliaria o propietario, también un administrador en «ver como») ve
+ * la pantalla de resultado en cuanto el estudio tiene uno. Antes del resultado, con la Adenda 7 apagada
+ * (`vigente: false`), si la API no responde o con `?vista=completa`, la página de siempre. Con la adenda vigente,
+ * esa página también nombra a las personas solo «Arrendatario» y «Segundo firmante» (§4.4, `VocabularioA7`).
+ */
+function DetalleOResultado() {
+  const id = useParams().id as string
+  const user = useUsuarioVista()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const completa = searchParams.get('vista') === 'completa'
+  const gestor = user?.rol === 'inmobiliaria' || user?.rol === 'propietario'
+  // Con `?vista=completa` también se pide: dice si rige la Adenda 7 (el vocabulario de §4.4). La página no lo espera.
+  const { resultado, cargando, recargando, recargar } = useResultadoEstudio(id, gestor)
+  const vocabularioA7 = gestor && resultado?.vigente === true
+
+  if (cargando && !completa) return <ExpedienteDetalleSkeleton />
+  if (gestor && !completa && resultado?.vigente && ESTADOS_CON_PANTALLA.includes(resultado.estado)) {
+    // «Ver el estudio completo» conserva el resto de la dirección (p. ej. «ver como»).
+    const params = new URLSearchParams(searchParams.toString())
+    params.set('vista', 'completa')
+    return (
+      <VocabularioA7Context.Provider value>
+        <PantallaResultado expedienteId={id} resultado={resultado} recargar={recargar} recargando={recargando} hrefCompleta={`${pathname}?${params.toString()}`} />
+      </VocabularioA7Context.Provider>
+    )
+  }
+  return (
+    <VocabularioA7Context.Provider value={vocabularioA7}>
+      <ExpedienteDetalleContenido alRecargar={gestor ? recargar : undefined} />
+    </VocabularioA7Context.Provider>
   )
 }
 

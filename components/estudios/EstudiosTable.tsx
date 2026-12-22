@@ -20,6 +20,7 @@ import {
   IconChevronRight,
   IconShield,
   IconExternalLink,
+  IconEye,
 } from '@/components/icons'
 import { cn, formatNumeroEstudio } from '@/lib/utils'
 import type { IEstudioListItem, IEstudioFilters, IEstudiosMeta } from '@/types/estudio'
@@ -105,8 +106,63 @@ function getCoarrendatarioDe(estudio: IEstudioListItem): string | null {
   return titular ? `Coarrendatario de ${titular}` : null
 }
 
+/** Cancelada sin resultado (p. ej. el coarrendatario que ya no se consultó): no se dice «Pendiente», no hay nada por esperar. */
+function canceladaSinResultado(estudio: IEstudioListItem): boolean {
+  return estudio.estado === 'cancelado' && estudio.resultado === 'pendiente'
+}
+
 function getExpedienteNumero(estudio: IEstudioListItem): string {
   return formatNumeroEstudio(estudio.expedientes?.numero) || '-'
+}
+
+const tipoTexto = (estudio: IEstudioListItem) => (estudio.tipo === 'con_coarrendatario' ? 'Coarrendatario' : 'Titular')
+const proveedorTexto = (estudio: IEstudioListItem) => PROVEEDOR_LABELS[estudio.proveedor] || estudio.proveedor
+
+function Resultado({ estudio }: { estudio: IEstudioListItem }) {
+  if (canceladaSinResultado(estudio)) return <span className="text-sm text-gray-500">Sin resultado</span>
+  return <Badge estado={estudio.resultado} label={estudio.resultado === 'condicionado' ? etiquetaCondicionado(estudio) : undefined} />
+}
+
+const TH = 'px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider'
+const BTN_TARJETA =
+  'inline-flex min-h-10 grow basis-36 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-sm font-medium transition-colors'
+
+/**
+ * La acción de la fila: el estudio completo (el modal solo muestra la evaluación y dejaba al analista sin a dónde
+ * seguir) o, sin estudio, el detalle de la evaluación (otro ícono: no lleva a otra página). El texto desde 64rem; más angosto, solo el ícono (con su nombre accesible).
+ */
+function AccionFila({ estudio, onVer }: { estudio: IEstudioListItem; onVer: () => void }) {
+  const clase =
+    'inline-flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-md px-2 text-xs font-medium text-primary-600 hover:bg-primary-50 hover:text-primary-700'
+  if (estudio.expediente_id) {
+    return (
+      <Link
+        href={`/expedientes/${estudio.expediente_id}`}
+        onClick={(e) => e.stopPropagation()}
+        aria-label={`Abrir estudio ${getExpedienteNumero(estudio)}`}
+        title="Abrir estudio"
+        className={clase}
+      >
+        <IconExternalLink size={14} />
+        <span className="hidden whitespace-nowrap @5xl:inline">Abrir estudio</span>
+      </Link>
+    )
+  }
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation()
+        onVer()
+      }}
+      aria-label={`Ver evaluación de ${getSolicitanteName(estudio)}`}
+      title="Ver evaluación"
+      className={clase}
+    >
+      <IconEye size={14} />
+      <span className="hidden whitespace-nowrap @5xl:inline">Ver evaluación</span>
+    </button>
+  )
 }
 
 // ============================================
@@ -182,21 +238,28 @@ export function EstudiosTable({
 
   return (
     <>
-      {/* Desktop table */}
-      <div className="hidden lg:block overflow-x-auto">
+      {/* Tabla desde 56rem de ancho de la vista (container query de la página), no de la ventana: con el menú
+          lateral abierto o con zoom, ocho columnas desde «lg» obligaban a correr la tabla de lado para llegar a la
+          fecha y a «Abrir estudio». Seis columnas: el tipo va con el número y el proveedor con la fecha. */}
+      <div className="hidden overflow-x-auto @4xl:block">
         <table className="w-full">
           <thead>
             <tr className="bg-gray-50 border-b border-gray-200">
-              <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                Solicitante
+              <th className={cn(TH, 'pl-4')}>Solicitante</th>
+              <th className={TH}>
+                <span className="flex items-center gap-2">
+                  Proveedor
+                  <span aria-hidden="true" className="text-gray-300">·</span>
+                  <SortableHeader
+                    column="created_at"
+                    label={SORTABLE_COLUMNS.created_at.label}
+                    currentSortBy={filters.sortBy}
+                    currentSortOrder={filters.sortOrder}
+                    onSort={onSort}
+                  />
+                </span>
               </th>
-              <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                Tipo
-              </th>
-              <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                Proveedor
-              </th>
-              <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              <th className={TH}>
                 <SortableHeader
                   column="estado"
                   label={SORTABLE_COLUMNS.estado.label}
@@ -205,7 +268,7 @@ export function EstudiosTable({
                   onSort={onSort}
                 />
               </th>
-              <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              <th className={TH}>
                 <SortableHeader
                   column="resultado"
                   label={SORTABLE_COLUMNS.resultado.label}
@@ -214,7 +277,7 @@ export function EstudiosTable({
                   onSort={onSort}
                 />
               </th>
-              <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider w-32">
+              <th className={cn(TH, 'w-36')}>
                 <SortableHeader
                   column="score"
                   label={SORTABLE_COLUMNS.score.label}
@@ -223,17 +286,8 @@ export function EstudiosTable({
                   onSort={onSort}
                 />
               </th>
-              <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                <SortableHeader
-                  column="created_at"
-                  label={SORTABLE_COLUMNS.created_at.label}
-                  currentSortBy={filters.sortBy}
-                  currentSortOrder={filters.sortOrder}
-                  onSort={onSort}
-                />
-              </th>
-              <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                Acciones
+              <th className={cn(TH, 'pr-4')}>
+                <span className="sr-only">Acciones</span>
               </th>
             </tr>
           </thead>
@@ -258,67 +312,39 @@ export function EstudiosTable({
                   loadingDetail && 'pointer-events-none opacity-60'
                 )}
               >
-                <td className="px-4 py-3">
-                  <div>
-                    <p className="text-sm font-medium text-gray-900 truncate max-w-50">
+                <td className="py-3 pl-4 pr-3">
+                  <div className="min-w-0">
+                    <p title={getSolicitanteName(estudio)} className="text-sm font-medium text-gray-900 truncate max-w-56">
                       {getSolicitanteName(estudio)}
                     </p>
                     {getCoarrendatarioDe(estudio) && (
-                      <p className="text-xs text-gray-500 truncate max-w-50">{getCoarrendatarioDe(estudio)}</p>
+                      <p title={getCoarrendatarioDe(estudio) ?? undefined} className="text-xs text-gray-500 truncate max-w-56">
+                        {getCoarrendatarioDe(estudio)}
+                      </p>
                     )}
-                    <p className="text-xs text-gray-500 font-mono">
-                      {getExpedienteNumero(estudio)}
+                    <p className="text-xs text-gray-500">
+                      <span className="whitespace-nowrap font-mono">{getExpedienteNumero(estudio)}</span>
+                      <span className="whitespace-nowrap"> · {tipoTexto(estudio)}</span>
                     </p>
                   </div>
                 </td>
-                <td className="px-4 py-3">
-                  <span className="text-sm text-gray-700">
-                    {estudio.tipo === 'con_coarrendatario' ? 'Coarrendatario' : 'Titular'}
-                  </span>
+                <td className="px-3 py-3">
+                  <p className="text-sm text-gray-700">{proveedorTexto(estudio)}</p>
+                  <p className="whitespace-nowrap text-xs text-gray-500">{formatDate(estudio.created_at)}</p>
                 </td>
-                <td className="px-4 py-3">
-                  <span className="text-sm text-gray-700">
-                    {PROVEEDOR_LABELS[estudio.proveedor] || estudio.proveedor}
-                  </span>
-                </td>
-                <td className="px-4 py-3">
+                <td className="px-3 py-3">
                   <Badge estado={estudio.estado} />
                 </td>
-                <td className="px-4 py-3">
-                  <Badge estado={estudio.resultado} label={estudio.resultado === 'condicionado' ? etiquetaCondicionado(estudio) : undefined} />
+                {/* Las insignias pueden ir en dos líneas: «En revisión o con segundo firmante» sin partirse volvía a
+                    correr la tabla de lado con el menú abierto. */}
+                <td className="px-3 py-3">
+                  <Resultado estudio={estudio} />
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-3 py-3">
                   <ScoreBar score={estudio.score} />
                 </td>
-                <td className="px-4 py-3">
-                  <span className="text-sm text-gray-500">
-                    {formatDate(estudio.created_at)}
-                  </span>
-                </td>
-                <td className="px-4 py-3">
-                  {/* Abrir el estudio completo: el modal solo muestra la
-                      evaluacion y dejaba al analista sin a donde seguir. */}
-                  {estudio.expediente_id ? (
-                    <Link
-                      href={`/expedientes/${estudio.expediente_id}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-primary-600 hover:text-primary-700"
-                    >
-                      <IconExternalLink size={14} />
-                      Abrir estudio
-                    </Link>
-                  ) : (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        handleRowClick(estudio.id)
-                      }}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-primary-600 hover:text-primary-700"
-                    >
-                      <IconExternalLink size={14} />
-                      Ver
-                    </button>
-                  )}
+                <td className="py-3 pl-3 pr-4 text-right">
+                  <AccionFila estudio={estudio} onVer={() => handleRowClick(estudio.id)} />
                 </td>
               </tr>
             ))}
@@ -326,43 +352,38 @@ export function EstudiosTable({
         </table>
       </div>
 
-      {/* Mobile cards */}
-      <div className="lg:hidden space-y-3">
+      {/* Debajo de 56rem, una tarjeta por evaluación (de a dos desde 42rem). La tarjeta se abre con el mouse; con
+          teclado y lector de pantalla, sus dos botones: antes la tarjeta entera era un botón y no dejaba llegar al
+          estudio (no tenía «Abrir estudio»). */}
+      <ul className="grid gap-3 @2xl:grid-cols-2 @4xl:hidden">
         {estudios.map((estudio) => (
-          <div
+          <li
             key={estudio.id}
             onClick={() => handleRowClick(estudio.id)}
-            // La vista angosta (y el zoom de 150 %) usa estas tarjetas: sin foco
-            // ni teclado, la lista no se abría sin mouse.
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.target !== e.currentTarget) return
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                e.currentTarget.click()
-              }
-            }}
-            className="bg-white border border-gray-200 rounded-lg p-4 cursor-pointer hover:border-primary-300 hover:shadow-sm transition-all"
+            className={cn(
+              'flex cursor-pointer flex-col rounded-lg border border-gray-200 bg-white p-4 transition-all hover:border-primary-300 hover:shadow-sm',
+              loadingDetail && 'pointer-events-none opacity-60'
+            )}
           >
             {/* Header */}
-            <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="mb-3 flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-sm font-medium text-gray-900 break-words">{getSolicitanteName(estudio)}</p>
                 {getCoarrendatarioDe(estudio) && <p className="text-xs text-gray-500">{getCoarrendatarioDe(estudio)}</p>}
               </div>
-              <Badge estado={estudio.estado} />
+              <span className="shrink-0 whitespace-nowrap">
+                <Badge estado={estudio.estado} />
+              </span>
             </div>
 
             {/* Info row */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2 text-xs text-gray-500">
+            <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
               <span className="font-mono">{getExpedienteNumero(estudio)}</span>
-              <span>{PROVEEDOR_LABELS[estudio.proveedor] || estudio.proveedor}</span>
-              <span>{estudio.tipo === 'con_coarrendatario' ? 'Coarrendatario' : 'Titular'}</span>
+              <span>{proveedorTexto(estudio)}</span>
+              <span>{tipoTexto(estudio)}</span>
             </div>
 
             {/* Score bar */}
-            {/* Sin burbuja: la tarjeta entera es un botón y no admite otro adentro. */}
             {estudio.score != null && (
               <div className="mb-3">
                 <p className="mb-1 text-xs text-gray-500">Puntaje de la central</p>
@@ -371,15 +392,37 @@ export function EstudiosTable({
             )}
 
             {/* Footer */}
-            <div className="flex items-center justify-between pt-3 border-t border-gray-100">
-              <Badge estado={estudio.resultado} label={estudio.resultado === 'condicionado' ? etiquetaCondicionado(estudio) : undefined} />
-              <span className="text-xs text-gray-500">
-                {formatDate(estudio.created_at)}
-              </span>
+            <div className="mt-auto flex items-center justify-between gap-2 border-t border-gray-100 pt-3">
+              <Resultado estudio={estudio} />
+              <span className="whitespace-nowrap text-xs text-gray-500">{formatDate(estudio.created_at)}</span>
             </div>
-          </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  handleRowClick(estudio.id)
+                }}
+                aria-label={`Ver evaluación de ${getSolicitanteName(estudio)}`}
+                className={cn(BTN_TARJETA, 'border-gray-200 text-gray-700 hover:bg-gray-50')}
+              >
+                Ver evaluación
+              </button>
+              {estudio.expediente_id && (
+                <Link
+                  href={`/expedientes/${estudio.expediente_id}`}
+                  onClick={(e) => e.stopPropagation()}
+                  aria-label={`Abrir estudio ${getExpedienteNumero(estudio)}`}
+                  className={cn(BTN_TARJETA, 'border-primary-200 text-primary-700 hover:bg-primary-50')}
+                >
+                  <IconExternalLink size={14} />
+                  Abrir estudio
+                </Link>
+              )}
+            </div>
+          </li>
         ))}
-      </div>
+      </ul>
 
       {/* Qué es el puntaje, a la vista y una sola vez (fuera del overflow de la tabla). */}
       {estudios.some((e) => e.score != null) && <p className="pt-3 text-xs text-gray-500">{AYUDA_SCORE}</p>}
@@ -395,7 +438,8 @@ export function EstudiosTable({
             <select
               value={filters.limit}
               onChange={(e) => onLimitChange(Number(e.target.value))}
-              className="px-2 py-1 border border-gray-200 rounded text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+              aria-label="Evaluaciones por página"
+              className="min-h-10 px-2 py-1 border border-gray-200 rounded text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
             >
               {ITEMS_PER_PAGE_OPTIONS.map((option) => (
                 <option key={option} value={option}>

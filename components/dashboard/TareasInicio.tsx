@@ -19,6 +19,7 @@ import {
   IconAlertTriangle,
   IconBuilding2,
   IconCalendar,
+  IconCamera,
   IconCheckCircle,
   IconChevronDown,
   IconChevronRight,
@@ -51,6 +52,7 @@ const ICONO: Record<ClaveTarea, ComponentType<IconProps>> = {
   requieren_accion_otros: IconClipboardList,
   esperando_autorizacion: IconUserCheck,
   aprobados_en_verificacion: IconShield,
+  inventarios_vencidos: IconCamera,
 }
 
 const esSegundo = (e: IExpediente) => ETAPAS_SEGUNDO_FIRMANTE_EN_CURSO.includes(e.traba_contrato?.codigo as never)
@@ -131,7 +133,8 @@ export function TareasInicio() {
           <div className="text-sm">
             <p className="font-semibold text-gray-900">{puedeEditar ? 'No tiene pendientes' : 'No hay pendientes'}</p>
             <p className="mt-0.5 text-gray-600">
-              Cuando una visita, un estudio o un contrato necesite algo, aparecerá aquí.
+              Cuando una visita, un estudio o un contrato necesite algo, o un inventario tenga una tarea vencida,
+              aparecerá aquí.
             </p>
           </div>
         </div>
@@ -192,6 +195,7 @@ function filasDe(clave: ClaveTarea, d: AccionesPendientes, puedeEditar: boolean)
       // Solo con el total exacto: la muestra es de los que no están en otro grupo.
       return (d.acciones?.otros_muestra ?? []).map((e) => <EstudioPendienteRow key={e.id} estudio={e} />)
     case 'esperando_autorizacion':
+    case 'inventarios_vencidos':
       return []
   }
 }

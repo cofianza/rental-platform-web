@@ -1,6 +1,10 @@
 /**
  * Componentes de Inmuebles - HP-174, HP-180
  * Barrel export
+ *
+ * OJO: no importar de aquí desde una página. Quien importa un solo componente
+ * de este barril se lleva todos (la vista del listado incluida). Importe del
+ * archivo del componente ('@/components/inmuebles/InmuebleForm').
  */
 
 // Listado

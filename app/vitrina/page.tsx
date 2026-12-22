@@ -9,10 +9,10 @@
 
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
-import { PropertyGrid } from '@/components/vitrina/PropertyGrid'
+import { PropertyGrid, PropertyGridSkeleton } from '@/components/vitrina/PropertyGrid'
 import { PublicNavbar } from '@/components/vitrina/PublicNavbar'
 import { PublicFooter } from '@/components/vitrina/PublicFooter'
-import { SkeletonCards } from '@/components/ui/Skeleton'
+import { leerVitrinaInicial } from '@/lib/vitrinaInicial'
 
 export const metadata: Metadata = {
   title: 'Vitrina de inmuebles — Cofianza',
@@ -20,7 +20,9 @@ export const metadata: Metadata = {
     'Explore apartamentos, casas y oficinas disponibles para arrendar con respaldo de Cofianza — sin codeudor, 100% digital.',
 }
 
-export default function VitrinaPage() {
+export default async function VitrinaPage() {
+  // La primera página y los filtros llegan con la página (recordados 20 s), no después del JavaScript.
+  const inicial = await leerVitrinaInicial()
   return (
     // font-display: la misma letra (Outfit) de la portada, de donde llega el visitante.
     <div className="min-h-screen bg-white flex flex-col font-display">
@@ -55,11 +57,15 @@ export default function VitrinaPage() {
               <div className="space-y-6">
                 <div className="relative z-10 -mt-12 h-[7.5rem] rounded-2xl border border-gray-200 bg-white shadow-[0_18px_40px_-20px_rgba(2,44,34,0.35)] md:-mt-14 lg:h-[7.75rem]" aria-hidden />
                 <div className="h-10" aria-hidden />
-                <SkeletonCards cantidad={6} etiqueta="Cargando inmuebles…" />
+                {/* Las mismas tarjetas que pinta PropertyGrid en su primera carga. */}
+                <div role="status" aria-live="polite">
+                  <span className="sr-only">Cargando inmuebles…</span>
+                  <PropertyGridSkeleton />
+                </div>
               </div>
             }
           >
-            <PropertyGrid />
+            <PropertyGrid inicial={inicial} />
           </Suspense>
         </div>
       </main>

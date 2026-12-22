@@ -52,6 +52,7 @@ import type { IFirmantesPreview } from '@/types/firma'
 import type { Bloqueo } from '@/types/contratoV3'
 import type { ITrabaContrato } from '@/types/expediente'
 import { SkeletonTable } from '@/components/ui/Skeleton'
+import { useTextoA7 } from '@/components/expedientes/VocabularioA7'
 
 const TERMINAL_STATES: EstadoContrato[] = ['finalizado', 'cancelado']
 
@@ -120,6 +121,7 @@ export function ContratosSection({
   traba,
   salidasCanon,
 }: ContratosSectionProps) {
+  const vocab = useTextoA7()
   const { user } = useAuth()
   // Con «ver como», el rol simulado: el proveedor de firma y su costo son de Cofianza.
   const interno = esRolInterno(useUsuarioVista()?.rol)
@@ -556,7 +558,7 @@ export function ContratosSection({
                 cómo continuar.
               </>
             )
-        : 'El contrato se podrá crear cuando el coarrendatario termine su evaluación y el estudio quede aprobado.'
+        : vocab('El contrato se podrá crear cuando el coarrendatario termine su evaluación y el estudio quede aprobado.')
       : 'El contrato se podrá generar cuando el estudio del arrendatario esté aprobado.'
     : sinInmueble
       ? 'El estudio está aprobado sin propiedad. Vincule el inmueble antes de generar el contrato.'

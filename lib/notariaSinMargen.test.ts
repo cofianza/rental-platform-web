@@ -27,9 +27,10 @@ test('ampliación del 30-nov-2026: el motivo vale con el cotejo aprobado o sin h
   assert.doesNotMatch(MOTIVO_SIN_MARGEN, /cotejo|aprobad/i)
 })
 
-test('no repite el motivo del cotejo no completado ni promete quién paga la notaría', () => {
+test('no repite el motivo del cotejo no completado y dice que la notaría la paga el arrendatario (Gerencia, 10-dic)', () => {
   const t = `${MOTIVO_SIN_MARGEN} ${pasosNotariaSinMargen('x')} ${textoCotejoYaNoHaceFalta(1)} ${textoCotejoYaNoHaceFalta(2)}`
-  assert.doesNotMatch(t, /no completó|a costo|a su costo|paga/i)
+  assert.doesNotMatch(t, /no completó/i)
+  assert.match(MOTIVO_SIN_MARGEN, /a costo del arrendatario/)
 })
 
 test('quien solo consulta no recibe instrucciones de hacer: lo hace la inmobiliaria', () => {

@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   images: {
+    // Las fotos se sirven tal cual desde Supabase, sin pasar por el optimizador de Vercel: con el cupo del plan agotado
+    // respondía 402 (OPTIMIZED_IMAGE_REQUEST_PAYMENT_REQUIRED) y las fotos no cargaban (16-dic). Ya se comprimen al
+    // subirlas (promedio ~94 KB).
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: 'https',
@@ -26,6 +30,12 @@ const nextConfig: NextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
         ],
+      },
+      {
+        // Captura del inventario sin conexión: el navegador revisa el service worker en cada visita (si no, una versión
+        // vieja podría seguir sirviendo la página guardada).
+        source: '/sw-inventario.js',
+        headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }],
       },
     ]
   },

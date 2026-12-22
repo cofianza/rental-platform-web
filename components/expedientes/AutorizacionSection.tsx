@@ -15,6 +15,7 @@ import { PhoneInput } from '@/components/ui/PhoneInput'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ContactoCofianzaInline } from '@/components/expedientes/ContactoCofianzaInline'
 import { autorizacionService } from '@/services/autorizacionService'
+import { ApiClientError } from '@/lib/api'
 import { pagoEstudioService } from '@/services/pagoEstudioService'
 import type { IAutorizacion, IRevocarInput } from '@/types/autorizacion'
 import { usePermissions } from '@/hooks/usePermissions'
@@ -26,9 +27,12 @@ import { EVENTO_BLOQUEOS } from '@/components/expedientes/BloqueosPendientesBann
 import { useRefrescoExpediente } from '@/components/expedientes/ExpedienteRefresco'
 import { fechaCompleta } from '@/lib/constants'
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton'
+import { SugerenciaCorreo } from '@/components/ui/SugerenciaCorreo'
 import { VerBiometria } from '@/components/expedientes/VerBiometria'
 import { esTextoV3 } from '@/lib/autorizacionV3'
+import { celularVacio, problemaCelularCorregido } from '@/lib/telefono'
 import { documentoAlCambiarTipo, documentoAlEscribir, tecladoDocumento } from '@/lib/documentoIdentidad'
+import { useTextoA7 } from '@/components/expedientes/VocabularioA7'
 
 interface AutorizacionSectionProps {
   expedienteId: string
@@ -47,6 +51,8 @@ interface AutorizacionSectionProps {
   solicitanteApellido?: string | null
   /** Refresca el expediente padre cuando el contacto del solicitante cambió. */
   onContactoActualizado?: () => void
+  /** La autorización cambió (se envió, o la persona firmó mientras se esperaba): la página recarga «Qué sigue». */
+  onEstadoCambio?: () => void
   /** Gerencia o miembro solo lectura: ve el estado pero no envía ni corrige. */
   soloLectura?: boolean
   /** Estudio cerrado o rechazado: sin acciones. */
@@ -96,10 +102,12 @@ export function AutorizacionSection({
   solicitanteDocumento,
   solicitanteTipoDocumento,
   onContactoActualizado,
+  onEstadoCambio,
   soloLectura: soloLecturaProp = false,
   expedienteEstado,
 }: AutorizacionSectionProps) {
   // Con el estudio cerrado o rechazado no se reenvía ni se corrige (la API lo rechaza).
+  const vocab = useTextoA7()
   const soloLectura = soloLecturaProp || expedienteEstado === 'cerrado' || expedienteEstado === 'rechazado'
   // Refresco en sitio cuando el detalle del estudio recarga.
   const version = useRefrescoExpediente()
@@ -115,6 +123,7 @@ export function AutorizacionSection({
   // Reenviar con el enlace vivo lo vence y gasta un reenvío: se confirma.
   const [confirmReenvio, setConfirmReenvio] = useState(false)
   const [errCorreo, setErrCorreo] = useState('')
+  const [errTel, setErrTel] = useState('')
   const [errDoc, setErrDoc] = useState('')
   // Revocar = registrar la solicitud que el TITULAR le hizo a Cofianza. Solo
   // Cofianza (admin/operador); el gestor no revoca por él: cancela el estudio.
@@ -146,7 +155,7 @@ export function AutorizacionSection({
   const [tipoDocEdit, setTipoDocEdit] = useState('cc')
   const [numDocEdit, setNumDocEdit] = useState('')
 
-  const fetchStatus = useCallback(async () => {
+  const fetchStatus = useCallback(async (): Promise<IAutorizacion | null | undefined> => {
     try {
       const data = await autorizacionService.getStatus(expedienteId)
       setAutorizacion(data)
@@ -155,9 +164,11 @@ export function AutorizacionSection({
       const paga = pago?.paga
       setFaltaPagoGestor(!!pago && paga === 'gestor' && (pago.estado === 'pendiente' || pago.estado === 'fallido'))
       setErrorCarga(false)
+      return data
     } catch {
       // Con un estado ya cargado (polling) se sigue mostrando el último.
       setErrorCarga(true)
+      return undefined
     } finally {
       setLoading(false)
     }
@@ -179,11 +190,14 @@ export function AutorizacionSection({
   useEffect(() => {
     if (autorizacion?.estado !== 'pendiente') return
     if (tokenExpiracion && new Date(tokenExpiracion).getTime() < Date.now()) return
-    const id = setInterval(() => {
-      if (!document.hidden) void fetchStatus()
+    const id = setInterval(async () => {
+      if (document.hidden) return
+      const fresca = await fetchStatus()
+      // Firmó (o venció): la página recarga «Qué sigue» y las demás tarjetas. undefined = no se pudo leer.
+      if (fresca !== undefined && fresca?.estado !== 'pendiente') onEstadoCambio?.()
     }, 12000)
     return () => clearInterval(id)
-  }, [autorizacion?.estado, tokenExpiracion, fetchStatus])
+  }, [autorizacion?.estado, tokenExpiracion, fetchStatus, onEstadoCambio])
 
   const handleEnviarEnlace = async () => {
     // Overrides de contacto (solo si el gestor está corrigiendo y difieren).
@@ -195,12 +209,15 @@ export function AutorizacionSection({
         document.getElementById('autorizacion-section-correo')?.focus()
         return
       }
-      const telDigits = telEdit.replace(/\D/g, '').replace(/^57/, '')
+      const problemaTel = problemaCelularCorregido(telEdit, solicitanteTelefono)
+      if (problemaTel) {
+        setErrTel(problemaTel)
+        document.getElementById('autorizacion-section-tel')?.focus()
+        return
+      }
       contacto = {
         ...(emailNuevo !== (solicitanteEmail ?? '').toLowerCase() ? { email: emailNuevo } : {}),
-        ...(telDigits.length >= 7 && telEdit !== (solicitanteTelefono ?? '')
-          ? { telefono: telEdit }
-          : {}),
+        ...(!celularVacio(telEdit) && telEdit !== (solicitanteTelefono ?? '') ? { telefono: telEdit } : {}),
       }
       if (!contacto.email && !contacto.telefono) contacto = undefined
     }
@@ -223,10 +240,17 @@ export function AutorizacionSection({
       if (contacto) {
         setEditContacto(false)
         onContactoActualizado?.()
+      } else {
+        onEstadoCambio?.()
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Error al enviar enlace'
       toast.error(msg)
+      // Otro reenvío pudo gastar el último mientras tanto: traer los reenvíos que quedan y el contacto ya guardado.
+      if (err instanceof ApiClientError && err.code === 'MAX_REENVIOS_ENLACE') {
+        void fetchStatus()
+        if (contacto) onContactoActualizado?.()
+      }
     } finally {
       setSending(false)
     }
@@ -319,21 +343,30 @@ export function AutorizacionSection({
                 className={`w-full px-3 py-2 border rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-50 ${errCorreo ? 'border-red-300' : 'border-gray-300'}`}
               />
               {errCorreo && <p id="autorizacion-section-correo-error" className="mt-1 text-xs text-red-600">{errCorreo}</p>}
+              <SugerenciaCorreo correo={emailEdit} onUsar={(v) => { setEmailEdit(v); setErrCorreo('') }} disabled={sending} />
             </div>
-            <PhoneInput
-              label="WhatsApp (opcional)"
-              value={telEdit}
-              onChange={setTelEdit}
-              placeholder="300 123 4567"
-            />
+            <div>
+              <PhoneInput
+                id="autorizacion-section-tel"
+                label="WhatsApp (opcional)"
+                value={telEdit}
+                onChange={(v) => { setTelEdit(v); setErrTel('') }}
+                error={errTel}
+                disabled={sending}
+                placeholder="300 123 4567"
+              />
+              {!!solicitanteTelefono && celularVacio(telEdit) && (
+                <p className="mt-1 text-xs text-gray-600">Si lo deja vacío, sigue el WhatsApp registrado.</p>
+              )}
+            </div>
           </div>
           <div className="flex items-center justify-between gap-2">
             <p className="text-[11px] text-gray-500">
-              Al enviar, el contacto corregido se guarda también en los datos del solicitante.
+              {vocab('Al enviar, el contacto corregido se guarda también en los datos del solicitante.')}
             </p>
             <button
               type="button"
-              onClick={() => { setEditContacto(false); setErrCorreo('') }}
+              onClick={() => { setEditContacto(false); setErrCorreo(''); setErrTel('') }}
               className="text-xs font-medium text-gray-500 hover:text-gray-700"
             >
               Cancelar corrección
@@ -614,7 +647,7 @@ export function AutorizacionSection({
             </p>
             <p className="text-xs text-amber-700">
               Reportado el {formatDate(perfil.identidad_reporte_en)}. El enlace se detuvo y no se consultó
-              ninguna central de riesgo. Corrija los datos del solicitante y envíe un enlace nuevo.
+              ninguna central de riesgo. Corrija los datos {vocab('del solicitante')} y envíe un enlace nuevo.
             </p>
             {perfil.identidad_reporte_detalle && (
               <p className="text-xs italic text-amber-700">«{perfil.identidad_reporte_detalle}»</p>

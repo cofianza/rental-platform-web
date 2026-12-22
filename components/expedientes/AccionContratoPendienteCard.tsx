@@ -44,6 +44,8 @@ import { usePuedeEditar } from '@/hooks/usePuedeEditar'
 import { useUsuarioVista } from '@/components/expedientes/VerComo'
 import type { Bloqueo } from '@/types/contratoV3'
 import { Button, buttonClasses } from '@/components/ui/Button'
+import { ErrorLectura } from '@/components/ui/ErrorLectura'
+import { esFallaDeLectura } from '@/lib/erroresApi'
 import { TarjetaSiguientePaso } from './TarjetaSiguientePaso'
 import { IconAlertTriangle, IconArrowRight, IconBuilding2, IconFileText } from '@/components/icons'
 import type { IContrato } from '@/types/contrato'
@@ -86,6 +88,9 @@ export function AccionContratoPendienteCard({
   // Contrato vivo más reciente (null = ninguno). Antes bastaba un booleano; V3
   // necesita saber si es su borrador para ofrecer "Continuar".
   const [activo, setActivo] = useState<IContrato | null>(null)
+  // Si nunca se pudieron leer los contratos, no se ofrece crear otro; con una lectura previa queda la última.
+  const [leido, setLeido] = useState(false)
+  const [errorCarga, setErrorCarga] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   // Lo que impide crear el contrato (frenosDelContrato): la evaluación que solo se resuelve evaluando de
   // nuevo (el mismo veredicto del API: no se recalcula aquí la vigencia, que es calibrable), el canon por
@@ -109,14 +114,18 @@ export function AccionContratoPendienteCard({
   const fetchContratos = useCallback(async () => {
     try {
       const [res, estadoV3] = await Promise.all([
-        contratoService.getContratosForExpediente(expedienteId, { page: 1, limit: 1 }),
+        // Los mismos parámetros que ContratoEstadoCard y EstudioEstadoCard: comparten la petición.
+        contratoService.getContratosForExpediente(expedienteId, { limit: 20 }),
         // Solo aprobado: en otro estado el asistente no tiene nada que decir aquí.
         puedeCrearV3 && expedienteEstado === 'aprobado'
           ? contratoV3Service.obtener(expedienteId).catch(() => null)
           : null,
       ])
-      const activos = (res.data || []).filter((c) => c.estado !== 'cancelado')
+      // Como antes (se pedía solo el más reciente): cuenta el último contrato, si no está cancelado.
+      const activos = (res.data || []).slice(0, 1).filter((c) => c.estado !== 'cancelado')
       setActivo(activos[0] ?? null)
+      setLeido(true)
+      setErrorCarga(false)
       setBloqueosV3(estadoV3?.bloqueos ?? [])
       const b = estadoV3?.bloqueos.find((x) => x.codigo === 'INMUEBLE_ARRENDADO')
       setArrendado(
@@ -128,8 +137,8 @@ export function AccionContratoPendienteCard({
             }
           : null,
       )
-    } catch {
-      setActivo(null)
+    } catch (err) {
+      setErrorCarga(esFallaDeLectura(err))
     } finally {
       setLoading(false)
     }
@@ -148,7 +157,7 @@ export function AccionContratoPendienteCard({
   // I1: la API dice si el contrato de propietarios rechazaría este estudio (y por qué).
   const contratoAnteriorBloqueado = useSegundoFirmanteContrato(
     expedienteId,
-    !!puedeGenerar && expedienteEstado === 'aprobado' && !loading && !activo,
+    !!puedeGenerar && expedienteEstado === 'aprobado' && !loading && !activo && !(errorCarga && !leido),
     version,
   )
 
@@ -160,6 +169,9 @@ export function AccionContratoPendienteCard({
   // En 'condicionado' se muestra AprobarCondicionadoCard, no este card.
   if (loading) return null
   if (expedienteEstado !== 'aprobado') return null
+  if (errorCarga && !leido) {
+    return <ErrorLectura texto="No pudimos comprobar si este estudio ya tiene contrato." onReintentar={fetchContratos} />
+  }
 
   // El borrador V3 no oculta el card: es la puerta para retomarlo.
   const borradorV3 = contratosV3 && activo?.destinacion && activo.estado === 'borrador' ? activo : null

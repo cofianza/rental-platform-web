@@ -26,12 +26,17 @@ const INMUEBLE_MESSAGES = {
   CREATE_ERROR: 'Error al crear el inmueble',
   UPDATE_SUCCESS: 'Inmueble actualizado exitosamente',
   UPDATE_ERROR: 'Error al actualizar el inmueble',
-  DELETE_SUCCESS: 'Inmueble eliminado exitosamente',
-  DELETE_ERROR: 'Error al eliminar el inmueble',
+  DELETE_SUCCESS: 'Inmueble desactivado',
+  DELETE_ERROR: 'No se pudo desactivar el inmueble',
   UPLOAD_ERROR: 'Error al subir la imagen',
 }
 
-export function useInmuebles() {
+export function useInmuebles({
+  sinOpcionesFiltro = false,
+}: {
+  /** La vista no pinta los filtros de ciudad y demás (Propiedades de la inmobiliaria): no se piden sus opciones. */
+  sinOpcionesFiltro?: boolean
+} = {}) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -193,9 +198,11 @@ export function useInmuebles() {
       clearTimeout(debounceRef.current)
     }
 
+    // «Primera» es la primera que sale: si los filtros de la URL llegan al montar, la limpieza cancela el
+    // temporizador anterior y la carga con esos filtros tampoco espera.
     const espera = primeraCargaRef.current ? 0 : DEBOUNCE_DELAY
-    primeraCargaRef.current = false
     debounceRef.current = setTimeout(() => {
+      primeraCargaRef.current = false
       fetchInmuebles()
       updateUrl(filters)
     }, espera)
@@ -211,8 +218,9 @@ export function useInmuebles() {
    * Cargar opciones de filtros al montar
    */
   useEffect(() => {
+    if (sinOpcionesFiltro) return
     fetchFilterOptions()
-  }, [fetchFilterOptions])
+  }, [fetchFilterOptions, sinOpcionesFiltro])
 
   /**
    * Actualiza filtros (con reset de página si no es cambio de página)
@@ -254,8 +262,8 @@ export function useInmuebles() {
         toast.success(INMUEBLE_MESSAGES.DELETE_SUCCESS)
         return true
       } catch (err) {
+        // Solo el aviso: con setError la lista se cambiaba por la pantalla de error de carga.
         const message = err instanceof Error ? err.message : INMUEBLE_MESSAGES.DELETE_ERROR
-        setError(message)
         toast.error(message)
         return false
       } finally {

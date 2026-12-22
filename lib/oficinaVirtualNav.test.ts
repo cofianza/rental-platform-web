@@ -1,7 +1,7 @@
 /** Reporte de la Oficina Virtual (25-nov), punto 9: cinco secciones y las rutas de siempre (node:test). */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { SECCIONES_OFICINA, seccionActiva, subseccionActiva } from './oficinaVirtualNav'
+import { SECCIONES_OFICINA, seccionActiva, subseccionActiva, subseccionesVisibles } from './oficinaVirtualNav'
 import { RUTA_CUPOS } from './constants'
 
 const donde = (pathname: string) => {
@@ -23,6 +23,7 @@ test('cada ruta que ya existía queda en su sección (los enlaces de correos y W
   assert.deepEqual(donde('/interesados'), ['Inmuebles', 'Interesados'])
   assert.deepEqual(donde('/citas'), ['Inmuebles', 'Visitas'])
   assert.deepEqual(donde('/disponibilidad'), ['Inmuebles', 'Horarios de visita'])
+  assert.deepEqual(donde('/inventarios'), ['Inmuebles', 'Inventarios'])
   assert.deepEqual(donde('/estudios'), ['Estudios', null])
   assert.deepEqual(donde('/expedientes/00000000-0000-4000-8000-000000000001'), ['Estudios', null])
   assert.deepEqual(donde('/contratos'), ['Contratos', 'Contratos'])
@@ -44,4 +45,18 @@ test('lo del menú de la cuenta no enciende ninguna pestaña', () => {
 test('una ruta que solo empieza igual no cuenta', () => {
   assert.equal(seccionActiva('/citasx'), null)
   assert.equal(seccionActiva('/configuracion/creditos-estudios-viejo'), null)
+})
+
+test('«Inventarios» solo se muestra a la inmobiliaria con el módulo encendido (piloto); mientras se sabe, no', () => {
+  const inmuebles = SECCIONES_OFICINA.find((s) => s.clave === 'inmuebles')!
+  const etiquetas = (inventarios: boolean | null) => subseccionesVisibles(inmuebles, { inventarios }).map((x) => x.label)
+  assert.deepEqual(etiquetas(true), ['Propiedades y vitrina', 'Interesados', 'Visitas', 'Horarios de visita', 'Inventarios'])
+  const sinInventarios = ['Propiedades y vitrina', 'Interesados', 'Visitas', 'Horarios de visita']
+  assert.deepEqual(etiquetas(false), sinInventarios)
+  assert.deepEqual(etiquetas(null), sinInventarios)
+  // Las demás secciones no cambian.
+  const contratos = SECCIONES_OFICINA.find((s) => s.clave === 'contratos')!
+  assert.deepEqual(subseccionesVisibles(contratos, { inventarios: false }), contratos.subsecciones)
+  const inicio = SECCIONES_OFICINA.find((s) => s.clave === 'inicio')!
+  assert.deepEqual(subseccionesVisibles(inicio, { inventarios: true }), [])
 })

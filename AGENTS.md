@@ -12,8 +12,24 @@ This is the **web frontend** of Cofianza 2.0, a rental-guarantee platform for Co
 - `npm run build` — production build
 - `npm run start` — run production build
 - `npm run lint` — ESLint over the project (no `lint:fix` script — pass `-- --fix`)
+- `npm run typecheck` — `tsc --noEmit`
+- `npm test` — unit tests of the pure rules in `lib/*.test.ts` (Node test runner through `tsx`, ~3 s; CI runs them)
 
-There is **no `typecheck` script and no test runner** in the web app. `tsc --noEmit` will run via `next build`'s type-checking; if you need standalone type-checking run `npx tsc --noEmit`.
+There are no component or browser tests: a rule worth testing goes in a pure function in `lib/` with its `*.test.ts`. The files in `docs/` describe the original design; when they differ from the code or from this file, they are out of date.
+
+## Reglas por tema (léalas ANTES de tocar ese código)
+
+Viven en `.claude/rules/`. Claude Code carga sola la que corresponde al abrir con Read, Edit o Write un archivo de su ruta; si usa otro agente, o leyó el archivo con `cat` o `grep`, ábrala usted.
+
+| Si toca | Lea | Trata de |
+|---|---|---|
+| `app/(dashboard)/expedientes/**`, `app/(dashboard)/estudios/**`, `components/expedientes/resultado/**`… | [resultado-y-lista-de-estudios](.claude/rules/resultado-y-lista-de-estudios.md) | Qué lista o detalle se muestra, de dónde salen los textos y a dónde lleva «Qué hacer» |
+| `lib/verPanel.ts`, `lib/api.ts`, `services/authService.ts`… | [ver-panel](.claude/rules/ver-panel.md) | La sesión sigue siendo del administrador; toda escritura se corta |
+| `app/(auth)/**`, `services/authService.ts` | [enlace-magico](.claude/rules/enlace-magico.md) | La sesión se adopta solo cuando la persona confirma la cuenta |
+| `components/layout/NotificationBell.tsx`, `components/notificaciones/**`, `lib/notificaciones*.ts`… | [notificaciones](.claude/rules/notificaciones.md) | Agrupación, íconos por tipo y contador |
+| `components/expedientes/MarcaPrueba.tsx`, `lib/marcaPrueba.ts`, `lib/filtrosExpedientes.ts` | [estudios-de-prueba](.claude/rules/estudios-de-prueba.md) | Quién los marca, quién los ve y qué cifras los excluyen |
+
+**Dónde se escribe una regla nueva:** en el archivo de su tema (o en uno nuevo con su `paths:` y su fila aquí). Escriba la regla vigente, no su historia: esa va en el PR. Aquí solo va lo que aplica a cualquier cambio de la web.
 
 ## Architecture
 
@@ -27,9 +43,9 @@ Plus top-level public pages: landing [page.tsx](app/page.tsx), `/vitrina`, `/inm
 **Shells per role** ([components/layout/DashboardShell.tsx](components/layout/DashboardShell.tsx)): `inmobiliaria` → `OficinaVirtualShell` (top bar + section tabs), `propietario` → `PropietarioShell` (its own sidebar), everyone else → classic `Sidebar` + `Header`. The agency's **Oficina Virtual** has five sections (Oficina Virtual report of 25-nov, point 9), defined in [lib/oficinaVirtualNav.ts](lib/oficinaVirtualNav.ts) and drawn by `OficinaVirtualNav`: Inicio (`/dashboard`), Inmuebles (`/inmuebles`, `/interesados`, `/citas`, `/disponibilidad`), Estudios (`/estudios`, `/expedientes`), Contratos (`/contratos`, `/moras`) and Pagos (`/facturacion`, and the study credits at `RUTA_CUPOS` = `/configuracion/creditos-estudios` — the only place credits are managed; Estudios shows just the balance with a link). Sections with several screens get a second row of sub-tabs. Analítica (`/reportes`) and Configuración live in the account menu. **No route moved**: emails, WhatsApp and notifications link to these paths (and the payment gateway returns to `RUTA_CUPOS`), so keep them or add a redirect. Inicio is a task list (`TareasInicio`, one line per group from `GET /oficina-virtual/conteos` `acciones`, each estudio once) followed by the «Su Oficina Virtual» strip, which appears only there. Service notices (`AvisosServicioBanner`) are one line with «Ver más»; closing one is stored in the person's account (`POST /avisos-servicio/:id/cerrar`), with a per-person `localStorage` fallback; public pages keep the browser-only close.
 
 **Auth model (HP-95: access token in memory).** Email + password only (Google sign-in was removed, P15).
-- [proxy.ts](proxy.ts) is the Next.js middleware (exported as `proxy`, not `middleware` — the file's middleware function is named accordingly). It gates the dashboard routes based on the presence of an `hp-session` cookie set by [services/authService.ts](services/authService.ts) after login; that cookie is only a marker, not a credential.
+- [proxy.ts](proxy.ts) is the Next.js middleware (exported as `proxy`, not `middleware` — the file's middleware function is named accordingly). It gates the dashboard routes based on the presence of an `hp-session` cookie set by [services/authService.ts](services/authService.ts) after login; that cookie is only a marker, not a credential. It runs only on the paths its `matcher` names: one literal entry per first-level folder of `app/(dashboard)`, plus `/login` and `/registro` (Next reads the matcher at build time and ignores variables). A new first-level dashboard folder goes in that matcher **and** in `DASHBOARD_SEGMENTOS` ([lib/rutasProtegidas.ts](lib/rutasProtegidas.ts)); `lib/rutasProtegidas.test.ts` reads `proxy.ts` and the `app/` folders and fails if a dashboard page is left out (it would open without the login redirect) or a public page is added.
 - [providers/AuthProvider.tsx](providers/AuthProvider.tsx) wraps the whole app in [app/layout.tsx](app/layout.tsx). On mount it calls `authService.checkSession()` to repopulate the in-memory access token from the API.
-- The access token lives only in memory, in [stores/auth.store.ts](stores/auth.store.ts) (Zustand); [lib/api.ts](lib/api.ts) reads it via `useAuthStore.getState().accessToken` for every request and sends it as `Authorization: Bearer …`. The Supabase refresh token is kept in `localStorage` (key `hp-rt`) and posted to `POST /auth/refresh` by `authService.doRefreshToken`, which stores the rotated one.
+- The access token lives only in memory, in [stores/auth.store.ts](stores/auth.store.ts) (Zustand); [lib/api.ts](lib/api.ts) reads it via `useAuthStore.getState().accessToken` for every request and sends it as `Authorization: Bearer …`. The Supabase refresh token is kept in `localStorage` (key `hp-rt`) and posted to `POST /auth/refresh` by `authService.doRefreshToken`, which stores the rotated one. `hp-rt` is shared by every tab: if the store already shows a user and the refresh answers for another id (or none), `doRefreshToken` reloads instead of installing that token (never a user shown with another account's bearer); a routine rotation of the same account does not reload, and nothing listens to `hp-rt` storage events except its removal (`DashboardShell`).
 
 **Data layer pattern.** Three coordinated layers per domain — keep the boundaries clean:
 1. [services/](services/) — one `<domain>Service.ts` per backend resource. Pure HTTP wrappers built on `apiClient` from [lib/api.ts](lib/api.ts). No UI state, no React.
@@ -53,6 +69,18 @@ Components import hooks, not services or stores directly, except for trivial rea
 
 **Path alias.** `@/*` → repo root (so `@/lib/api`, `@/components/...`, `@/hooks/...`).
 
+## Interfaz y textos (aplica a toda pantalla)
+
+- **Trato de usted** en todo texto al usuario: nada de «tú», «tienes», «puedes», «haz clic».
+- **Palabras:** «estudio» (nunca «expediente»), «evaluación» para la consulta a las centrales, «centrales de riesgo» (nunca «buró»). Ante inmobiliaria y propietario, con la Adenda 7: «arrendatario» y «segundo firmante». Ningún código interno en pantalla (`dti_mayor_65`, `via_sin_identidad`).
+- **Promesas:** un plazo, un monto o un «le avisamos» solo se escribe si la API lo hace, y la cifra sale de la API o del panel, no escrita a mano.
+- **Piezas existentes:** íconos solo de `@/components/icons` (si falta uno, se agrega allí; nunca emojis ni otro paquete); confirmaciones con `components/ui/ConfirmDialog`, nunca `window.confirm`, `alert` ni `prompt`; avisos con `toast` de `sonner`. Revise `components/ui/` antes de crear un componente.
+- **Cada lectura** tiene cargando (esqueleto), vacío y error con «Reintentar» (`components/ui/ErrorLectura`); una lectura que falló nunca se muestra como «no hay»; al recargar se atenúan los datos en vez de borrarlos. **Cada envío** deshabilita su botón mientras guarda.
+- **Celular (390 px):** sin anchos fijos que desborden, tablas con scroll propio, `min-w-0` en hijos de grid o flex con texto largo, botones de al menos 40 px de alto.
+- **Accesibilidad:** `aria-label` en botones de solo ícono, `label` en cada campo, foco visible y contraste suficiente.
+- **Un estado nuevo** se agrega en cada `Record` o `switch` de etiquetas, colores y ayudas, y se llama igual en lista, detalle, modal y pantallas públicas.
+- **Textos que no se tocan sin versión nueva:** autorización de datos, contratos, términos y `MENSAJE_ESTA_CERCA`.
+
 ## Conventions
 
 - **UI vocabulary (Flujo Módulo Estudios §13):** what the code calls `expediente` is shown to users as **"estudio"** (single term, mandated by Gerencia); the inner bureau step (`estudios` table, "estudio crediticio") is shown as **"evaluación (crediticia)"** so the two never collide in one sentence ("Habilitar evaluación", "Evaluación habilitada"). Identifiers, routes (`/expedientes`), types and API keys keep `expediente`; only user-facing strings changed — API error/notification messages included. Keep new copy consistent with this.
@@ -69,6 +97,5 @@ Components import hooks, not services or stores directly, except for trivial rea
 RBAC `rol` is the coarse access layer; on top of it the API scopes data **by organization**. An `inmobiliaria` is an org with multiple members; `inmuebles` / `expedientes` carry an `inmobiliaria_id`, and a `miembro_responsable_id` can pin a record to one member. A `propietario` is an individual (no org) scoped by `inmuebles.propietario_id`.
 
 - **Org-level role** is `rol_miembro`, distinct from the RBAC `rol` (all members are RBAC `rol='inmobiliaria'`): `owner` (titular — there can be several), `miembro` (reads + writes org data), `solo_lectura` (read-only). `miembros_ven_todo` on the org decides whether non-owner members see the whole portfolio or only what they created / were assigned.
-- **Test estudios (Oficina Virtual report of 25-nov, point 5):** an administrador or operador marks an estudio as a test one from its detail (`MarcaPruebaBoton` in [components/expedientes/MarcaPrueba.tsx](components/expedientes/MarcaPrueba.tsx), `ConfirmDialog` with an optional reason, `PATCH /expedientes/:id/prueba` via `useMarcaPrueba`); the API then leaves it out of the estudio figures (tabs, counts, approval rate, reports, export) and of the agency's/owner's estudio list — not of contracts, visits or payments (an estudio with a contract can't be marked); the solicitante still sees his own. Only Cofianza sees them: the detail gets `marca_prueba` (label + notice) and the Cofianza list has «Mostrar estudios de prueba» (`ToggleEstudiosPrueba`, off by default, `incluir_prueba=1` in the URL, its chip in `lib/filtrosExpedientes.ts`), whose rows carry `es_prueba` and the `EtiquetaPrueba` label; the tabs never count them (the header total does, and the filter note says so). Texts and the role rule live in [lib/marcaPrueba.ts](lib/marcaPrueba.ts). Review of 30-nov: with only that toggle on, an empty tab shows the tab's empty state without «Limpiar filtros» (`hayFiltrosQueEsconden` in `lib/filtrosExpedientes.ts`: the toggle adds rows, it hides none); a 409 `MARCA_PRUEBA_CAMBIADA` reloads the estudio (`useMarcaPrueba`); the Inicio's «Evaluaciones por habilitar» rows are the visits crossed with `acciones.evaluaciones_por_habilitar_ids` when the API sends them (`citasPorHabilitar` in `lib/conteosOficina.ts`; without the field, as before), so rows and total agree; generating or starting a contract on a test estudio is a 409 `ESTUDIO_DE_PRUEBA` whose message the existing toasts show.
 - **All tenant isolation and the `solo_lectura` write-block are enforced by the API.** The web may hide or render controls, but never rely on a client-side gate for isolation or permissions.
 - **Web surface:** team management at [app/(dashboard)/configuracion/equipo](app/(dashboard)/configuracion/equipo/page.tsx), platform-admin org management at [app/(dashboard)/admin/inmobiliarias](app/(dashboard)/admin/inmobiliarias/page.tsx), both through [services/miembrosService.ts](services/miembrosService.ts).

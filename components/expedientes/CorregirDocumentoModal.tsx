@@ -28,7 +28,7 @@ import { documentoAlCambiarTipo, documentoAlEscribir, tecladoDocumento } from '@
 const FUENTES: { value: FuenteVerificacion; label: string }[] = [
   { value: 'documento_fisico', label: 'Documento físico' },
   { value: 'copia_documento', label: 'Copia del documento' },
-  { value: 'confirmacion_telefonica', label: 'Confirmación telefónica con el prospecto' },
+  { value: 'confirmacion_telefonica', label: 'Confirmación telefónica con el arrendatario' },
 ]
 
 interface Props {
@@ -105,7 +105,7 @@ export function CorregirDocumentoModal({
         fuente_verificacion: fuente,
       })
       toast.success(
-        `Datos corregidos. Ahora reenvíe el enlace al prospecto.${
+        `Datos corregidos. Ahora reenvíe el enlace al arrendatario.${
           !cambiaDoc
             ? ''
             : r.correcciones_restantes === 0
@@ -121,8 +121,8 @@ export function CorregirDocumentoModal({
       onCorregido?.()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'No se pudieron corregir los datos.')
-      // El límite cerró el estudio: refrescar para que se vea.
-      if (err instanceof ApiClientError && err.code === 'LIMITE_CORRECCIONES_DOCUMENTO') {
+      // El límite cerró el estudio, u otra persona gastó la última corrección al mismo tiempo: refrescar para que se vea.
+      if (err instanceof ApiClientError && (err.code === 'LIMITE_CORRECCIONES_DOCUMENTO' || err.code === 'CORRECCION_SIMULTANEA')) {
         window.dispatchEvent(new Event(EVENTO_BLOQUEOS))
         reiniciarYCerrar()
         onCorregido?.()
@@ -145,8 +145,8 @@ export function CorregirDocumentoModal({
       <Modal
         isOpen={isOpen && !confirmar}
         onClose={cerrar}
-        title="Corregir datos del prospecto"
-        description="Verifique los datos con el prospecto antes de corregirlos: si la persona es otra, cree un estudio nuevo."
+        title="Corregir datos del arrendatario"
+        description="Verifique los datos con el arrendatario antes de corregirlos: si la persona es otra, cree un estudio nuevo."
         size="md"
         closeOnBackdrop={false}
         footer={
@@ -286,7 +286,7 @@ export function CorregirDocumentoModal({
                 )}
               </p>
               <p>
-                Si el prospecto tiene un enlace vigente, dejará de funcionar: después de corregir tendrá que reenviárselo,
+                Si el arrendatario tiene un enlace vigente, dejará de funcionar: después de corregir tendrá que reenviárselo,
                 y ese reenvío cuenta dentro de los permitidos.
               </p>
             </div>

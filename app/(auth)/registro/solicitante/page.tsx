@@ -11,14 +11,17 @@ import { mensajeParaProspecto } from '@/lib/errorMessages'
 import { useState, useEffect, useId, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
+import Image from 'next/image'
 import { toast } from 'sonner'
 import { IconLoader, IconHome, IconCheck, IconEye, IconEyeOff, IconMail } from '@/components/icons'
 import { PhoneInput } from '@/components/ui/PhoneInput'
 import { getPublicPropertyById, type PublicProperty } from '@/services/publicPropertiesService'
 import { formatCurrency, API_BASE_URL } from '@/lib/constants'
 import { authService } from '@/services/authService'
-import { isValidEmail } from '@/lib/utils'
+import { idDeUrl, isValidEmail } from '@/lib/utils'
 import { guardarDestinoTrasVerificar, olvidarDestinoTrasVerificar } from '@/lib/destinoTrasVerificar'
+import { esStorageSupabase } from '@/lib/imagenes'
+import { problemaCelular } from '@/lib/telefono'
 
 // Registro liviano (H43, 2026-09-28): solo nombre, correo, celular y
 // contraseña. El documento se pide antes de la autorización del estudio
@@ -51,7 +54,8 @@ export default function RegistroSolicitantePage() {
 function RegistroSolicitanteContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const propertyId = searchParams.get('property_id') || ''
+  // Solo un id: arma rutas (/inmueble/<id>) y el enlace a /login.
+  const propertyId = idDeUrl(searchParams.get('property_id')) ?? ''
 
   const [property, setProperty] = useState<PublicProperty | null>(null)
   const [loadingProperty, setLoadingProperty] = useState(!!propertyId)
@@ -98,14 +102,8 @@ function RegistroSolicitanteContent() {
     if (!nombre.trim()) e.nombre = 'Requerido'
     if (!apellido.trim()) e.apellido = 'Requerido'
     if (!isValidEmail(email)) e.email = 'Email inválido'
-    if (!telefono.trim()) {
-      e.telefono = 'Celular requerido'
-    } else {
-      // PhoneInput emite el formato "+<dial> <local>". El numero local debe
-      // tener exactamente 10 digitos sin espacios.
-      const localDigits = telefono.replace(/^\+[\d-]+\s*/, '').replace(/\D/g, '')
-      if (localDigits.length !== 10) e.telefono = 'El celular debe tener 10 dígitos'
-    }
+    const celular = problemaCelular(telefono)
+    if (celular) e.telefono = celular
     // Sin contraseña (enlace mágico, H44) no hay nada que validar en ella.
     if (!modoEnlace) {
       if (password.length < 8) e.password = 'Mínimo 8 caracteres'
@@ -246,7 +244,12 @@ function RegistroSolicitanteContent() {
         </p>
         <div className="bg-gray-50 rounded-lg p-4 text-sm text-gray-600 text-left space-y-2 mb-6">
           <p>Revise también la carpeta de spam. El enlace vence en 24 horas y sirve una sola vez; si pide otro correo, use el del más reciente.</p>
-          <p>Si lo abre en este mismo navegador, lo traemos de vuelta a donde iba. Si no, después de iniciar sesión busque de nuevo el inmueble en la vitrina.</p>
+          {/* Solo cuando hay algo que retomar (el destino que se guardó al registrarse). */}
+          {vieneDeInvitacion ? (
+            <p>Si lo abre en este mismo navegador, lo traemos de vuelta a su invitación. Si no, después de iniciar sesión abra de nuevo el enlace de la invitación.</p>
+          ) : property ? (
+            <p>Si lo abre en este mismo navegador, lo traemos de vuelta a donde iba. Si no, después de iniciar sesión busque de nuevo el inmueble en la vitrina.</p>
+          ) : null}
         </div>
         <div className="space-y-2">
           <button
@@ -305,9 +308,10 @@ function RegistroSolicitanteContent() {
         )}
         {property && (
           <div className="bg-primary-50 border border-primary-200 rounded-lg p-4 mb-6 flex items-center gap-4">
-            <div className="w-16 h-14 rounded-lg bg-gray-100 overflow-hidden shrink-0">
+            <div className="relative w-16 h-14 rounded-lg bg-gray-100 overflow-hidden shrink-0">
               {property.foto_fachada_url ? (
-                <img src={property.foto_fachada_url} alt="" className="w-full h-full object-cover" />
+                // Miniatura de 64 px: sale del optimizador, no la foto original (hasta 5 MB).
+                <Image src={property.foto_fachada_url} alt="" fill sizes="64px" unoptimized={!esStorageSupabase(property.foto_fachada_url)} className="object-cover" />
               ) : (
                 <div className="w-full h-full flex items-center justify-center">
                   <IconHome size={20} className="text-gray-300" />

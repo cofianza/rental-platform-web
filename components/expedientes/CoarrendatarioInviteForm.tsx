@@ -17,9 +17,11 @@
 'use client'
 
 import { useUsuarioVista } from '@/components/expedientes/VerComo'
+import { useTextoA7, useVocabularioA7 } from './VocabularioA7'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { PhoneInput } from '@/components/ui/PhoneInput'
+import { SugerenciaCorreo } from '@/components/ui/SugerenciaCorreo'
 import { documentoAlCambiarTipo, documentoAlEscribir, tecladoDocumento } from '@/lib/documentoIdentidad'
 import { formatCurrency } from '@/lib/constants'
 import { IconUsers, IconArrowRight, IconCalendar, IconDollarSign, IconAlertTriangle } from '@/components/icons'
@@ -83,6 +85,13 @@ interface CoarrendatarioInviteFormProps {
   condicionGestor?: boolean
   /** La persona entra en lugar de otra que ya salió del estudio: textos de «persona nueva». */
   personaNueva?: boolean
+  /** Con `personaNueva`: entra como segundo firmante sin que salga nadie (Adenda 7 §4.2). */
+  agrega?: boolean
+  /**
+   * Adenda 7 (pantalla de resultado): el formulario va dentro de un modal que ya tiene título. Se abre de una, explica
+   * con el texto de la opción que se eligió (sin «solicitante» ni «coarrendatario», §4.4) y «Cancelar» cierra el modal.
+   */
+  enModal?: { texto: string; onCancelar: () => void }
 }
 
 type Campo = 'nombre' | 'apellido' | 'numDoc' | 'email' | 'telefono'
@@ -112,12 +121,18 @@ export function CoarrendatarioInviteForm({
   antesDeLaDecision = false,
   condicionGestor = false,
   personaNueva = false,
+  agrega = false,
+  enModal,
 }: CoarrendatarioInviteFormProps) {
   const esGestor = audience === 'gestor'
+  // Adenda 7 §4.4: a quien gestiona, con la adenda, «segundo firmante» y «arrendatario» (solo al mostrar).
+  const t = useTextoA7()
+  const a7 = useVocabularioA7()
+  const coa = t('coarrendatario')
   // Qué es el coarrendatario (revisión 11-nov, D3): texto neutral, porque con la Adenda 5 el invitado puede quedar
   // como arrendatario del contrato; tampoco es por fuerza quien vive en el inmueble.
   const noEsFiador = esGestor
-    ? 'No es fiador ni necesita finca raíz: firma el contrato con el titular y los dos responden solidariamente por todas las obligaciones del contrato.'
+    ? t('No es fiador ni necesita finca raíz: firma el contrato con el titular y los dos responden solidariamente por todas las obligaciones del contrato.')
     : 'No es fiador ni necesita finca raíz: firma el contrato con usted y los dos responden solidariamente por todas las obligaciones del contrato.'
   // Cofianza (también con «ver como» apagado) conserva su texto y su botón de siempre.
   const interno = esRolInterno(useUsuarioVista()?.rol)
@@ -141,7 +156,7 @@ export function CoarrendatarioInviteForm({
 
   // Con datos precargados abrimos el formulario de una: esconderlo tras
   // "Agregar coarrendatario" ocultaria justo la prueba de que ya los tenemos.
-  const [showForm, setShowForm] = useState(!!initial)
+  const [showForm, setShowForm] = useState(!!initial || !!enModal)
   const [noSePuede, setNoSePuede] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [nombre, setNombre] = useState(initial?.nombre ?? '')
@@ -204,17 +219,25 @@ export function CoarrendatarioInviteForm({
   return (
     // Para quien gestiona es una opción junto a la tarjeta del siguiente paso: marco
     // sobrio (sin el recuadro ámbar grueso, que competía con ella). Al prospecto, igual que antes.
-    <div className={esGestor ? 'rounded-xl border border-gray-200 bg-white p-4 sm:p-5' : 'border-2 border-amber-300 bg-amber-50/60 rounded-lg p-5'}>
-      <div className="flex items-start gap-3 mb-3">
+    <div className={enModal ? 'space-y-4' : esGestor ? 'rounded-xl border border-gray-200 bg-white p-4 sm:p-5' : 'border-2 border-amber-300 bg-amber-50/60 rounded-lg p-5'}>
+      {enModal && (
+        <p className="text-sm leading-relaxed text-gray-700">
+          {enModal.texto}{' '}
+          <strong>No es fiador ni necesita finca raíz: firma el contrato con el arrendatario y los dos responden solidariamente por todas las obligaciones del contrato.</strong>
+        </p>
+      )}
+      <div className={enModal ? 'hidden' : 'flex items-start gap-3 mb-3'}>
         <div className={`w-10 h-10 rounded-full items-center justify-center shrink-0 ${esGestor ? 'hidden sm:flex bg-gray-100' : 'flex bg-amber-100'}`}>
           <IconUsers size={20} className={esGestor ? 'text-gray-600' : 'text-amber-700'} />
         </div>
         <div>
           <h3 className="text-base font-semibold text-gray-900 mb-0.5">
-            {personaNueva
+            {agrega
+              ? 'Cargue al segundo firmante'
+              : personaNueva
               ? 'Cargue a la persona nueva'
               : esGestor
-              ? 'Invite a un coarrendatario'
+              ? t('Invite a un coarrendatario')
               : conCondicion
                 ? 'Invite a su coarrendatario'
                 : 'Puede sumar un coarrendatario (opcional)'}
@@ -232,38 +255,39 @@ export function CoarrendatarioInviteForm({
               condicion?.obligatoria ? mensajeCondicionCoarrendatario(condicion) : `Está cerca. ${mensajeCondicionCoarrendatario(condicion ?? {})}`
             ) : aprobado ? (
               <>
-                {esGestor ? 'El estudio quedó aprobado y el solicitante puede firmar solo. ' : 'Su estudio fue aprobado y puede firmar solo. '}
+                {esGestor ? t('El estudio quedó aprobado y el solicitante puede firmar solo. ') : 'Su estudio fue aprobado y puede firmar solo. '}
                 {beneficioPrima ? 'Si antes del contrato suma a un ' : 'Antes del contrato puede sumar a un '}
-                <strong>coarrendatario</strong>
-                {beneficioPrima ? `, ${beneficioPrima}` : ''}; la evaluación del coarrendatario no tiene costo adicional.{' '}
+                <strong>{coa}</strong>
+                {beneficioPrima ? `, ${beneficioPrima}` : ''}{/* Adenda 7 §4.2: desde la tercera persona consultada hay cobro; el valor lo avisa la API antes de cargarla. */}
+                {a7 ? '.' : '; la evaluación del coarrendatario no tiene costo adicional.'}{' '}
                 <strong>{noEsFiador}</strong>
               </>
             ) : esGestor && antesDeLaDecision ? (
               <>
-                Puede agregar a un <strong>coarrendatario</strong> al estudio. Cada uno se consulta apenas autoriza (con el
+                Puede agregar a un <strong>{coa}</strong> al estudio. Cada uno se consulta apenas autoriza (con el
                 estudio pagado), y el estudio se decide con los dos. <strong>{noEsFiador}</strong>
               </>
             ) : esGestor && condicionGestor && !interno ? (
               <>
-                Para seguir con el estudio en el plazo falta un <strong>coarrendatario</strong>. La persona puede agregarlo desde su
+                Para seguir con el estudio en el plazo falta un <strong>{coa}</strong>. La persona puede agregarlo desde su
                 enlace, o usted puede invitarlo aquí: se evalúa a ambos y el estudio se decide con los dos.{' '}
                 <strong>{noEsFiador}</strong>
               </>
             ) : esGestor && interno ? (
               <>
-                El estudio quedó condicionado. Puede invitar a un <strong>coarrendatario</strong>: se evalúa a ambos y el
+                El estudio quedó condicionado. Puede invitar a un <strong>{coa}</strong>: se evalúa a ambos y el
                 estudio se decide con los dos. <strong>{noEsFiador}</strong>
               </>
             ) : esGestor ? (
               <>
                 El estudio está en revisión de Cofianza y no tiene que hacer nada para que avance. Si quiere reforzar el
-                caso, puede invitar a un <strong>coarrendatario</strong>: se evalúa a ambos y el estudio se decide con los
+                caso, puede invitar a un <strong>{coa}</strong>: se evalúa a ambos y el estudio se decide con los
                 dos. <strong>{noEsFiador}</strong>
               </>
             ) : (
               <>
                 Su estudio está en revisión con un analista de Cofianza; no tiene que hacer
-                nada para que avance. Si quiere reforzar su caso, invite a un <strong>coarrendatario</strong>: se evalúa a
+                nada para que avance. Si quiere reforzar su caso, invite a un <strong>{coa}</strong>: se evalúa a
                 los dos y el estudio se decide con ambos. <strong>{noEsFiador}</strong>
               </>
             )}
@@ -315,16 +339,18 @@ export function CoarrendatarioInviteForm({
               : 'inline-flex min-h-10 items-center gap-2 px-4 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500'
           }
         >
-          {personaNueva ? 'Cargar a la persona nueva' : botonPrincipal ? 'Agregar coarrendatario' : 'Invitar a un coarrendatario'}
+          {agrega ? 'Cargar al segundo firmante' : personaNueva ? 'Cargar a la persona nueva' : t(botonPrincipal ? 'Agregar coarrendatario' : 'Invitar a un coarrendatario')}
           <IconArrowRight size={16} aria-hidden="true" />
         </button>
       ) : (
-        <div className="bg-white border border-amber-200 rounded-lg p-4 space-y-3">
+        <div className={enModal ? 'space-y-3' : 'bg-white border border-amber-200 rounded-lg p-4 space-y-3'}>
           <p className="text-sm text-gray-700">
-            {initial?.nombre
+            {enModal
+              ? 'Escriba los datos del segundo firmante. Le enviaremos una invitación a su correo y a su WhatsApp para que acepte y autorice su evaluación.'
+              : initial?.nombre
               ? `Ya nos contó de ${initial.nombre}: complete sus datos y envíele la invitación.`
               : esGestor
-                ? 'Escriba los datos del coarrendatario. Le enviaremos una invitación a su correo para que acepte y autorice su evaluación crediticia.'
+                ? t('Escriba los datos del coarrendatario. Le enviaremos una invitación a su correo para que acepte y autorice su evaluación crediticia.')
                 : 'Escriba los datos de la persona. Le enviaremos una invitación a su correo para que acepte y autorice su evaluación crediticia.'}
             {' '}Todos los campos son obligatorios.
           </p>
@@ -358,7 +384,7 @@ export function CoarrendatarioInviteForm({
             </div>
           </div>
 
-          <FormField id={idDe('email')} label="Correo electrónico" type="email" value={email} error={errores.email} onChange={(v) => { setEmail(v); limpiar('email') }} />
+          <FormField id={idDe('email')} label="Correo electrónico" type="email" value={email} error={errores.email} onChange={(v) => { setEmail(v); limpiar('email') }} enviando={submitting} />
 
           <PhoneInput
             label="Celular (WhatsApp): le llega la invitación también por ahí"
@@ -376,7 +402,7 @@ export function CoarrendatarioInviteForm({
               {submitting ? 'Enviando…' : 'Enviar invitación'}
             </button>
             <button
-              onClick={() => setShowForm(false)}
+              onClick={() => (enModal ? enModal.onCancelar() : setShowForm(false))}
               disabled={submitting}
               className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
             >
@@ -390,12 +416,14 @@ export function CoarrendatarioInviteForm({
 }
 
 export function FormField({
-  id, label, value, onChange, error, type = 'text', inputMode,
+  id, label, value, onChange, error, type = 'text', inputMode, enviando,
 }: {
   /** Un id por campo: el padre enfoca el primero con error. */
   id: string
   label: string; value: string; onChange: (v: string) => void; error?: string; type?: string
   inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode']
+  /** Con el formulario en envío no se sugiere otro correo. */
+  enviando?: boolean
 }) {
   return (
     <div>
@@ -410,6 +438,7 @@ export function FormField({
         className={`w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 ${error ? 'border-red-300' : 'border-gray-300'}`}
       />
       {error && <p id={`${id}-error`} className="mt-1 text-xs text-red-600">{error}</p>}
+      {type === 'email' && <SugerenciaCorreo correo={value} onUsar={onChange} disabled={enviando} />}
     </div>
   )
 }

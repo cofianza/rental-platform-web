@@ -1358,7 +1358,7 @@ export function InmuebleForm({ mode, inmueble, returnTo }: InmuebleFormProps) {
         </Seccion>
 
         {/* Botones: fijos abajo, el formulario es largo y el botón quedaba fuera de vista. */}
-        <div className="sticky bottom-0 z-10 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-gray-200 bg-white/95 backdrop-blur px-4 sm:px-6 py-3 shadow-[0_-4px_12px_-6px_rgba(0,0,0,0.12)]">
+        <div className="sticky bottom-[var(--alto-ver-panel,0px)] z-10 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-gray-200 bg-white/95 backdrop-blur px-4 sm:px-6 py-3 shadow-[0_-4px_12px_-6px_rgba(0,0,0,0.12)]">
           <p className="hidden sm:block text-xs text-gray-500">
             <span className="text-red-500">*</span> Obligatorio
           </p>

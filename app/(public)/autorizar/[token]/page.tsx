@@ -65,6 +65,7 @@ import { CapturaBiometrica, nombreDocumento } from '@/components/public/CapturaB
 import { ContactoCofianza } from '@/components/public/ContactoCofianza'
 import { Modal } from '@/components/ui/Modal'
 import { buttonClasses } from '@/components/ui/Button'
+import { SugerenciaCorreo } from '@/components/ui/SugerenciaCorreo'
 import { EsqueletoFlujo } from '@/components/public/EsqueletoFlujo'
 import { CampoCorreoResultado } from '@/components/public/CampoCorreoResultado'
 import { correoParaEnviar, correoResultadoValido } from '@/lib/correoResultado'
@@ -1536,26 +1537,36 @@ export default function AutorizarPage() {
                     </div>
                   </div>
                   <label htmlFor="coa-email" className="block text-xs font-medium text-gray-700">Correo de su coarrendatario</label>
-                  <input
-                    id="coa-email"
-                    type="email"
-                    autoComplete="off"
-                    aria-invalid={coaEmailError || coaContactoError?.campo === 'email'}
-                    aria-describedby={coaEmailError || coaContactoError?.campo === 'email' ? 'coa-email-error' : undefined}
-                    value={coaEmail}
-                    maxLength={120}
-                    onChange={(e) => {
-                      setCoaEmail(e.target.value)
-                      if (coaEmailError) setCoaEmailError(false)
-                      if (coaContactoError?.campo === 'email') setCoaContactoError(null)
-                      if (coaFaltan.length) setCoaFaltan([])
-                    }}
-                    placeholder="nombre@correo.com"
-                    className={cn(
-                      'w-full rounded-lg border bg-white px-3 py-2.5 text-base text-gray-900 placeholder:text-gray-400 focus:outline-hidden focus:ring-2 focus:ring-primary-500',
-                      coaEmailError || coaContactoError?.campo === 'email' ? 'border-red-300' : 'border-gray-200',
-                    )}
-                  />
+                  <div>
+                    <input
+                      id="coa-email"
+                      type="email"
+                      autoComplete="off"
+                      aria-invalid={coaEmailError || coaContactoError?.campo === 'email'}
+                      aria-describedby={coaEmailError || coaContactoError?.campo === 'email' ? 'coa-email-error' : undefined}
+                      value={coaEmail}
+                      maxLength={120}
+                      onChange={(e) => {
+                        setCoaEmail(e.target.value)
+                        if (coaEmailError) setCoaEmailError(false)
+                        if (coaContactoError?.campo === 'email') setCoaContactoError(null)
+                        if (coaFaltan.length) setCoaFaltan([])
+                      }}
+                      placeholder="nombre@correo.com"
+                      className={cn(
+                        'w-full rounded-lg border bg-white px-3 py-2.5 text-base text-gray-900 placeholder:text-gray-400 focus:outline-hidden focus:ring-2 focus:ring-primary-500',
+                        coaEmailError || coaContactoError?.campo === 'email' ? 'border-red-300' : 'border-gray-200',
+                      )}
+                    />
+                    <SugerenciaCorreo
+                      correo={coaEmail}
+                      onUsar={(v) => {
+                        setCoaEmail(v)
+                        setCoaEmailError(false)
+                        if (coaContactoError?.campo === 'email') setCoaContactoError(null)
+                      }}
+                    />
+                  </div>
                   {coaEmailError ? (
                     <p id="coa-email-error" role="alert" className="text-xs text-red-600">
                       Revise este correo: parece incompleto. También puede borrarlo y dejarnos solo su

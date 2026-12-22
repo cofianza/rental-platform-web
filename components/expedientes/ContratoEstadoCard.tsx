@@ -26,6 +26,7 @@ import { miembroDebeCompletarPerfil } from '@/components/expedientes/PerfilPerso
 import type { IContrato } from '@/types/contrato'
 import type { ICierreSinActa } from '@/types/expediente'
 import { useRefrescoExpediente } from '@/components/expedientes/ExpedienteRefresco'
+import { useTextoA7 } from '@/components/expedientes/VocabularioA7'
 
 interface ContratoEstadoCardProps {
   expedienteId: string
@@ -52,6 +53,7 @@ const PRIORIDAD: Record<string, number> = {
 
 export function ContratoEstadoCard({ expedienteId, onVerContratos, cierreSinActa }: ContratoEstadoCardProps) {
   // Refresco en sitio cuando el detalle del estudio recarga.
+  const vocab = useTextoA7()
   const version = useRefrescoExpediente()
   const usuario = useUsuarioVista()
   const rol = usuario?.rol
@@ -171,7 +173,7 @@ export function ContratoEstadoCard({ expedienteId, onVerContratos, cierreSinActa
       titulo={
         <span className="inline-flex flex-wrap items-center gap-x-1">
           Contrato: {etiqueta}
-          <InfoTip texto={AYUDA.contrato} lado="derecha" />
+          <InfoTip texto={vocab(AYUDA.contrato)} lado="derecha" />
         </span>
       }
     >

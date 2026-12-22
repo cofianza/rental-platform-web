@@ -6,7 +6,7 @@
 
 import { apiClient } from '@/lib/api'
 import { descargar, guardarArchivo } from '@/services/migracionService'
-import type { ICobroDeContrato, ICuentaCobro, ICuentaCobroDetalle, IDatosPagoTarifa, SituacionCuenta } from '@/types/tarifaCobro'
+import type { ICobroDeContrato, ICuentaCobro, ICuentaCobroDetalle, IDatosPagoTarifa, IDatosTransferencia, SituacionCuenta } from '@/types/tarifaCobro'
 
 const BASE = '/tarifa-cobro'
 
@@ -58,7 +58,18 @@ export const tarifaCobroService = {
     return (await apiClient.patch<{ lineas_anuladas: number }>(`${BASE}/contratos/${contratoId}/terminacion-efectiva`, { fecha })).data
   },
 
+  /** Cuenta de Cofianza para pagar por transferencia; null si el administrador no la ha configurado. */
+  async datosPago(): Promise<IDatosTransferencia | null> {
+    return (await apiClient.get<{ datos_pago: IDatosTransferencia | null }>(`${BASE}/datos-pago`)).data.datos_pago
+  },
+
+  /** PDF de la cuenta de cobro emitida: el soporte del cobro, también sin factura electrónica (Trasladada). */
+  async descargarCuentaPdf(id: string, periodo: string): Promise<void> {
+    guardarArchivo(await descargar(`${BASE}/cuentas/${id}/pdf`, `cuenta-de-cobro-${periodo.slice(0, 7)}.pdf`))
+  },
+
   /** Excel con las líneas de las cuentas de un mes (AAAA-MM-01). */
+
   async descargarLiquidacion(periodo: string): Promise<void> {
     guardarArchivo(await descargar(`${BASE}/reportes/liquidacion.xlsx?periodo=${periodo}`, `tarifa-mensual-${periodo.slice(0, 7)}.xlsx`))
   },

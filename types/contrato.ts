@@ -144,6 +144,8 @@ export interface IContratoMeta {
   page: number
   limit: number
   totalPages: number
+  /** Solo al solicitante: el contrato va a nombre de otra persona y él no forma parte (la lista viene vacía). */
+  fuera_del_contrato?: boolean
 }
 
 export interface IContratoDownloadResponse {

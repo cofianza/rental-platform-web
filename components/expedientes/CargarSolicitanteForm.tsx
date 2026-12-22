@@ -21,11 +21,13 @@ type Campo = 'nombre' | 'apellido' | 'numDoc' | 'email' | 'telefono'
 interface CargarSolicitanteFormProps {
   /** Quien sale (para el texto de confirmación). */
   nombreQueSale: string | null
+  /** Cómo se llama el papel de quien entra; null = sin rol (Adenda 7 §4.5: su papel lo dirá su resultado). */
+  papel?: string | null
   /** Envía a la API. Lanza su error para mostrarlo aquí. */
   cargar: (input: ICargarSolicitanteInput) => Promise<unknown>
 }
 
-export function CargarSolicitanteForm({ nombreQueSale, cargar }: CargarSolicitanteFormProps) {
+export function CargarSolicitanteForm({ nombreQueSale, papel = 'solicitante', cargar }: CargarSolicitanteFormProps) {
   const uid = useId()
   const idDe = (c: Campo) => `${uid}-${c}`
   const [abierto, setAbierto] = useState(false)
@@ -82,7 +84,7 @@ export function CargarSolicitanteForm({ nombreQueSale, cargar }: CargarSolicitan
   if (!abierto) {
     return (
       <button type="button" onClick={() => setAbierto(true)} className={botonModal('primary', 'w-full sm:w-auto')}>
-        Cargar al solicitante nuevo
+        {papel ? `Cargar al ${papel} nuevo` : 'Cargar a la persona nueva'}
         <IconArrowRight size={16} aria-hidden="true" />
       </button>
     )
@@ -90,7 +92,7 @@ export function CargarSolicitanteForm({ nombreQueSale, cargar }: CargarSolicitan
 
   return (
     <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-3 sm:p-4">
-      <p className="text-sm text-gray-700">Datos de la persona que entra como solicitante. Le enviaremos a esta persona su solicitud de autorización por correo y, si escribe el celular, por WhatsApp.</p>
+      <p className="text-sm text-gray-700">Datos de la persona que entra {papel ? `como ${papel}` : 'al estudio'}. Le enviaremos a esta persona su solicitud de autorización por correo y, si escribe el celular, por WhatsApp.</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <FormField id={idDe('nombre')} label="Nombre" value={nombre} error={errores.nombre} onChange={(v) => { setNombre(v); limpiar('nombre') }} />
         <FormField id={idDe('apellido')} label="Apellidos (como en el documento)" value={apellido} error={errores.apellido} onChange={(v) => { setApellido(v); limpiar('apellido') }} />
@@ -120,7 +122,7 @@ export function CargarSolicitanteForm({ nombreQueSale, cargar }: CargarSolicitan
           <FormField id={idDe('numDoc')} label="Número de documento" value={numDoc} error={errores.numDoc} onChange={(v) => { setNumDoc(documentoAlEscribir(tipoDoc, v)); limpiar('numDoc') }} inputMode={tecladoDocumento(tipoDoc)} />
         </div>
       </div>
-      <FormField id={idDe('email')} label="Correo electrónico" type="email" value={email} error={errores.email} onChange={(v) => { setEmail(v); limpiar('email') }} />
+      <FormField id={idDe('email')} label="Correo electrónico" type="email" value={email} error={errores.email} onChange={(v) => { setEmail(v); limpiar('email') }} enviando={enviando} />
       <PhoneInput label="Celular (opcional)" value={telefono} onChange={(v) => { setTelefono(v); limpiar('telefono') }} error={errores.telefono} />
       {errorApi && (
         <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
@@ -144,11 +146,11 @@ export function CargarSolicitanteForm({ nombreQueSale, cargar }: CargarSolicitan
           setConfirmando(false)
           await enviar()
         }}
-        title="Confirmar el solicitante nuevo"
+        title={papel ? `Confirmar el ${papel} nuevo` : 'Confirmar a la persona nueva'}
         message={
           <div className="space-y-2">
             <p>
-              {`${nombre.trim()} ${apellido.trim()}`.trim()} quedará como solicitante de este estudio
+              {`${nombre.trim()} ${apellido.trim()}`.trim()} {papel ? `quedará como ${papel} de este estudio` : 'entrará al estudio'}
               {nombreQueSale ? ` en lugar de ${nombreQueSale}` : ''}, que deja de tener acceso a él.
             </p>
             <p>El estudio vuelve a revisión hasta que la persona nueva autorice y se conozca su resultado. Este paso no se puede deshacer desde aquí.</p>

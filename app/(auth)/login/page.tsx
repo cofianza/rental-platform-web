@@ -11,7 +11,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { IconArrowRight, IconEye, IconEyeOff, IconLoader } from '@/components/icons'
-import { cn, isValidEmail, rutaInterna } from '@/lib/utils'
+import { cn, idDeUrl, isValidEmail, rutaInterna } from '@/lib/utils'
 import { useAuth } from '@/hooks/useAuth'
 import { authService } from '@/services/authService'
 import { AUTH_ROUTES } from '@/lib/constants'
@@ -89,7 +89,7 @@ function LoginForm() {
       }
     }
     const intent = searchParams.get('intent')
-    const propertyId = searchParams.get('property_id')
+    const propertyId = idDeUrl(searchParams.get('property_id'))
     if (intent === 'interest' && propertyId) {
       // Mismo destino que el flujo registro+auto-login: vuelve al detalle del
       // inmueble con ?agendar=1 para que MeInteresaCTA abra el modal que crea
@@ -102,7 +102,7 @@ function LoginForm() {
   // Redirigir si ya está autenticado (ej: navega a /login estando logueado)
   useEffect(() => {
     if (isAuthenticated) {
-      router.replace(computePostLoginRedirect())
+      router.replace(rutaInterna(computePostLoginRedirect()) ?? AUTH_ROUTES.DASHBOARD)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, router, searchParams])
@@ -144,7 +144,7 @@ function LoginForm() {
   // al apuntar a /registro para que el solicitante no pierda el inmueble.
   const registroHref = (() => {
     const intent = searchParams.get('intent')
-    const propertyId = searchParams.get('property_id')
+    const propertyId = idDeUrl(searchParams.get('property_id'))
     if (intent === 'interest' && propertyId) {
       return `/registro/solicitante?intent=${encodeURIComponent(intent)}&property_id=${encodeURIComponent(propertyId)}`
     }

@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { ApiClientError } from '@/lib/api'
+import { useVocabularioA7 } from '@/components/expedientes/VocabularioA7'
 import { sustitucionesService } from '@/services/sustitucionesService'
 import { coarrendatarioService, type IInvitarCoarrendatarioInput } from '@/services/coarrendatarioService'
 import type {
@@ -19,7 +20,13 @@ import type {
   ISustitucionCreada,
   IValorConsultaAdicional,
   PersonaQueSale,
+  SaleDelCambio,
 } from '@/types/sustitucion'
+
+/** Lo que se le envía a la API, a partir del aviso que la persona confirmó. */
+function saleDe(sale: ICotizacionSustitucion['sale']): SaleDelCambio {
+  return sale.persona === 'coarrendatario' ? { persona: 'coarrendatario', coarrendatario_id: sale.coarrendatario_id } : { persona: sale.persona }
+}
 
 const mensajeDe = (err: unknown, respaldo: string) => (err instanceof Error && err.message ? err.message : respaldo)
 
@@ -41,6 +48,7 @@ export function useSustituciones(estudioId: string, activo: boolean, version?: u
   const [cargando, setCargando] = useState(activo)
   const [error, setError] = useState(false)
   const [ocupado, setOcupado] = useState(false)
+  const a7 = useVocabularioA7()
 
   // `recarga` vuelve a pedir el estado (tras un cambio o al reintentar).
   const [recarga, setRecarga] = useState(0)
@@ -79,7 +87,7 @@ export function useSustituciones(estudioId: string, activo: boolean, version?: u
   }, [alCambiar, cargar])
 
   /** El aviso del valor antes de confirmar. null = la API no lo permite (ya informó por qué). */
-  const cotizar = useCallback(async (persona: PersonaQueSale['persona'] = 'coarrendatario'): Promise<ICotizacionSustitucion | null> => {
+  const cotizar = useCallback(async (persona: SaleDelCambio['persona'] = 'coarrendatario'): Promise<ICotizacionSustitucion | null> => {
     try {
       return await sustitucionesService.cotizar(estudioId, persona)
     } catch (err) {
@@ -112,20 +120,19 @@ export function useSustituciones(estudioId: string, activo: boolean, version?: u
   const crear = useCallback(
     (cotizacion: ICotizacionSustitucion): Promise<ISustitucionCreada | null> =>
       ejecutar(
-        () =>
-          sustitucionesService.crear(
-            estudioId,
-            cotizacion.sale.persona === 'solicitante' ? { persona: 'solicitante' } : { persona: 'coarrendatario', coarrendatario_id: cotizacion.sale.coarrendatario_id },
-            cotizacion.total_a_pagar_cop,
-          ),
-        (r) =>
+        () => sustitucionesService.crear(estudioId, saleDe(cotizacion.sale), cotizacion.total_a_pagar_cop),
+        (r) => {
+          const agrega = cotizacion.sale.persona === 'ninguna'
           // Adenda 6 §6: sin enlace y con saldo aplicado, el saldo a favor cubrió la consulta.
-          r.pago && !r.pago.url_pago && (r.pago.saldo_aplicado_cop ?? 0) > 0
-            ? 'Cambio abierto. La consulta adicional se pagó con saldo a favor: ya puede cargar a la persona nueva.'
-            : r.pago
-              ? 'Cambio abierto. Pague la consulta adicional para cargar a la persona nueva.'
-              : 'Cambio abierto. Ya puede cargar a la persona nueva.',
-        'No se pudo abrir el cambio. Inténtelo de nuevo.',
+          if (r.pago && !r.pago.url_pago && (r.pago.saldo_aplicado_cop ?? 0) > 0)
+            return agrega
+              ? 'La consulta adicional se pagó con saldo a favor: ya puede cargar al segundo firmante.'
+              : 'Cambio abierto. La consulta adicional se pagó con saldo a favor: ya puede cargar a la persona nueva.'
+          if (r.pago)
+            return agrega ? 'Consulta adicional pedida. Páguela para cargar al segundo firmante.' : 'Cambio abierto. Pague la consulta adicional para cargar a la persona nueva.'
+          return agrega ? 'Ya puede cargar al segundo firmante.' : 'Cambio abierto. Ya puede cargar a la persona nueva.'
+        },
+        cotizacion.sale.persona === 'ninguna' ? 'No se pudo pedir la consulta adicional. Inténtelo de nuevo.' : 'No se pudo abrir el cambio. Inténtelo de nuevo.',
       ),
     [ejecutar, estudioId],
   )
@@ -167,11 +174,13 @@ export function useSustituciones(estudioId: string, activo: boolean, version?: u
   const cargarSolicitante = useCallback(
     async (sustitucionId: string, input: ICargarSolicitanteInput) => {
       const r = await sustitucionesService.cargarSolicitante(estudioId, sustitucionId, input)
-      toast.success(r.enlace_enviado ? `${r.solicitante.nombre} quedó como solicitante. Se le envió su solicitud de autorización.` : `${r.solicitante.nombre} quedó como solicitante. Reenvíele la solicitud de autorización desde el estudio.`)
+      // Con la Adenda 7, sin rol (§4.4 y §4.5): su papel lo dirá su resultado.
+      const entra = a7 ? `${r.solicitante.nombre} entró al estudio.` : `${r.solicitante.nombre} quedó como solicitante.`
+      toast.success(r.enlace_enviado ? `${entra} Se le envió su solicitud de autorización.` : `${entra} Reenvíele la solicitud de autorización desde el estudio.`)
       terminar()
       return r
     },
-    [estudioId, terminar],
+    [estudioId, terminar, a7],
   )
 
   return { estado, cargando, error, ocupado, recargar: cargar, cotizar, crear, retirar, cancelar, cargarPersona, cargarSolicitante }

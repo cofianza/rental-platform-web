@@ -17,7 +17,7 @@ import { toast } from 'sonner'
 import { IconLoader, IconCheckCircle, IconFileText, IconRefresh, IconUsers } from '@/components/icons'
 import { CoarrendatarioInviteForm } from '@/components/expedientes/CoarrendatarioInviteForm'
 import { textoEvaluacionTerminadaSobreAprobado, type BeneficioPrima } from '@/lib/textosPrima'
-import { fechaCondicion } from '@/components/expedientes/textoVisible'
+import { fechaCondicion, siNoAceptaATiempo, textoPlazoInvitadoVencido } from '@/components/expedientes/textoVisible'
 import { esErrorTransitorio, mensajeParaProspecto } from '@/lib/errorMessages'
 import { ContactoCofianza } from '@/components/public/ContactoCofianza'
 import {
@@ -39,6 +39,8 @@ function textoInvitado(
   conCondicion: boolean,
   /** El plazo de la condición, si sigue corriendo. */
   plazo: string | null,
+  /** El plazo de la condición ya pasó (no se dice «dentro del plazo» de algo vencido). */
+  plazoVencido: boolean,
   /** Qué pasa si vence sin coarrendatario (API); null = no lo sabemos. */
   siVence: ContextoCargaDocumentos['condicion_si_vence'],
   /** Lo que la API dice de la prima con coarrendatario (ver lib/textosPrima). */
@@ -55,17 +57,23 @@ function textoInvitado(
       : 'Su estudio ya se resolvió; le escribimos por correo con la decisión.'
   }
   if (invitado.estado === 'pendiente_aceptacion') {
-    return invitado.vencida
+    // El plazo de la condición vencido va antes que «venció sin respuesta»: el enlace vence con la condición y ya
+    // no se puede reenviar.
+    return conCondicion && plazoVencido
+      ? textoPlazoInvitadoVencido(invitado.nombre)
+      : invitado.vencida
       ? 'La invitación venció sin respuesta. Pídale a quien le pidió el estudio (su inmobiliaria o el propietario) que la reenvíe.'
       : conCondicion
-        ? `Le enviamos la invitación. Debe aceptarla ${plazo ? `antes del ${fechaCondicion(plazo)}` : 'dentro del plazo de la condición'}; ${
-            siVence === 'rechazo'
-              ? 'si no, su estudio no podrá aprobarse.'
-              : siVence === 'revision'
-                ? 'si no, una persona de nuestro equipo revisará su caso.'
-                : 'hágalo cuanto antes.'
-          }`
-        : 'Le enviamos la invitación. Cuando la acepte, hacemos su evaluación crediticia.'
+        ? // Nombra a quien debe aceptar: «Debe aceptarla» se leía como dirigido al titular. La consecuencia va con el
+          // plazo de la condición (mismo texto que la tarjeta del titular).
+          `Enviamos la invitación a ${invitado.nombre}, que debe aceptarla ${
+            plazo ? `antes del ${fechaCondicion(plazo)}` : 'dentro del plazo de la condición'
+          }${siNoAceptaATiempo(siVence)}`
+        : `Enviamos la invitación a ${invitado.nombre}; cuando la acepte, hacemos su evaluación crediticia.`
+  }
+  // La aceptación todavía se registra: ni «aceptó» ni evaluación en curso (mismo texto que la tarjeta del titular).
+  if (invitado.estado === 'aceptado' && invitado.aceptacion_en_curso) {
+    return 'Su coarrendatario respondió la invitación y estamos registrando su aceptación. Puede tardar unos minutos; si no se completa, la invitación vuelve a quedar sin responder.'
   }
   if (invitado.estado === 'aceptado') return 'Aceptó la invitación. Estamos haciendo su evaluación crediticia.'
   return estadoEstudio === 'aprobado'
@@ -124,6 +132,18 @@ export default function CargarDocumentosPage() {
   useEffect(() => {
     cargar()
   }, [cargar])
+
+  // Mientras la aceptación de su coarrendatario se registra, se vuelve a consultar en silencio (como la tarjeta del
+  // titular): así la página cambia sola cuando termina o se reabre. Un error aquí no tumba la página.
+  const aceptacionEnCurso = !!ctx?.coarrendatario?.invitado?.aceptacion_en_curso
+  useEffect(() => {
+    if (!aceptacionEnCurso) return
+    const id = setInterval(() => {
+      if (document.hidden) return
+      cargarDocumentosService.getContexto(token).then(setCtx).catch(() => {})
+    }, 15000)
+    return () => clearInterval(id)
+  }, [aceptacionEnCurso, token])
 
   const handleSubir = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -207,6 +227,7 @@ export default function CargarDocumentosPage() {
   // El plazo, solo si sigue corriendo (vencido, el barrido cierra el estudio).
   const plazo =
     conCondicion && ctx.condicion_vence_en && new Date(ctx.condicion_vence_en) > new Date() ? ctx.condicion_vence_en : null
+  const plazoVencido = conCondicion && !!ctx.condicion_vence_en && !plazo
   const soloCoarrendatario =
     conCondicion || (aprobado && vigente && !!(ctx.coarrendatario?.puede_invitar || ctx.coarrendatario?.invitado))
 
@@ -277,10 +298,11 @@ export default function CargarDocumentosPage() {
 
         {ctx.coarrendatario?.invitado && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 flex items-start gap-3">
-            <IconUsers size={20} className="text-amber-700 shrink-0 mt-0.5" />
+            <IconUsers size={20} className="text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0 text-sm">
-              <p className="font-semibold text-gray-900">Usted invitó a {ctx.coarrendatario.invitado.nombre} como coarrendatario</p>
-              <p className="mt-1 text-gray-700">{textoInvitado(ctx.coarrendatario.invitado, ctx.estado, vigente, conCondicion, plazo, ctx.condicion_si_vence, ctx.coarrendatario.beneficio_prima)}</p>
+              {/* No dice quién invitó: también puede hacerlo quien tramita el arriendo. */}
+              <p className="font-semibold text-gray-900">Invitación a {ctx.coarrendatario.invitado.nombre} como coarrendatario</p>
+              <p className="mt-1 text-gray-700">{textoInvitado(ctx.coarrendatario.invitado, ctx.estado, vigente, conCondicion, plazo, plazoVencido, ctx.condicion_si_vence, ctx.coarrendatario.beneficio_prima)}</p>
             </div>
           </div>
         )}

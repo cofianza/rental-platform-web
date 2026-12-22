@@ -28,10 +28,11 @@ import {
   ordenAQuery,
   type FiltrosVitrinaValor,
 } from './FiltrosVitrina'
+import { LIMITE_GRILLA_VITRINA, type VitrinaInicial } from '@/lib/vitrinaInicial'
 
 /** Espera antes de buscar mientras se escribe (búsqueda y canon); los selects buscan de una vez. */
 const DEBOUNCE_MS = 300
-const LIMIT = 12
+const LIMIT = LIMITE_GRILLA_VITRINA
 
 /** El número si no pasa del máximo; si no, vacío. */
 const hasta = (digitos: string, max: number) => (digitos && Number(digitos) <= max ? digitos : '')
@@ -59,7 +60,12 @@ function filtrosDeUrl(sp: URLSearchParams): FiltrosVitrinaValor {
 
 // ── Main Component ──────────────────────────
 
-export function PropertyGrid() {
+/**
+ * `inicial`: la primera página sin filtros y las opciones de los filtros, leídas por el servidor
+ * (lib/vitrinaInicial.ts). La lista solo se usa si la URL abre esa misma vista (sin filtros, página
+ * 1, más recientes); si no, o si no se pudo leer, se pide como siempre.
+ */
+export function PropertyGrid({ inicial }: { inicial?: VitrinaInicial } = {}) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -68,12 +74,19 @@ export function PropertyGrid() {
   const [filtros, setFiltros] = useState<FiltrosVitrinaValor>(() => filtrosDeUrl(new URLSearchParams(searchParams.toString())))
   const [page, setPage] = useState(Number(searchParams.get('page')) || 1)
 
+  // ¿La lista del servidor es la que pide esta URL? Se decide una vez, al montar.
+  const [listaInicial] = useState(() =>
+    inicial?.lista && page === 1 && !hayFiltros(filtros) && filtros.orden === 'recientes' ? inicial.lista : null,
+  )
+
   // Data state
-  const [properties, setProperties] = useState<PublicProperty[]>([])
-  const [total, setTotal] = useState(0)
-  const [totalPages, setTotalPages] = useState(0)
-  const [filterOptions, setFilterOptions] = useState<PublicPropertyFilters>({ ciudades: [], tipos: [], estratos: [], ubicaciones: [] })
-  const [loading, setLoading] = useState(true)
+  const [properties, setProperties] = useState<PublicProperty[]>(() => listaInicial?.data ?? [])
+  const [total, setTotal] = useState(() => listaInicial?.meta.total ?? 0)
+  const [totalPages, setTotalPages] = useState(() => listaInicial?.meta.totalPages ?? 0)
+  const [filterOptions, setFilterOptions] = useState<PublicPropertyFilters>(
+    () => inicial?.filtros ?? { ciudades: [], tipos: [], estratos: [], ubicaciones: [] },
+  )
+  const [loading, setLoading] = useState(!listaInicial)
   // Si la carga falla no se dice «No hay resultados»: culpaba a los filtros.
   const [error, setError] = useState(false)
   // ¿La lista que se está mostrando se pidió con filtros? Sin filtros y sin
@@ -91,14 +104,22 @@ export function PropertyGrid() {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   // La primera carga va sin debounce (antes esperaba 300 ms).
   const primeraCargaRef = useRef(true)
+  // Con la lista del servidor, la primera búsqueda ya está hecha (y la URL ya es la de esa vista).
+  const saltarPrimeraRef = useRef(listaInicial !== null)
 
   // ── Load filter options once ────────────────
 
   useEffect(() => {
+    if (inicial?.filtros) {
+      setFiltersLoaded(true)
+      return
+    }
     getPublicPropertyFilters()
       .then(setFilterOptions)
       .catch(() => {})
       .finally(() => setFiltersLoaded(true))
+    // Solo al montar: `inicial` no cambia mientras se navega por la vitrina.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // ── Build query from state ──────────────────
@@ -186,6 +207,12 @@ export function PropertyGrid() {
     claveTextoRef.current = claveTexto
     const espera = primeraCargaRef.current ? 0 : escribiendo ? DEBOUNCE_MS : 0
     primeraCargaRef.current = false
+    if (saltarPrimeraRef.current) {
+      saltarPrimeraRef.current = false
+      // La lista ya llegó; la URL se deja limpia como siempre (p. ej. `?page=1` o un filtro fuera de rango).
+      syncUrl()
+      return
+    }
     debounceRef.current = setTimeout(() => {
       fetchProperties()
       syncUrl()
@@ -249,11 +276,7 @@ export function PropertyGrid() {
       {/* Primera carga: esqueleto. Al filtrar o paginar con resultados en
           pantalla, se dejan visibles (atenuados) hasta que llegan los nuevos. */}
       {loading && properties.length === 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <PropertyCardSkeleton key={i} />
-          ))}
-        </div>
+        <PropertyGridSkeleton />
       ) : error && !loading ? (
         <div className="text-center py-16 bg-white rounded-xl border border-gray-200">
           <IconAlertTriangle size={48} className="mx-auto text-amber-400 mb-4" />
@@ -353,6 +376,20 @@ export function PropertyGrid() {
 }
 
 // ── Skeleton ────────────────────────────────
+
+/**
+ * Las tarjetas de la primera carga. La página de /vitrina las usa también mientras llega este componente, para que
+ * el esqueleto no cambie de forma ni de tamaño al cargar.
+ */
+export function PropertyGridSkeleton() {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <PropertyCardSkeleton key={i} />
+      ))}
+    </div>
+  )
+}
 
 function PropertyCardSkeleton() {
   return (

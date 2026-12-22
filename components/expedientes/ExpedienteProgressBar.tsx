@@ -219,6 +219,13 @@ function BarraPorEstado({
   // al final. Por eso, estando aprobado, miramos el estado del CONTRATO para
   // avanzar el stepper. null = sin override (no aplica / aún sin cargar).
   const [contratoStep, setContratoStep] = useState<number | null>(null)
+  // Revisión UX del 2-dic: el contrato va a nombre del segundo firmante y el solicitante no forma parte (lo dice el
+  // listado de contratos). Su camino termina en el resultado: la barra no lo deja esperando en «Contrato».
+  const [fueraDelContrato, setFueraDelContrato] = useState(false)
+  // Al prospecto con el estudio aprobado o cerrado no se le pinta la barra hasta leer el contrato: si no, veía
+  // «Contrato» un instante antes de que la barra cambiara.
+  const preguntaContrato = !!esProspecto && (estadoActual === 'aprobado' || (estadoActual === 'cerrado' && !estadoPreCancelacion))
+  const [contratoLeido, setContratoLeido] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -235,23 +242,35 @@ function BarraPorEstado({
   useEffect(() => {
     // Solo importa en 'aprobado': antes el contrato no existe; en 'cerrado' ya
     // está todo completo (paso 7). Evita fetches innecesarios en otros estados.
-    if (estadoActual !== 'aprobado') {
+    // El prospecto con el estudio cerrado también: si quedó fuera del contrato, la barra termina en el resultado.
+    if (estadoActual !== 'aprobado' && !preguntaContrato) {
       setContratoStep(null)
+      setFueraDelContrato(false)
       return
     }
     let cancelled = false
     contratoService.getContratosForExpediente(expedienteId, { limit: 20 })
-      .then(({ data }) => {
+      .then(({ data, meta }) => {
         if (cancelled) return
+        setContratoLeido(true)
+        setFueraDelContrato(preguntaContrato && meta.fuera_del_contrato === true)
+        if (estadoActual !== 'aprobado') {
+          setContratoStep(null)
+          return
+        }
         const firmado = data.some((c) => ['firmado', 'vigente', 'finalizado'].includes(c.estado))
         // firma_incompleta (V3) sigue en la etapa de firma: falta reenviarla.
         const enFirma = data.some((c) => c.estado === 'pendiente_firma' || c.estado === 'firma_incompleta')
         // 6 = Listo, 5 = Firma (índices de PROCESS_STEPS).
         setContratoStep(firmado ? 6 : enFirma ? 5 : null)
       })
-      .catch(() => { if (!cancelled) setContratoStep(null) })
+      .catch(() => {
+        if (cancelled) return
+        setContratoStep(null)
+        setContratoLeido(true)
+      })
     return () => { cancelled = true }
-  }, [expedienteId, estadoActual, version])
+  }, [expedienteId, estadoActual, version, preguntaContrato])
 
   const isRejected = estadoActual === 'rechazado'
   const isConditioned = estadoActual === 'condicionado'
@@ -270,6 +289,9 @@ function BarraPorEstado({
   const currentStep = !isCancelled && contratoStep !== null
     ? Math.max(baseStep, contratoStep)
     : baseStep
+  // Fuera del contrato: solo los pasos hasta el resultado, todos completos.
+  const pasos = fueraDelContrato ? PROCESS_STEPS.slice(0, PROCESS_STEPS.findIndex((p) => p.id === 'contrato')) : PROCESS_STEPS
+  const pasoActual = fueraDelContrato ? pasos.length : currentStep
 
   // Al prospecto (§10/§13): nunca «no aprobado» ni «riesgo medio», ni culpar a
   // la evaluación crediticia (P34). Los textos de su ruta en rutas-resultado.ts
@@ -315,6 +337,8 @@ function BarraPorEstado({
     )
   }
 
+  if (preguntaContrato && !contratoLeido) return <div className={cn('h-14', className)} aria-hidden="true" />
+
   if (isConditioned) {
     return (
       <div className={cn('bg-amber-50 border border-amber-200 rounded-lg p-4', className)}>
@@ -333,9 +357,9 @@ function BarraPorEstado({
   return (
     <div className={cn('w-full', className)}>
       <div className="flex items-start gap-1">
-        {PROCESS_STEPS.map((step, idx) => {
-          const isComplete = idx < currentStep
-          const isCurrent = idx === currentStep
+        {pasos.map((step, idx) => {
+          const isComplete = idx < pasoActual
+          const isCurrent = idx === pasoActual
           // Si fue cancelado, los pasos no completados se marcan en rojo en
           // lugar de gris claro — comunica visualmente "este paso no se
           // alcanzo porque el expediente fue cancelado".
@@ -344,6 +368,7 @@ function BarraPorEstado({
             <div key={step.id} className="flex min-w-0 items-start flex-1">
               <div className="flex flex-col items-center flex-1">
                 <div
+                  aria-current={isCurrent ? 'step' : undefined}
                   className={cn(
                     'w-7 h-7 shrink-0 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold transition-all',
                     isComplete && 'bg-primary-700 text-white',
@@ -371,9 +396,10 @@ function BarraPorEstado({
                   )}
                 >
                   {step.label}
+                  {isComplete && <span className="sr-only"> (completo)</span>}
                 </span>
               </div>
-              {idx < PROCESS_STEPS.length - 1 && (
+              {idx < pasos.length - 1 && (
                 <div
                   className={cn(
                     'h-0.5 flex-1 mx-0.5 sm:mx-1 mt-[13px] sm:mt-[17px] rounded',
@@ -387,6 +413,10 @@ function BarraPorEstado({
           )
         })}
       </div>
+      {/* Celular: con todos los pasos completos no queda ningún rótulo a la vista (solo se ve el del paso actual). */}
+      {pasoActual >= pasos.length && (
+        <p className="mt-3 text-sm font-semibold text-primary-800 sm:hidden">Todos los pasos completos</p>
+      )}
     </div>
   )
 }

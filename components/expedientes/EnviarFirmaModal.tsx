@@ -76,7 +76,7 @@ export function EnviarFirmaModal({
       isOpen={isOpen}
       onClose={handleClose}
       title="Enviar para firma"
-      description="El firmante recibe un enlace seguro para revisar y firmar el contrato. El plazo para firmar nunca pasa la vigencia del certificado de riesgo."
+      description="El firmante recibe un enlace seguro para revisar y firmar el contrato. El plazo para firmar nunca pasa la vigencia del certificado del estudio."
       size="md"
       footer={
         <ModalAcciones>

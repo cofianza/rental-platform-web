@@ -12,6 +12,7 @@ import { isValidEmail } from '@/lib/utils'
 import { authService } from '@/services/authService'
 import { ApiClientError } from '@/lib/api'
 import { AUTH_ROUTES } from '@/lib/constants'
+import { problemaCelular } from '@/lib/telefono'
 import {
   RegistroTipoTabs, PasswordHelp,
   regInputCls, regSelectCls, scrollToFirstError, ariaError,
@@ -73,12 +74,8 @@ export default function RegisterPropietarioPage() {
     if (!formData.apellido.trim()) newErrors.apellido = 'Apellido requerido'
     if (!formData.tipo_documento) newErrors.tipo_documento = 'Seleccione un tipo de documento'
     if (!formData.numero_documento.trim()) newErrors.numero_documento = 'Número de documento requerido'
-    if (!formData.telefono.trim()) {
-      newErrors.telefono = 'Celular requerido'
-    } else {
-      const localDigits = formData.telefono.replace(/^\+[\d-]+\s*/, '').replace(/\D/g, '')
-      if (localDigits.length !== 10) newErrors.telefono = 'El celular debe tener 10 dígitos'
-    }
+    const celular = problemaCelular(formData.telefono)
+    if (celular) newErrors.telefono = celular
 
     if (!formData.email.trim()) {
       newErrors.email = 'Correo requerido'

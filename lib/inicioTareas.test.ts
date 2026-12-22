@@ -143,3 +143,13 @@ test('API anterior: las líneas salen de las filas que se ven, sin «espera auto
     'En total, 9 estudios requieren su acción',
   ])
 })
+
+test('inventario 9.5: las tareas de inventario vencidas, con su lista filtrada; sin el dato, no hay línea', () => {
+  const [uno] = lineasDeInicio(a({ inventarios_vencidos: 1 }))
+  assert.equal(uno.texto, 'Tiene 1 tarea de inventario vencida')
+  assert.equal(uno.tono, 'accion')
+  assert.equal(uno.destino.href, '/inventarios?vista=tareas&filtro=vencidas')
+  assert.equal(lineasDeInicio(a({ inventarios_vencidos: 1200 }))[0].texto, 'Tiene 1.200 tareas de inventario vencidas')
+  assert.deepEqual(lineasDeInicio(a({ inventarios_vencidos: null })), [])
+  assert.deepEqual(lineasDeInicio(a({ inventarios_vencidos: 0 })), [])
+})

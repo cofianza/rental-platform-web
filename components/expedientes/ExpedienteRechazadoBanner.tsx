@@ -33,6 +33,8 @@ import { hoyBogota } from '@/hooks/useContratoV3'
 import type { IEstudioHistorial } from '@/types/estudio'
 import { ESTUDIO_NUEVO, MAX_REEVALUACIONES, plazoEfectivoApelacion, reporteQueLimita } from './ReEvaluacionSection'
 import { vigenciaDesdeLaConsulta } from '@/lib/vigenciaReporte'
+import { NotaApelacion } from './NotaApelacion'
+import { useTextoA7 } from '@/components/expedientes/VocabularioA7'
 
 interface ExpedienteRechazadoBannerProps {
   motivo?: string | null
@@ -104,24 +106,6 @@ function leerApelacion(h: IEstudioHistorial) {
   return { estado: 'no_admite' } as const
 }
 
-/**
- * Política V4.1 §11: canal de apelación. Va en TODA pantalla del prospecto que
- * diga "No aprobable" — es lo que convierte el "por ahora" en algo accionable.
- * Sin constante de correo en lib/: el literal es el mismo de /privacidad.
- */
-export function NotaApelacion({ className = '' }: { className?: string }) {
-  return (
-    <p className={`text-xs text-slate-600 ${className}`}>
-      Puede presentar una apelación escribiendo a{' '}
-      <a href="mailto:hola@cofianza.co" className="font-medium text-primary-700 underline">
-        hola@cofianza.co
-      </a>{' '}
-      dentro de los 15 días hábiles siguientes a esta notificación. Cofianza responde en máximo
-      10 días hábiles. La apelación no detiene el proceso de arrendamiento.
-    </p>
-  )
-}
-
 /** No aprobable con salida: reemplazar a una persona, dicho antes que la apelación. */
 const TEXTO_REEMPLAZO = {
   propio: 'Puede reemplazar a una persona en «Personas del estudio», aquí abajo.',
@@ -129,6 +113,7 @@ const TEXTO_REEMPLAZO = {
 } as const
 
 export function ExpedienteRechazadoBanner({ motivo, esProspecto, onReevaluar, apelacion, interno = false, reemplazo }: ExpedienteRechazadoBannerProps) {
+  const vocab = useTextoA7()
   if (esProspecto) {
     return (
       <div className="bg-slate-50 border-2 border-slate-200 rounded-xl p-6">
@@ -158,7 +143,7 @@ export function ExpedienteRechazadoBanner({ motivo, esProspecto, onReevaluar, ap
       tono="alerta"
       icono={<IconAlertTriangle size={18} />}
       titulo="Estudio no aprobado"
-      descripcion={motivo || MOTIVO_FALLBACK}
+      descripcion={vocab(motivo) || MOTIVO_FALLBACK}
     >
       {/* 27-oct: «El flujo termina aquí» escondía la apelación (Política §11). */}
       {(apelacion !== undefined || reemplazo) && (
@@ -225,12 +210,14 @@ function ApelacionCofianza({ a, vigencia, onReevaluar }: { a: Apelacion | null; 
  * al correo de prospectos (reporte de Gerencia, punto 8).
  */
 function ApelacionGestor({ a, interno, tambien = false }: { a: Apelacion | null; interno: boolean; tambien?: boolean }) {
+  // Adenda 7 §4.4: con la adenda, «arrendatario» en vez de «solicitante».
+  const vocab = useTextoA7()
   if (!a || (a.estado === 'abierta' && !a.radicada)) {
     const hasta = a?.fecha ? `hasta el ${formatDate(a.fecha)}` : 'dentro de los 15 días hábiles siguientes a esta decisión'
     return (
       <p className="text-sm leading-relaxed text-gray-700">
         {/* `tambien`: arriba ya se dijo que se puede reemplazar a una persona. */}
-        El solicitante {tambien ? 'también puede' : 'puede'} apelar ante Cofianza {hasta}: el correo con el resultado de su estudio le indica cómo hacerlo.{' '}
+        {vocab(`El solicitante ${tambien ? 'también puede' : 'puede'} apelar ante Cofianza ${hasta}: el correo con el resultado de su estudio le indica cómo hacerlo.`)}{' '}
         {a?.porReporte ? 'Cofianza la decide a más tardar ese mismo día.' : 'Cofianza responde en máximo 10 días hábiles.'}
         {!interno && ' Usted no tiene que recibir ni enviar documentos.'}
       </p>
@@ -248,5 +235,5 @@ function ApelacionGestor({ a, interno, tambien = false }: { a: Apelacion | null;
     agotada: YA_NO_ADMITE,
     no_admite: 'Este resultado no admite apelación.',
   }[a.estado]
-  return <p className="text-sm leading-relaxed text-gray-700">{texto}</p>
+  return <p className="text-sm leading-relaxed text-gray-700">{vocab(texto)}</p>
 }

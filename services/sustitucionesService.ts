@@ -12,6 +12,7 @@ import type {
   ISolicitanteCargado,
   ISustitucionCreada,
   PersonaQueSale,
+  SaleDelCambio,
 } from '@/types/sustitucion'
 
 export const sustitucionesService = {
@@ -19,13 +20,13 @@ export const sustitucionesService = {
     return (await apiClient.get<IEstadoSustituciones>(`/estudios/${estudioId}/sustituciones`)).data
   },
 
-  async cotizar(estudioId: string, persona: PersonaQueSale['persona'] = 'coarrendatario'): Promise<ICotizacionSustitucion> {
-    const q = persona === 'solicitante' ? '?persona=solicitante' : ''
+  async cotizar(estudioId: string, persona: SaleDelCambio['persona'] = 'coarrendatario'): Promise<ICotizacionSustitucion> {
+    const q = persona === 'coarrendatario' ? '' : `?persona=${persona}`
     return (await apiClient.get<ICotizacionSustitucion>(`/estudios/${estudioId}/sustituciones/cotizacion${q}`)).data
   },
 
   /** `valorAceptado` es el que la API cotizó y la persona confirmó. */
-  async crear(estudioId: string, sale: PersonaQueSale, valorAceptado: number): Promise<ISustitucionCreada> {
+  async crear(estudioId: string, sale: SaleDelCambio, valorAceptado: number): Promise<ISustitucionCreada> {
     return (await apiClient.post<ISustitucionCreada>(`/estudios/${estudioId}/sustituciones`, { sale, acepta_valor_cop: valorAceptado })).data
   },
 

@@ -18,6 +18,7 @@ import { ScrollReveal } from '@/components/vitrina/ScrollReveal'
 import { IconCheck, IconX, IconArrowRight, IconSearch, IconCheckCircle, IconHome } from '@/components/icons'
 import { API_BASE_URL } from '@/lib/constants'
 import { FAQ_COSTO_RESPALDO } from '@/lib/faqCostoRespaldo'
+import { leerRecientesPortada } from '@/lib/vitrinaInicial'
 
 export const metadata: Metadata = {
   title: 'Cofianza — ¿Le pidieron fiador? Soy yo. Llámenos.',
@@ -47,7 +48,8 @@ async function textoFaqCosto(): Promise<string> {
 }
 
 export default async function HomePage() {
-  const faqCosto = await textoFaqCosto()
+  // Las dos lecturas a la vez; los inmuebles llegan con la página (recordados 20 s).
+  const [faqCosto, recientes] = await Promise.all([textoFaqCosto(), leerRecientesPortada(3)])
   return (
     <div className="min-h-screen bg-white text-gray-900 font-display antialiased">
       <PublicNavbar />
@@ -497,7 +499,7 @@ export default async function HomePage() {
           VITRINA PREVIEW — hasta 3 inmuebles recientes (#vitrina).
           Ubicada debajo de "Para quién" (mockup v2).
           ════════════════════════════════════════════════════════════ */}
-      <VitrinaPreview />
+      <VitrinaPreview inicial={recientes} />
 
       {/* ════════════════════════════════════════════════════════════
           COMPARACIÓN

@@ -9,6 +9,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { IconLoader, IconMail } from '@/components/icons'
 import { Modal, ModalAcciones, botonModal } from '@/components/ui/Modal'
+import { SugerenciaCorreo } from '@/components/ui/SugerenciaCorreo'
 import { expedienteService } from '@/services/expedienteService'
 import { isValidEmail } from '@/lib/utils'
 
@@ -133,6 +134,7 @@ export function ExpedienteExternoModal({
             />
           </div>
           {error && <p id="expediente-externo-email-error" role="alert" className="mt-1 text-sm text-red-700">{error}</p>}
+          <SugerenciaCorreo correo={email} onUsar={(v) => { setEmail(v); setError('') }} disabled={isSubmitting} />
         </div>
 
         <div>
