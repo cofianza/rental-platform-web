@@ -10,7 +10,7 @@
  * 'lista' = la de la adenda.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { ApiClientError } from '@/lib/api'
@@ -18,30 +18,62 @@ import { apagadaRecordada, recordarApagada } from '@/hooks/useResultadoEstudio'
 import { resultadoService } from '@/services/resultadoService'
 import { autorizacionService } from '@/services/autorizacionService'
 import { creditosEstudiosService, type ISaldoCreditos } from '@/services/creditosEstudiosService'
-import { filtroDesdeUrl } from '@/lib/listaResultado'
+import { recordarVista, urlDeVista, vistaDesdeUrl, type VistaLista } from '@/lib/listaResultado'
+import { useAuthStore } from '@/stores/auth.store'
 import type { FiltroLista, IFilaEspera, IListaResultado } from '@/types/listaResultado'
 
 const ESPERA_BUSQUEDA_MS = 300
 
+/**
+ * Cambia la vista en la dirección, sin navegar ni sumar al historial (Next pone al día useSearchParams). Parte de lo que
+ * la dirección dice en ese momento, no de lo pintado: dos cambios seguidos no se pisan.
+ */
+function cambiarVista(cambio: Partial<VistaLista>) {
+  const qs = urlDeVista({ ...vistaDesdeUrl(new URLSearchParams(window.location.search)), ...cambio })
+  window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`)
+}
+
 export function useListaResultados() {
-  // Caso 14 de la adenda: «Abrir Estudios → abre en "Requieren su acción"» (salvo un enlace que pide otro filtro).
+  // El filtro, la búsqueda y la página son los de la dirección: así «atrás» devuelve la lista como estaba. Caso 14 de
+  // la adenda: «Abrir Estudios → abre en "Requieren su acción"» (el menú lleva sin nada; un enlace puede pedir otro).
   const sp = useSearchParams()
-  const [filtro, setFiltroEstado] = useState<FiltroLista>(() => filtroDesdeUrl(sp.get('estudio_filtro')))
-  const [busqueda, setBusquedaEstado] = useState(() => sp.get('search')?.trim() ?? '')
-  const [buscar, setBuscar] = useState(() => sp.get('search')?.trim() ?? '')
-  const [page, setPage] = useState(1)
-  const [limit, setLimitEstado] = useState(20)
+  const vista = useMemo(() => vistaDesdeUrl(sp), [sp])
+  const { filtro, search: buscar, page, limit } = vista
+  const usuarioId = useAuthStore((s) => s.user?.id)
+  const [busqueda, setBusqueda] = useState(buscar)
+  // `escrita`: la última búsqueda que esta caja puso en la dirección; `leida`: la última que se vio en ella.
+  const [escrita, setEscrita] = useState(buscar)
+  const [leida, setLeida] = useState(buscar)
   const [recarga, setRecarga] = useState(0)
   const [estado, setEstado] = useState<'cargando' | 'apagada' | 'lista'>('cargando')
   const [leido, setLeido] = useState<{ clave: string; lista: IListaResultado } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const yaLeyo = useRef(false)
 
+  // La búsqueda de la dirección cambió por fuera de la caja (el menú, un enlace): la caja la sigue.
+  if (buscar !== leida) {
+    setLeida(buscar)
+    if (buscar !== escrita) {
+      setEscrita(buscar)
+      setBusqueda(buscar)
+    }
+  }
+
   // La búsqueda se pide al dejar de escribir.
   useEffect(() => {
-    const t = setTimeout(() => setBuscar(busqueda.trim()), ESPERA_BUSQUEDA_MS)
+    const nueva = busqueda.trim()
+    if (nueva === escrita) return
+    const t = setTimeout(() => {
+      setEscrita(nueva)
+      cambiarVista({ search: nueva, page: 1 })
+    }, ESPERA_BUSQUEDA_MS)
     return () => clearTimeout(t)
-  }, [busqueda])
+  }, [busqueda, escrita])
+
+  // Para el enlace «Estudios» del detalle.
+  useEffect(() => {
+    if (estado === 'lista' && usuarioId) recordarVista(usuarioId, vista)
+  }, [estado, usuarioId, vista])
 
   const clave = `${filtro}|${buscar}|${page}|${limit}|${recarga}`
   useEffect(() => {
@@ -65,7 +97,7 @@ export function useListaResultados() {
         setLeido({ clave, lista: r })
         setEstado('lista')
         // La página pedida quedó fuera (la lista se achicó): a la última que hay.
-        if (r.filas.length === 0 && page > 1 && r.pagination.totalPages > 0) setPage(r.pagination.totalPages)
+        if (r.filas.length === 0 && page > 1 && r.pagination.totalPages > 0) cambiarVista({ page: r.pagination.totalPages })
       },
       (err) => {
         if (!vigente) return
@@ -84,18 +116,9 @@ export function useListaResultados() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clave])
 
-  const setFiltro = useCallback((f: FiltroLista) => {
-    setFiltroEstado(f)
-    setPage(1)
-  }, [])
-  const setBusqueda = useCallback((s: string) => {
-    setBusquedaEstado(s)
-    setPage(1)
-  }, [])
-  const setLimit = useCallback((n: number) => {
-    setLimitEstado(n)
-    setPage(1)
-  }, [])
+  const setFiltro = useCallback((f: FiltroLista) => cambiarVista({ filtro: f, page: 1 }), [])
+  const setPage = useCallback((n: number) => cambiarVista({ page: n }), [])
+  const setLimit = useCallback((n: number) => cambiarVista({ limit: n, page: 1 }), [])
   const recargar = useCallback(() => setRecarga((n) => n + 1), [])
 
   // §7.4: reenviar el enlace a quien no ha autorizado. La API vuelve a revisar todo (cartera, reenvíos que quedan…).

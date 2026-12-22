@@ -993,7 +993,7 @@ function MoraDetalleModal({
       const pago = reportaPago && mora?.estado === 'fase_3'
       await morasService.agregarMensaje(moraId, mensaje.trim(), pago)
       if (mora?.estado === 'fase_3' && !esInterno) {
-        toast.success(pago ? 'Le avisamos a Cofianza del pago para que lo revise.' : 'Le avisamos a Cofianza de su nota.')
+        toast.success(pago ? 'Le avisamos a Cofianza del pago para que lo revise.' : 'Le avisamos a Cofianza de su mensaje.')
       }
       setMensaje('')
       setReportaPago(false)
@@ -1510,6 +1510,8 @@ function MoraDetalleModal({
                   <div className="mt-3 flex gap-2">
                     <input
                       type="text"
+                      aria-label="Mensaje"
+                      aria-describedby="mora-mensaje-quien-lee"
                       value={mensaje}
                       onChange={(e) => setMensaje(e.target.value)}
                       onKeyDown={(e) => {
@@ -1518,18 +1520,25 @@ function MoraDetalleModal({
                           handleEnviarMensaje()
                         }
                       }}
-                      placeholder="Escriba una nota interna…"
-                      className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500"
+                      placeholder="Escriba un mensaje…"
+                      className="min-h-10 min-w-0 flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                     />
                     <button
                       type="button"
                       onClick={handleEnviarMensaje}
                       disabled={enviando || !mensaje.trim()}
-                      className="px-4 py-2 text-sm font-bold text-white bg-primary-700 hover:bg-primary-800 disabled:opacity-50 rounded-lg"
+                      className="min-h-10 px-4 py-2 text-sm font-bold text-white bg-primary-700 hover:bg-primary-800 disabled:opacity-50 rounded-lg"
                     >
                       {enviando ? <IconLoader size={14} className="animate-spin" /> : 'Enviar'}
                     </button>
                   </div>
+                )}
+                {!sinAcciones && (
+                  <p id="mora-mensaje-quien-lee" className="mt-1.5 text-xs text-gray-600">
+                    {esInterno
+                      ? 'La inmobiliaria o el propietario también puede leer estos mensajes. Al inquilino no le llegan.'
+                      : 'Cofianza también puede leer estos mensajes. Al inquilino no le llegan.'}
+                  </p>
                 )}
                 {!sinAcciones && !esInterno && mora.estado === 'fase_3' && (
                   <label className="mt-2 flex items-center gap-2 text-xs text-gray-700">

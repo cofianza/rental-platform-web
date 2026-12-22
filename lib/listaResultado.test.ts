@@ -1,7 +1,20 @@
 /** Pruebas de lib/listaResultado (node:test). Correr con: npx --yes tsx@4 --test lib/listaResultado.test.ts */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { fechaCorta, filtroDesdeUrl, haceCuanto, rutaQueHacer, textoEspera } from './listaResultado'
+import {
+  busquedaSinResultados,
+  fechaCorta,
+  filtroDesdeUrl,
+  haceCuanto,
+  quienVa,
+  recordarVista,
+  rutaDeLaLista,
+  rutaQueHacer,
+  textoEspera,
+  urlDeVista,
+  vistaDesdeUrl,
+  type VistaLista,
+} from './listaResultado'
 
 const fila = (destino: 'estudio' | 'crear_contrato' | 'contrato', extra: { canon_cop?: number; contrato?: { id: string; v3: boolean } | null } = {}) => ({
   expediente_id: 'exp-1',
@@ -59,4 +72,71 @@ test('filtroDesdeUrl: los enlaces de la lista de siempre caen en el filtro de la
   assert.equal(filtroDesdeUrl('con_contrato'), 'con_contrato')
   assert.equal(filtroDesdeUrl('espera_autorizacion'), 'en_estudio')
   assert.equal(filtroDesdeUrl('aprobado'), 'todos')
+})
+
+const vista = (v: Partial<VistaLista> = {}): VistaLista => ({ filtro: 'requiere_accion', search: '', page: 1, limit: 20, ...v })
+
+test('la vista va y vuelve por la dirección; lo que no sirve abre como siempre', () => {
+  assert.equal(urlDeVista(vista()), '')
+  for (const v of [vista({ filtro: 'todos', search: 'José Peña & Cía', page: 3, limit: 50 }), vista({ page: 2 }), vista({ filtro: 'con_contrato' })]) {
+    assert.deepEqual(vistaDesdeUrl(new URLSearchParams(urlDeVista(v))), v)
+  }
+  assert.deepEqual(vistaDesdeUrl(new URLSearchParams()), vista())
+  for (const malo of ['page=0&limit=0', 'page=-2&limit=999', 'page=1.5&limit=abc', 'page=&limit=']) {
+    assert.deepEqual(vistaDesdeUrl(new URLSearchParams(malo)), vista(), malo)
+  }
+  // El enlace viejo (Inicio, el detalle) con su filtro de antes.
+  assert.deepEqual(vistaDesdeUrl(new URLSearchParams('estudio_filtro=aprobado&search=%20Ana%20')), vista({ filtro: 'todos', search: 'Ana' }))
+})
+
+test('el enlace «Estudios» vuelve a la lista como la dejó esa cuenta', () => {
+  const guardado = new Map<string, string>()
+  const g = globalThis as { sessionStorage?: unknown }
+  const previo = Object.getOwnPropertyDescriptor(g, 'sessionStorage')
+  const poner = (value: unknown) => Object.defineProperty(g, 'sessionStorage', { value, configurable: true, writable: true })
+  try {
+    poner({ getItem: (k: string) => guardado.get(k) ?? null, setItem: (k: string, v: string) => void guardado.set(k, v) })
+    assert.equal(rutaDeLaLista('u-1'), '/expedientes')
+    recordarVista('u-1', vista({ filtro: 'todos', search: 'Ana', page: 2 }))
+    assert.equal(rutaDeLaLista('u-1'), '/expedientes?estudio_filtro=todos&search=Ana&page=2')
+    // Otra cuenta en el mismo navegador nunca hereda la búsqueda.
+    assert.equal(rutaDeLaLista('u-2'), '/expedientes')
+    assert.equal(rutaDeLaLista(undefined), '/expedientes')
+    recordarVista('u-1', vista())
+    assert.equal(rutaDeLaLista('u-1'), '/expedientes')
+    for (const clave of guardado.keys()) guardado.set(clave, '{roto')
+    assert.equal(rutaDeLaLista('u-1'), '/expedientes')
+    const falla = () => {
+      throw new Error('bloqueado')
+    }
+    poner({ getItem: falla, setItem: falla })
+    recordarVista('u-1', vista({ page: 2 }))
+    assert.equal(rutaDeLaLista('u-1'), '/expedientes')
+  } finally {
+    if (previo) Object.defineProperty(g, 'sessionStorage', previo)
+    else delete g.sessionStorage
+  }
+})
+
+test('una búsqueda sin resultados dice si la persona está en otro filtro', () => {
+  const enAccion = { id: 'requiere_accion', texto: 'Requieren su acción' } as const
+  assert.deepEqual(busquedaSinResultados('Ana', enAccion, 0), { texto: 'Ningún estudio coincide con «Ana».', enTodos: 0 })
+  assert.deepEqual(busquedaSinResultados('Ana', enAccion, 1), {
+    texto: 'En «Requieren su acción» ningún estudio coincide con «Ana», pero en «Todos» hay uno.',
+    enTodos: 1,
+  })
+  assert.match(busquedaSinResultados('Ana', enAccion, 4).texto, /en «Todos» hay 4\.$/)
+  assert.equal(busquedaSinResultados('Ana', { id: 'todos', texto: 'Todos' }, 0).enTodos, 0)
+})
+
+test('«sin segundo firmante» solo cuando no hay nadie', () => {
+  const con = (con_segundo_firmante: boolean, segundo_firmante?: 'aprobado' | 'en_evaluacion' | 'invitado' | null) =>
+    quienVa({ nombre: 'Ana', con_segundo_firmante, segundo_firmante } as Parameters<typeof quienVa>[0])
+  assert.equal(con(false, 'invitado'), 'segundo firmante invitado')
+  assert.equal(con(false, 'en_evaluacion'), 'segundo firmante en evaluación')
+  assert.equal(con(true, 'aprobado'), 'con segundo firmante')
+  assert.equal(con(false, null), 'sin segundo firmante')
+  // Una API anterior no manda el campo.
+  assert.equal(con(true), 'con segundo firmante')
+  assert.equal(con(false), 'sin segundo firmante')
 })

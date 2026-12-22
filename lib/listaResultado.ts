@@ -16,6 +16,83 @@ export function filtroDesdeUrl(f: string | null): FiltroLista {
   return f ? 'todos' : 'requiere_accion'
 }
 
+/** Lo que se ve de la lista: va en la dirección, para que «atrás» y el enlace «Estudios» del detalle vuelvan ahí. */
+export interface VistaLista {
+  filtro: FiltroLista
+  search: string
+  page: number
+  limit: number
+}
+
+const LIMITE_LISTA = 20
+
+const entero = (v: string | null, max: number, defecto: number) => {
+  const n = v && /^\d+$/.test(v) ? Number(v) : NaN
+  return n >= 1 && n <= max ? n : defecto
+}
+
+/** La vista que dice la dirección; lo que falte o no sirva, como abre la lista. */
+export function vistaDesdeUrl(params: { get(clave: string): string | null }): VistaLista {
+  return {
+    filtro: filtroDesdeUrl(params.get('estudio_filtro')),
+    search: params.get('search')?.trim() ?? '',
+    page: entero(params.get('page'), 100_000, 1),
+    limit: entero(params.get('limit'), 100, LIMITE_LISTA),
+  }
+}
+
+/** La dirección (sin «?») de una vista: solo lo que cambia frente a como abre la lista. */
+export function urlDeVista(v: VistaLista): string {
+  const params = new URLSearchParams()
+  if (v.filtro !== 'requiere_accion') params.set('estudio_filtro', v.filtro)
+  if (v.search) params.set('search', v.search)
+  if (v.page > 1) params.set('page', String(v.page))
+  if (v.limit !== LIMITE_LISTA) params.set('limit', String(v.limit))
+  return params.toString()
+}
+
+/** Se borra al cerrar sesión (services/authService.ts): puede llevar un nombre o un documento buscado. */
+export const ULTIMA_VISTA = 'cofianza:lista-estudios'
+
+/** La última vista de la lista de esta cuenta, en esta pestaña del navegador. */
+export function recordarVista(usuarioId: string, vista: VistaLista) {
+  try {
+    sessionStorage.setItem(ULTIMA_VISTA, JSON.stringify({ usuarioId, qs: urlDeVista(vista) }))
+  } catch {
+    // Sin almacenamiento (modo privado estricto): el enlace vuelve a la lista como abre.
+  }
+}
+
+/** A dónde vuelve el enlace «Estudios» de un estudio: a la lista como la dejó esta cuenta. */
+export function rutaDeLaLista(usuarioId: string | null | undefined): string {
+  try {
+    const guardado = JSON.parse(sessionStorage.getItem(ULTIMA_VISTA) ?? 'null') as { usuarioId?: unknown; qs?: unknown } | null
+    if (usuarioId && guardado?.usuarioId === usuarioId && typeof guardado.qs === 'string' && guardado.qs) return `/expedientes?${guardado.qs}`
+  } catch {
+    // Igual que arriba.
+  }
+  return '/expedientes'
+}
+
+/**
+ * Una búsqueda sin resultados en el filtro abierto: si la persona está en otro, se dice (`enTodos` > 0 = ofrecer verlo
+ * en «Todos»). Los conteos ya vienen con la búsqueda aplicada.
+ */
+export function busquedaSinResultados(buscado: string, filtro: { id: FiltroLista; texto: string }, conteoTodos: number): { texto: string; enTodos: number } {
+  if (filtro.id === 'todos' || conteoTodos === 0) return { texto: `Ningún estudio coincide con «${buscado}».`, enTodos: 0 }
+  return {
+    texto: `En «${filtro.texto}» ningún estudio coincide con «${buscado}», pero en «Todos» hay ${conteoTodos === 1 ? 'uno' : conteoTodos}.`,
+    enTodos: conteoTodos,
+  }
+}
+
+/** Quién más firma: el invitado y el que está en evaluación también se dicen («sin» solo cuando no hay nadie). */
+export function quienVa(a: IFilaListaResultado['arrendatario']): string {
+  if (a.segundo_firmante === 'invitado') return 'segundo firmante invitado'
+  if (a.segundo_firmante === 'en_evaluacion') return 'segundo firmante en evaluación'
+  return a.con_segundo_firmante ? 'con segundo firmante' : 'sin segundo firmante'
+}
+
 /**
  * El enlace de «Qué hacer». Quien no puede editar (solo lectura, Gerencia) no
  * tiene nada que hacer: ve el contrato si lo hay, o el estudio.

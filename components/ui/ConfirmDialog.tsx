@@ -102,7 +102,7 @@ export function ConfirmDialog({
         </ModalAcciones>
       }
     >
-      <div id={mensajeId} className="text-sm leading-relaxed text-gray-700">
+      <div id={mensajeId} className="text-sm leading-relaxed text-gray-700 wrap-anywhere">
         {message}
       </div>
     </Modal>

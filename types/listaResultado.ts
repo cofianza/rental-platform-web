@@ -21,7 +21,12 @@ export interface IQueHacer {
 export interface IFilaListaResultado {
   expediente_id: string
   numero: string | null
-  arrendatario: { nombre: string; con_segundo_firmante: boolean }
+  arrendatario: {
+    nombre: string
+    con_segundo_firmante: boolean
+    /** En qué va el segundo firmante; null = no hay. Una API anterior no lo manda. */
+    segundo_firmante?: 'aprobado' | 'en_evaluacion' | 'invitado' | null
+  }
   inmueble: { direccion: string | null; ciudad: string | null } | null
   canon_cop: number | null
   resultado: {

@@ -10,6 +10,7 @@ import { olvidarAccesoDeLaCuenta } from '@/lib/inventario/acceso'
 import { encenderPanel, guardarPanel, idRealDeLaSesion, leerPanelGuardado, olvidarPanel, panelActivo, type IDatosPanel } from '@/lib/verPanel'
 import { useAuthStore } from '@/stores/auth.store'
 import { AUTH_MESSAGES, API_BASE_URL } from '@/lib/constants'
+import { ULTIMA_VISTA } from '@/lib/listaResultado'
 import type { ILoginCredentials, ILoginResponse, IUser, IAuthError, IMeResponse, IRefreshResponse, IMyProfile, IUpdateMyProfilePayload, IEnlaceMagicoCanje } from '@/types/auth'
 import type { PermissionsResponse } from '@/types/permissions'
 
@@ -22,11 +23,11 @@ const REFRESH_TOKEN_KEY = 'hp-rt'
 /**
  * Lo que una cuenta deja en sessionStorage y no debe heredar la siguiente que
  * entre en la misma pestaña: el borrador del asistente de estudio nuevo (datos
- * personales de un tercero, hooks/useExpedienteWizard.ts) y los enlaces de
- * invitación pendientes.
+ * personales de un tercero, hooks/useExpedienteWizard.ts), los enlaces de
+ * invitación pendientes y la última búsqueda de la lista de estudios.
  */
 const BORRADOR_ESTUDIO = 'expediente_wizard_draft'
-const DATOS_DE_LA_SESION = [BORRADOR_ESTUDIO, 'invitacion_token', 'invitacion_miembro_token']
+const DATOS_DE_LA_SESION = [BORRADOR_ESTUDIO, 'invitacion_token', 'invitacion_miembro_token', ULTIMA_VISTA]
 
 function limpiarDatosDeLaSesion(claves: string[] = DATOS_DE_LA_SESION): void {
   try {

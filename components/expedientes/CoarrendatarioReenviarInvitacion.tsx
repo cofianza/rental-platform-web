@@ -20,6 +20,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { PhoneInput } from '@/components/ui/PhoneInput'
 import { SugerenciaCorreo } from '@/components/ui/SugerenciaCorreo'
 import { documentoAlCambiarTipo, documentoAlEscribir, tecladoDocumento } from '@/lib/documentoIdentidad'
+import { celularVacio, problemaCelularCorregido } from '@/lib/telefono'
 import {
   coarrendatarioService,
   type ICoarrendatario,
@@ -43,7 +44,7 @@ interface CoarrendatarioReenviarInvitacionProps {
 const INPUT =
   'w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-50'
 
-type Campo = 'nombre' | 'apellido' | 'num-doc' | 'invitacion-correo'
+type Campo = 'nombre' | 'apellido' | 'num-doc' | 'invitacion-correo' | 'telefono'
 const idDe = (c: Campo) => `coarrendatario-reenviar-${c}`
 
 /** Atributos del campo con su error (borde rojo + aria) y el mensaje debajo. */
@@ -96,6 +97,8 @@ export function CoarrendatarioReenviarInvitacion({
     else if (!esNombreValido(apellido.trim())) e.apellido = 'El apellido solo puede tener letras.'
     if (!numDoc.trim()) e['num-doc'] = 'Escriba el número de documento.'
     if (!emailNorm || !/.+@.+\..+/.test(emailNorm)) e['invitacion-correo'] = 'Escriba un correo válido: ahí le llega la invitación.'
+    const problemaTel = problemaCelularCorregido(telefono, coa.telefono)
+    if (problemaTel) e.telefono = problemaTel
     setErrores(e)
     const primero = (Object.keys(e) as Campo[])[0]
     if (primero) {
@@ -105,12 +108,10 @@ export function CoarrendatarioReenviarInvitacion({
     setSending(true)
     try {
       // Solo mandamos lo que cambió; sin cambios = reenviar a la misma persona.
-      // El teléfono va solo si tiene dígitos reales (PhoneInput deja '+57 '
-      // cuando se borra el número).
-      const telDigits = telefono.replace(/\D/g, '').replace(/^57/, '')
+      // El teléfono borrado no se manda (PhoneInput deja «+57 »): sigue el registrado.
       const r = await coarrendatarioService.reenviar(expedienteId, {
         ...(emailNorm !== coa.email.toLowerCase() ? { email: emailNorm } : {}),
-        ...(telDigits.length >= 7 && telefono !== (coa.telefono ?? '') ? { telefono } : {}),
+        ...(!celularVacio(telefono) && telefono !== (coa.telefono ?? '') ? { telefono } : {}),
         ...(nombre.trim() !== coa.nombre ? { nombre: nombre.trim() } : {}),
         ...(apellido.trim() !== coa.apellido ? { apellido: apellido.trim() } : {}),
         ...(tipoDoc !== coa.tipo_documento ? { tipo_documento: tipoDoc } : {}),
@@ -210,11 +211,17 @@ export function CoarrendatarioReenviarInvitacion({
         </div>
         <div>
           <PhoneInput
+            id={idDe('telefono')}
             label="Teléfono (opcional)"
             value={telefono}
-            onChange={setTelefono}
+            onChange={(v) => { setTelefono(v); limpiar('telefono') }}
+            error={errores.telefono}
+            disabled={sending}
             placeholder="300 123 4567"
           />
+          {!!coa.telefono && celularVacio(telefono) && (
+            <p className="mt-1 text-xs text-gray-600">Si lo deja vacío, sigue el teléfono registrado.</p>
+          )}
         </div>
       </div>
       )}

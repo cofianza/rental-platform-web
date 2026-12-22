@@ -19,6 +19,8 @@ import { buttonClasses } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { IconAlertTriangle, IconArrowLeft, IconBuilding2, IconChevronRight, IconDownload, IconFileText, IconLoader } from '@/components/icons'
 import { cn, formatNumeroEstudio } from '@/lib/utils'
+import { rutaDeLaLista } from '@/lib/listaResultado'
+import { useAuthStore } from '@/stores/auth.store'
 import { usePuedeEditar } from '@/hooks/usePuedeEditar'
 import { useDocumentosResultado, useTarifaAlta } from '@/hooks/useResultadoEstudio'
 import { useRecargaDiferida } from '@/hooks/useRecargaDiferida'
@@ -43,6 +45,7 @@ interface Props {
 
 export function PantallaResultado({ expedienteId, resultado: r, recargar, recargando, hrefCompleta }: Props) {
   const user = useUsuarioVista()
+  const usuarioId = useAuthStore((s) => s.user?.id)
   const puedeEditar = usePuedeEditar()
   const docs = useDocumentosResultado(expedienteId)
   const [generar, setGenerar] = useState(false)
@@ -65,7 +68,7 @@ export function PantallaResultado({ expedienteId, resultado: r, recargar, recarg
 
       <nav className="flex flex-col gap-1 border-b border-gray-200 pb-3 sm:flex-row sm:items-center sm:justify-between" aria-label="Estudio">
         <Link
-          href="/expedientes"
+          href={rutaDeLaLista(usuarioId)}
           className="inline-flex min-h-10 items-center gap-1.5 self-start rounded-lg text-sm font-semibold text-primary-700 hover:text-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
         >
           <IconArrowLeft size={16} aria-hidden="true" />

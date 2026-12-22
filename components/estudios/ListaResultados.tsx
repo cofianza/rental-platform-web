@@ -23,7 +23,7 @@ import { EstudiosExpedientesFusion } from '@/components/estudios/EstudiosExpedie
 import { useCuposDisponibles, useListaResultados } from '@/hooks/useListaResultados'
 import { usePuedeEditar } from '@/hooks/usePuedeEditar'
 import { useAuthStore } from '@/stores/auth.store'
-import { fechaCorta, rutaQueHacer, textoEspera } from '@/lib/listaResultado'
+import { busquedaSinResultados, fechaCorta, quienVa, rutaQueHacer, textoEspera } from '@/lib/listaResultado'
 import { RUTA_CUPOS } from '@/lib/constants'
 import { cn, formatNumeroEstudio } from '@/lib/utils'
 import type { FiltroLista, IFilaEspera, IFilaListaResultado, IListaResultado } from '@/types/listaResultado'
@@ -60,6 +60,17 @@ function ListaResultados({ l, lista }: { l: ReturnType<typeof useListaResultados
   const esPropietario = useAuthStore((s) => s.user?.rol) === 'propietario'
   const cupos = useCuposDisponibles(!esPropietario)
   const [confirmar, setConfirmar] = useState<IFilaEspera | null>(null)
+  const nombreFiltro = (f: (typeof FILTROS)[number]) => (!puedeEditar && f.textoEquipo ? f.textoEquipo : f.texto)
+  const abierto = FILTROS.find((f) => f.id === l.filtro) ?? FILTROS[0]
+  // La búsqueda mira el filtro abierto: si la persona está en otro, se dice en vez de «ningún estudio coincide».
+  const sinResultados = busquedaSinResultados(l.buscado, { id: abierto.id, texto: nombreFiltro(abierto) }, lista.conteos.todos)
+  const vacio = l.buscando
+    ? sinResultados.texto
+    : lista.conteos.todos === 0
+      ? VACIO.todos
+      : l.filtro === 'requiere_accion' && !puedeEditar
+        ? VACIO_EQUIPO
+        : VACIO[l.filtro]
 
   return (
     <div className="space-y-5">
@@ -112,7 +123,7 @@ function ListaResultados({ l, lista }: { l: ReturnType<typeof useListaResultados
                     activo ? 'border-ink-900 bg-ink-900 text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300 hover:text-gray-900',
                   )}
                 >
-                  {!puedeEditar && f.textoEquipo ? f.textoEquipo : f.texto}
+                  {nombreFiltro(f)}
                   <span className={cn('tabular-nums', activo ? 'text-white/80' : 'text-gray-500')}>
                     · {n}
                     {/* Con la lista recortada (más de 500 estudios) el número es «al menos». */}
@@ -182,15 +193,15 @@ function ListaResultados({ l, lista }: { l: ReturnType<typeof useListaResultados
           lista.esperando.length === 0 && (
             <div className="rounded-2xl border border-gray-200 bg-white px-6 py-10 text-center">
               <p className="text-sm text-gray-700">
-                {l.buscando
-                  ? `Ningún estudio coincide con «${l.buscado}».`
-                  : lista.conteos.todos === 0
-                    ? VACIO.todos
-                    : l.filtro === 'requiere_accion' && !puedeEditar
-                      ? VACIO_EQUIPO
-                      : VACIO[l.filtro]}
+                {/* Mientras llega lo pedido (o si falló) los conteos son de la búsqueda anterior: no se dice que hay ni que no. */}
+                {l.desfasada ? (l.actualizando ? 'Cargando…' : 'No se pudo cargar esta parte de la lista.') : vacio}
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
+                {!l.desfasada && l.buscando && sinResultados.enTodos > 0 && (
+                  <button type="button" onClick={() => l.setFiltro('todos')} className={buttonClasses('primary', 'md', 'min-h-10')}>
+                    Ver en «Todos»
+                  </button>
+                )}
                 {l.buscando ? (
                   <button type="button" onClick={() => l.setBusqueda('')} className={buttonClasses('secondary', 'md', 'min-h-10')}>
                     Borrar la búsqueda
@@ -301,7 +312,6 @@ function QueHacer({ fila, puedeEditar }: { fila: IFilaListaResultado; puedeEdita
   )
 }
 
-const quienVa = (f: IFilaListaResultado) => (f.arrendatario.con_segundo_firmante ? 'con segundo firmante' : 'sin segundo firmante')
 const lugar = (f: IFilaListaResultado) => [f.inmueble?.ciudad, f.canon_cop ? `canon ${pesos(f.canon_cop)}` : null].filter(Boolean).join(' · ')
 
 /** §7.2, en pantalla ancha. */
@@ -328,7 +338,7 @@ function TablaResultados({ filas, puedeEditar }: { filas: IFilaListaResultado[];
               </Link>
               <p className="mt-0.5 text-xs text-gray-600">
                 {f.numero && `${formatNumeroEstudio(f.numero)} · `}
-                {quienVa(f)}
+                {quienVa(f.arrendatario)}
               </p>
             </td>
             <td className="px-4 py-4">
@@ -364,7 +374,7 @@ function TarjetasResultados({ filas, puedeEditar }: { filas: IFilaListaResultado
               </Link>
               <p className="mt-0.5 text-xs text-gray-600">
                 {f.numero && `${formatNumeroEstudio(f.numero)} · `}
-                {quienVa(f)}
+                {quienVa(f.arrendatario)}
               </p>
             </div>
             <Resultado r={f.resultado} />

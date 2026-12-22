@@ -66,6 +66,8 @@ function parsePhoneValue(value: string): { dial: string; local: string } {
 }
 
 interface PhoneInputProps {
+  /** Para llevar el foco al número cuando tiene un error. */
+  id?: string
   value: string
   onChange: (fullValue: string) => void
   error?: string
@@ -80,6 +82,7 @@ interface PhoneInputProps {
 }
 
 export function PhoneInput({
+  id,
   value,
   onChange,
   error,
@@ -140,7 +143,8 @@ export function PhoneInput({
     onChange(`${dial} ${cleaned}`)
   }
 
-  const inputId = useId()
+  const idPropio = useId()
+  const inputId = id ?? idPropio
 
   const handleDialChange = (country: CountryCode) => {
     setSelectedDial(country.dial)

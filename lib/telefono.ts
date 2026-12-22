@@ -47,3 +47,13 @@ export function problemaCelular(valor: string | null | undefined): string | null
   const indicativo = texto.split(/\s/)[0]
   return local.length <= maximoLocalCelular(indicativo) ? null : 'Revise el celular: elija el país y escriba el número sin el indicativo'
 }
+
+/**
+ * Al corregir un celular ya registrado: lo que tiene de malo el número escrito. null = sirve, quedó vacío o es el
+ * mismo (sigue el registrado): un número a medias nunca se descarta en silencio.
+ */
+export function problemaCelularCorregido(valor: string, registrado: string | null | undefined): string | null {
+  const digitos = (t: string | null | undefined) => (t ?? '').replace(/\D/g, '')
+  if (celularVacio(valor) || digitos(valor) === digitos(registrado)) return null
+  return problemaCelular(valor)
+}
