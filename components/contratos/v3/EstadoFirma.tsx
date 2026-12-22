@@ -30,6 +30,7 @@ import {
 } from '@/components/icons'
 import { etiquetaContrato, formatDate, formatDateTime, tonoContrato } from '@/lib/constants'
 import { abrirEnPestana, cn } from '@/lib/utils'
+import { alertaActa, textoActa } from '@/lib/actaEntrega'
 import { textoAvanceCotejo } from '@/lib/cotejoFirma'
 import { avisoNotariaSinMargen, avisoNotariaSinMargenSoloLectura, textoCotejoYaNoHaceFalta } from '@/lib/notariaSinMargen'
 import { VerificacionIdentidadFirma } from '@/components/expedientes/VerificacionIdentidadFirma'
@@ -39,6 +40,7 @@ import { firmaService } from '@/services/firmaService'
 import { useUsuarioVista } from '@/components/expedientes/VerComo'
 import { esRolInterno } from '@/components/expedientes/textoVisible'
 import type { useContratoV3 } from '@/hooks/useContratoV3'
+import { useInventarioAcceso } from '@/hooks/useInventarioAcceso'
 import type { EnvioV3, EstadoFirmanteV3, EstadoSobreV3 } from '@/types/contratoV3'
 import type { IVerificacionIdentidad } from '@/types/firma'
 import { Aviso, Dato } from './campos'
@@ -133,6 +135,9 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
   const incompleta = e.estado === 'firma_incompleta'
   const activa = e.estado === 'vigente'
   const terminado = e.estado === 'finalizado'
+  // Con el módulo de inventarios, el de entrada en firme queda como acta sin cargar nada (documento técnico V3, §9.5).
+  // Solo con el contrato vigente: a uno terminado ya no se le puede anexar un inventario.
+  const conInventarios = useInventarioAcceso(undefined, cargaActa && activa && !!e.acta?.pendiente).habilitado === true
   const firmado = activa || terminado
   // Reenviado con la biometría de firma: mientras alguien verifica su identidad, el último proceso es el anterior (ya cerrado).
   const esperaIdentidad =
@@ -298,9 +303,7 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
           <div className="min-w-0 space-y-1">
             <p className="font-semibold text-amber-900">Falta el acta de entrega e inventario</p>
             <p className="text-sm text-amber-800">
-              {cargaActa
-                ? 'Cárguela firmada en «Acta de entrega e inventario», más abajo. Sin ella no se puede cerrar el estudio.'
-                : 'La inmobiliaria debe cargarla firmada. Sin ella no se puede cerrar el estudio.'}
+              {alertaActa({ cargaActa, conInventarios })}
               {editable && rol === 'administrador' &&
                 ' Si no la va a cargar, puede cerrar el estudio sin acta, con motivo, desde su página («Cambiar estado»).'}
             </p>
@@ -591,13 +594,14 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
           <div>
             <h2 className="font-display text-lg font-bold text-gray-900">Acta de entrega e inventario</h2>
             <p className="mt-1 text-sm text-gray-500">
-              {e.acta.archivos.length > 0
-                ? `Cargada el ${formatDateTime(e.acta.archivos[0].subidoEn)}. La puede ver en «Documentos».`
-                : sinActa
-                  ? 'No se cargó: el estudio se cerró sin acta de entrega.'
-                  : cargaActa
-                    ? 'Levántela con estos datos, hágala firmar y cárguela aquí. Queda en «Documentos».'
-                    : 'Todavía no se ha cargado.'}
+              {textoActa({
+                ultima: e.acta.archivos[0]
+                  ? { fecha: formatDateTime(e.acta.archivos[0].subidoEn), deInventario: e.acta.archivos[0].deInventario }
+                  : null,
+                cerradoSinActa: !!sinActa,
+                cargaActa,
+                conInventarios,
+              })}
             </p>
           </div>
           {!e.acta.pendiente && !sinActa && editable && (

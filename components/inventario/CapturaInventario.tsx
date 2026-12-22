@@ -40,7 +40,7 @@ import { DocumentoEnFirme, FirmaInventario, quienFirmaInventario } from '@/compo
 import { FotosFila, RenovarEnlacesFotos, VisorFoto } from '@/components/inventario/FotosInventario'
 import { RecepcionDialog } from '@/components/inventario/RecepcionDialog'
 import { DiferenciasSalida, DocumentoComparativo, FirmaSalida, ResumenComparativo } from '@/components/inventario/SalidaInventario'
-import { NOMBRE_SALIDA_ESPERANDO_FIRMAS, NOMBRE_SALIDA_PREPARANDO_PDF } from '@/components/inventarios/comunes'
+import { NOMBRE_SALIDA_ESPERANDO_FIRMAS, NOMBRE_SALIDA_PREPARANDO_PDF, rutaInventariosDelInmueble } from '@/components/inventarios/comunes'
 import {
   useCapturaInventario,
   type EspacioVista,
@@ -839,7 +839,7 @@ export function CapturaInventario({ id }: { id: string }) {
       <header className="sticky top-0 z-30 border-b border-gray-200 bg-white">
         <div className="mx-auto flex max-w-2xl items-center gap-2 px-2 py-2">
           <Link
-            href={`/inmuebles/${vista.inmueble_id}`}
+            href={rutaInventariosDelInmueble(vista.inmueble_id)}
             aria-label="Volver"
             onClick={(e) => {
               // El inmueble no abre sin señal (solo esta página queda guardada): se avisa en vez de dejar una página de error.
@@ -1117,7 +1117,7 @@ export function CapturaInventario({ id }: { id: string }) {
         onConfirm={() => {
           setConfirmarSalir(false)
           if (vieneDeLaApp()) router.back()
-          else router.push(`/inmuebles/${vista.inmueble_id}`)
+          else router.push(rutaInventariosDelInmueble(vista.inmueble_id))
         }}
         title={alSalir ? 'Falta enviar parte del inventario' : todoEnviado ? 'Todo quedó enviado' : '¿Salir del inventario?'}
         message={

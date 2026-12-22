@@ -5,7 +5,7 @@
 
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth.store'
@@ -40,6 +40,7 @@ function formatDate(dateString: string): string {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
+    timeZone: 'America/Bogota',
   })
 }
 
@@ -64,6 +65,8 @@ export function FacturasSection({ onFacturarPendiente }: FacturasSectionProps = 
   // State
   const [facturas, setFacturas] = useState<IFactura[]>([])
   const [pageState, setPageState] = useState<PageState>('loading')
+  // Después de la primera carga los filtros siguen en pantalla mientras se busca: quitarlos cortaría la escritura.
+  const [cargoUnaVez, setCargoUnaVez] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
 
   // Pagination
@@ -76,11 +79,25 @@ export function FacturasSection({ onFacturarPendiente }: FacturasSectionProps = 
   // 'nota_credito': emitidas cuyo pago se reembolsó o cuya compra de créditos se revirtió.
   const [filterEstado, setFilterEstado] = useState<EstadoFactura | 'nota_credito' | ''>('')
   const [filterBusqueda, setFilterBusqueda] = useState('')
+  // Lo que se busca: lo escrito, cuando deja de escribir.
+  const [busqueda, setBusqueda] = useState('')
   const [filterFechaDesde, setFilterFechaDesde] = useState('')
   const [filterFechaHasta, setFilterFechaHasta] = useState('')
 
-  // Fetch facturas
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const limpia = filterBusqueda.trim()
+      if (limpia === busqueda) return
+      setBusqueda(limpia)
+      setPage(1)
+    }, 300)
+    return () => clearTimeout(t)
+  }, [filterBusqueda, busqueda])
+
+  // Fetch facturas. Solo cuenta la última petición: una anterior que llega tarde no reemplaza sus resultados.
+  const peticion = useRef(0)
   const fetchFacturas = useCallback(async () => {
+    const esta = ++peticion.current
     setPageState('loading')
     setErrorMessage('')
 
@@ -90,29 +107,28 @@ export function FacturasSection({ onFacturarPendiente }: FacturasSectionProps = 
         limit,
         estado: filterEstado && filterEstado !== 'nota_credito' ? filterEstado : undefined,
         nota_credito_pendiente: filterEstado === 'nota_credito' || undefined,
-        busqueda: filterBusqueda || undefined,
+        busqueda: busqueda || undefined,
         fecha_desde: filterFechaDesde || undefined,
         fecha_hasta: filterFechaHasta || undefined,
       })
 
+      if (esta !== peticion.current) return
       setFacturas(result.facturas)
       setTotalPages(result.pagination.totalPages)
       setTotal(result.pagination.total)
-      setPageState(result.facturas.length === 0 ? 'empty' : 'ready')
+      setCargoUnaVez(true)
+      const conFiltros = Boolean(filterEstado || busqueda || filterFechaDesde || filterFechaHasta)
+      setPageState(result.pagination.total === 0 && !conFiltros ? 'empty' : 'ready')
     } catch (err) {
+      if (esta !== peticion.current) return
       setErrorMessage(err instanceof Error ? err.message : 'Error al cargar facturas')
       setPageState('error')
     }
-  }, [page, limit, filterEstado, filterBusqueda, filterFechaDesde, filterFechaHasta])
+  }, [page, limit, filterEstado, busqueda, filterFechaDesde, filterFechaHasta])
 
   useEffect(() => {
     fetchFacturas()
   }, [fetchFacturas])
-
-  // Reset page when filters change
-  useEffect(() => {
-    setPage(1)
-  }, [filterEstado, filterBusqueda, filterFechaDesde, filterFechaHasta])
 
   // Handle download
   const handleDownload = async (factura: IFactura, tipo: 'pdf' | 'xml') => {
@@ -126,34 +142,34 @@ export function FacturasSection({ onFacturarPendiente }: FacturasSectionProps = 
   // ============================================
   // Render: Loading
   // ============================================
-  if (pageState === 'loading' && facturas.length === 0) {
+  if (pageState === 'loading' && !cargoUnaVez) {
     return <SkeletonTable filas={6} columnas={7} etiqueta="Cargando facturas…" />
   }
 
   // ============================================
   // Render: Error
   // ============================================
-  if (pageState === 'error') {
-    return (
-      <div className="bg-white rounded-lg border border-red-200 p-8 text-center">
-        <IconAlertTriangle size={48} className="mx-auto text-red-400 mb-4" />
-        <h3 className="text-lg font-medium text-gray-900 mb-2">Error al cargar facturas</h3>
-        <p className="text-sm text-gray-500 mb-4">{errorMessage}</p>
-        <button
-          onClick={fetchFacturas}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors"
-        >
-          <IconRefresh size={18} />
-          Reintentar
-        </button>
-      </div>
-    )
-  }
+  const avisoError = (
+    <div className="bg-white rounded-lg border border-red-200 p-8 text-center">
+      <IconAlertTriangle size={48} className="mx-auto text-red-400 mb-4" />
+      <h3 className="text-lg font-medium text-gray-900 mb-2">Error al cargar facturas</h3>
+      <p className="text-sm text-gray-500 mb-4">{errorMessage}</p>
+      <button
+        onClick={fetchFacturas}
+        className="inline-flex items-center gap-2 px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors"
+      >
+        <IconRefresh size={18} />
+        Reintentar
+      </button>
+    </div>
+  )
+  // Después de la primera carga, el error va debajo de los filtros: así se puede corregir lo que se buscó.
+  if (pageState === 'error' && !cargoUnaVez) return avisoError
 
   // ============================================
   // Render: Empty
   // ============================================
-  if (pageState === 'empty' && !filterEstado && !filterBusqueda && !filterFechaDesde && !filterFechaHasta) {
+  if (pageState === 'empty') {
     return (
       <div className="bg-white rounded-lg border border-gray-200 p-8 text-center">
         <IconFileText size={48} className="mx-auto text-gray-300 mb-4" />
@@ -189,6 +205,7 @@ export function FacturasSection({ onFacturarPendiente }: FacturasSectionProps = 
               type="text"
               value={filterBusqueda}
               onChange={(e) => setFilterBusqueda(e.target.value)}
+              maxLength={100}
               placeholder="Buscar por número, concepto o receptor..."
               aria-label="Buscar facturas por número, concepto o receptor"
               className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
@@ -198,7 +215,10 @@ export function FacturasSection({ onFacturarPendiente }: FacturasSectionProps = 
           {/* Estado filter */}
           <select
             value={filterEstado}
-            onChange={(e) => setFilterEstado(e.target.value as EstadoFactura | 'nota_credito' | '')}
+            onChange={(e) => {
+              setFilterEstado(e.target.value as EstadoFactura | 'nota_credito' | '')
+              setPage(1)
+            }}
             aria-label="Estado de la factura"
             className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
           >
@@ -216,7 +236,11 @@ export function FacturasSection({ onFacturarPendiente }: FacturasSectionProps = 
               <input
                 type="date"
                 value={filterFechaDesde}
-                onChange={(e) => setFilterFechaDesde(e.target.value)}
+                max="2999-12-31"
+                onChange={(e) => {
+                  setFilterFechaDesde(e.target.value)
+                  setPage(1)
+                }}
                 className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
               />
             </label>
@@ -225,7 +249,11 @@ export function FacturasSection({ onFacturarPendiente }: FacturasSectionProps = 
               <input
                 type="date"
                 value={filterFechaHasta}
-                onChange={(e) => setFilterFechaHasta(e.target.value)}
+                max="2999-12-31"
+                onChange={(e) => {
+                  setFilterFechaHasta(e.target.value)
+                  setPage(1)
+                }}
                 className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
               />
             </label>
@@ -260,14 +288,20 @@ export function FacturasSection({ onFacturarPendiente }: FacturasSectionProps = 
           <IconAlertTriangle size={20} className="text-amber-600 shrink-0 mt-0.5" />
           <p className="text-sm text-amber-800">
             Estas facturas siguen emitidas, pero su pago se reembolsó o su compra de créditos se revirtió.
-            Emite la nota crédito de cada una en Factus.
+            Emita la nota crédito de cada una en Factus.
           </p>
         </div>
       )}
 
+      {pageState === 'error' && avisoError}
+
       {/* Table */}
       <div
-        className={cn('bg-white rounded-lg border border-gray-200 overflow-hidden transition-opacity', pageState === 'loading' && 'pointer-events-none opacity-60')}
+        className={cn(
+          'bg-white rounded-lg border border-gray-200 overflow-hidden transition-opacity',
+          pageState === 'loading' && 'pointer-events-none opacity-60',
+          pageState === 'error' && 'hidden',
+        )}
         aria-busy={pageState === 'loading'}
       >
         <div className="overflow-x-auto">
@@ -378,15 +412,17 @@ export function FacturasSection({ onFacturarPendiente }: FacturasSectionProps = 
         </div>
 
         {/* Empty filtered state */}
-        {facturas.length === 0 && (filterEstado || filterBusqueda || filterFechaDesde || filterFechaHasta) && (
-          <div className="p-8 text-center">
-            <p className="text-gray-500">No se encontraron facturas con los filtros seleccionados.</p>
-          </div>
-        )}
+        <div role="status">
+          {facturas.length === 0 && (
+            <p className="p-8 text-center text-gray-500">
+              {pageState === 'loading' ? 'Buscando…' : 'No se encontraron facturas con los filtros seleccionados.'}
+            </p>
+          )}
+        </div>
       </div>
 
       {/* Pagination */}
-      {totalPages > 1 && (
+      {totalPages > 1 && pageState !== 'error' && (
         <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-lg border border-gray-200 px-4 py-3">
           <p className="text-sm text-gray-500">
             Mostrando {(page - 1) * limit + 1} - {Math.min(page * limit, total)} de {total}

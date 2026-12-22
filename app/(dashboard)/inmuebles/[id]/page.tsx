@@ -106,6 +106,14 @@ export default function InmuebleDetailPage() {
     const q = new URLSearchParams(window.location.search)
     setActiveTab(q.has('compra_inventario') || q.get('tab') === 'inventario' ? 'inventario' : 'info')
   }, [id])
+  // La pestaña Inventario queda en la dirección: al volver de un inventario con «Atrás» se abre esa y no Información.
+  const abrirTab = (tab: TabId) => {
+    setActiveTab(tab)
+    const url = new URL(window.location.href)
+    if (tab === 'inventario') url.searchParams.set('tab', tab)
+    else url.searchParams.delete('tab')
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
+  }
   const [isTogglingVitrina, setIsTogglingVitrina] = useState(false)
   const [showDeactivateDialog, setShowDeactivateDialog] = useState(false)
   const [isDeactivating, setIsDeactivating] = useState(false)
@@ -608,7 +616,7 @@ export default function InmuebleDetailPage() {
                   return (
                     <button
                       key={tab.id}
-                      onClick={() => setActiveTab(tab.id)}
+                      onClick={() => abrirTab(tab.id)}
                       className={cn(
                         'flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 transition-colors',
                         tabMostrada === tab.id

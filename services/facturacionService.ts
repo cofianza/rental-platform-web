@@ -97,7 +97,7 @@ function adaptFactura(row: BackendFactura): IFactura {
   const total = toNumber(row.total)
   const iva = toNumber(row.tax_amount)
   const subtotal = Math.max(0, total - iva)
-  const numero = row.factus_number || row.numero_factura || row.id.slice(0, 8).toUpperCase()
+  const numero = row.factus_number || row.numero_factura || 'Sin número'
 
   return {
     id: row.id,
@@ -156,6 +156,9 @@ class FacturacionService {
     const params = new URLSearchParams()
     if (filters?.estado) params.set('estado', filters.estado)
     if (filters?.nota_credito_pendiente) params.set('nota_credito_pendiente', 'true')
+    if (filters?.busqueda) params.set('busqueda', filters.busqueda)
+    if (filters?.fecha_desde) params.set('fecha_desde', filters.fecha_desde)
+    if (filters?.fecha_hasta) params.set('fecha_hasta', filters.fecha_hasta)
     if (filters?.page) params.set('page', String(filters.page))
     if (filters?.limit) params.set('limit', String(filters.limit))
 
@@ -167,20 +170,7 @@ class FacturacionService {
     }
 
     const rows = response.data || []
-    let facturas = rows.map(adaptFactura)
-
-    // Filtrado client-side adicional (búsqueda por texto, fechas).
-    if (filters?.busqueda) {
-      const q = filters.busqueda.toLowerCase()
-      facturas = facturas.filter(
-        (f) =>
-          f.numero.toLowerCase().includes(q) ||
-          f.concepto.toLowerCase().includes(q) ||
-          f.receptor_razon_social.toLowerCase().includes(q),
-      )
-    }
-    if (filters?.fecha_desde) facturas = facturas.filter((f) => f.fecha >= filters.fecha_desde!)
-    if (filters?.fecha_hasta) facturas = facturas.filter((f) => f.fecha <= filters.fecha_hasta!)
+    const facturas = rows.map(adaptFactura)
 
     const pagination = response.meta?.pagination ||
       response.pagination || {

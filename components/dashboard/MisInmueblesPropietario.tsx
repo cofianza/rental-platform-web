@@ -28,6 +28,7 @@ import {
   IconPlus,
 } from '@/components/icons'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { formatDateTime } from '@/lib/constants'
 import { notaContratosCerrados } from '@/lib/contratosCancelados'
 import {
   money,
@@ -333,7 +334,7 @@ function SolicitudesVisita() {
               <div className="text-sm font-semibold text-ink-900">{nombre}</div>
               <div className="text-xs text-ink-500">
                 {inm ? inm.direccion : '—'}
-                {c.fecha_propuesta ? ` · ${fechaCorta(c.fecha_propuesta)}` : ''}
+                {c.fecha_propuesta ? ` · ${formatDateTime(c.fecha_propuesta)}` : ''}
                 {sol?.telefono ? ` · Tel: ${sol.telefono}` : ''}
               </div>
             </div>
