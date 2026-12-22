@@ -32,6 +32,7 @@ import { useAuthStore } from '@/stores/auth.store'
 import { useRefrescoExpediente } from '@/components/expedientes/ExpedienteRefresco'
 import { MunicipioCombobox } from '@/components/registro/MunicipioCombobox'
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton'
+import { esFallaDeLectura } from '@/lib/erroresApi'
 import { useTextoA7 } from '@/components/expedientes/VocabularioA7'
 import { useEnVerPanel } from '@/lib/verPanel'
 
@@ -196,6 +197,7 @@ export function LineaPagoEstudio({
 
 interface PagoEstudioSectionProps {
   expedienteId: string
+  /** El pago cambió (se confirmó, se envió el cobro o se eligió quién paga): la página recarga el estudio. */
   onPagoCompletado?: () => void
   /** Rol del usuario actual — el solicitante ve un CTA "Pagar ahora" en lugar
    *  de los controles del gestor (enviar link / pagar él). */
@@ -232,6 +234,7 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
   const [errorCarga, setErrorCarga] = useState(false)
   const [showLinkModal, setShowLinkModal] = useState(false)
   const [saldoCreditos, setSaldoCreditos] = useState<ISaldoCreditos | null>(null)
+  const [lecturaSaldo, setLecturaSaldo] = useState<'cargando' | 'lista' | 'fallida'>('cargando')
   const puedeUsarCreditos = userRole === 'inmobiliaria' && !sinInmueble
   // Opción B (Adenda 2 §7): el gestor paga él mismo por Mercado Pago. Ya no
   // existe "el costo queda a mi cargo" (a cuenta): no se aprobó. Adenda de
@@ -274,11 +277,14 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
 
   const fetchSaldo = useCallback(async () => {
     if (!puedeUsarCreditos) return
+    setLecturaSaldo('cargando')
     try {
       const data = await creditosEstudiosService.getMiSaldo()
       setSaldoCreditos(data)
-    } catch {
-      setSaldoCreditos(null)
+      setLecturaSaldo('lista')
+    } catch (err) {
+      // Con un saldo ya leído se sigue mostrando el último; sin él, no se dice «Sin cupos».
+      setLecturaSaldo(esFallaDeLectura(err) ? 'fallida' : 'lista')
     }
   }, [puedeUsarCreditos])
 
@@ -304,9 +310,8 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
       const fresco = await pagoEstudioService.getEstado(expedienteId).catch(() => null)
       if (!fresco) return
       setEstado(fresco)
-      if (fresco.estado !== 'pendiente' && fresco.estado !== 'procesando' && fresco.estado !== 'esperando_autorizacion') {
-        onPagoCompletado?.()
-      }
+      // También al salir el cobro (autorizó): «Qué sigue» pasa de esperar la firma a esperar el pago.
+      if (fresco.estado !== estado.estado) onPagoCompletado?.()
     }, 12000)
     return () => clearInterval(id)
   }, [estado, expedienteId, onPagoCompletado])
@@ -389,6 +394,7 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
       })
       toast.success('Listo: el cobro del estudio de arrendamiento pasa al prospecto.')
       await fetchEstado()
+      onPagoCompletado?.()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo pasar el cobro al prospecto')
     } finally {
@@ -574,6 +580,22 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
                     </span>
                   </button>
                 </>
+              ) : !saldoCreditos && lecturaSaldo !== 'lista' ? (
+                <button
+                  type="button"
+                  onClick={() => void fetchSaldo()}
+                  disabled={lecturaSaldo === 'cargando'}
+                  className={cn(OPCION, 'hover:border-primary-500 hover:bg-primary-50/50')}
+                >
+                  <IconRefresh size={22} className={cn('shrink-0 text-gray-500', lecturaSaldo === 'cargando' && 'animate-spin')} aria-hidden="true" />
+                  <span className="min-w-0" aria-live="polite">
+                    <span className="block text-sm font-semibold text-gray-900">Pagar con un cupo</span>
+                    <span className="mt-0.5 block text-xs font-medium text-gray-700">
+                      {lecturaSaldo === 'cargando' ? 'Consultando su saldo…' : 'No pudimos leer su saldo de cupos'}
+                    </span>
+                    {lecturaSaldo === 'fallida' && <span className="mt-1 block text-xs font-semibold leading-snug text-primary-800">Reintentar</span>}
+                  </span>
+                </button>
               ) : (
                 <Link href="/configuracion/creditos-estudios" className={cn(OPCION, 'border-amber-300 hover:border-amber-500 hover:bg-amber-50')}>
                   <IconDollarSign size={22} className="shrink-0 text-amber-700" aria-hidden="true" />
@@ -912,6 +934,7 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
           // Se espera la recarga antes de cerrar: el botón no se suelta con el estado viejo.
           await fetchEstado()
           setShowLinkModal(false)
+          onPagoCompletado?.()
         }}
       />
     </div>
@@ -1000,6 +1023,12 @@ function EnviarLinkModal({
       // Adenda 6.1 §6: el saldo a favor de quien paga cubrió el estudio entero: no se le envió cobro.
       if ('cubierto_con_saldo' in r && r.cubierto_con_saldo) {
         toast.success('El saldo a favor de quien paga cubrió el estudio: no se le envió cobro.')
+      } else {
+        toast.success(
+          autorizado
+            ? 'Cobro enviado. Si al prospecto no le llega, reenvíelo desde este estudio.'
+            : 'Solicitud de autorización enviada. Si al prospecto no le llega, reenvíela desde este estudio.',
+        )
       }
       await onSuccess()
       resetForm()

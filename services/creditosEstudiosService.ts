@@ -106,6 +106,8 @@ export interface ICompraCredito {
   payment_link_url: string | null
   completed_at: string | null
   created_at: string
+  /** Pendiente que todavía puede acreditarse sola; las abandonadas llegan en false. Ausente con una API anterior. */
+  en_proceso?: boolean
 }
 
 export interface IComprarPaqueteResponse {

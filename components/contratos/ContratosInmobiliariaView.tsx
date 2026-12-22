@@ -40,6 +40,7 @@ import type { SeccionOficina } from '@/types/oficinaVirtual'
 import { ContratosFilters } from './ContratosFilters'
 import { Skeleton, SkeletonCards, SkeletonTable } from '@/components/ui/Skeleton'
 import { AvisoCifras } from '@/components/ui/AvisoCifras'
+import { ErrorLectura } from '@/components/ui/ErrorLectura'
 import {
   IconAlertTriangle,
   IconFileText,
@@ -176,7 +177,12 @@ export function ContratosInmobiliariaView() {
 
   // Estudios aprobados a los que aún les falta el contrato: no son contratos,
   // por eso no salían en esta pestaña pese a ser el trabajo pendiente real.
-  const { expedientes: sinContrato, isLoading: loadingSinContrato } = useAprobadosSinContrato()
+  const {
+    expedientes: sinContrato,
+    isLoading: loadingSinContrato,
+    error: errorSinContrato,
+    refetch: recargarSinContrato,
+  } = useAprobadosSinContrato()
 
   // Filtros + paginación del panel de activos (el único que puede crecer sin
   // techo; pendientes y en firma son colas de trabajo y se muestran completas).
@@ -385,7 +391,7 @@ export function ContratosInmobiliariaView() {
         <StatCard
           label="Pendientes de generar"
           // El total real (el mismo del Inicio); la lista de abajo puede mostrar menos.
-          value={conteos ? conteos.aprobados_sin_contrato.por_generar : sinConteos && !loadingSinContrato ? porGenerar.length : null}
+          value={conteos ? conteos.aprobados_sin_contrato.por_generar : sinConteos && !loadingSinContrato && !errorSinContrato ? porGenerar.length : null}
           cargando={cargandoConteos || (sinConteos && loadingSinContrato)}
           color="text-coral-700"
           sub="Estudios aprobados sin contrato"
@@ -428,6 +434,12 @@ export function ContratosInmobiliariaView() {
       >
         {loadingSinContrato ? (
           <SkeletonTable filas={2} columnas={4} etiqueta="Buscando estudios aprobados…" className="rounded-none border-0" />
+        ) : errorSinContrato ? (
+          <ErrorLectura
+            texto="No pudimos cargar los estudios aprobados que esperan contrato."
+            onReintentar={recargarSinContrato}
+            className="m-4"
+          />
         ) : porGenerarVisibles.length === 0 ? (
           // Sin filas cargadas pero con pendientes (la lista trae los aprobados más recientes), no se dice «ninguno».
           porGenerar.length === 0 && (conteos?.aprobados_sin_contrato.por_generar ?? 0) > 0 ? null : (
@@ -442,7 +454,7 @@ export function ContratosInmobiliariaView() {
             dice y se lleva a Estudios, donde están todos. El enlace abre la pestaña «Aprobados» de la lista de siempre;
             con la lista de la Adenda 7 (§7), que no tiene esa pestaña, abre «Todos» (filtroDesdeUrl). Por eso el texto
             no nombra la pestaña. El contador de arriba es el total. */}
-        {!loadingSinContrato && !searchAplicado && conteos && conteos.aprobados_sin_contrato.por_generar > porGenerar.length && (
+        {!loadingSinContrato && !errorSinContrato && !searchAplicado && conteos && conteos.aprobados_sin_contrato.por_generar > porGenerar.length && (
           <p className="border-t border-gray-200 px-4 py-3 text-xs text-gray-600 sm:px-6">
             Se muestran los {porGenerar.length.toLocaleString('es-CO')} más recientes de{' '}
             {conteos.aprobados_sin_contrato.por_generar.toLocaleString('es-CO')}. Los demás están en{' '}
@@ -494,7 +506,7 @@ export function ContratosInmobiliariaView() {
           existe), sino revisarlo y mandarlo a firma. */}
       <Panel title="Borradores por enviar a firma" dot={ESTADOS_CONTRATO.borrador.dotColor} subtitle="Contratos generados que faltan revisar o enviar">
         {pendientes.data.length === 0 ? (
-          <EmptyRow texto="No hay contratos en borrador." />
+          <EmptyRow texto={error ? SIN_LEER : 'No hay contratos en borrador.'} />
         ) : (
           <ListaAdaptable
             filas={pendientes.data}
@@ -519,7 +531,7 @@ export function ContratosInmobiliariaView() {
       {/* En proceso de firma (pendiente_firma y, en V3, firma_incompleta) */}
       <Panel title="En proceso de firma" dot={ESTADOS_CONTRATO.pendiente_firma.dotColor} subtitle="Esperando firmas o por reenviar (firma incompleta)">
         {enFirma.data.length === 0 ? (
-          <EmptyRow texto="Ningún contrato en proceso de firma." />
+          <EmptyRow texto={error ? SIN_LEER : 'Ningún contrato en proceso de firma.'} />
         ) : (
           <ListaAdaptable
             filas={enFirma.data}
@@ -535,7 +547,7 @@ export function ContratosInmobiliariaView() {
       {/* Contratos activos (firmado / vigente) */}
       <Panel title="Contratos activos" dot={ESTADOS_CONTRATO.vigente.dotColor} subtitle="Contratos vigentes">
         {activos.data.length === 0 ? (
-          <EmptyRow texto="Sin contratos activos." />
+          <EmptyRow texto={error ? SIN_LEER : 'Sin contratos activos.'} />
         ) : (
           <ListaAdaptable
             filas={activos.data}
@@ -723,6 +735,9 @@ function Panel({
     </div>
   )
 }
+
+/** La lista vacía por una lectura que falló (el aviso con «Reintentar» va arriba de la vista). */
+const SIN_LEER = 'No pudimos cargar esta lista. Use «Reintentar», arriba.'
 
 function EmptyRow({ texto }: { texto: string }) {
   return (

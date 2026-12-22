@@ -77,6 +77,8 @@ export function Step2Solicitante({
   onEditingDirtyChange,
   inmuebleCarteraId,
 }: Step2SolicitanteProps) {
+  // El mismo botón tiene otro nombre en la pantalla de Cofianza (la tarjeta de la evaluación).
+  const esGestor = useAuthStore((st) => st.user?.rol === 'inmobiliaria' || st.user?.rol === 'propietario')
   // Estado local para busqueda. Default 'cc' (cédula): el caso 90% en Colombia,
   // así el usuario solo escribe el número y busca — un clic menos.
   const [searchTipoDoc, setSearchTipoDoc] = useState<TipoDocumento | ''>('cc')
@@ -388,7 +390,7 @@ export function Step2Solicitante({
             {!data.inmuebleId
               ? 'Ábralo en lugar de crear otro: si necesita otro inmueble, se vincula o se reasigna desde ese estudio.'
               : reutilizable
-                ? 'Puede reutilizarlo para esta propiedad sin volver a cobrarlo: ábralo y use «Reasignar a otra propiedad».'
+                ? `Puede reutilizarlo para esta propiedad sin volver a cobrarlo: ábralo y elija «${esGestor ? 'Usar en otro inmueble' : 'Reasignar a otra propiedad'}».`
                 : `${textoA7(estudioVigente.motivo_no_reutilizable ?? '')} Si sigue con este asistente, se crea un estudio nuevo y se cobra de nuevo (otro cupo o pago).`.trim()}
           </p>
           {estudioVigente.expediente_id && (

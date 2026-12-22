@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useId } from 'react'
 import { cn } from '@/lib/utils'
+import { maximoLocalCelular } from '@/lib/telefono'
 import { IconChevronDown } from '@/components/icons'
 
 interface CountryCode {
@@ -151,7 +152,8 @@ export function PhoneInput({
   }
 
   const handleLocalChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // Se limpia y DESPUÉS se recorta a 10. Con maxLength el navegador cortaba
+    const maximo = maximoLocalCelular(selectedDial)
+    // Se limpia y DESPUÉS se recorta al máximo del país. Con maxLength el navegador cortaba
     // primero y lo pegado quedaba mocho: «300 123 4567» → «30012345».
     const valor = e.target.value
     let raw = valor.replace(/[^\d]/g, '')
@@ -163,14 +165,14 @@ export function PhoneInput({
     if (con00) raw = raw.slice(2)
     // Indicativo repetido delante («+57 300 123 4567», «573001234567»): sobra.
     const indicativo = selectedDial.replace(/[^\d]/g, '')
-    const traeElSuyo = (internacional || raw.length > 10) && raw.startsWith(indicativo)
+    const traeElSuyo = (internacional || raw.length > maximo) && raw.startsWith(indicativo)
     if (traeElSuyo) raw = raw.slice(indicativo.length)
-    // Con el indicativo de OTRO país no se recorta a 10: «+1 305 555 1234» quedaba
+    // Con el indicativo de OTRO país no se recorta: «+1 305 555 1234» quedaba
     // «1305555123», pasaba la validación y salía como «+57 1305555123». Se deja
-    // entero (tope de 15) para que lo frene «El celular debe tener 10 dígitos»;
-    // y mientras siga pasado de 10, teclear tampoco lo recorta a escondidas.
-    const sinRecortar = (internacional && !traeElSuyo) || localNumber.length > 10
-    raw = raw.slice(0, sinRecortar ? 15 : 10)
+    // entero (tope de 15) para que lo frene la validación (`problemaCelular`);
+    // y mientras siga pasado del máximo, teclear tampoco lo recorta a escondidas.
+    const sinRecortar = (internacional && !traeElSuyo) || localNumber.length > maximo
+    raw = raw.slice(0, sinRecortar ? 15 : maximo)
     setLocalNumber(raw)
     emitChange(selectedDial, raw)
   }

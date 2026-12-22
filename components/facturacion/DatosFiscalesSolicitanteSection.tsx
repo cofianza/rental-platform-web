@@ -14,13 +14,14 @@
 
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { misDatosFiscalesService, type IMisDatosFiscales } from '@/services/misDatosFiscalesService'
 import { MunicipioCombobox } from '@/components/registro/MunicipioCombobox'
 import { useAuthStore } from '@/stores/auth.store'
 import { IconLoader, IconCheck, IconAlertTriangle } from '@/components/icons'
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton'
+import { ErrorLectura } from '@/components/ui/ErrorLectura'
 
 const TIPO_DOC_NATURAL = [
   { value: 'cc', label: 'Cédula de Ciudadanía (CC)' },
@@ -75,15 +76,16 @@ export function DatosFiscalesSolicitanteSection() {
     municipio_nombre: '',
   })
   const [loading, setLoading] = useState(true)
+  // Sin poder leerlos no se dice «completos» ni se ofrece un formulario vacío.
+  const [errorCarga, setErrorCarga] = useState(false)
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
 
-  useEffect(() => {
-    let cancelled = false
-    misDatosFiscalesService
+  const cargar = useCallback(() => {
+    return misDatosFiscalesService
       .get()
       .then((res) => {
-        if (cancelled) return
+        setErrorCarga(false)
         setData(res)
         // Si el tipo guardado no es tributario (eg. 'pasaporte' del registro),
         // dejamos vacio para forzar al usuario a elegir uno valido.
@@ -102,16 +104,13 @@ export function DatosFiscalesSolicitanteSection() {
           municipio_nombre: res.municipio_nombre || '',
         })
       })
-      .catch((err) => {
-        toast.error(err instanceof Error ? err.message : 'Error al cargar sus datos fiscales')
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
+      .catch(() => setErrorCarga(true))
+      .finally(() => setLoading(false))
   }, [])
+
+  useEffect(() => {
+    void cargar()
+  }, [cargar])
 
   const setField = <K extends keyof Form>(key: K, value: Form[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }))
@@ -204,6 +203,10 @@ export function DatosFiscalesSolicitanteSection() {
         <SkeletonText lineas={6} />
       </div>
     )
+  }
+
+  if (errorCarga && !data) {
+    return <ErrorLectura texto="No pudimos cargar sus datos fiscales." onReintentar={cargar} />
   }
 
   const faltantes = data?.faltantes ?? []

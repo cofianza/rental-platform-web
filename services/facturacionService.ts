@@ -10,7 +10,7 @@
  * cambios estructurales.
  */
 
-import { apiClient } from '@/lib/api'
+import { apiClient, ApiClientError } from '@/lib/api'
 import type {
   IFactura,
   IFacturaListResponse,
@@ -197,8 +197,10 @@ class FacturacionService {
     try {
       const response = (await apiClient.get(`/facturas/${id}`)) as unknown as { data: BackendFactura }
       return adaptFactura(response.data)
-    } catch {
-      return null
+    } catch (err) {
+      // Solo «no existe» es null; una lectura que falló se dice y se puede reintentar.
+      if (err instanceof ApiClientError && err.statusCode === 404) return null
+      throw err
     }
   }
 
@@ -285,8 +287,9 @@ class FacturacionService {
       data: { id: string; factus_number: string | null; cufe: string | null; estado: string }
     }
     // El POST devuelve el ID — recargamos la factura completa.
-    const full = await this.getFacturaById(response.data.id)
-    if (!full) throw new Error('Factura creada pero no se pudo recuperar el detalle.')
+    // Ya se emitió: que falle esta lectura no puede leerse como que la factura no salió.
+    const full = await this.getFacturaById(response.data.id).catch(() => null)
+    if (!full) throw new Error('La factura se emitió, pero no pudimos mostrarla. Actualice la página para verla.')
     return full
   }
 

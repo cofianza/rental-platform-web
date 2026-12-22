@@ -75,7 +75,7 @@ Components import hooks, not services or stores directly, except for trivial rea
 - **Palabras:** «estudio» (nunca «expediente»), «evaluación» para la consulta a las centrales, «centrales de riesgo» (nunca «buró»). Ante inmobiliaria y propietario, con la Adenda 7: «arrendatario» y «segundo firmante». Ningún código interno en pantalla (`dti_mayor_65`, `via_sin_identidad`).
 - **Promesas:** un plazo, un monto o un «le avisamos» solo se escribe si la API lo hace, y la cifra sale de la API o del panel, no escrita a mano.
 - **Piezas existentes:** íconos solo de `@/components/icons` (si falta uno, se agrega allí; nunca emojis ni otro paquete); confirmaciones con `components/ui/ConfirmDialog`, nunca `window.confirm`, `alert` ni `prompt`; avisos con `toast` de `sonner`. Revise `components/ui/` antes de crear un componente.
-- **Cada lectura** tiene cargando (esqueleto), vacío y error con «Reintentar»; al recargar se atenúan los datos en vez de borrarlos. **Cada envío** deshabilita su botón mientras guarda.
+- **Cada lectura** tiene cargando (esqueleto), vacío y error con «Reintentar» (`components/ui/ErrorLectura`); una lectura que falló nunca se muestra como «no hay»; al recargar se atenúan los datos en vez de borrarlos. **Cada envío** deshabilita su botón mientras guarda.
 - **Celular (390 px):** sin anchos fijos que desborden, tablas con scroll propio, `min-w-0` en hijos de grid o flex con texto largo, botones de al menos 40 px de alto.
 - **Accesibilidad:** `aria-label` en botones de solo ícono, `label` en cada campo, foco visible y contraste suficiente.
 - **Un estado nuevo** se agrega en cada `Record` o `switch` de etiquetas, colores y ayudas, y se llama igual en lista, detalle, modal y pantallas públicas.

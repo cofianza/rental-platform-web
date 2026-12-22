@@ -30,6 +30,7 @@ import {
   IconRefresh,
 } from '@/components/icons'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { ErrorLectura } from '@/components/ui/ErrorLectura'
 import { useAuth } from '@/hooks/useAuth'
 import {
   documentosLegalesService,
@@ -112,6 +113,7 @@ export function DocumentosLegalesInmobiliaria() {
 
   const [docs, setDocs] = useState<IDocumentoLegalResumen[]>([])
   const [loading, setLoading] = useState(true)
+  const [errorDocs, setErrorDocs] = useState(false)
   const [perfil, setPerfil] = useState<IPerfilArrendador | null>(null)
   // Teléfono de contacto (a dónde llegan los WhatsApp) — viene del perfil
   // completo (/auth/me), no del user del store que solo trae lo básico.
@@ -138,8 +140,10 @@ export function DocumentosLegalesInmobiliaria() {
     try {
       const data = await documentosLegalesService.listMine()
       setDocs(data)
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Error al cargar documentos')
+      setErrorDocs(false)
+    } catch {
+      setErrorDocs(true)
+      if (docs.length > 0) toast.error('No pudimos actualizar los documentos; se muestra lo último que se leyó.')
     } finally {
       setLoading(false)
     }
@@ -205,6 +209,8 @@ export function DocumentosLegalesInmobiliaria() {
     (t) => docs.find((d) => d.tipo === t.tipo)?.cargado,
   ).length
   const pendientes = tiposObligatorios.length - cargadosObligatorios
+  // Sin haberlos leído no se dice «Faltan N» ni se pintan como si no estuvieran cargados.
+  const docsSinLeer = errorDocs && docs.length === 0
 
   return (
     <section aria-labelledby="documentos-legales-titulo" className="space-y-6">
@@ -262,7 +268,7 @@ export function DocumentosLegalesInmobiliaria() {
       )}
 
       {/* Resumen completitud */}
-      {!loading && matriculaSabida && (
+      {!loading && !docsSinLeer && matriculaSabida && (
         <div
           className={`rounded-lg border p-4 flex items-center gap-3 ${
             pendientes === 0
@@ -358,6 +364,8 @@ export function DocumentosLegalesInmobiliaria() {
               <Skeleton key={i} className="h-28 w-full rounded-xl" />
             ))}
           </div>
+        ) : docsSinLeer ? (
+          <ErrorLectura texto="No pudimos cargar sus documentos." onReintentar={fetchDocs} />
         ) : (
           <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))]">
             {tiposVisibles.map((cfg) => {

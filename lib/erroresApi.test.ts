@@ -3,7 +3,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { leerErrorDeFormulario } from './erroresApi'
+import { esFallaDeLectura, leerErrorDeFormulario } from './erroresApi'
 
 // Forma de ApiClientError (lib/api.ts): code, message y details sin `.response`.
 const apiError = (code: string, message: string, details?: Array<{ field: string; message: string }>) =>
@@ -30,4 +30,11 @@ test('sin detalles se muestra el mensaje de la API', () => {
 
 test('un error sin forma conocida no revienta', () => {
   assert.deepEqual(leerErrorDeFormulario(undefined, []), { code: undefined, mensaje: null, porCampo: {} })
+})
+
+test('una lectura que falló se distingue de un «no» de la API (que sí es «no hay»)', () => {
+  for (const statusCode of [0, 401, 408, 429, 500, 502, 503]) assert.equal(esFallaDeLectura({ statusCode }), true, String(statusCode))
+  for (const statusCode of [400, 403, 404, 409, 422]) assert.equal(esFallaDeLectura({ statusCode }), false, String(statusCode))
+  assert.equal(esFallaDeLectura(new Error('sin código')), true)
+  assert.equal(esFallaDeLectura(undefined), true)
 })

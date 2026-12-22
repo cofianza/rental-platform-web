@@ -127,6 +127,8 @@ interface EstudioEstadoCardProps {
    * expediente para que el encabezado, el banner del rechazo y esta tarjeta digan lo mismo.
    */
   onExpedienteCambio?: () => void
+  /** Una evaluación que se estaba consultando terminó: la página recarga el estudio (y pasa al resultado si ya lo hay). */
+  onEvaluacionTerminada?: () => void
 }
 
 // Mapeo estado → label legible. Los estados internos del flujo (pago_pendiente,
@@ -481,6 +483,7 @@ export function EstudioEstadoCard({
   venceReapertura = null,
   reevaluacionSinCosto,
   onExpedienteCambio,
+  onEvaluacionTerminada,
 }: EstudioEstadoCardProps) {
   const cierre = cierreProp !== undefined ? cierreProp : cierreDelEstudio(expedienteEstado)
   // Refresco en sitio cuando el detalle del estudio recarga.
@@ -500,6 +503,7 @@ export function EstudioEstadoCard({
   const [loading, setLoading] = useState(true)
   const [errorCarga, setErrorCarga] = useState(false)
 
+  /** Los estados leídos (null = no se pudo leer). */
   const fetchEstudios = useCallback(async () => {
     try {
       const [res, contratos, coaVigente] = await Promise.all([
@@ -528,10 +532,12 @@ export function EstudioEstadoCard({
       setEstudioCoa(coa.estudio)
       setCoaSalio(coa.salio)
       setErrorCarga(false)
+      return { titular: titular?.estado, coa: coa.estudio?.estado }
     } catch {
       // Se conserva lo último cargado: vaciarlo borraba la evaluación del
       // Resumen sin aviso y, de paso, detenía el polling del «en proceso».
       setErrorCarga(true)
+      return null
     } finally {
       setLoading(false)
     }
@@ -544,10 +550,16 @@ export function EstudioEstadoCard({
   // no se pregunta (como las tarjetas vecinas); al volver a ella se pregunta
   // enseguida, sin esperar al siguiente turno.
   useEffect(() => {
-    const enProceso = estudioTitular?.estado === 'en_proceso' || estudioCoa?.estado === 'en_proceso'
-    if (!enProceso) return
-    const preguntar = () => {
-      if (!document.hidden) void fetchEstudios()
+    const titularCorre = estudioTitular?.estado === 'en_proceso'
+    const coaCorre = estudioCoa?.estado === 'en_proceso'
+    if (!titularCorre && !coaCorre) return
+    const preguntar = async () => {
+      if (document.hidden) return
+      const leidos = await fetchEstudios()
+      // Terminó una: la página recarga el estado, «Qué sigue» y, si ya hay resultado, pasa a su pantalla.
+      if (leidos && ((titularCorre && leidos.titular !== 'en_proceso') || (coaCorre && leidos.coa !== 'en_proceso'))) {
+        onEvaluacionTerminada?.()
+      }
     }
     const id = setInterval(preguntar, 8000)
     document.addEventListener('visibilitychange', preguntar)
@@ -555,7 +567,7 @@ export function EstudioEstadoCard({
       clearInterval(id)
       document.removeEventListener('visibilitychange', preguntar)
     }
-  }, [estudioTitular?.estado, estudioCoa?.estado, fetchEstudios])
+  }, [estudioTitular?.estado, estudioCoa?.estado, fetchEstudios, onEvaluacionTerminada])
 
   // Sin marcador gris: la tarjeta aparece cuando hay algo que decir.
   if (loading) return null

@@ -206,7 +206,7 @@ function LineaEnvio({
   } else if (envio.tipo === 'enviando') {
     icono = <IconLoader className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
     tono = 'bg-gray-100 text-gray-800'
-    texto = pendiente ? `Enviando a Cofianza: ${pendiente} por enviar…` : 'Revisando con Cofianza…'
+    texto = pendiente ? `Enviando a Cofianza: ${pendiente} por enviar. No cierre esta página todavía.` : 'Revisando con Cofianza…'
   } else if (envio.tipo === 'sin_sesion') {
     icono = <IconLock className="h-4 w-4 shrink-0" aria-hidden />
     tono = 'bg-amber-50 text-amber-900'
@@ -654,6 +654,7 @@ export function CapturaInventario({ id }: { id: string }) {
   const [fotoAQuitar, setFotoAQuitar] = useState<FotoVista | null>(null)
   const [abiertos, setAbiertos] = useState<Set<string>>(new Set())
   const [confirmarDescartar, setConfirmarDescartar] = useState(false)
+  const [confirmarSalir, setConfirmarSalir] = useState(false)
   const [descartando, setDescartando] = useState(false)
   const [confirmarCierre, setConfirmarCierre] = useState(false)
   const [cerrando, setCerrando] = useState(false)
@@ -816,6 +817,18 @@ export function CapturaInventario({ id }: { id: string }) {
   ].filter((f) => f.hora_dudosa && f.estado !== 'rechazada').length
   // Módulo apagado por Cofianza: lo guardado no se da por perdido (lo dice la línea de envío) ni se ofrece borrarlo.
   const pausado = c.envio.tipo === 'cerrado' && c.envio.pausado === true
+  // Lo que aún puede llegar a Cofianza y solo sale con esta página abierta: salir sin saberlo lo deja en el celular.
+  // Lo que Cofianza no aceptó no se envía solo: espera a que se corrija o se quite aquí.
+  const porSalir = cerradoAfuera ? '' : porEnviarTexto(c.porEnviar)
+  const sinAceptar = cerradoAfuera ? '' : porEnviarTexto(c.porEnviar.retenidos)
+  const alSalir = [
+    porSalir &&
+      `Hay ${porSalir} por enviar a Cofianza. Si sale ahora, eso se queda en este celular y se envía cuando vuelva a abrir este inventario ${c.envio.tipo === 'sin_sesion' ? 'con esta misma cuenta' : 'con señal'}.`,
+    sinAceptar && `Cofianza no aceptó ${sinAceptar}: eso no se envía hasta que lo corrija o lo quite en esta página.`,
+  ]
+    .filter(Boolean)
+    .join(' ')
+  const todoEnviado = c.envio.tipo === 'reposo' && c.porEnviar.rechazadas === 0
   const quedoTexto = vista.estado !== 'borrador' || (cerradoAfuera && !pausado) ? porEnviarTexto(quedo) : ''
   const fotoProps = {
     onVerFoto: setVisor,
@@ -835,6 +848,11 @@ export function CapturaInventario({ id }: { id: string }) {
               if (!navigator.onLine) {
                 e.preventDefault()
                 toast.info('Sin conexión: el inmueble se abre con señal. Lo de este inventario queda guardado aquí.')
+                return
+              }
+              if (alSalir) {
+                e.preventDefault()
+                setConfirmarSalir(true)
                 return
               }
               // Desde otra página de Cofianza (la lista, el inmueble…), atrás vuelve a ella.
@@ -1091,6 +1109,25 @@ export function CapturaInventario({ id }: { id: string }) {
         }
         confirmLabel="Quitar foto"
         variant="danger"
+        focoEnCancelar
+      />
+      <ConfirmDialog
+        isOpen={confirmarSalir}
+        onClose={() => setConfirmarSalir(false)}
+        onConfirm={() => {
+          setConfirmarSalir(false)
+          if (vieneDeLaApp()) router.back()
+          else router.push(`/inmuebles/${vista.inmueble_id}`)
+        }}
+        title={alSalir ? 'Falta enviar parte del inventario' : todoEnviado ? 'Todo quedó enviado' : '¿Salir del inventario?'}
+        message={
+          alSalir ||
+          (todoEnviado
+            ? 'Cofianza ya recibió todo lo de este inventario. Puede salir.'
+            : 'Revise arriba el estado del envío antes de salir.')
+        }
+        confirmLabel="Salir"
+        cancelLabel="Quedarme aquí"
         focoEnCancelar
       />
       <ConfirmDialog
