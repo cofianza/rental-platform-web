@@ -489,8 +489,9 @@ export function FirmaDialog({ isOpen, onClose, modo, avisos, sinLlaves, plazoHas
                       <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                       <span>
                         Si firma el segundo firmante, este inventario no queda como acta de entrega del contrato. Para que
-                        quede, elija al arrendatario. Si no, cargue después el acta firmada desde la página del contrato: sin
-                        acta no se puede cerrar el estudio.
+                        quede, elija al arrendatario. Si no, cargue después el acta firmada desde la página del contrato. Si el
+                        contrato ya tiene un acta, seguirá siendo esa hasta que cargue otra; si no tiene, no se puede cerrar el
+                        estudio.
                       </span>
                     </p>
                   )}
