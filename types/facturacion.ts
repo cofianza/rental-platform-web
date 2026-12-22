@@ -90,8 +90,10 @@ export interface IFacturaFilters {
   estado?: EstadoFactura
   /** Emitidas cuyo pago se reembolsó o cuya compra de créditos se revirtió. */
   nota_credito_pendiente?: boolean
+  /** AAAA-MM-DD, los dos días incluidos (hora de Colombia). */
   fecha_desde?: string
   fecha_hasta?: string
+  /** Número, a quién se facturó o concepto. */
   busqueda?: string
 }
 
@@ -110,6 +112,16 @@ export interface IDocumentoPresignedUrl {
   expires_in: number
 }
 
-/** Conceptos que llegan como clave: la compra de inventarios (módulo de inventario, numeral 11) con su nombre. */
-const NOMBRE_CONCEPTO_FACTURA: Record<string, string> = { inventarios: 'Compra de inventarios digitales' }
+/** El concepto llega como clave. Son los mismos nombres con que la API busca (`facturas.filtros.ts`): se cambian en los dos. */
+const NOMBRE_CONCEPTO_FACTURA: Record<string, string> = {
+  estudio: 'Estudio de arrendamiento',
+  consulta_adicional: 'Consulta adicional del estudio',
+  creditos_estudios: 'Paquete de cupos de estudios',
+  inventarios: 'Compra de inventarios digitales',
+  tarifa_mensual: 'Tarifa mensual de la fianza',
+  garantia: 'Prima de vinculación de la fianza',
+  primer_canon: 'Primer canon de arrendamiento',
+  deposito: 'Depósito de arrendamiento',
+  otro: 'Otro',
+}
 export const nombreConceptoFactura = (concepto: string): string => NOMBRE_CONCEPTO_FACTURA[concepto] ?? concepto

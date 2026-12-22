@@ -43,6 +43,14 @@ import {
   type VistaFirmante,
 } from '@/hooks/useInventarioFirmante'
 import { formatDate, formatDateTime } from '@/lib/constants'
+import {
+  borrarBorrador,
+  faltaronFotos,
+  guardarBorrador,
+  leerBorrador,
+  retomarBorrador,
+  type BorradorObservacion,
+} from '@/lib/inventario/borradorObservacion'
 import { ErrorCaptura, huellaSha256 } from '@/lib/inventario/camara'
 import {
   ESTADOS_ELEMENTO,
@@ -120,6 +128,8 @@ function NuevaObservacion({
   destino,
   maxFotos,
   ladoMaximo,
+  recuperado,
+  onBorrador,
   onGuardar,
   onCancelar,
   onVerFoto,
@@ -127,19 +137,22 @@ function NuevaObservacion({
   destino: Destino
   maxFotos: number
   ladoMaximo: number
+  /** Lo que estaba escribiendo cuando la página se recargó. */
+  recuperado: BorradorObservacion | null
+  onBorrador: (b: BorradorObservacion) => void
   onGuardar: (texto: string, fotos: FotoObservacion[], id: string, creada_en: string, avance: AvanceObservacion) => Promise<void>
   onCancelar: () => void
   onVerFoto: (f: FotoVista) => void
 }) {
   const campoId = useId()
-  const [texto, setTexto] = useState('')
+  const [texto, setTexto] = useState(recuperado?.texto ?? '')
   const [fotos, setFotos] = useState<FotoObservacion[]>([])
   const [camara, setCamara] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [confirmarDescarte, setConfirmarDescarte] = useState(false)
   // El id y la hora se fijan una vez: reintentar envía la misma observación (la API no la duplica).
-  const fijo = useRef<{ id: string; creada_en: string } | null>(null)
+  const fijo = useRef<{ id: string; creada_en: string } | null>(recuperado?.enviada ?? null)
   const avance = useRef<AvanceObservacion>({ observacion: false, fotos: new Set() })
   // Lo que ya llegó a Cofianza (copia de `avance` para pintar): esas fotos no se quitan y el texto no cambia.
   const [llegado, setLlegado] = useState<{ observacion: boolean; fotos: ReadonlySet<string> }>({ observacion: false, fotos: new Set() })
@@ -147,6 +160,22 @@ function NuevaObservacion({
   useEffect(() => {
     fotosRef.current = fotos
   }, [fotos])
+
+  // Lo escrito queda en la pestaña: si la página se recarga, no se pierde.
+  const cuantasFotos = fotos.length
+  const fotosPerdidas = recuperado?.fotos ?? 0
+  useEffect(() => {
+    // Las que se perdieron al recargar se siguen contando hasta que tome otras o la envíe, para volver a decirlo.
+    const cuenta = cuantasFotos || (fijo.current ? 0 : fotosPerdidas)
+    onBorrador({ destino_id: destino.destino_id, texto, fotos: cuenta, enviada: fijo.current })
+  }, [onBorrador, destino.destino_id, texto, cuantasFotos, fotosPerdidas])
+
+  // Recuperada después de recargar, puede quedar muy abajo: se lleva a la vista (Safari no siempre sigue el foco).
+  const cajaRef = useRef<HTMLDivElement>(null)
+  const alRecuperar = useRef(Boolean(recuperado))
+  useEffect(() => {
+    if (alRecuperar.current) cajaRef.current?.scrollIntoView({ block: 'center' })
+  }, [])
 
   // Las miniaturas locales se liberan al salir.
   useEffect(() => () => fotosRef.current.forEach((f) => URL.revokeObjectURL(f.vista)), [])
@@ -181,6 +210,7 @@ function NuevaObservacion({
     const limpio = texto.trim()
     if (!limpio || guardando) return
     fijo.current ??= { id: crypto.randomUUID(), creada_en: new Date().toISOString() }
+    onBorrador({ destino_id: destino.destino_id, texto, fotos: fotos.length, enviada: fijo.current })
     setGuardando(true)
     setError(null)
     try {
@@ -206,7 +236,21 @@ function NuevaObservacion({
   }))
 
   return (
-    <div className="space-y-3 rounded-lg border border-gray-300 bg-white p-3">
+    <div ref={cajaRef} className="space-y-3 rounded-lg border border-gray-300 bg-white p-3">
+      {recuperado && (
+        <p id={`${campoId}-recuperado`} className="flex items-start gap-2 rounded-lg bg-primary-50 px-3 py-2 text-sm text-primary-900" role="status">
+          <IconInfo className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <span>
+            {recuperado.texto.trim() ? 'Recuperamos lo que estaba escribiendo. ' : ''}
+            {/* Con fotos nuevas ya tomadas, no se piden otra vez. */}
+            {fotosPerdidas === 1 && !cuantasFotos
+              ? 'La foto que había tomado se perdió al recargar la página: tómela de nuevo.'
+              : fotosPerdidas > 1 && !cuantasFotos
+                ? 'Las fotos que había tomado se perdieron al recargar la página: tómelas de nuevo.'
+                : 'Todavía falta guardarlo.'}
+          </span>
+        </p>
+      )}
       <div>
         <label htmlFor={campoId} className="mb-1 block text-sm font-medium text-gray-800">
           Su observación sobre {destino.titulo}
@@ -220,7 +264,9 @@ function NuevaObservacion({
           disabled={guardando || textoFijo}
           placeholder="Ej.: la puerta del baño no cierra bien."
           onChange={(e) => setTexto(e.target.value)}
-          aria-describedby={faltaTexto ? `${campoId}-falta` : undefined}
+          aria-describedby={
+            [recuperado && `${campoId}-recuperado`, faltaTexto && `${campoId}-falta`].filter(Boolean).join(' ') || undefined
+          }
           className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-base focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30 disabled:bg-gray-50 sm:text-sm"
         />
         {faltaTexto && (
@@ -713,6 +759,7 @@ function DocumentoDefinitivo({
 export function InventarioFirmante({ token }: { token: string }) {
   const f = useInventarioFirmante(token)
   const [abierta, setAbierta] = useState<string | null>(null)
+  const [recuperado, setRecuperado] = useState<BorradorObservacion | null>(null)
   const [visor, setVisor] = useState<FotoVista | null>(null)
   const v = f.vista
 
@@ -721,6 +768,37 @@ export function InventarioFirmante({ token }: { token: string }) {
     for (const o of v?.observaciones ?? []) m.set(o.destino_id, [...(m.get(o.destino_id) ?? []), o])
     return m
   }, [v])
+  // Al abrir la página, vuelve a lo que estaba escribiendo si se recargó antes de guardarlo.
+  const buscado = useRef(false)
+  useEffect(() => {
+    if (!v || buscado.current) return
+    buscado.current = true
+    const b = leerBorrador(token)
+    if (!b) return
+    const inv = v.inventario
+    const destinos = new Set([...inv.espacios.flatMap((e) => e.elementos), ...inv.contadores, ...inv.llaves].map((d) => d.id))
+    const cabe = !v.recepcion && v.firma.recibe_observaciones && v.observaciones.length < v.parametros.max_observaciones
+    const retomado = cabe ? retomarBorrador(b, destinos, v.observaciones) : null
+    if (retomado) {
+      setRecuperado(retomado)
+      setAbierta(retomado.destino_id)
+      return
+    }
+    borrarBorrador(token)
+    if (faltaronFotos(b, v.observaciones)) {
+      toast.info(
+        `Su observación quedó guardada, pero algunas fotos no alcanzaron a llegar.${cabe ? ' Si las necesita, agregue otra observación con ellas.' : ''}`,
+        { duration: 15_000 },
+      )
+    }
+  }, [v, token])
+  const anotarBorrador = useCallback((b: BorradorObservacion) => guardarBorrador(token, b), [token])
+  const cerrarFormulario = () => {
+    borrarBorrador(token)
+    setRecuperado(null)
+    setAbierta(null)
+  }
+
   // Al ampliar una foto se abre la completa; el cuadrito es la miniatura.
   const completas = useMemo(() => fotosCompletas(v), [v])
   const verFoto = (foto: FotoVista) => setVisor({ ...foto, url: completas.get(foto.id) ?? foto.url })
@@ -754,6 +832,8 @@ export function InventarioFirmante({ token }: { token: string }) {
       destino={d}
       maxFotos={parametros.max_fotos_por_observacion}
       ladoMaximo={parametros.foto_lado_maximo}
+      recuperado={recuperado}
+      onBorrador={anotarBorrador}
       onCancelar={cerrar}
       onVerFoto={verFoto}
       onGuardar={async (texto, fotos, id, creada_en, avance) => {
@@ -783,7 +863,7 @@ export function InventarioFirmante({ token }: { token: string }) {
       puede={puede && abierta === null}
       abierta={abierta === d.destino_id}
       onAbrir={() => setAbierta(d.destino_id)}
-      onCerrar={() => setAbierta(null)}
+      onCerrar={cerrarFormulario}
       onVerFoto={verFoto}
       formulario={formulario}
     />

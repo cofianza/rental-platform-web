@@ -421,10 +421,12 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
     setError(null)
     try {
       const registrado = (estado?.pago?.email_pagador ?? '').toLowerCase()
-      await pagoEstudioService.reenviar(
+      const { message } = await pagoEstudioService.reenviar(
         expedienteId,
         emailNuevo && emailNuevo !== registrado ? { email_pagador: emailNuevo } : undefined,
       )
+      // La API dice a qué correo salió: el de esta pantalla puede estar desactualizado.
+      toast.success(message)
       setError(null)
       setReenviarEmail(null)
       await fetchEstado()

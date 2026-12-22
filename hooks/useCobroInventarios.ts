@@ -58,6 +58,8 @@ function limpiarUrl() {
   if (!url.searchParams.has(PARAM_COMPRA)) return
   url.searchParams.delete(PARAM_COMPRA)
   for (const p of PARAMS_PASARELA) url.searchParams.delete(p)
+  // La pestaña Inventario queda en la dirección: al volver de un inventario con «Atrás» se abre esa.
+  url.searchParams.set('tab', 'inventario')
   window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
 }
 
