@@ -88,14 +88,16 @@ export function useCobroInventarios(inmuebleId: string, activo: boolean) {
   }, [activo, cargarSaldo])
 
   // Volver con «Atrás» desde la pasarela puede restaurar la página de la caché del navegador con el diálogo «abriendo
-  // el pago»: se libera.
+  // el pago»: se libera, y el saldo se vuelve a leer (la compra que se dejó a medias sale en proceso).
   useEffect(() => {
     const alMostrar = (e: PageTransitionEvent) => {
-      if (e.persisted) setComprando(false)
+      if (!e.persisted) return
+      setComprando(false)
+      if (activo) void cargarSaldo()
     }
     window.addEventListener('pageshow', alMostrar)
     return () => window.removeEventListener('pageshow', alMostrar)
-  }, [])
+  }, [activo, cargarSaldo])
 
   // Vuelta de la pasarela.
   useEffect(() => {

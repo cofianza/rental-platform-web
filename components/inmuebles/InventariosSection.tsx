@@ -21,10 +21,13 @@ import { useCobroInventarios } from '@/hooks/useCobroInventarios'
 import { useInventarios } from '@/hooks/useInventarios'
 import { ApiClientError } from '@/lib/api'
 import { formatDateTime } from '@/lib/constants'
+import { ErrorUbicacionAlIniciar } from '@/lib/inventario/camara'
+import { textoCompraEnProceso } from '@/lib/inventario/cobro'
 import {
   NOMBRE_ESTADO_INVENTARIO,
   NOMBRE_TIPO_INVENTARIO,
   TIPOS_QUE_SE_INICIAN,
+  avisosAntesDeEmpezar,
   esComparativo,
   plural,
   ultimaEntradaCerrada,
@@ -74,6 +77,7 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo, hayBas
   // Diálogo de compra: `sinSaldo` cuando se abrió al intentar iniciar uno (caso 14).
   const [compra, setCompra] = useState<{ sinSaldo: boolean } | null>(null)
   const puedeComprar = puedeCapturar && cobro.saldo?.puede_comprar === true
+  const compraEnProceso = puedeComprar ? textoCompraEnProceso(cobro.saldo?.compra_en_proceso) : null
   // Al volver del pago, la confirmación se muestra aquí: en el celular la sección queda debajo del inventario base.
   const { volvioDelPago } = cobro
   useEffect(() => {
@@ -83,6 +87,8 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo, hayBas
   const [tipo, setTipo] = useState<TipoQueSeInicia>('captacion')
   const [fechaRestitucion, setFechaRestitucion] = useState('')
   const [errorFecha, setErrorFecha] = useState<string | null>(null)
+  // Sin la ubicación no se inicia: el porqué queda junto al botón.
+  const [errorUbicacion, setErrorUbicacion] = useState<string | null>(null)
   const [abriendoPdf, setAbriendoPdf] = useState<string | null>(null)
   const [revisandoSaldo, setRevisandoSaldo] = useState(false)
   // La hora de la página: dice si una salida cerrada sigue esperando sus firmas.
@@ -122,6 +128,7 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo, hayBas
   }
 
   const empezar = async () => {
+    setErrorUbicacion(null)
     // 11.2 y caso 14: sin saldo se ofrece comprar enseguida, sin pedir la ubicación ni intentar iniciarlo. El saldo de
     // la página puede estar viejo (un pago que se confirmó después): se vuelve a leer antes. Si no se puede leer, decide
     // la API. (Si Cofianza Total deja tipos sin cobro, este atajo tendrá que mirar el tipo.)
@@ -148,6 +155,10 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo, hayBas
       // Carga completa (no navegación interna): así la página queda guardada entera para abrir sin señal.
       window.location.assign(rutaCaptura(id))
     } catch (e) {
+      if (e instanceof ErrorUbicacionAlIniciar) {
+        setErrorUbicacion(e.message)
+        return
+      }
       // Los errores de la fecha van junto al campo (también el de la API: anterior a la entrada).
       if (e instanceof ApiClientError && e.code?.startsWith('FECHA_RESTITUCION_')) {
         setErrorFecha(e.message)
@@ -163,8 +174,9 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo, hayBas
         const det = e.details as unknown as Partial<Pick<ISaldoInventarios, 'oferta'>> | undefined
         const oferta = det?.oferta ?? cobro.saldo?.oferta
         if (oferta) {
-          cobro.setSaldo({ saldo: 0, puede_comprar: true, oferta })
+          cobro.setSaldo({ ...cobro.saldo, saldo: 0, puede_comprar: true, oferta })
           setCompra({ sinSaldo: true })
+          void cobro.cargarSaldo()
           return
         }
       }
@@ -208,7 +220,10 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo, hayBas
               {puedeComprar && (
                 <button
                   type="button"
-                  onClick={() => setCompra({ sinSaldo: false })}
+                  onClick={() => {
+                    setCompra({ sinSaldo: false })
+                    void cobro.cargarSaldo()
+                  }}
                   className="inline-flex min-h-10 items-center font-medium text-primary-700 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                 >
                   Comprar inventarios
@@ -216,6 +231,7 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo, hayBas
               )}
             </p>
           )}
+          {compraEnProceso && <p className="mt-1 text-sm text-amber-900">{compraEnProceso}</p>}
         </div>
         {puedeCapturar &&
           !enCaptura &&
@@ -276,6 +292,7 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo, hayBas
                       onChange={() => {
                         setTipo(t.id)
                         setErrorFecha(null)
+                        setErrorUbicacion(null)
                       }}
                       className="sr-only"
                     />
@@ -334,6 +351,13 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo, hayBas
               )}
             </div>
           )}
+          {!bloqueado(tipo) && avisosAntesDeEmpezar(tipo).length > 0 && (
+            <ul className="list-disc space-y-1 pl-5 text-sm text-gray-700">
+              {avisosAntesDeEmpezar(tipo).map((aviso) => (
+                <li key={aviso}>{aviso}</li>
+              ))}
+            </ul>
+          )}
           {cobro.saldo && cobro.saldo.saldo > 0 && (
             <p className="flex items-start gap-2 text-xs text-gray-600">
               <IconWallet className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" aria-hidden />
@@ -352,6 +376,11 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo, hayBas
             Se le pedirá la ubicación del celular: queda registrada con el inventario y con cada foto. Empiece en el
             inmueble.
           </p>
+          {errorUbicacion && (
+            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+              {errorUbicacion}
+            </p>
+          )}
           <div className="flex flex-wrap justify-end gap-2">
             <Button
               variante="secondary"
@@ -360,13 +389,14 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo, hayBas
               onClick={() => {
                 setEligiendo(false)
                 setErrorFecha(null)
+                setErrorUbicacion(null)
               }}
               disabled={inv.creando || revisandoSaldo}
             >
               Cancelar
             </Button>
             <Button type="submit" tamano="sm" className="min-h-10" disabled={inv.creando || revisandoSaldo}>
-              {inv.creando || revisandoSaldo ? 'Iniciando…' : 'Empezar'}
+              {inv.buscandoUbicacion ? 'Buscando su ubicación…' : inv.creando || revisandoSaldo ? 'Iniciando…' : 'Empezar'}
             </Button>
           </div>
         </form>
@@ -377,6 +407,7 @@ export function InventariosSection({ inmuebleId, puedeCapturar, verSaldo, hayBas
           isOpen
           onClose={() => setCompra(null)}
           oferta={cobro.saldo.oferta}
+          enProceso={cobro.saldo.compra_en_proceso}
           sinSaldo={compra.sinSaldo}
           comprando={cobro.comprando}
           onComprar={cobro.comprar}

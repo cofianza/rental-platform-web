@@ -57,16 +57,18 @@ import {
   MOTIVO_CIERRE_RECHAZO,
   NOMBRE_ESTADO_INVENTARIO,
   NOMBRE_TIPO_INVENTARIO,
-  SIN_LLAVES_ENTRADA,
   TEXTO_MAXIMO_FOTOS,
   TEXTO_SIN_ESPACIOS,
+  avisosDeCierre,
   esComparativo,
   esDeEntrada,
   firmaDeRecepcion,
+  guiaDeCaptura,
   listaNombres,
   plural,
   requiereFirma,
   rutaCaptura,
+  textoAvance,
   textoHoraDudosa,
   textoQuitarRechazo,
   textoRechazoCorto,
@@ -336,6 +338,8 @@ function ExplicacionSinConexion({ enLinea, envio, senalDebil }: { enLinea: boole
 function Pendientes({
   pendientes,
   porEnviar,
+  avance,
+  guia,
   onIr,
   cierre,
   comparativo,
@@ -345,6 +349,10 @@ function Pendientes({
   pendientes: IPendiente[]
   /** Lo que sigue en el celular sin enviar, en palabras (vacío = nada). */
   porEnviar: string
+  /** «Lleva 3 de 86 elementos revisados.» */
+  avance: string | null
+  /** Cómo se hace la captura (null = quien solo la ve). */
+  guia: string | null
   onIr: (p: IPendiente) => void
   /** Quien captura: el botón de cerrar y, si hoy no se puede, por qué. */
   cierre: Cierre | null
@@ -406,13 +414,15 @@ function Pendientes({
       <h2 id="titulo-pendientes" className="text-sm font-semibold text-amber-900">
         Lo que falta para cerrar ({pendientes.length})
       </h2>
+      {avance && <p className="mt-1 text-sm font-medium text-amber-900">{avance}</p>}
+      {guia && <p className="mt-1 text-sm text-amber-900">{guia}</p>}
       <ul className="mt-2 space-y-1">
         {visibles.map((p, i) => (
           <li key={`${p.tipo}-${p.elemento_id ?? p.contador_id ?? p.llave_id ?? p.espacio_id ?? i}`}>
             <button
               type="button"
               onClick={() => onIr(p)}
-              className="min-h-10 text-left text-sm text-amber-900 underline-offset-2 hover:underline"
+              className="min-h-10 text-left text-sm text-amber-900 underline underline-offset-2"
             >
               {p.texto}
             </button>
@@ -787,22 +797,10 @@ export function CapturaInventario({ id }: { id: string }) {
         onCerrar: () => (seFirma ? setFirmaDialog('cerrar') : conRecepcion ? setRecepcionDialog('cerrar') : setConfirmarCierre(true)),
       }
     : null
-  // 7.7 y 7.9: la salida y la inspección quedan cerradas con su PDF comparativo; el de la salida espera las firmas (7.6).
-  const despuesDelCierre = !comparativo
-    ? ''
-    : esSalida
-      ? ' Su PDF, que compara cada foto con la de la entrada, se genera cuando lo firmen; si un día después del cierre falta alguna firma, se genera con las que haya. Las diferencias quedan registradas y después no se pueden agregar otras.'
-      : ' Se genera el PDF que compara cada foto con la de la entrada.'
   // 7.4: una entrada sin llaves deja la salida sin con qué compararlas (se avisa; no impide cerrar).
   const sinLlaves = esDeEntrada(vista.tipo) && vista.llaves.length === 0
   // Lo de otro celular entra solo si llegó a Cofianza antes del cierre.
-  const otroCelular =
-    'Si tomó fotos o hizo cambios en otro celular, ábralo con señal antes de cerrar: lo que no haya llegado a Cofianza no queda en el inventario.'
-  const avisoCierre = `${
-    vista.reemplaza_a
-      ? `Después de cerrarlo ya no se puede cambiar, y la versión ${vista.reemplaza_a.version} queda reemplazada por esta. Las dos se conservan.${despuesDelCierre} Si luego hay que corregir algo, se hace otra versión con su motivo.`
-      : `Después de cerrarlo ya no se puede cambiar.${despuesDelCierre} Si luego hay que corregir algo, se hace una versión nueva con su motivo, y esta se conserva.`
-  } ${otroCelular}${sinLlaves ? ` ${SIN_LLAVES_ENTRADA}` : ''}`
+  const avisos = avisosDeCierre(vista.tipo, vista.reemplaza_a?.version ?? null)
   // Cerrado o descartado desde otro lado (o ya fuera de su alcance) con algo de este celular sin enviar: ya no puede llegar.
   const cerradoAfuera = c.envio.tipo === 'cerrado'
   const quedo = {
@@ -1013,6 +1011,8 @@ export function CapturaInventario({ id }: { id: string }) {
           <Pendientes
             pendientes={vista.pendientes}
             porEnviar={porEnviarTexto(c.porEnviar)}
+            avance={textoAvance(vista.espacios)}
+            guia={editable ? guiaDeCaptura(vista.tipo) : null}
             onIr={ir}
             cierre={cierre}
             comparativo={comparativo}
@@ -1161,7 +1161,7 @@ export function CapturaInventario({ id }: { id: string }) {
           setConfirmarCierre(false)
         }}
         title="¿Cerrar este inventario?"
-        message={avisoCierre}
+        message={`${avisos.cambio} Se genera el PDF que compara cada foto con la de la entrada. ${avisos.otroCelular}`}
         confirmLabel="Cerrar inventario"
         isLoading={cerrando}
         focoEnCancelar
@@ -1198,7 +1198,8 @@ export function CapturaInventario({ id }: { id: string }) {
         isOpen={firmaDialog !== null}
         onClose={() => setFirmaDialog(null)}
         modo={firmaDialog ?? 'cerrar'}
-        avisoCierre={avisoCierre}
+        avisos={avisos}
+        sinLlaves={sinLlaves}
         plazoHasta={vista.firma?.plazo_hasta ?? null}
         cargarDatos={c.datosFirma}
         onEnviar={(firma) => (firmaDialog === 'reenviar' ? c.reenviarFirma(firma) : c.cerrar({ firma }))}
@@ -1207,7 +1208,7 @@ export function CapturaInventario({ id }: { id: string }) {
         isOpen={recepcionDialog !== null}
         onClose={() => setRecepcionDialog(null)}
         modo={recepcionDialog ?? 'cerrar'}
-        avisoCierre={avisoCierre}
+        avisos={avisos}
         reenviarHasta={vista.firma?.reenviar_hasta ?? null}
         cargarDatos={c.datosRecepcion}
         onEnviar={(recepcion) => (recepcionDialog === 'reenviar' ? c.reenviarRecepcion(recepcion) : c.cerrar({ recepcion }))}

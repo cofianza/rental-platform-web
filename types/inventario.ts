@@ -591,6 +591,13 @@ export interface ICotizacionInventarios {
   total_cop: number
 }
 
+/** Una compra iniciada que todavía no se confirma (puede estar pagada o abandonada: la API no lo sabe). */
+export interface ICompraEnProceso {
+  cantidad: number
+  total_cop: number
+  creada_en: string
+}
+
 export interface ISaldoInventarios {
   /** Inventarios comprados sin usar, de la inmobiliaria. */
   saldo: number
@@ -598,6 +605,8 @@ export interface ISaldoInventarios {
   deuda?: number
   /** Quien solo consulta ve el saldo pero no compra. */
   puede_comprar: boolean
+  /** La compra iniciada sin confirmar; null si no hay. Ausente en una API anterior. */
+  compra_en_proceso?: ICompraEnProceso | null
   oferta: { suelto: ICotizacionInventarios; paquete: ICotizacionInventarios; tamano_minimo_paquete: number }
 }
 

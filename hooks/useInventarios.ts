@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { inventariosConPendientes } from '@/lib/inventario/almacen'
-import { ubicacionActual } from '@/lib/inventario/camara'
+import { ErrorUbicacionAlIniciar, textoUbicacionAlIniciar, ubicacionActual } from '@/lib/inventario/camara'
 import { esDeLaCuenta } from '@/lib/inventario/cuenta'
 import { abrirEnPestana } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth.store'
@@ -21,6 +21,7 @@ export function useInventarios(inmuebleId: string) {
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [creando, setCreando] = useState(false)
+  const [buscandoUbicacion, setBuscandoUbicacion] = useState(false)
   const [sinEnviar, setSinEnviar] = useState<Set<string>>(new Set())
   const usuarioId = useAuthStore((s) => s.user?.id)
   // Solo cuenta la respuesta de la última carga.
@@ -74,7 +75,12 @@ export function useInventarios(inmuebleId: string) {
     async (tipo: TipoQueSeInicia, fechaRestitucion?: string): Promise<string> => {
       setCreando(true)
       try {
+        setBuscandoUbicacion(true)
         const ubicacion = await ubicacionActual()
+          .catch((e) => {
+            throw new ErrorUbicacionAlIniciar(textoUbicacionAlIniciar(e instanceof Error ? e.message : ''))
+          })
+          .finally(() => setBuscandoUbicacion(false))
         const detalle = await inventariosService.crear({
           inmueble_id: inmuebleId,
           tipo,
@@ -100,5 +106,5 @@ export function useInventarios(inmuebleId: string) {
     }
   }, [])
 
-  return { inventarios, cargando, error, creando, sinEnviar, cargar, crear, abrirDocumento }
+  return { inventarios, cargando, error, creando, buscandoUbicacion, sinEnviar, cargar, crear, abrirDocumento }
 }

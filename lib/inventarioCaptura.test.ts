@@ -4,13 +4,17 @@ import assert from 'node:assert/strict'
 import {
   NOMBRE_ESTADO_INVENTARIO,
   SIN_LLAVES_ENTRADA,
+  avisosAntesDeEmpezar,
+  avisosDeCierre,
   contarDescartados,
   diferenciaCambiada,
   MOTIVO_CIERRE_RECHAZO,
   faltaParaRevisar,
+  guiaDeCaptura,
   listaNombres,
   nombresDeCambios,
   pendientesDeCierre,
+  textoAvance,
   textoDescartados,
   textoHoraDudosa,
   textoQuitarRechazo,
@@ -19,6 +23,7 @@ import {
   type DestinosDelInventario,
   type InventarioParaCierre,
 } from './inventario/reglas'
+import { SIN_PERMISO_UBICACION, SIN_POSICION, SIN_UBICACION, textoUbicacionAlIniciar } from './inventario/camara'
 import type { CambioGuardado } from './inventario/almacen'
 
 const elemento = (e: Partial<InventarioParaCierre['espacios'][number]['elementos'][number]>) => ({
@@ -223,4 +228,45 @@ test('avisos de la captura: rechazo, cierre y hora del celular', () => {
     textoHoraDudosa(4),
     '4 fotos tienen la hora del celular fuera de lo esperado: revise la fecha y la hora de su celular.',
   )
+})
+
+test('antes de empezar: qué se pide para cerrar y firmar (la inspección no se firma: nada)', () => {
+  assert.match(avisosAntesDeEmpezar('salida')[0], /Usted firma la salida.+«Mi cuenta»/)
+  assert.deepEqual(avisosAntesDeEmpezar('inspeccion'), [])
+  const captacion = avisosAntesDeEmpezar('captacion')
+  const entrada = avisosAntesDeEmpezar('entrada')
+  assert.equal(captacion.length, 3)
+  assert.match(captacion[0], /inventario base/)
+  assert.match(captacion[1], /contrato de mandato.+propietario/)
+  assert.match(entrada[1], /correo y el celular del arrendatario.+no está en la plataforma/)
+  assert.equal(entrada[2], captacion[2])
+})
+
+test('la guía de la captura: comparar en la salida y la inspección, y firmar solo lo que se firma', () => {
+  assert.match(guiaDeCaptura('captacion'), /marque el estado y la limpieza.+cerrarlo y enviarlo a firmar\.$/)
+  assert.match(guiaDeCaptura('entrada'), /enviarlo a firmar\.$/)
+  assert.match(guiaDeCaptura('salida'), /frente a la entrada.+enviarlo a firmar\.$/)
+  assert.match(guiaDeCaptura('inspeccion'), /frente a la entrada.+aquí podrá cerrarlo\.$/)
+})
+
+test('el avance suma los elementos de todos los espacios', () => {
+  const e = (...revisados: boolean[]) => ({ elementos: revisados.map((revisado) => ({ revisado })) })
+  assert.equal(textoAvance([e(true, false), e(true)]), 'Lleva 2 de 3 elementos revisados.')
+  assert.equal(textoAvance([e(false)]), 'Lleva 0 de 1 elemento revisado.')
+  assert.equal(textoAvance([e()]), null)
+})
+
+test('al cerrar: la corrección dice qué versión reemplaza y la salida, que no se agregan diferencias', () => {
+  assert.doesNotMatch(avisosDeCierre('entrada', null).cambio, /reemplaza|diferencias/)
+  assert.match(avisosDeCierre('entrada', 1).cambio, /reemplaza la versión 1; las dos se conservan/)
+  assert.match(avisosDeCierre('salida', null).cambio, /no se pueden agregar otras\.$/)
+})
+
+test('sin ubicación al empezar se dice que no se inició, no que no se pueden tomar fotos', () => {
+  const textos = [SIN_PERMISO_UBICACION, SIN_POSICION, SIN_UBICACION, 'otro'].map(textoUbicacionAlIniciar)
+  assert.equal(new Set(textos).size, 4)
+  for (const t of textos) {
+    assert.match(t, /^No se pudo iniciar el inventario: /)
+    assert.doesNotMatch(t, /foto/)
+  }
 })

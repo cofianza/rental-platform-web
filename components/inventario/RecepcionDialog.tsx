@@ -8,9 +8,17 @@
  */
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import Link from 'next/link'
-import { IconAlertTriangle, IconLoader, IconRefresh } from '@/components/icons'
-import { Campo, TIPOS_DOCUMENTO, VACIA, claseCampo, deLaApi, enumerar, type Persona } from '@/components/inventario/FirmaDialog'
+import { IconLoader, IconRefresh } from '@/components/icons'
+import {
+  AvisoMiCuenta,
+  Campo,
+  TIPOS_DOCUMENTO,
+  VACIA,
+  claseCampo,
+  deLaApi,
+  useAlVolverDeMiCuenta,
+  type Persona,
+} from '@/components/inventario/FirmaDialog'
 import { Modal, ModalAcciones, botonModal } from '@/components/ui/Modal'
 import { mensajeErrorFirma } from '@/hooks/useCapturaInventario'
 import { formatDateTime } from '@/lib/constants'
@@ -44,8 +52,8 @@ interface Props {
   onClose: () => void
   /** 'cerrar': cierra la salida y la envía a firmar; 'reenviar': anula el envío y envía otro. */
   modo: 'cerrar' | 'reenviar'
-  /** Qué pasa al cerrar (el PDF, las diferencias y la versión que reemplaza, si aplica). Solo en 'cerrar'. */
-  avisoCierre?: string
+  /** Qué pasa al cerrar (`avisosDeCierre`). Solo en 'cerrar'. */
+  avisos: { cambio: string; otroCelular: string }
   /** Hasta cuándo se puede reenviar: después el PDF se genera con las firmas que haya. Solo en 'reenviar'. */
   reenviarHasta?: string | null
   cargarDatos: () => Promise<IDatosRecepcion>
@@ -53,7 +61,7 @@ interface Props {
   onEnviar: (recepcion: IRecepcionPorEnviar) => Promise<boolean>
 }
 
-export function RecepcionDialog({ isOpen, onClose, modo, avisoCierre, reenviarHasta, cargarDatos, onEnviar }: Props) {
+export function RecepcionDialog({ isOpen, onClose, modo, avisos, reenviarHasta, cargarDatos, onEnviar }: Props) {
   const base = useId()
   const [datos, setDatos] = useState<IDatosRecepcion | null>(null)
   const [errorCarga, setErrorCarga] = useState<string | null>(null)
@@ -89,6 +97,11 @@ export function RecepcionDialog({ isOpen, onClose, modo, avisoCierre, reenviarHa
   }, [isOpen, cargar])
 
   const faltanAsesor = datos?.asesor.faltan ?? []
+  const refrescarAsesor = useCallback(async () => {
+    const { asesor } = await cargarDatos()
+    setDatos((d) => d && { ...d, asesor })
+  }, [cargarDatos])
+  useAlVolverDeMiCuenta(isOpen && faltanAsesor.length > 0, refrescarAsesor)
 
   const elegir = (valor: boolean) => {
     setPresente(valor)
@@ -178,11 +191,14 @@ export function RecepcionDialog({ isOpen, onClose, modo, avisoCierre, reenviarHa
     >
       <div className="space-y-4 text-sm text-gray-800">
         {modo === 'cerrar' ? (
-          <p className="leading-relaxed">
-            {avisoCierre ?? 'Después de cerrarlo ya no se puede cambiar.'} Al cerrarlo se envía a firmar: lo firma usted, que
-            recibe el inmueble, y el arrendatario si está presente. Usted firma primero, con el enlace que le llega por WhatsApp
-            desde Auco, la plataforma de firma.
-          </p>
+          <ul className="list-disc space-y-1.5 pl-5">
+            <li>{avisos.cambio}</li>
+            <li>
+              Al cerrarlo se envía a firmar. Con las firmas se genera el PDF que compara cada foto con la de la entrada; si un
+              día después del cierre falta alguna, se genera con las que haya.
+            </li>
+            <li>{avisos.otroCelular}</li>
+          </ul>
         ) : (
           <p className="leading-relaxed">
             Se anula el envío anterior: sus enlaces dejan de servir y, si alguien ya había firmado, tiene que firmar de nuevo.
@@ -212,16 +228,7 @@ export function RecepcionDialog({ isOpen, onClose, modo, avisoCierre, reenviarHa
         {datos && (
           <>
             {faltanAsesor.length > 0 ? (
-              <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900" role="alert">
-                <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                <span>
-                  Usted firma la salida como quien recibe el inmueble: complete {enumerar(faltanAsesor)} en{' '}
-                  <Link href="/configuracion/cuenta" className="font-medium underline underline-offset-2">
-                    Mi cuenta
-                  </Link>{' '}
-                  y vuelva aquí.
-                </span>
-              </p>
+              <AvisoMiCuenta inicio="Usted firma la salida como quien recibe el inmueble" faltan={faltanAsesor} />
             ) : (
               <p className="break-words rounded-lg bg-gray-50 px-3 py-2 text-gray-700">
                 Recibe el inmueble y firma: <span className="font-medium text-gray-900">{datos.asesor.nombre || 'usted'}</span>.

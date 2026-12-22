@@ -41,6 +41,26 @@ export const TIPOS_QUE_SE_INICIAN: Array<{ id: TipoQueSeInicia; nombre: string; 
   },
 ]
 
+/**
+ * Lo que conviene saber antes de «Empezar» (6.2): qué se pide para cerrar y firmar, y que los espacios y elementos se
+ * copian del inventario base en ese momento. La salida se copia de la entrada, pero también se firma (7.6); la inspección no.
+ */
+export function avisosAntesDeEmpezar(tipo: TipoQueSeInicia): string[] {
+  if (tipo === 'salida')
+    return [
+      'Usted firma la salida como quien recibe el inmueble: revise que su nombre, su celular y su documento estén en «Mi cuenta».',
+      'Si el arrendatario está presente, también firma: tenga a mano su documento, su correo y su celular.',
+    ]
+  if (tipo !== 'captacion' && tipo !== 'entrada') return []
+  return [
+    'Revise primero el inventario base: después de empezar, los espacios y elementos de este inventario ya no cambian.',
+    tipo === 'captacion'
+      ? 'Para cerrarlo necesitará el número y la fecha del contrato de mandato, y el documento, el correo y el celular del propietario.'
+      : 'Para cerrarlo necesitará el correo y el celular del arrendatario que firma. Si su contrato no está en la plataforma, también el número y la fecha del contrato y el documento del arrendatario.',
+    'Usted también firma: revise que su nombre, su celular y su documento estén en «Mi cuenta».',
+  ]
+}
+
 /** 4 y 7.1: SALIDA e INSPECCION se construyen sobre la última entrada en firme y cada elemento se compara con ella. */
 export const esComparativo = (tipo: TipoInventario): boolean => tipo === 'inspeccion' || tipo === 'salida'
 /** 7.1: contra cuáles se comparan. */
@@ -449,7 +469,39 @@ export function nombresDeDestinos(inv: {
   return m
 }
 
+/**
+ * Lo que pasa al cerrar (6.1, 7.7 y 7.9), en frases sueltas para una lista. Quién firma lo dice cada diálogo.
+ * `reemplazaVersion`: la versión que esta corrige, si es una corrección.
+ */
+export function avisosDeCierre(tipo: TipoInventario, reemplazaVersion: number | null): { cambio: string; otroCelular: string } {
+  const cambio =
+    reemplazaVersion !== null
+      ? `Después de cerrarlo ya no se puede cambiar y reemplaza la versión ${reemplazaVersion}; las dos se conservan. Si luego hay que corregir algo, se hace otra versión con su motivo.`
+      : 'Después de cerrarlo ya no se puede cambiar. Si luego hay que corregir algo, se hace una versión nueva con su motivo, y esta se conserva.'
+  return {
+    cambio: tipo === 'salida' ? `${cambio} Las diferencias quedan registradas y después no se pueden agregar otras.` : cambio,
+    otroCelular:
+      'Si lo trabajó en otro celular, ábralo allí con señal y espere a que termine de enviar: lo que no haya llegado a Cofianza no queda en el inventario.',
+  }
+}
+
 // ── Avisos de la captura ──
+
+/** Cómo se hace la captura, junto a lo que falta para cerrar. */
+export function guiaDeCaptura(tipo: TipoInventario): string {
+  const pasos = esComparativo(tipo)
+    ? 'marque cómo está cada elemento frente a la entrada; el daño, el faltante y la suciedad llevan foto y descripción'
+    : 'marque el estado y la limpieza de cada elemento'
+  const cierre = requiereFirma(tipo) || firmaDeRecepcion(tipo) ? 'cerrarlo y enviarlo a firmar' : 'cerrarlo'
+  return `Abra cada espacio, tome sus fotos generales y ${pasos}. Complete también los contadores y las llaves. Se guarda solo: puede seguir otro día. Cuando no falte nada, aquí podrá ${cierre}.`
+}
+
+/** El avance de todo el inventario: «Lleva 3 de 86 elementos revisados». null si no tiene elementos. */
+export function textoAvance(espacios: Array<{ elementos: Array<{ revisado: boolean }> }>): string | null {
+  const elementos = espacios.flatMap((e) => e.elementos)
+  if (elementos.length === 0) return null
+  return `Lleva ${elementos.filter((e) => e.revisado).length} de ${plural(elementos.length, 'elemento revisado', 'elementos revisados')}.`
+}
 
 /** Un borrador sin espacios: su creación no terminó (no hay nada que capturar ni que cerrar). */
 export const TEXTO_SIN_ESPACIOS = 'Este inventario no terminó de crearse: descártelo e inícielo de nuevo.'
