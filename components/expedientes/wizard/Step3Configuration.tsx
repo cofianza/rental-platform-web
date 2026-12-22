@@ -102,17 +102,16 @@ export function Step3Configuration({
   // del saldo le da 403, y con el administrador el estudio se creaba pero la
   // reserva fallaba (liberarEstudioConCredito exige que el inmueble sea suyo).
   const usaCreditos = esInmobiliaria && !sinInmueble
+  // Pagar en línea es solo del propietario, igual que en PagoEstudioSection: la inmobiliaria no paga
+  // estudios sueltos (Adenda de precios §1.4; la API responde 403) y Cofianza no paga estudios.
+  const puedePagarSuelto = userRol === 'propietario' && !sinInmueble
 
-  // Adenda de precios §1.4: la inmobiliaria no paga estudios sueltos
-  // (paquete o prospecto); el API responde 403. Sin cupos, sin la opción del paquete.
   // Estudio sin propiedad (decisión del 22-oct): lo paga solo la persona estudiada.
   const opcionesVisibles = OPCIONES_PAGO.filter((o) =>
-    sinInmueble
-      ? o.valor === 'prospecto'
-      : !(esInmobiliaria && o.valor === 'inmobiliaria') && (usaCreditos || o.valor !== 'credito'),
+    o.valor === 'credito' ? usaCreditos : o.valor === 'inmobiliaria' ? puedePagarSuelto : true,
   )
   // Si la forma elegida dejó de ofrecerse (p. ej. se cambió a «Sin propiedad»), se vuelve a elegir.
-  // Con una sola opción (sin propiedad, o inmobiliaria sin paquete) va marcada.
+  // Con una sola opción (sin propiedad, o si lo crea Cofianza) va marcada.
   const formaPagoInvisible = !!data.forma_pago && !opcionesVisibles.some((o) => o.valor === data.forma_pago)
   const unicaOpcion = opcionesVisibles.length === 1 ? opcionesVisibles[0].valor : null
   useEffect(() => {
@@ -263,7 +262,7 @@ export function Step3Configuration({
       >
         <legend className="sr-only">¿Quién paga el estudio?</legend>
         {unicaOpcion === 'prospecto' ? (
-          // Una sola opción (estudio sin propiedad): no hay nada que elegir.
+          // Una sola opción (sin propiedad, o si lo crea Cofianza): no hay nada que elegir.
           <p className="text-sm text-gray-700">
             Paga la persona evaluada: le llega el enlace de pago{precioCorto ? ` por ${precioCorto}` : ''} después de
             autorizar la consulta.
