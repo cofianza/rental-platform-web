@@ -129,6 +129,23 @@ export async function ubicacionActual(): Promise<IUbicacion> {
   })
 }
 
+/** No se pudo iniciar el inventario por la ubicación: se dice junto al botón, no en un aviso que desaparece. */
+export class ErrorUbicacionAlIniciar extends Error {}
+
+/** Al iniciar todavía no hay fotos: dice que no se inició y cómo seguir (`mensaje`: el de `ubicacionActual`). */
+export function textoUbicacionAlIniciar(mensaje: string): string {
+  switch (mensaje) {
+    case SIN_PERMISO_UBICACION:
+      return 'No se pudo iniciar el inventario: falta el permiso de ubicación. Actívelo en los ajustes del navegador para esta página y toque «Empezar» otra vez. Si sigue igual, recargue la página.'
+    case SIN_POSICION:
+      return 'No se pudo iniciar el inventario: el celular no dio su ubicación. Revise que la ubicación del celular esté encendida y toque «Empezar» otra vez.'
+    case SIN_UBICACION:
+      return 'No se pudo iniciar el inventario: la ubicación tardó demasiado. Acérquese a una ventana o salga al aire libre y toque «Empezar» otra vez.'
+    default:
+      return 'No se pudo iniciar el inventario: este navegador no da la ubicación. Abra la página en Safari (iPhone) o Chrome (Android).'
+  }
+}
+
 /**
  * Sigue la ubicación mientras la cámara está encendida: cada foto se guarda con la última posición (5.3).
  * `alNegar` avisa que no hay permiso; `alFallar`, con el texto para la persona, que no hay posición: el celular no la da

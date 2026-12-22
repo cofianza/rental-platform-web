@@ -10,11 +10,12 @@
  */
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import Link from 'next/link'
+import { toast } from 'sonner'
 import { IconAlertTriangle, IconLoader, IconRefresh } from '@/components/icons'
 import { Modal, ModalAcciones, botonModal } from '@/components/ui/Modal'
 import { formatDate, formatDateTime } from '@/lib/constants'
 import { mensajeErrorFirma } from '@/hooks/useCapturaInventario'
+import { SIN_LLAVES_ENTRADA } from '@/lib/inventario/reglas'
 import { cn } from '@/lib/utils'
 import type { IContratoCandidato, IDatosParaFirmar, IFirmaPorEnviar, IPersonaFirma, TipoDocumentoFirmante } from '@/types/inventario'
 
@@ -114,13 +115,44 @@ export function Campo({
   )
 }
 
+/** «Mi cuenta» en otra pestaña: salir de esta página perdería lo escrito en el diálogo. */
+export function AvisoMiCuenta({ inicio, faltan }: { inicio: string; faltan: string[] }) {
+  return (
+    <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900" role="alert">
+      <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+      <span>
+        {inicio}: complete {enumerar(faltan)} en{' '}
+        <a href="/configuracion/cuenta" target="_blank" rel="noopener" className="font-medium underline underline-offset-2">
+          Mi cuenta (se abre en otra pestaña)
+        </a>{' '}
+        y vuelva a esta. Lo que escribió aquí no se borra.
+      </span>
+    </p>
+  )
+}
+
+/** Al volver de «Mi cuenta» se leen otra vez los datos del asesor, sin tocar lo escrito. */
+export function useAlVolverDeMiCuenta(activo: boolean, refrescar: () => Promise<void>) {
+  useEffect(() => {
+    if (!activo) return
+    const alVolver = () => {
+      if (document.visibilityState !== 'visible') return
+      refrescar().catch(() => toast.error('No se pudieron leer sus datos de «Mi cuenta». Revise la conexión y vuelva a entrar a esta pestaña.'))
+    }
+    document.addEventListener('visibilitychange', alVolver)
+    return () => document.removeEventListener('visibilitychange', alVolver)
+  }, [activo, refrescar])
+}
+
 interface Props {
   isOpen: boolean
   onClose: () => void
   /** 'cerrar': cierra el inventario y lo envía a firmar; 'reenviar': anula el envío y envía otro. */
   modo: 'cerrar' | 'reenviar'
-  /** Qué pasa al cerrar (lo de la versión que reemplaza, si aplica). Solo en 'cerrar'. */
-  avisoCierre?: string
+  /** Qué pasa al cerrar (`avisosDeCierre`). Solo en 'cerrar'. */
+  avisos: { cambio: string; otroCelular: string }
+  /** 7.4: una ENTRADA sin llaves registradas (se avisa al cerrar; no lo impide). */
+  sinLlaves: boolean
   /** El plazo que ya corre (lo fijó el primer envío que salió). Solo en 'reenviar'; null si ninguno salió. */
   plazoHasta?: string | null
   cargarDatos: () => Promise<IDatosParaFirmar>
@@ -128,7 +160,7 @@ interface Props {
   onEnviar: (firma: IFirmaPorEnviar) => Promise<boolean>
 }
 
-export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, plazoHasta, cargarDatos, onEnviar }: Props) {
+export function FirmaDialog({ isOpen, onClose, modo, avisos, sinLlaves, plazoHasta, cargarDatos, onEnviar }: Props) {
   const base = useId()
   const [datos, setDatos] = useState<IDatosParaFirmar | null>(null)
   const [errorCarga, setErrorCarga] = useState<string | null>(null)
@@ -178,8 +210,14 @@ export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, plazoHasta, ca
     if (isOpen) void cargar()
   }, [isOpen, cargar])
 
+  const refrescarAsesor = useCallback(async () => {
+    const { asesor } = await cargarDatos()
+    setDatos((d) => d && { ...d, asesor })
+  }, [cargarDatos])
+  useAlVolverDeMiCuenta(isOpen && (datos?.asesor.faltan.length ?? 0) > 0, refrescarAsesor)
+
   const mandato = datos?.contrato === 'mandato'
-  const quien = !datos ? 'quien firma con usted' : datos.calidad_firmante === 'propietario' ? 'el propietario' : 'el arrendatario'
+  const quien = !datos ? 'la otra parte' : datos.calidad_firmante === 'propietario' ? 'el propietario' : 'el arrendatario'
   const contrato: IContratoCandidato | null = datos?.contratos.find((c) => c.id === contratoId) ?? null
   const conContrato = Boolean(contrato)
   const escribeContrato = mandato || contratoId === 'otro'
@@ -219,9 +257,9 @@ export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, plazoHasta, ca
     const e = validar(persona, conContrato, numero, fecha)
     setErrores(e)
     if (Object.keys(e).length) {
-      // Con un contrato elegido, el nombre y el documento no se escriben: el foco va al contrato.
+      // Con un contrato elegido, el documento no se escribe: el foco va al contrato.
       const primero = Object.keys(e)[0]
-      const campo = conContrato && ['nombre', 'tipo_documento', 'numero_documento'].includes(primero) ? 'contrato' : primero
+      const campo = conContrato && ['tipo_documento', 'numero_documento'].includes(primero) ? 'contrato' : primero
       document.getElementById(`${base}-${campo}`)?.focus()
       return
     }
@@ -277,12 +315,16 @@ export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, plazoHasta, ca
     >
       <div className="space-y-4 text-sm text-gray-800">
         {modo === 'cerrar' ? (
-          <p className="leading-relaxed">
-            {avisoCierre ?? 'Después de cerrarlo ya no se puede cambiar.'} Al cerrarlo se envía a firmar: {quien} recibe por
-            WhatsApp, desde Auco (la plataforma de firma), el enlace para firmar, y por correo el de Cofianza para revisar el
-            inventario y agregar observaciones con fotos dentro del plazo. Cuando {quien} firme, a usted le llega por WhatsApp
-            el enlace para firmar por la inmobiliaria.
-          </p>
+          <ul className="list-disc space-y-1.5 pl-5">
+            <li>{avisos.cambio}</li>
+            <li>
+              Al cerrarlo se envía a firmar. Primero firma {quien}: le llega por WhatsApp el enlace de Auco (la plataforma de
+              firma) y por correo el de Cofianza, para revisarlo y agregar observaciones con fotos dentro del plazo. Cuando
+              firme, a usted le llega por WhatsApp su enlace para firmar por la inmobiliaria.
+            </li>
+            <li>{avisos.otroCelular}</li>
+            {sinLlaves && <li>{SIN_LLAVES_ENTRADA}</li>}
+          </ul>
         ) : (
           <p className="leading-relaxed">
             Se anula el envío anterior (sus enlaces dejan de servir) y se envía uno nuevo con estos datos. Usted firma por la
@@ -323,16 +365,7 @@ export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, plazoHasta, ca
         {datos && !contratoFijoNoDisponible && (
           <>
             {faltanAsesor.length > 0 && (
-              <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900" role="alert">
-                <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                <span>
-                  Usted firma por la inmobiliaria: complete {enumerar(faltanAsesor)} en{' '}
-                  <Link href="/configuracion/cuenta" className="font-medium underline underline-offset-2">
-                    Mi cuenta
-                  </Link>{' '}
-                  y vuelva aquí.
-                </span>
-              </p>
+              <AvisoMiCuenta inicio="Usted firma por la inmobiliaria" faltan={faltanAsesor} />
             )}
 
             <fieldset className="space-y-3">
@@ -427,7 +460,10 @@ export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, plazoHasta, ca
                             type="radio"
                             name={`${base}-persona`}
                             checked={elegida}
-                            onChange={() => setPersona(deLaApi(a))}
+                            onChange={() => {
+                              setPersona(deLaApi(a))
+                              setErrores({})
+                            }}
                             className="h-4 w-4 accent-primary-600"
                           />
                           <span className="min-w-0 break-words">
@@ -439,26 +475,31 @@ export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, plazoHasta, ca
                     })}
                   </div>
                 )}
+                <Campo
+                  id={`${base}-nombre`}
+                  etiqueta="Nombre completo"
+                  error={errores.nombre}
+                  ayuda={contrato ? 'Como aparece en su documento de identidad. Si en el contrato figura distinto, corríjalo aquí.' : undefined}
+                >
+                  <input
+                    id={`${base}-nombre`}
+                    value={persona.nombre}
+                    maxLength={150}
+                    autoComplete="off"
+                    onChange={(e) => cambiar('nombre', e.target.value)}
+                    aria-invalid={Boolean(errores.nombre) || undefined}
+                    aria-describedby={describir('nombre', Boolean(contrato))}
+                    className={claseCampo}
+                  />
+                </Campo>
                 {contrato ? (
                   <p className="rounded-lg bg-gray-50 px-3 py-2 text-gray-700">
-                    {persona.nombre || 'Sin nombre'}
-                    {persona.numero_documento ? ` · ${persona.tipo_documento.toUpperCase()} ${persona.numero_documento}` : ''}
-                    <span className="block text-xs text-gray-500">Como figura en el contrato. Revise el correo y el celular.</span>
+                    Documento:{' '}
+                    {persona.numero_documento ? `${persona.tipo_documento.toUpperCase()} ${persona.numero_documento}`.trim() : 'sin número'}
+                    <span className="block text-xs text-gray-500">Como figura en el contrato: no se cambia aquí. Revise el correo y el celular.</span>
                   </p>
                 ) : (
                   <>
-                    <Campo id={`${base}-nombre`} etiqueta="Nombre completo" error={errores.nombre}>
-                      <input
-                        id={`${base}-nombre`}
-                        value={persona.nombre}
-                        maxLength={150}
-                        autoComplete="off"
-                        onChange={(e) => cambiar('nombre', e.target.value)}
-                        aria-invalid={Boolean(errores.nombre) || undefined}
-                        aria-describedby={describir('nombre')}
-                        className={claseCampo}
-                      />
-                    </Campo>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <Campo id={`${base}-tipo_documento`} etiqueta="Tipo de documento" error={errores.tipo_documento}>
                         <select
@@ -534,10 +575,10 @@ export function FirmaDialog({ isOpen, onClose, modo, avisoCierre, plazoHasta, ca
                     />
                   </Campo>
                 </div>
-                {contrato && (errores.nombre || errores.tipo_documento || errores.numero_documento) && (
+                {contrato && (errores.tipo_documento || errores.numero_documento) && (
                   <p className="text-xs text-red-700" role="alert">
-                    {errores.nombre ?? errores.tipo_documento ?? errores.numero_documento} Los datos del contrato no sirven para
-                    firmar: elija «Otro contrato» y escríbalos.
+                    {errores.tipo_documento ?? errores.numero_documento} El documento del contrato no sirve para
+                    firmar: elija «Otro contrato» y escriba los datos.
                   </p>
                 )}
               </fieldset>

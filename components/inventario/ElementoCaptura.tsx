@@ -327,6 +327,12 @@ export function ElementoCaptura({ el, comparativo = false, editable, onCambiar, 
               </button>
             </div>
           </div>
+          {el.cantidad === 0 && (
+            <p className="text-xs text-gray-600">
+              Si no existe en este inmueble, déjelo en 0 y escríbalo en la observación. El estado y la limpieza se piden igual
+              para cerrar.
+            </p>
+          )}
           <Observacion valor={el.observacion} onGuardar={(observacion) => onCambiar({ observacion })} />
         </>
       ) : comparativo ? (

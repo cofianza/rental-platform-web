@@ -7,16 +7,19 @@
 
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { IconLoader } from '@/components/icons'
+import { IconInfo, IconLoader } from '@/components/icons'
 import { Modal, ModalAcciones, botonModal } from '@/components/ui/Modal'
 import { formatCurrency } from '@/lib/constants'
 import { cn } from '@/lib/utils'
-import type { ICotizacionInventarios, ISaldoInventarios } from '@/types/inventario'
+import { textoCompraEnProceso } from '@/lib/inventario/cobro'
+import type { ICompraEnProceso, ICotizacionInventarios, ISaldoInventarios } from '@/types/inventario'
 
 interface Props {
   isOpen: boolean
   onClose: () => void
   oferta: ISaldoInventarios['oferta']
+  /** Una compra iniciada que todavía no se confirma: se avisa, no impide comprar. */
+  enProceso?: ICompraEnProceso | null
   /** Se abrió al intentar iniciar un inventario sin saldo. */
   sinSaldo: boolean
   comprando: boolean
@@ -24,7 +27,7 @@ interface Props {
   onComprar: (cantidad: number, total: number) => Promise<void>
 }
 
-export function ComprarInventariosDialog({ isOpen, onClose, oferta, sinSaldo, comprando, onComprar }: Props) {
+export function ComprarInventariosDialog({ isOpen, onClose, oferta, enProceso, sinSaldo, comprando, onComprar }: Props) {
   const [eleccion, setEleccion] = useState<'suelto' | 'paquete'>('suelto')
   const opciones: { id: 'suelto' | 'paquete'; nombre: string; precio: string; cot: ICotizacionInventarios }[] = [
     {
@@ -40,6 +43,7 @@ export function ComprarInventariosDialog({ isOpen, onClose, oferta, sinSaldo, co
       cot: oferta.paquete,
     },
   ]
+  const avisoEnProceso = textoCompraEnProceso(enProceso)
   const elegida = opciones.find((o) => o.id === eleccion) ?? opciones[0]
 
   const pagar = async () => {
@@ -80,6 +84,12 @@ export function ComprarInventariosDialog({ isOpen, onClose, oferta, sinSaldo, co
       }
     >
       <div className="space-y-4 text-sm text-gray-800">
+        {avisoEnProceso && (
+          <p role="status" className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
+            <IconInfo className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            <span className="min-w-0">{avisoEnProceso}</span>
+          </p>
+        )}
         <fieldset>
           <legend className="sr-only">¿Cuántos inventarios va a comprar?</legend>
           <div className="grid gap-2">

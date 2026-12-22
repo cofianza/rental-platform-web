@@ -73,7 +73,7 @@ export function TareasInventarioSection({ inmuebleId, puedeGestionar }: Props) {
           {puedeGestionar && t.tareas.some((x) => x.estado === 'pendiente') && (
             <>
               {' '}
-              Inícielo en{' '}
+              {t.tareas.some((x) => x.estado === 'pendiente' && x.en_curso) ? 'Siga con el que está en captura, en' : 'Inícielo en'}{' '}
               <a
                 href="#titulo-inventarios"
                 className="font-medium text-primary-700 underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
