@@ -21,6 +21,7 @@ import { authService } from '@/services/authService'
 import { idDeUrl, isValidEmail } from '@/lib/utils'
 import { guardarDestinoTrasVerificar, olvidarDestinoTrasVerificar } from '@/lib/destinoTrasVerificar'
 import { esStorageSupabase } from '@/lib/imagenes'
+import { problemaCelular } from '@/lib/telefono'
 
 // Registro liviano (H43, 2026-09-28): solo nombre, correo, celular y
 // contraseña. El documento se pide antes de la autorización del estudio
@@ -101,14 +102,8 @@ function RegistroSolicitanteContent() {
     if (!nombre.trim()) e.nombre = 'Requerido'
     if (!apellido.trim()) e.apellido = 'Requerido'
     if (!isValidEmail(email)) e.email = 'Email inválido'
-    if (!telefono.trim()) {
-      e.telefono = 'Celular requerido'
-    } else {
-      // PhoneInput emite el formato "+<dial> <local>". El numero local debe
-      // tener exactamente 10 digitos sin espacios.
-      const localDigits = telefono.replace(/^\+[\d-]+\s*/, '').replace(/\D/g, '')
-      if (localDigits.length !== 10) e.telefono = 'El celular debe tener 10 dígitos'
-    }
+    const celular = problemaCelular(telefono)
+    if (celular) e.telefono = celular
     // Sin contraseña (enlace mágico, H44) no hay nada que validar en ella.
     if (!modoEnlace) {
       if (password.length < 8) e.password = 'Mínimo 8 caracteres'

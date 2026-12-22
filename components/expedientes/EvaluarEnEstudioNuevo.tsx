@@ -31,9 +31,11 @@ interface Props {
   inmuebleDestinoId?: string
   /** Estudio sin propiedad (y sin inmueble de destino): el nuevo se arma desde el primer paso, sin nada precargado. */
   sinInmueble?: boolean
+  /** Es la acción principal de la pantalla de resultado: el mismo botón que las demás de esa tarjeta. */
+  principal?: boolean
 }
 
-export function EvaluarEnEstudioNuevo({ expedienteId, conBorrador, inmuebleDestinoId, sinInmueble = false }: Props) {
+export function EvaluarEnEstudioNuevo({ expedienteId, conBorrador, inmuebleDestinoId, sinInmueble = false, principal = false }: Props) {
   const router = useRouter()
   const [abierto, setAbierto] = useState(false)
 
@@ -60,7 +62,12 @@ export function EvaluarEnEstudioNuevo({ expedienteId, conBorrador, inmuebleDesti
 
   return (
     <>
-      <Button tamano="sm" className="min-h-10" onClick={() => setAbierto(true)}>
+      <Button
+        variante={principal ? 'accent' : 'primary'}
+        tamano={principal ? 'md' : 'sm'}
+        className={principal ? 'min-h-11' : 'min-h-10'}
+        onClick={() => setAbierto(true)}
+      >
         Crear estudio nuevo <IconArrowRight size={14} />
       </Button>
       <ConfirmDialog
@@ -78,11 +85,11 @@ export function EvaluarEnEstudioNuevo({ expedienteId, conBorrador, inmuebleDesti
               )}
               <li>
                 {inmuebleDestinoId
-                  ? 'Se abre el estudio nuevo con el inmueble elegido y el mismo arrendatario.'
+                  ? 'Se abre el estudio nuevo con el inmueble elegido y la persona con la que se creó este. Revise que sea quien va a firmar; si hay un segundo firmante, agréguelo otra vez.'
                   : sinInmueble
                     ? // Sin propiedad no hay nada que precargar: el asistente abre vacío.
                       'Se abre un estudio nuevo desde el primer paso; deberá indicar otra vez la persona y el canon.'
-                    : 'Se abre el estudio nuevo con el mismo inmueble y el mismo arrendatario.'}
+                    : 'Se abre el estudio nuevo con el mismo inmueble y la persona con la que se creó este. Revise que sea quien va a firmar; si hay un segundo firmante, agréguelo otra vez.'}
               </li>
             </ul>
           </div>

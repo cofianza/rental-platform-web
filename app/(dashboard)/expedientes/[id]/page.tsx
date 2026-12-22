@@ -9,6 +9,7 @@
 import { AYUDA, queSigue } from '@/lib/ayudaEstudio'
 import { InfoTip } from '@/components/ui/InfoTip'
 import { Button } from '@/components/ui/Button'
+import { ErrorLectura } from '@/components/ui/ErrorLectura'
 import { MotivoDialog } from '@/components/ui/MotivoDialog'
 import { ExcepcionTopeBlock } from '@/components/expedientes/ExcepcionTopeBlock'
 import { ApiClientError } from '@/lib/api'
@@ -114,6 +115,7 @@ import {
 } from '@/components/expedientes/VerComo'
 import { setVerComoApi } from '@/lib/api'
 import { useResultadoEstudio } from '@/hooks/useResultadoEstudio'
+import { useRecargaDiferida } from '@/hooks/useRecargaDiferida'
 import { PantallaResultado } from '@/components/expedientes/resultado/PantallaResultado'
 import { useTextoA7, useVocabularioA7, VocabularioA7Context } from '@/components/expedientes/VocabularioA7'
 import { ESTADOS_CON_PANTALLA } from '@/types/resultado'
@@ -124,7 +126,8 @@ import { salidaReasignarDisponible } from '@/lib/notariaSinMargen'
 import { EtiquetaPrueba } from '@/components/expedientes/EtiquetaPrueba'
 import { MarcaPruebaAviso, MarcaPruebaBoton } from '@/components/expedientes/MarcaPrueba'
 
-function ExpedienteDetalleContenido() {
+/** `alRecargar`: cada recarga del estudio (no la primera carga); quien la contiene relee si ya hay pantalla de resultado. */
+function ExpedienteDetalleContenido({ alRecargar }: { alRecargar?: () => void }) {
   const params = useParams()
   const id = params.id as string
   // En modo «ver como» (solo administrador) es el titular de la inmobiliaria o
@@ -197,7 +200,7 @@ function ExpedienteDetalleContenido() {
   // Mientras se lee, tampoco (no aparece y desaparece).
   const ocultarFinalizado = preguntaFueraDelContrato && fueraDelContrato !== false
   // Etapa real del estudio (revisión del Resumen, 23-oct): ordena el Resumen, la barra y el chip.
-  const { etapa, esperaHasta, coaFallido, citaActiva, firmaNotaria } = useEtapaEstudio(
+  const { etapa, esperaHasta, coaFallido, citaActiva, firmaNotaria, errorEtapa } = useEtapaEstudio(
     user?.rol === 'solicitante' ? null : expediente,
     user?.rol !== 'gerencia_consulta',
     cargas,
@@ -435,6 +438,7 @@ function ExpedienteDetalleContenido() {
       setExpediente(expedienteData)
       setTransiciones(transicionesData)
       setCargas((n) => n + 1)
+      if (expedienteCargadoRef.current) alRecargar?.()
       expedienteCargadoRef.current = true
     } catch (err) {
       // Con el estudio ya en pantalla, un refresco que falla (red, límite de
@@ -452,7 +456,7 @@ function ExpedienteDetalleContenido() {
     } finally {
       setIsLoading(false)
     }
-  }, [id])
+  }, [id, alRecargar])
 
   useEffect(() => {
     fetchExpediente()
@@ -469,19 +473,15 @@ function ExpedienteDetalleContenido() {
   // una sola vez (onAllSigned está guardado en FirmantesContratoSection), así que
   // no hay loop de refetch. Generar, regenerar, enviar a firma y cambiar de
   // estado también lo llaman: el Resumen oculto se refresca con esta carga.
-  // El temporizador se guarda para cancelarlo al salir de la página (y para no
-  // apilar recargas si llegan varios avisos seguidos: cuenta el último).
-  const recargaDiferidaRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(() => () => {
-    if (recargaDiferidaRef.current) clearTimeout(recargaDiferidaRef.current)
-  }, [])
-  const handleContratoActualizado = useCallback(() => {
-    if (recargaDiferidaRef.current) clearTimeout(recargaDiferidaRef.current)
-    recargaDiferidaRef.current = setTimeout(() => {
-      recargaDiferidaRef.current = null
-      fetchExpediente()
-    }, 2500)
-  }, [fetchExpediente])
+  const recargarLuego = useRecargaDiferida(fetchExpediente)
+  const handleContratoActualizado = useCallback(() => recargarLuego([2500]), [recargarLuego])
+  // La autorización, el pago o una evaluación avanzaron: el API mueve el estudio un momento después (arranca la
+  // consulta, decide con las dos personas). La segunda recarga cubre lo que a los 2,5 s todavía no estaba.
+  const handleAvanceDelEstudio = useCallback(() => recargarLuego([2500, 10_000]), [recargarLuego])
+  const handlePagoCompletado = useCallback(() => {
+    void fetchExpediente()
+    handleAvanceDelEstudio()
+  }, [fetchExpediente, handleAvanceDelEstudio])
 
   // Ejecutar transición
   const handleEjecutarTransicion = async (
@@ -1252,7 +1252,7 @@ function ExpedienteDetalleContenido() {
                   sinInmueble={!expediente.inmueble}
                   expedienteId={id}
                   userRole={user?.rol}
-                  onPagoCompletado={fetchExpediente}
+                  onPagoCompletado={handlePagoCompletado}
                   hideIfNoAction
                 />
                 <EstudioSolicitanteCard
@@ -1280,7 +1280,13 @@ function ExpedienteDetalleContenido() {
                 3) lo que ya pasó, plegado (autorización, pago, visita, coarrendatario).
                 Las tarjetas se siguen ocultando solas si no aplican. Un miembro
                 con el perfil incompleto ve las tarjetas sin las acciones. */}
-            {user?.rol !== 'solicitante' && (
+            {user?.rol !== 'solicitante' && errorEtapa && !etapa && (
+              <ErrorLectura
+                texto="No pudimos leer en qué paso va este estudio."
+                onReintentar={fetchExpediente}
+              />
+            )}
+            {user?.rol !== 'solicitante' && !(errorEtapa && !etapa) && (
               <ResumenPorEtapa
                 etapa={etapa}
                 coarrendatarioVivo={coaVivo}
@@ -1401,6 +1407,7 @@ function ExpedienteDetalleContenido() {
                       reevaluacionSinCosto={expediente.reevaluacion_sin_costo === true}
                       // Un cambio de persona mueve el estado del estudio: encabezado, banner y tarjeta, coherentes.
                       onExpedienteCambio={fetchExpediente}
+                      onEvaluacionTerminada={handleAvanceDelEstudio}
                     />
                   ),
                   // §6.3: primero la autorización, después el cobro.
@@ -1415,6 +1422,7 @@ function ExpedienteDetalleContenido() {
                         solicitanteNombre={expediente.solicitante?.nombre}
                         solicitanteApellido={expediente.solicitante?.apellido}
                         onContactoActualizado={fetchExpediente}
+                        onEstadoCambio={handleAvanceDelEstudio}
                         soloLectura={!puedeActuar}
                         expedienteEstado={expediente.estado}
                       />
@@ -1428,7 +1436,7 @@ function ExpedienteDetalleContenido() {
                         sinInmueble={!expediente.inmueble}
                         expedienteId={id}
                         userRole={user?.rol}
-                        onPagoCompletado={fetchExpediente}
+                        onPagoCompletado={handlePagoCompletado}
                         solicitanteNombre={`${expediente.solicitante?.nombre ?? ''} ${expediente.solicitante?.apellido ?? ''}`.trim()}
                         solicitanteEmail={expediente.solicitante?.email}
                         solicitanteTelefono={expediente.solicitante?.telefono}
@@ -1451,7 +1459,7 @@ function ExpedienteDetalleContenido() {
                       userRol={user?.rol}
                       // La ponderación puede mover el expediente sola al completar el
                       // estudio del coarrendatario: se recarga.
-                      onEstudioCompletado={fetchExpediente}
+                      onEstudioCompletado={handleAvanceDelEstudio}
                       conCondicion={!!condicionCoa}
                       pideSegundoFirmante={esEsperaDePersona(etapa, !!condicionCoa)}
                       onSigueVivo={setCoaVivo}
@@ -1467,7 +1475,7 @@ function ExpedienteDetalleContenido() {
                         solicitanteId={expediente.solicitante?.id}
                         solicitanteTelefono={expediente.solicitante?.telefono}
                         onSolicitanteUpdated={fetchExpediente}
-                        onCitaRealizada={fetchExpediente}
+                        onCitaCambio={fetchExpediente}
                       />
                     </div>
                   ) : null,
@@ -1486,7 +1494,7 @@ function ExpedienteDetalleContenido() {
                 solicitanteId={expediente.solicitante?.id}
                 solicitanteTelefono={expediente.solicitante?.telefono}
                 onSolicitanteUpdated={fetchExpediente}
-                onCitaRealizada={fetchExpediente}
+                onCitaCambio={fetchExpediente}
               />
             </div>
             )}
@@ -1703,7 +1711,7 @@ function ExpedienteDetalleContenido() {
                   reaperturaAbierta={!!expediente.reapertura_abierta}
                   onExpedienteCambio={fetchExpediente}
                   userRol={user?.rol}
-                  onEstudioCompletado={fetchExpediente}
+                  onEstudioCompletado={handleAvanceDelEstudio}
                   conCondicion={!!condicionCoa}
                   pideSegundoFirmante={esEsperaDePersona(etapa, !!condicionCoa)}
                 />
@@ -2012,7 +2020,7 @@ function DetalleOResultado() {
   }
   return (
     <VocabularioA7Context.Provider value={vocabularioA7}>
-      <ExpedienteDetalleContenido />
+      <ExpedienteDetalleContenido alRecargar={gestor ? recargar : undefined} />
     </VocabularioA7Context.Provider>
   )
 }

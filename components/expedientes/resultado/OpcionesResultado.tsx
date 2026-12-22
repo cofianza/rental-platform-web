@@ -241,8 +241,9 @@ export function PortabilidadModal({
       canonAprobado={r.estado === 'alcanza_hasta' ? r.canon.maximo_cop : r.canon.aprobado_cop}
       // La API ya decidió el resultado: no se estima la tolerancia aquí (null = sin cifra aparte del aprobado).
       canonHabilitado={null}
-      // «Alcanza hasta»: el estudio no se evalúa de nuevo por un canon mayor desde aquí.
-      sinReevaluacion={r.estado === 'alcanza_hasta'}
+      // «Alcanza hasta» o con la tarifa alta elegida: el estudio no se evalúa de nuevo por un canon mayor desde aquí.
+      sinReevaluacion={r.estado === 'alcanza_hasta' || !!r.tarifa_alta?.elegida}
+      reevaluacionSinCosto={r.portabilidad.reevaluacion_sin_costo}
       destinacion={r.portabilidad.destinacion}
       expedienteId={expedienteId}
       onReasignado={recargar}

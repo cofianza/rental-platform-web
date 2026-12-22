@@ -13,6 +13,7 @@ import { authService } from '@/services/authService'
 import { ApiClientError } from '@/lib/api'
 import { AUTH_ROUTES } from '@/lib/constants'
 import { validateNitModulo11, problemaNit } from '@/lib/nit'
+import { problemaCelular } from '@/lib/telefono'
 import {
   RegistroTipoTabs, FormSection, PasswordHelp,
   regInputCls, regSelectCls, scrollToFirstError, ariaError,
@@ -166,12 +167,8 @@ export default function RegisterInmobiliariaPage() {
       newErrors.representante_documento = 'Número de documento inválido'
     }
     if (!formData.cargo_representante) newErrors.cargo_representante = 'Seleccione el cargo'
-    if (!formData.telefono.trim()) {
-      newErrors.telefono = 'Celular requerido'
-    } else {
-      const localDigits = formData.telefono.replace(/^\+[\d-]+\s*/, '').replace(/\D/g, '')
-      if (localDigits.length !== 10) newErrors.telefono = 'El celular debe tener 10 dígitos'
-    }
+    const celular = problemaCelular(formData.telefono)
+    if (celular) newErrors.telefono = celular
     if (!formData.email.trim()) {
       newErrors.email = 'Correo requerido'
     } else if (!isValidEmail(formData.email)) {

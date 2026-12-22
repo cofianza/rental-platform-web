@@ -26,14 +26,14 @@ import { SkeletonDetail } from '@/components/ui/Skeleton'
 import { PhoneInput } from '@/components/ui/PhoneInput'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { rutaInterna } from '@/lib/utils'
-import { problemaNit } from '@/lib/nit'
+import { celularVacio } from '@/lib/telefono'
+import { faltantesParaContratos, faltantesSoloContratos, problemasParaGuardar } from '@/lib/datosArrendador'
 import { MunicipioCombobox } from '@/components/registro/MunicipioCombobox'
 import {
   AUTORIZACION_NO_VERIFICADA,
   NOTA_SIN_MATRICULA,
   NOTA_SIN_MATRICULA_LECTURA,
   ayudaMatriculaExpedidaPor,
-  faltaDeMatriculaAutorizada,
   notaValorNoEsMatricula,
 } from '@/lib/matriculaArrendador'
 
@@ -65,8 +65,7 @@ export function DatosArrendadorForm() {
   const [deletingLogo, setDeletingLogo] = useState(false)
   const [form, setForm] = useState<IUpdatePerfilArrendadorInput>({})
   const fileInputRef = useRef<HTMLInputElement>(null)
-  // Lo que falta para guardar, a la vista junto al botón (antes: un toast de
-  // hasta 12 campos que desaparecía en segundos).
+  // Lo mal escrito, que impide guardar, a la vista junto al botón. Lo que FALTA no impide guardar: se lista aparte.
   const [problemas, setProblemas] = useState<string[]>([])
   const problemasRef = useRef<HTMLDivElement>(null)
   const [errorCarga, setErrorCarga] = useState(false)
@@ -119,51 +118,13 @@ export function DatosArrendadorForm() {
     setForm((prev) => ({ ...prev, [field]: value }))
   }
 
+  const reglaFaltantes = {
+    esInmobiliaria: isInmobiliaria,
+    matricula: sinMatricula ? 'opcional' : autorizacionNoLeida ? 'no_leida' : 'obligatoria',
+  } as const
+
   const handleSave = async () => {
-    // El WhatsApp del arrendador es obligatorio: es a donde llega el enlace de
-    // firma del contrato. PhoneInput emite "+57 301..."; validamos sin espacios.
-    const waRecaudo = (form.whatsapp_recaudo ?? '').replace(/\s+/g, '').trim()
-    const lista: string[] = []
-    if (!waRecaudo || !/^\+?\d{7,15}$/.test(waRecaudo)) {
-      lista.push('WhatsApp del arrendador (válido): es donde recibe el enlace para firmar el contrato')
-    }
-    // Todos estos datos salen impresos en el contrato. Si falta cualquiera, el
-    // PDF queda con campos en blanco, asi que son obligatorios al guardar.
-    // (El mismo set se valida en el backend al generar el contrato.)
-    const requeridos: { valor: string | null | undefined; etiqueta: string }[] = [
-      { valor: form.domicilio_direccion, etiqueta: 'Domicilio (dirección)' },
-      { valor: form.domicilio_ciudad, etiqueta: 'Domicilio (ciudad)' },
-      { valor: form.cuenta_recaudo_banco, etiqueta: 'Banco de la cuenta de recaudo' },
-      { valor: form.cuenta_recaudo_tipo, etiqueta: 'Tipo de cuenta' },
-      { valor: form.cuenta_recaudo_numero, etiqueta: 'Número de cuenta' },
-      { valor: form.cuenta_recaudo_titular_nombre, etiqueta: 'Titular de la cuenta' },
-      { valor: form.cuenta_recaudo_titular_nit, etiqueta: 'NIT/CC del titular' },
-      { valor: form.email_recaudo, etiqueta: 'Email de recaudo' },
-    ]
-    if (isInmobiliaria) {
-      requeridos.push(
-        { valor: form.razon_social, etiqueta: 'Nombre comercial / Razón social' },
-        { valor: form.nit, etiqueta: 'NIT' },
-        { valor: form.representante_legal, etiqueta: 'Representante legal' },
-      )
-      if (!sinMatricula && !autorizacionNoLeida) requeridos.push({ valor: form.matricula_arrendador, etiqueta: 'Matrícula de arrendador' })
-    }
-    lista.push(
-      ...requeridos.filter((r) => !r.valor || String(r.valor).trim().length === 0).map((r) => r.etiqueta),
-    )
-    // Un NIT con el dígito equivocado se guardaba y solo aparecía al crear el contrato.
-    const nit = isInmobiliaria && form.nit?.trim() ? problemaNit(form.nit) : null
-    if (nit) lista.push(nit)
-    // Con la autorización la matrícula es opcional, pero un número sin entidad no se imprime: el contrato la pediría.
-    const faltaEntidad = isInmobiliaria && sinMatricula ? faltaDeMatriculaAutorizada(form.matricula_arrendador, form.matricula_expedida_por) : null
-    if (faltaEntidad) lista.push(faltaEntidad)
-    // Documento del representante legal: opcional aquí (solo lo exige el
-    // asistente de contratos), pero tipo y número van juntos.
-    const tieneTipoRep = !!form.representante_legal_tipo_documento
-    const tieneDocRep = !!form.representante_legal_documento?.trim()
-    if (tieneTipoRep !== tieneDocRep) {
-      lista.push('Documento del representante legal: tipo y número juntos, o ninguno de los dos')
-    }
+    const lista = problemasParaGuardar(form, isInmobiliaria)
     setProblemas(lista)
     if (lista.length > 0) {
       setTimeout(() => problemasRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0)
@@ -171,12 +132,16 @@ export function DatosArrendadorForm() {
     }
     setSaving(true)
     try {
-      const updated = await perfilArrendadorService.updateMe({ ...form, whatsapp_recaudo: waRecaudo })
+      // PhoneInput emite «+57 301…» y, sin número, solo el indicativo: eso no es un WhatsApp.
+      const whatsapp = celularVacio(form.whatsapp_recaudo) ? null : (form.whatsapp_recaudo ?? '').replace(/[\s-]+/g, '')
+      const updated = await perfilArrendadorService.updateMe({ ...form, whatsapp_recaudo: whatsapp })
       setPerfil(updated)
-      toast.success('Datos actualizados')
-      // Si vinimos desde otro flujo (banner perfil incompleto), volvemos
-      // ahi para que el usuario continue lo que estaba haciendo.
-      if (returnTo) {
+      const completo = faltantesParaContratos(updated, reglaFaltantes).length === 0
+      const nadaFalta = completo && faltantesSoloContratos(updated, reglaFaltantes).length === 0
+      toast.success(nadaFalta || (returnTo && completo) ? 'Datos guardados' : 'Datos guardados. Sobre el botón ve los que todavía faltan.')
+      // Si vinimos desde otro flujo (banner perfil incompleto), volvemos ahí para que el usuario continúe lo que estaba
+      // haciendo. Con datos pendientes no: allá se los volverían a pedir.
+      if (returnTo && completo) {
         router.push(returnTo)
       }
     } catch (err) {
@@ -259,6 +224,9 @@ export function DatosArrendadorForm() {
   }
 
   const rolLabel = ROL_LABELS[perfil.rol] ?? perfil.rol
+  // De lo GUARDADO, no de lo que se está escribiendo: es lo que leen los contratos y las facturas.
+  const faltantes = faltantesParaContratos(perfil, reglaFaltantes)
+  const faltantesContrato = faltantesSoloContratos(perfil, reglaFaltantes)
 
   return (
     <section aria-labelledby="datos-arrendador-titulo" className="space-y-6">
@@ -444,7 +412,9 @@ export function DatosArrendadorForm() {
             onChange={(m) => setForm((prev) => ({ ...prev, municipio_codigo: m?.codigo ?? null, municipio_nombre: m?.nombre ?? null }))}
           />
           <p className="mt-1 text-xs text-gray-500">
-            Con él, la factura de los estudios que paga con Mercado Pago sale sola a su nombre.
+            {isInmobiliaria
+              ? 'Cofianza lo necesita para emitirle sus facturas electrónicas y sus cuentas de cobro.'
+              : 'Cofianza lo necesita para emitirle la factura electrónica de los estudios que paga.'}
           </p>
         </div>
 
@@ -582,7 +552,7 @@ export function DatosArrendadorForm() {
               placeholder="300 123 4567"
             />
             <p className="mt-1 text-xs text-gray-500">
-              Obligatorio. Aquí recibe el enlace de firma del contrato. Debe ser un WhatsApp real.
+              Aquí recibe el enlace de firma del contrato. Debe ser un WhatsApp real.
             </p>
           </div>
           <Field
@@ -600,12 +570,44 @@ export function DatosArrendadorForm() {
       {/* Botón guardar — solo el titular (los miembros ven en modo lectura) */}
       {!soloLectura && problemas.length > 0 && (
         <div ref={problemasRef} role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4">
-          <p className="text-sm font-semibold text-red-800">Para guardar, complete o corrija:</p>
+          <p className="text-sm font-semibold text-red-800">Para guardar, corrija:</p>
           <ul className="mt-2 list-disc space-y-0.5 pl-5 text-sm text-red-700">
             {problemas.map((p) => (
               <li key={p}>{p}</li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {!soloLectura && (faltantes.length > 0 || faltantesContrato.length > 0 || !perfil.municipio_codigo) && (
+        <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <p>Puede guardar lo que ya tiene y completar el resto después.</p>
+          {faltantes.length > 0 && (
+            <div>
+              <p className="font-semibold">Para registrar inmuebles y generar contratos falta guardar:</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                {faltantes.map((f) => (
+                  <li key={f}>{f}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {faltantesContrato.length > 0 && (
+            <div>
+              <p className="font-semibold">{faltantes.length > 0 ? 'Solo para los contratos, además:' : 'Para generar contratos falta guardar:'}</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                {faltantesContrato.map((f) => (
+                  <li key={f}>{f}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {!perfil.municipio_codigo && (
+            <p>
+              <span className="font-semibold">Para sus facturas falta el municipio.</span> Sin él, Cofianza no puede
+              emitirlas.
+            </p>
+          )}
         </div>
       )}
 

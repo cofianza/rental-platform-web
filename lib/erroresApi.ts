@@ -26,3 +26,13 @@ export function leerErrorDeFormulario(err: unknown, campos: readonly string[]): 
     : typeof e.message === 'string' && e.message.trim() ? e.message : null
   return { code, mensaje, porCampo }
 }
+
+/**
+ * La lectura falló (red, servidor, límite de peticiones o sesión), a diferencia de un rechazo definitivo
+ * de la API (sin permiso, no existe): lo primero se reintenta y nunca se muestra como «no hay».
+ */
+export function esFallaDeLectura(err: unknown): boolean {
+  const estado = (err as { statusCode?: unknown } | null | undefined)?.statusCode
+  if (typeof estado !== 'number') return true
+  return estado < 400 || estado >= 500 || estado === 401 || estado === 408 || estado === 429
+}

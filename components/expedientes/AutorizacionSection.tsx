@@ -50,6 +50,8 @@ interface AutorizacionSectionProps {
   solicitanteApellido?: string | null
   /** Refresca el expediente padre cuando el contacto del solicitante cambió. */
   onContactoActualizado?: () => void
+  /** La autorización cambió (se envió, o la persona firmó mientras se esperaba): la página recarga «Qué sigue». */
+  onEstadoCambio?: () => void
   /** Gerencia o miembro solo lectura: ve el estado pero no envía ni corrige. */
   soloLectura?: boolean
   /** Estudio cerrado o rechazado: sin acciones. */
@@ -99,6 +101,7 @@ export function AutorizacionSection({
   solicitanteDocumento,
   solicitanteTipoDocumento,
   onContactoActualizado,
+  onEstadoCambio,
   soloLectura: soloLecturaProp = false,
   expedienteEstado,
 }: AutorizacionSectionProps) {
@@ -150,7 +153,7 @@ export function AutorizacionSection({
   const [tipoDocEdit, setTipoDocEdit] = useState('cc')
   const [numDocEdit, setNumDocEdit] = useState('')
 
-  const fetchStatus = useCallback(async () => {
+  const fetchStatus = useCallback(async (): Promise<IAutorizacion | null | undefined> => {
     try {
       const data = await autorizacionService.getStatus(expedienteId)
       setAutorizacion(data)
@@ -159,9 +162,11 @@ export function AutorizacionSection({
       const paga = pago?.paga
       setFaltaPagoGestor(!!pago && paga === 'gestor' && (pago.estado === 'pendiente' || pago.estado === 'fallido'))
       setErrorCarga(false)
+      return data
     } catch {
       // Con un estado ya cargado (polling) se sigue mostrando el último.
       setErrorCarga(true)
+      return undefined
     } finally {
       setLoading(false)
     }
@@ -183,11 +188,14 @@ export function AutorizacionSection({
   useEffect(() => {
     if (autorizacion?.estado !== 'pendiente') return
     if (tokenExpiracion && new Date(tokenExpiracion).getTime() < Date.now()) return
-    const id = setInterval(() => {
-      if (!document.hidden) void fetchStatus()
+    const id = setInterval(async () => {
+      if (document.hidden) return
+      const fresca = await fetchStatus()
+      // Firmó (o venció): la página recarga «Qué sigue» y las demás tarjetas. undefined = no se pudo leer.
+      if (fresca !== undefined && fresca?.estado !== 'pendiente') onEstadoCambio?.()
     }, 12000)
     return () => clearInterval(id)
-  }, [autorizacion?.estado, tokenExpiracion, fetchStatus])
+  }, [autorizacion?.estado, tokenExpiracion, fetchStatus, onEstadoCambio])
 
   const handleEnviarEnlace = async () => {
     // Overrides de contacto (solo si el gestor está corrigiendo y difieren).
@@ -227,6 +235,8 @@ export function AutorizacionSection({
       if (contacto) {
         setEditContacto(false)
         onContactoActualizado?.()
+      } else {
+        onEstadoCambio?.()
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Error al enviar enlace'

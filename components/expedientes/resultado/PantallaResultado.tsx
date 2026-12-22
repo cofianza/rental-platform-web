@@ -13,18 +13,20 @@
  * «Ver el estudio completo». Todo texto y cifra viene de la API.
  */
 
-import { useState, type ReactNode } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { buttonClasses } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
-import { IconAlertTriangle, IconArrowLeft, IconChevronRight, IconDownload, IconFileText, IconLoader } from '@/components/icons'
+import { IconAlertTriangle, IconArrowLeft, IconBuilding2, IconChevronRight, IconDownload, IconFileText, IconLoader } from '@/components/icons'
 import { cn, formatNumeroEstudio } from '@/lib/utils'
 import { usePuedeEditar } from '@/hooks/usePuedeEditar'
 import { useDocumentosResultado, useTarifaAlta } from '@/hooks/useResultadoEstudio'
+import { useRecargaDiferida } from '@/hooks/useRecargaDiferida'
 import { useUsuarioVista } from '@/components/expedientes/VerComo'
 import { CoarrendatarioPropietarioCard } from '@/components/expedientes/CoarrendatarioPropietarioCard'
 import { SustitucionesEstudio } from '@/components/expedientes/SustitucionesEstudio'
 import { GenerarContratoModal } from '@/components/expedientes/GenerarContratoModal'
+import { EvaluarEnEstudioNuevo } from '@/components/expedientes/EvaluarEnEstudioNuevo'
 import { ReevaluarCanon } from '@/components/contratos/v3/BloqueosContrato'
 import type { IResultadoEstudio } from '@/types/resultado'
 import { OpcionesResultado, PortabilidadModal, rutaDelContrato } from './OpcionesResultado'
@@ -45,11 +47,16 @@ export function PantallaResultado({ expedienteId, resultado: r, recargar, recarg
   const docs = useDocumentosResultado(expedienteId)
   const [generar, setGenerar] = useState(false)
   const [portabilidad, setPortabilidad] = useState(false)
+  const [ahora] = useState(() => Date.now())
+  // El segundo firmante terminó: la API decide con las dos personas un momento después.
+  const recargarLuego = useRecargaDiferida(recargar)
+  const segundoTermino = useCallback(() => recargarLuego([2500, 10_000]), [recargarLuego])
 
   const arrendatario = r.firman.filas.find((f) => f.papel === 'Arrendatario')?.nombre ?? r.firman.filas[0]?.nombre ?? 'El arrendatario'
   const numero = r.numero ? formatNumeroEstudio(r.numero) : null
   // La vigencia es la del resultado que sirve para firmar: no se dice de un estudio no aprobado ni cerrado.
   const vigencia = ['aprobado', 'alcanza_hasta', 'requiere_segundo_firmante'].includes(r.estado) ? fechaLarga(r.vigencia.hasta) : null
+  const yaPaso = !!r.vigencia.hasta && Date.parse(r.vigencia.hasta) <= ahora
   const conCertificado = r.estado === 'aprobado' && !!r.estudio_id && !!r.detalles.certificado
 
   return (
@@ -69,7 +76,8 @@ export function PantallaResultado({ expedienteId, resultado: r, recargar, recarg
           {vigencia && (
             <>
               {numero && ' · '}
-              {r.vigencia.vencido ? `venció el ${vigencia}` : `vigente hasta el ${vigencia}`}
+              {/* Sin margen para firmar también es «vencido», unos días antes de la fecha. */}
+              {r.vigencia.vencido ? `${yaPaso ? 'venció' : 'vence'} el ${vigencia}` : `vigente hasta el ${vigencia}`}
             </>
           )}
           {recargando && (
@@ -115,7 +123,7 @@ export function PantallaResultado({ expedienteId, resultado: r, recargar, recarg
             conCondicion={r.estado === 'requiere_segundo_firmante'}
             pideSegundoFirmante
             onExpedienteCambio={recargar}
-            onEstudioCompletado={recargar}
+            onEstudioCompletado={segundoTermino}
             vocabularioA7
           />
         </section>
@@ -239,7 +247,12 @@ function TarjetaPrincipal({
 
   const principal = (() => {
     const a = r.accion
-    if (!a) return null
+    if (!a) {
+      // El resultado venció y no hay contrato en firma: lo único que sigue es evaluar de nuevo.
+      return r.vigencia.vencido && puedeEditar && r.estado !== 'cerrado' ? (
+        <EvaluarEnEstudioNuevo expedienteId={expedienteId} conBorrador={!!r.contrato} sinInmueble={r.sin_inmueble} principal />
+      ) : null
+    }
     const clase = buttonClasses('accent', 'md', 'min-h-11 font-semibold')
     switch (a.tipo) {
       case 'continuar_contrato':
@@ -278,6 +291,16 @@ function TarjetaPrincipal({
       }
     }
   })()
+
+  // «Alcanza hasta» lo ofrece en sus opciones y sin propiedad ya es la acción principal. Con un contrato (también
+  // en borrador) la API no deja mover el estudio.
+  const reasignar =
+    r.estado === 'aprobado' && puedeEditar && r.portabilidad && !r.sin_inmueble && !r.contrato ? (
+      <button type="button" className={buttonClasses('secondary', 'md', 'min-h-11')} onClick={onPortabilidad}>
+        <IconBuilding2 size={16} aria-hidden="true" />
+        Usar en otro inmueble
+      </button>
+    ) : null
 
   return (
     <section className={TARJETA} aria-labelledby="resultado-titulo">
@@ -334,10 +357,11 @@ function TarjetaPrincipal({
         </p>
       )}
 
-      {(principal || certificado) && (
+      {(principal || certificado || reasignar) && (
         <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-start [&>*]:w-full sm:[&>*]:w-auto">
           {principal}
           {certificado}
+          {reasignar}
         </div>
       )}
 

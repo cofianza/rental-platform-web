@@ -32,6 +32,7 @@ export {
   type Turno,
 } from '@/lib/etapaEstudio'
 import { calcularEtapa, esperaCargaNotariaContratos, type EtapaEstudio } from '@/lib/etapaEstudio'
+import { esFallaDeLectura } from '@/lib/erroresApi'
 
 interface ExpedienteEtapa {
   id: string
@@ -54,24 +55,39 @@ interface ExpedienteEtapa {
  * titular espera al coarrendatario (Adenda 4 §12), para la franja «Qué sigue».
  * `coaFallido`: la última evaluación del coarrendatario falló (coa_fallido del
  * RPC de la lista): reintentarla es del gestor.
+ * `errorEtapa`: una de las lecturas falló y no hay una etapa anterior del mismo
+ * estado para mostrar. Tomarla como «no hay» pedía otra vez una autorización o
+ * una visita que ya estaban.
  */
 export function useEtapaEstudio(
   expediente: ExpedienteEtapa | null,
   conPago: boolean,
   version: number,
-): { etapa: EtapaEstudio | null; esperaHasta: string | null; coaFallido: boolean; citaActiva: boolean; firmaNotaria: boolean } {
+): {
+  etapa: EtapaEstudio | null
+  esperaHasta: string | null
+  coaFallido: boolean
+  citaActiva: boolean
+  firmaNotaria: boolean
+  errorEtapa: boolean
+} {
   const [leida, setLeida] = useState<{
+    /** Estudio, estado y lo que cambia de paso sin cambiar de estado, con lo que se leyó. */
+    clave: string | null
     etapa: EtapaEstudio | null
     esperaHasta: string | null
     coaFallido: boolean
     citaActiva: boolean
     firmaNotaria: boolean
+    errorEtapa: boolean
   }>({
+    clave: null,
     etapa: null,
     esperaHasta: null,
     coaFallido: false,
     citaActiva: false,
     firmaNotaria: false,
+    errorEtapa: false,
   })
   const id = expediente?.id
   const estado = expediente?.estado
@@ -86,20 +102,35 @@ export function useEtapaEstudio(
   useEffect(() => {
     if (!id || !estado) return
     let cancel = false
+    let fallo = false
+    const clave = [id, estado, habilitado, citaOmitida, reaperturaAbierta].join(':')
+    const opcional = <T, V>(lectura: Promise<T>, vacio: V): Promise<T | V> =>
+      lectura.catch((err) => {
+        if (esFallaDeLectura(err)) fallo = true
+        return vacio
+      })
     const preDecision = !['aprobado', 'condicionado', 'rechazado', 'cerrado'].includes(estado)
     Promise.all([
       preDecision && !habilitado && tieneInmueble && !citaOmitida
-        ? citaService.getCitasByExpediente(id).catch(() => [])
+        ? opcional(citaService.getCitasByExpediente(id), [])
         : Promise.resolve([]),
-      preDecision && habilitado ? autorizacionService.getStatus(id).catch(() => null) : Promise.resolve(null),
-      preDecision && habilitado && conPago ? pagoEstudioService.getEstado(id).catch(() => null) : Promise.resolve(null),
+      preDecision && habilitado ? opcional(autorizacionService.getStatus(id), null) : Promise.resolve(null),
+      preDecision && habilitado && conPago ? opcional(pagoEstudioService.getEstado(id), null) : Promise.resolve(null),
       // Condicionado o aprobado: solo por la evaluación del coarrendatario (la misma petición que las tarjetas).
       (preDecision && habilitado) || estado === 'condicionado' || estado === 'aprobado'
-        ? estudioService.getEstudiosForExpediente(id, 1, 10).catch(() => null)
+        ? // Aprobado: el paso sale del estado y del contrato; que falle esta no puede esconder las acciones.
+          estado === 'aprobado'
+          ? estudioService.getEstudiosForExpediente(id, 1, 10).catch(() => null)
+          : opcional(estudioService.getEstudiosForExpediente(id, 1, 10), null)
         : Promise.resolve(null),
-      estado === 'aprobado' ? contratoService.getContratosForExpediente(id, { limit: 20 }).catch(() => null) : Promise.resolve(null),
+      estado === 'aprobado' ? opcional(contratoService.getContratosForExpediente(id, { limit: 20 }), null) : Promise.resolve(null),
     ]).then(([citas, aut, pago, estudios, contratos]) => {
       if (cancel) return
+      if (fallo) {
+        // Lo último leído de este mismo estado sigue sirviendo; lo de otro estado diría un paso que ya no es.
+        setLeida((prev) => (prev.clave === clave && prev.etapa ? prev : { ...prev, clave, etapa: null, errorEtapa: true }))
+        return
+      }
       const titular = estudios?.data
         .filter((e) => e.tipo !== 'con_coarrendatario' && e.estado !== 'cancelado')
         .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0]
@@ -128,6 +159,7 @@ export function useEtapaEstudio(
         reaperturaAbierta,
       })
       setLeida({
+        clave,
         etapa,
         esperaHasta,
         coaFallido: ultimaCoa?.estado === 'fallido',
@@ -135,6 +167,7 @@ export function useEtapaEstudio(
         citaActiva: citas.some((c) => c.estado === 'solicitada' || c.estado === 'confirmada'),
         // Adenda 6 §2: de la misma lectura de contratos: el turno es de quien gestiona (cargar el firmado en notaría).
         firmaNotaria: esperaCargaNotariaContratos(contratos?.data ?? []),
+        errorEtapa: false,
       })
     })
     return () => {

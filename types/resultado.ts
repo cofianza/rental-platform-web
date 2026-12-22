@@ -69,7 +69,13 @@ export interface IResultadoEstudio {
   inmueble: { id: string; direccion: string | null; ciudad: string | null } | null
   contrato_con_asistente: boolean
   con_inmobiliaria: boolean
-  portabilidad: { estudio_id: string; canon_evaluado_cop: number | null; destinacion: string | null } | null
+  portabilidad: {
+    estudio_id: string
+    canon_evaluado_cop: number | null
+    destinacion: string | null
+    /** Adenda 6 §7: evaluar de nuevo por un canon mayor no tiene costo hoy. Ausente con una API anterior. */
+    reevaluacion_sin_costo?: boolean
+  } | null
   vigencia: { hasta: string | null; vencido: boolean }
   aviso: string | null
   contrato: { id: string; numero: string | null; estado: string; v3: boolean } | null
