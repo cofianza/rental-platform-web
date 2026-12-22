@@ -220,6 +220,9 @@ export function FirmaDialog({ isOpen, onClose, modo, avisos, sinLlaves, plazoHas
   const quien = !datos ? 'la otra parte' : datos.calidad_firmante === 'propietario' ? 'el propietario' : 'el arrendatario'
   const contrato: IContratoCandidato | null = datos?.contratos.find((c) => c.id === contratoId) ?? null
   const conContrato = Boolean(contrato)
+  // Lo decide la API; sin el campo (API anterior) no se dice nada.
+  const sinValorDeActa =
+    contrato?.arrendatarios.find((a) => mismoDocumento(a.numero_documento, persona.numero_documento))?.vale_como_acta === false
   const escribeContrato = mandato || contratoId === 'otro'
   const faltanAsesor = datos?.asesor.faltan ?? []
   // El contrato del anexo queda fijo al reenviar una ENTRADA y al cerrar una corrección: lo dice la API en `contrato_fijo`.
@@ -442,7 +445,10 @@ export function FirmaDialog({ isOpen, onClose, modo, avisos, sinLlaves, plazoHas
             {(mandato || contratoId) && (
               <fieldset className="space-y-3">
                 <legend className="font-medium text-gray-900">
-                  Quién firma con usted ({datos.calidad_firmante === 'propietario' ? 'propietario' : 'arrendatario'})
+                  Quién firma con usted
+                  {/* Con varios para elegir, el papel de cada uno va en su opción. */}
+                  {!(contrato && contrato.arrendatarios.length > 1) &&
+                    ` (${datos.calidad_firmante === 'propietario' ? 'propietario' : 'arrendatario'})`}
                 </legend>
                 {contrato && contrato.arrendatarios.length > 1 && (
                   <div className="space-y-1.5">
@@ -469,12 +475,26 @@ export function FirmaDialog({ isOpen, onClose, modo, avisos, sinLlaves, plazoHas
                           <span className="min-w-0 break-words">
                             {a.nombre}
                             {a.numero_documento ? ` · ${(a.tipo_documento ?? '').toUpperCase()} ${a.numero_documento}` : ''}
+                            {a.vale_como_acta !== undefined && (a.vale_como_acta ? ' · Arrendatario' : ' · Segundo firmante')}
                           </span>
                         </label>
                       )
                     })}
                   </div>
                 )}
+                {/* La región ya está en la página cuando cambia: así el lector de pantalla anuncia el aviso al elegir. */}
+                <div role="status" className={cn(!sinValorDeActa && 'sr-only')}>
+                  {sinValorDeActa && (
+                    <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
+                      <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                      <span>
+                        Si firma el segundo firmante, este inventario no queda como acta de entrega del contrato. Para que
+                        quede, elija al arrendatario. Si no, cargue después el acta firmada desde la página del contrato: sin
+                        acta no se puede cerrar el estudio.
+                      </span>
+                    </p>
+                  )}
+                </div>
                 <Campo
                   id={`${base}-nombre`}
                   etiqueta="Nombre completo"
