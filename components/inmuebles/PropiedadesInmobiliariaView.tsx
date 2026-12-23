@@ -24,6 +24,7 @@ import { esStorageSupabase } from '@/lib/imagenes'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { toast } from 'sonner'
+import { ApiClientError } from '@/lib/api'
 import { useInmuebles } from '@/hooks/useInmuebles'
 import { useAuth } from '@/hooks/useAuth'
 import { usePerfilCompletitud } from '@/hooks/usePerfilCompletitud'
@@ -57,6 +58,14 @@ import {
 } from '@/components/icons'
 import { rutaDatosConRegreso } from '@/lib/datosArrendador'
 import { contadoresVitrina, notaTotalVitrina, type TotalesVitrina } from '@/lib/contadoresVitrina'
+
+/** El rechazo de la API al publicar o pausar (p. ej. sin foto de fachada) ya dice qué hacer; si no, el genérico. */
+function mensajeVitrina(err: unknown): string {
+  return err instanceof ApiClientError && err.statusCode >= 400 && err.statusCode < 500 && err.message
+    ? err.message
+    : 'Error al actualizar la visibilidad en vitrina'
+}
+
 
 // ── Helpers de presentación (estilo mockup) ──────────────────
 
@@ -218,9 +227,10 @@ export function PropiedadesInmobiliariaView() {
         const delta = value ? 1 : -1
         setTotales((t) => t && { ...t, enVitrina: t.enVitrina + delta })
       }
-    } catch {
+    } catch (err) {
       updateInmuebleInList({ ...inmueble, visible_vitrina: !value })
-      toast.error('Error al actualizar la visibilidad en vitrina')
+      // Un rechazo de la API (p. ej. sin foto de fachada) ya trae qué hacer.
+      toast.error(mensajeVitrina(err))
     }
   }
 

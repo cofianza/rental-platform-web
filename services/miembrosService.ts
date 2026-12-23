@@ -71,6 +71,12 @@ export interface InmobiliariaAdmin {
   inventario_habilitado_por?: string | null
   /** No se pudo leer si está encendido (la web no lo muestra como «Apagado»). */
   inventario_habilitado_no_leido?: boolean
+  /** Piloto de la conexión con nuby: encendida para esta inmobiliaria; cuándo y quién (nombre) la encendió. */
+  nuby_habilitado?: boolean
+  nuby_habilitado_en?: string | null
+  nuby_habilitado_por?: string | null
+  /** No se pudo leer si está encendida (la web no la muestra como «Apagada»). */
+  nuby_habilitado_no_leido?: boolean
 }
 
 export type AutorizacionSinMatricula = Pick<
@@ -82,6 +88,8 @@ export type PilotoInventarios = Pick<
   InmobiliariaAdmin,
   'inventario_habilitado' | 'inventario_habilitado_en' | 'inventario_habilitado_por'
 >
+
+export type PilotoNuby = Pick<InmobiliariaAdmin, 'nuby_habilitado' | 'nuby_habilitado_en' | 'nuby_habilitado_por'>
 
 export type ModalidadFianza = 'trasladada' | 'tradicional'
 
@@ -166,6 +174,16 @@ export async function adminCambiarContratosSinMatricula(orgId: string, autorizad
  */
 export async function adminCambiarInventarios(orgId: string, habilitado: boolean): Promise<PilotoInventarios> {
   const res = await apiClient.patch<PilotoInventarios>(`/admin/inmobiliarias/${orgId}/inventario`, { habilitado })
+  return res.data
+}
+
+/**
+ * Enciende (o apaga) la conexión con nuby para la inmobiliaria (piloto; solo administrador). Errores: 409
+ * INMOBILIARIA_CERRADA (encender una cerrada), 409 NUBY_NO_DISPONIBLE (apagada en toda la plataforma), 409
+ * NUBY_PILOTO_CAMBIADO (cambió en otra sesión), 503 NUBY_PILOTO_NO_DISPONIBLE.
+ */
+export async function adminCambiarNuby(orgId: string, habilitado: boolean): Promise<PilotoNuby> {
+  const res = await apiClient.patch<PilotoNuby>(`/admin/inmobiliarias/${orgId}/nuby`, { habilitado })
   return res.data
 }
 

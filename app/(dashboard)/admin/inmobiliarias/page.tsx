@@ -41,6 +41,7 @@ import {
 } from '@/services/miembrosService'
 import { formatCurrency, formatDate } from '@/lib/constants'
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton'
+import { AccesoNubyAdmin } from '@/components/integraciones/AccesoNubyAdmin'
 import {
   AUTORIZACION_CAMBIO_EN_OTRA_SESION,
   AUTORIZACION_CAMBIO_SIN_RELEER,
@@ -62,6 +63,7 @@ import {
   dialogoPilotoInventarios,
   estadoPilotoInventarios,
 } from '@/lib/inventario/acceso'
+import { RESUMEN_NUBY_ENCENDIDA } from '@/lib/integracionNuby'
 
 const MODALIDAD_LABEL: Record<ModalidadFianza, string> = {
   trasladada: 'Trasladada (la paga el arrendatario)',
@@ -616,7 +618,7 @@ export default function AdminInmobiliariasPage() {
     <div className="max-w-4xl mx-auto">
       <PageHeader
         title="Miembros de inmobiliarias"
-        subtitle="Gestione el convenio, la autorización de contratos sin matrícula de arrendador, los inventarios, los miembros y los titulares de cada organización aliada."
+        subtitle="Gestione el convenio, la autorización de contratos sin matrícula de arrendador, los inventarios, la conexión con nuby, los miembros y los titulares de cada organización aliada."
       />
 
       {loading ? (
@@ -687,6 +689,7 @@ export default function AdminInmobiliariasPage() {
                     {o.inventario_habilitado && (
                       <p className="text-xs text-gray-500 truncate">{RESUMEN_INVENTARIOS_ENCENDIDOS}</p>
                     )}
+                    {o.nuby_habilitado && <p className="text-xs text-gray-500 truncate">{RESUMEN_NUBY_ENCENDIDA}</p>}
                   </div>
                   {open ? (
                     <IconChevronDown size={18} className="text-gray-500 flex-shrink-0" />
@@ -708,6 +711,11 @@ export default function AdminInmobiliariasPage() {
                       onRecargar={recargarOrgs}
                     />
                     <InventariosPanel
+                      org={o}
+                      onGuardado={(p) => setOrgs((xs) => xs.map((x) => (x.id === o.id ? { ...x, ...p } : x)))}
+                      onRecargar={recargarOrgs}
+                    />
+                    <AccesoNubyAdmin
                       org={o}
                       onGuardado={(p) => setOrgs((xs) => xs.map((x) => (x.id === o.id ? { ...x, ...p } : x)))}
                       onRecargar={recargarOrgs}

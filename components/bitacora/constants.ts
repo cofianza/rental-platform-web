@@ -217,6 +217,8 @@ export const ACTION_LABELS: Record<string, string> = {
   inmobiliaria_sin_matricula_retirada: 'Autorización de contratos sin matrícula de arrendador quitada',
   inmobiliaria_inventario_encendido: 'Inventarios encendidos para la inmobiliaria',
   inmobiliaria_inventario_apagado: 'Inventarios apagados para la inmobiliaria',
+  inmobiliaria_nuby_encendido: 'Conexión con nuby encendida para la inmobiliaria',
+  inmobiliaria_nuby_apagado: 'Conexión con nuby apagada para la inmobiliaria',
 }
 
 /**
@@ -347,6 +349,8 @@ export const ACTION_GROUPS: Array<{
       'inmobiliaria_sin_matricula_retirada',
       'inmobiliaria_inventario_encendido',
       'inmobiliaria_inventario_apagado',
+      'inmobiliaria_nuby_encendido',
+      'inmobiliaria_nuby_apagado',
     ].map(toOption),
   },
   {

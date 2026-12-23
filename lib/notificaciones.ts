@@ -23,7 +23,7 @@ export type TonoNotificacion = 'exito' | 'aviso' | 'problema' | 'info' | 'neutro
 /** Nombres de la librería de íconos (components/icons) sin el prefijo Icon. */
 export type IconoNotificacion =
   | 'AlertTriangle' | 'Bell' | 'Building2' | 'Calendar' | 'CheckCircle' | 'ClipboardList' | 'Clock' | 'CreditCard'
-  | 'FileCheck' | 'FileText' | 'FolderOpen' | 'Home' | 'Id' | 'Mail' | 'Paperclip' | 'Pencil' | 'Receipt' | 'Refresh'
+  | 'FileCheck' | 'FileText' | 'FolderOpen' | 'Home' | 'Id' | 'Mail' | 'Paperclip' | 'Pencil' | 'Plug' | 'Receipt' | 'Refresh'
   | 'Shield' | 'ShieldCheck' | 'TrendingUp' | 'UserCheck' | 'UserX' | 'Users' | 'Wallet' | 'Whatsapp' | 'X'
 
 export interface PresentacionNotificacion {
@@ -135,6 +135,8 @@ const POR_TIPO: Record<string, Entrada> = {
   'inventario.firmado': ['CheckCircle', 'exito'],
   'inventario.en_firme': ['FileCheck', 'exito'],
   'inventarios.contracargo': ['AlertTriangle', 'problema'],
+  // Integración nuby: avisos de la copia de inmuebles.
+  'integracion.nuby': ['Plug', 'aviso'],
 }
 
 /** Lo que sale para un tipo que la tabla no nombra, según su familia. */
