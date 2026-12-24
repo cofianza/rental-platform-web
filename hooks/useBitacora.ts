@@ -1,14 +1,39 @@
 'use client'
 
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import { useUltimaPeticion } from '@/hooks/useUltimaPeticion'
 import { useBitacoraStore } from '@/stores/bitacora.store'
 import { bitacoraService } from '@/services/bitacoraService'
-import { DEFAULT_FILTERS, BITACORA_MESSAGES } from '@/components/bitacora/constants'
-import type { IAuditLogFilters, IAuditLog } from '@/types/bitacora'
+import { DEFAULT_FILTERS } from '@/components/bitacora/constants'
+import type { IAuditLogFilters, IAuditLog, IAuditLogOpciones } from '@/types/bitacora'
 
 const DEBOUNCE_DELAY = 300
+
+/** Las opciones de los filtros. `error`: no se pudieron leer (la lista sigue sirviendo sin ellas). */
+export function useOpcionesBitacora() {
+  const [opciones, setOpciones] = useState<IAuditLogOpciones | null>(null)
+  const [error, setError] = useState(false)
+  const iniciarPeticion = useUltimaPeticion()
+
+  const cargar = useCallback(async () => {
+    const vigente = iniciarPeticion()
+    try {
+      const leidas = await bitacoraService.getOpciones()
+      if (!vigente()) return
+      setOpciones(leidas)
+      setError(false)
+    } catch {
+      if (vigente()) setError(true)
+    }
+  }, [iniciarPeticion])
+
+  useEffect(() => {
+    void cargar()
+  }, [cargar])
+
+  return { opciones, error, cargar }
+}
 
 export function useBitacora() {
   const router = useRouter()
@@ -103,7 +128,7 @@ export function useBitacora() {
       setMeta(response.meta)
     } catch (err) {
       if (!vigente()) return
-      const message = err instanceof Error ? err.message : BITACORA_MESSAGES.FETCH_ERROR
+      const message = err instanceof Error ? err.message : 'No pudimos cargar la bitácora.'
       setError(message)
     } finally {
       if (vigente()) setLoading(false)

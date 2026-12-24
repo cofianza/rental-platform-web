@@ -22,7 +22,7 @@ import { facturacionService } from '@/services/facturacionService'
 import { migracionService } from '@/services/migracionService'
 import type { IExpedientesStats } from '@/types/expediente'
 import { desgloseDeCifras, fraseDesgloseAprobacion, tasaLegible } from '@/lib/conteosEstudios'
-import { ACTION_LABELS, ENTITY_LABELS } from '@/components/bitacora/constants'
+import { enPalabras } from '@/lib/bitacora'
 import {
   Kpi,
   KpiRow,
@@ -216,10 +216,6 @@ const valor = <T,>(r: PromiseSettledResult<T>): T | null => (r.status === 'fulfi
 
 /** Filas de la bitácora que llevan a su registro. */
 const ENLACE_ENTIDAD: Record<string, string> = { expediente: '/expedientes/', contrato: '/contratos/' }
-
-/** Acción sin etiqueta en la bitácora: «contrato_reenviado» → «Contrato reenviado», nunca la clave cruda. */
-const accionLegible = (accion: string) =>
-  ACTION_LABELS[accion] ?? (accion.charAt(0).toUpperCase() + accion.slice(1)).replace(/_/g, ' ')
 
 // ── Main ─────────────────────────────────────────────────────
 
@@ -820,8 +816,6 @@ export function ResumenSection() {
           ) : (
             <ul>
               {actividadReciente.map((log) => {
-                const accion = accionLegible(log.accion)
-                const entidad = ENTITY_LABELS[log.entidad]
                 const ruta = ENLACE_ENTIDAD[log.entidad]
                 const href = log.entidadId && ruta ? `${ruta}${log.entidadId}` : null
                 const fila = 'flex items-start gap-2 py-2 text-xs'
@@ -830,10 +824,7 @@ export function ResumenSection() {
                     <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary-700" />
                     <span className="min-w-0 flex-1">
                       <span className="font-semibold text-ink-900">{log.usuario || 'Sistema'}</span>
-                      <span className="text-ink-600"> — {accion}</span>
-                      {entidad && !accion.toLowerCase().includes(entidad.toLowerCase()) && (
-                        <span className="text-ink-500"> · {entidad}</span>
-                      )}
+                      <span className="text-ink-600"> — {log.accionTexto ?? enPalabras(log.accion)}</span>
                     </span>
                     <span className="shrink-0 whitespace-nowrap text-ink-500">{fechaRelativa(log.fecha)}</span>
                   </>

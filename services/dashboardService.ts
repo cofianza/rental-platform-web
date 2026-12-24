@@ -128,8 +128,11 @@ export interface AdminOverviewMoraItem {
 
 export interface AdminOverviewActividadItem {
   id: string
+  /** Quién lo hizo: una cuenta, una persona desde su enlace o el sistema. */
   usuario: string
   accion: string
+  /** La acción en palabras; una API anterior no lo manda. */
+  accionTexto?: string
   entidad: string
   /** Para enlazar la fila al estudio o contrato (backends viejos no lo mandan). */
   entidadId?: string | null

@@ -1,145 +1,99 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import { IconX } from '@/components/icons'
-import { ACTION_GROUPS, ENTITY_OPTIONS } from './constants'
-import { userService } from '@/services/userService'
+import { ErrorLectura } from '@/components/ui/ErrorLectura'
+import { useOpcionesBitacora } from '@/hooks/useBitacora'
+import { hayFiltros } from '@/lib/bitacora'
 import type { IAuditLogFilters } from '@/types/bitacora'
-
-interface UserOption {
-  value: string
-  label: string
-}
 
 interface BitacoraFiltersProps {
   filters: IAuditLogFilters
   onFilterChange: (filters: Partial<IAuditLogFilters>) => void
   onClearFilters: () => void
-  isLoading?: boolean
 }
 
-export function BitacoraFilters({
-  filters,
-  onFilterChange,
-  onClearFilters,
-  isLoading,
-}: BitacoraFiltersProps) {
-  const [userOptions, setUserOptions] = useState<UserOption[]>([])
+const CAMPO = 'block h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm focus:border-transparent focus:outline-hidden focus:ring-2 focus:ring-primary-500 disabled:bg-gray-50 disabled:text-gray-500'
 
-  useEffect(() => {
-    userService
-      .getUsers({ limit: 100 })
-      .then((res) => {
-        const options = res.data.map((u) => ({
-          value: u.id,
-          label: `${u.nombre} ${u.apellido}`,
-        }))
-        setUserOptions(options)
-      })
-      .catch(() => {
-        // silently fail - filter just won't have user options
-      })
-  }, [])
+function Filtro({ id, etiqueta, children }: { id: string; etiqueta: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-[160px] flex-1">
+      <label htmlFor={id} className="mb-1 block text-xs font-medium text-gray-500">
+        {etiqueta}
+      </label>
+      {children}
+    </div>
+  )
+}
 
-  const hasActiveFilters =
-    filters.action || filters.entityType || filters.dateFrom || filters.dateTo || filters.userId
+/** El filtro que viene en la dirección mientras no se sabe cómo se llama: sin esto, el campo diría «Todos» con la lista filtrada. */
+function SinNombre({ valor, opciones }: { valor: string; opciones: { valor: string }[] | undefined }) {
+  if (!valor || opciones?.some((o) => o.valor === valor)) return null
+  return <option value={valor}>Filtro aplicado</option>
+}
+
+export function BitacoraFilters({ filters, onFilterChange, onClearFilters }: BitacoraFiltersProps) {
+  const { opciones, error, cargar } = useOpcionesBitacora()
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:flex-wrap">
-        {/* Usuario */}
-        <div className="flex-1 min-w-[160px]">
-          <label htmlFor="bitacora-filters-usuario" className="block text-xs font-medium text-gray-500 mb-1">Usuario</label>
-          <select id="bitacora-filters-usuario"
-            value={filters.userId}
-            onChange={(e) => onFilterChange({ userId: e.target.value })}
-            className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            disabled={isLoading}
-          >
-            <option value="">Todos los usuarios</option>
-            {userOptions.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
+    <div className="mb-6 rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+      {error && <ErrorLectura texto="No pudimos cargar las opciones de los filtros." onReintentar={cargar} className="mb-4" />}
+      <div className="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-end">
+        <Filtro id="bitacora-usuario" etiqueta="Quién">
+          <select id="bitacora-usuario" value={filters.userId} onChange={(e) => onFilterChange({ userId: e.target.value })} disabled={!opciones} className={CAMPO}>
+            <option value="">Todos</option>
+            <SinNombre valor={filters.userId} opciones={opciones?.usuarios} />
+            {opciones?.usuarios.map((o) => (
+              <option key={o.valor} value={o.valor}>
+                {o.texto}
               </option>
             ))}
           </select>
-        </div>
+        </Filtro>
 
-        {/* Accion */}
-        <div className="flex-1 min-w-[160px]">
-          <label htmlFor="bitacora-filters-accion" className="block text-xs font-medium text-gray-500 mb-1">Accion</label>
-          <select id="bitacora-filters-accion"
-            value={filters.action}
-            onChange={(e) => onFilterChange({ action: e.target.value })}
-            className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            disabled={isLoading}
-          >
+        <Filtro id="bitacora-accion" etiqueta="Qué hizo">
+          <select id="bitacora-accion" value={filters.action} onChange={(e) => onFilterChange({ action: e.target.value })} disabled={!opciones} className={CAMPO}>
             <option value="">Todas las acciones</option>
-            {/* Agrupado por módulo: el listado plano solo ofrecía 9 acciones de
-                las ~120 que audita la API. */}
-            {ACTION_GROUPS.map((grupo) => (
-              <optgroup key={grupo.label} label={grupo.label}>
-                {grupo.options.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
+            <SinNombre valor={filters.action} opciones={opciones?.acciones.flatMap((g) => g.opciones)} />
+            {opciones?.acciones.map((g) => (
+              <optgroup key={g.grupo} label={g.grupo}>
+                {g.opciones.map((o) => (
+                  <option key={o.valor} value={o.valor}>
+                    {o.texto}
                   </option>
                 ))}
               </optgroup>
             ))}
           </select>
-        </div>
+        </Filtro>
 
-        {/* Entidad */}
-        <div className="flex-1 min-w-[160px]">
-          <label htmlFor="bitacora-filters-entidad" className="block text-xs font-medium text-gray-500 mb-1">Entidad</label>
-          <select id="bitacora-filters-entidad"
-            value={filters.entityType}
-            onChange={(e) => onFilterChange({ entityType: e.target.value })}
-            className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            disabled={isLoading}
-          >
-            {ENTITY_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
+        <Filtro id="bitacora-entidad" etiqueta="Sobre qué">
+          <select id="bitacora-entidad" value={filters.entityType} onChange={(e) => onFilterChange({ entityType: e.target.value })} disabled={!opciones} className={CAMPO}>
+            <option value="">Todo</option>
+            <SinNombre valor={filters.entityType} opciones={opciones?.entidades} />
+            {opciones?.entidades.map((o) => (
+              <option key={o.valor} value={o.valor}>
+                {o.texto}
               </option>
             ))}
           </select>
-        </div>
+        </Filtro>
 
-        {/* Fecha desde */}
-        <div className="flex-1 min-w-[160px]">
-          <label htmlFor="bitacora-filters-desde" className="block text-xs font-medium text-gray-500 mb-1">Desde</label>
-          <input id="bitacora-filters-desde"
-            type="date"
-            value={filters.dateFrom}
-            onChange={(e) => onFilterChange({ dateFrom: e.target.value })}
-            className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            disabled={isLoading}
-          />
-        </div>
+        <Filtro id="bitacora-desde" etiqueta="Desde">
+          <input id="bitacora-desde" type="date" value={filters.dateFrom} onChange={(e) => onFilterChange({ dateFrom: e.target.value })} className={CAMPO} />
+        </Filtro>
 
-        {/* Fecha hasta */}
-        <div className="flex-1 min-w-[160px]">
-          <label htmlFor="bitacora-filters-hasta" className="block text-xs font-medium text-gray-500 mb-1">Hasta</label>
-          <input id="bitacora-filters-hasta"
-            type="date"
-            value={filters.dateTo}
-            onChange={(e) => onFilterChange({ dateTo: e.target.value })}
-            className="block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            disabled={isLoading}
-          />
-        </div>
+        <Filtro id="bitacora-hasta" etiqueta="Hasta">
+          <input id="bitacora-hasta" type="date" value={filters.dateTo} onChange={(e) => onFilterChange({ dateTo: e.target.value })} className={CAMPO} />
+        </Filtro>
 
-        {/* Limpiar filtros */}
-        {hasActiveFilters && (
+        {hayFiltros(filters) && (
           <button
             type="button"
             onClick={onClearFilters}
-            className="inline-flex items-center justify-center gap-1 px-3 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
-            disabled={isLoading}
+            className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg px-3 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
           >
-            <IconX className="h-4 w-4" />
-            <span className="hidden sm:inline">Limpiar</span>
+            <IconX size={16} />
+            Limpiar
           </button>
         )}
       </div>
