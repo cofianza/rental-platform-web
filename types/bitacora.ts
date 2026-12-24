@@ -1,4 +1,5 @@
-export interface IAuditLog {
+/** Una fila tal como se guardó. */
+export interface IAuditLogFila {
   id: string
   usuario_id: string | null
   usuario_nombre: string | null
@@ -9,6 +10,22 @@ export interface IAuditLog {
   ip: string | null
   created_at: string
 }
+
+/** Cómo se lee la fila. Los textos los arma la API: aquí solo se muestran. */
+export interface IAuditLogTextos {
+  accion_texto: string
+  entidad_texto: string
+  /** De qué es («Estudio N.° 2026-0001 · Ana Pérez») y a qué pantalla lleva. */
+  registro: { texto: string; ruta: string | null } | null
+  /** Quién lo hizo: una cuenta, una persona desde su enlace o el sistema. */
+  actor: { texto: string; detalle: string | null }
+  /** Lo esencial en una línea. */
+  resumen: string | null
+  cambios: { campo: string; antes: string | null; despues: string | null }[]
+  datos: { etiqueta: string; valor: string }[]
+}
+
+export type IAuditLog = IAuditLogFila & IAuditLogTextos
 
 export interface IAuditLogFilters {
   page: number
@@ -21,6 +38,18 @@ export interface IAuditLogFilters {
   sortOrder: 'asc' | 'desc'
 }
 
+interface IOpcion {
+  valor: string
+  texto: string
+}
+
+/** Las opciones de los filtros: toda acción y tipo de registro que existen, y las cuentas que han hecho algo. */
+export interface IAuditLogOpciones {
+  acciones: { grupo: string; opciones: IOpcion[] }[]
+  entidades: IOpcion[]
+  usuarios: IOpcion[]
+}
+
 export interface IAuditLogsMeta {
   total: number
   page: number
@@ -30,7 +59,7 @@ export interface IAuditLogsMeta {
 
 export interface IAuditLogsResponse {
   success: boolean
-  data: IAuditLog[]
+  data: (IAuditLogFila & Partial<IAuditLogTextos>)[]
   meta?: IAuditLogsMeta
   /** Formato anterior de la API; ver lib/paginacion. */
   pagination?: IAuditLogsMeta

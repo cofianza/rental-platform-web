@@ -1,24 +1,8 @@
-'use client'
+import { cn } from '@/lib/utils'
+import { ACTION_PREFIX_COLORS } from './constants'
 
-import { ACTION_LABELS, ACTION_PREFIX_COLORS } from './constants'
-
-interface ActionBadgeProps {
-  action: string
-}
-
-const DEFAULT_COLOR = { bg: 'bg-gray-100', text: 'text-gray-800' }
-
-export function ActionBadge({ action }: ActionBadgeProps) {
-  const label = ACTION_LABELS[action] || action
-  // Por prefijo, no por acción exacta: el mapa anterior solo cubría 11 slugs y
-  // el resto de la bitácora quedaba en gris indistinguible.
-  const colors = ACTION_PREFIX_COLORS.find(([p]) => action.startsWith(p))?.[1] ?? DEFAULT_COLOR
-
-  return (
-    <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${colors.bg} ${colors.text}`}
-    >
-      {label}
-    </span>
-  )
+/** Qué se hizo, con el color de su tema. `action`: el código, solo para el color. */
+export function ActionBadge({ action, label }: { action: string; label: string }) {
+  const color = ACTION_PREFIX_COLORS.find(([prefijo]) => action.startsWith(prefijo))?.[1] ?? 'bg-gray-100 text-gray-800'
+  return <span className={cn('inline-block rounded-md px-2 py-0.5 text-xs font-medium', color)}>{label}</span>
 }

@@ -2,119 +2,106 @@
 
 import Link from 'next/link'
 import { Modal } from '@/components/ui/Modal'
-import { IconExternalLink } from '@/components/icons'
-import { ActionBadge } from './ActionBadge'
-import { ENTITY_LABELS } from './constants'
+import { IconArrowRight, IconChevronDown } from '@/components/icons'
 import type { IAuditLog } from '@/types/bitacora'
-
-/** Entidades que tienen pantalla propia a la que saltar desde la bitácora. */
-const ENTITY_ROUTES: Record<string, string> = {
-  expediente: '/expedientes',
-  contrato: '/contratos',
-  user: '/usuarios',
-  inmueble: '/inmuebles',
-  migracion_lote: '/admin/migracion/lotes',
-}
-
-const LINK_CLASS = 'inline-flex items-center gap-1 font-mono text-xs text-primary-600 hover:underline'
 
 interface BitacoraDetailModalProps {
   log: IAuditLog | null
   onClose: () => void
 }
 
-function formatDateTime(dateStr: string) {
-  return new Date(dateStr).toLocaleString('es-CO', {
+const fechaCompleta = (iso: string) =>
+  new Date(iso).toLocaleString('es-CO', {
+    timeZone: 'America/Bogota',
     year: 'numeric',
     month: 'long',
     day: 'numeric',
-    hour: '2-digit',
+    hour: 'numeric',
     minute: '2-digit',
     second: '2-digit',
   })
-}
 
-// El detalle es JSON libre de la API: se muestra clave → valor en palabras.
-function etiquetaClave(k: string) {
-  const t = k.replace(/_/g, ' ')
-  return t.charAt(0).toUpperCase() + t.slice(1)
-}
-
-function valorLegible(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—'
-  if (typeof v === 'boolean') return v ? 'Sí' : 'No'
-  if (typeof v === 'object') return JSON.stringify(v)
-  return String(v)
-}
-
-function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
+function Fila({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4 py-2 border-b border-gray-100 last:border-0">
-      <span className="text-sm font-medium text-gray-500 sm:w-32 shrink-0">{label}</span>
-      <div className="text-sm text-gray-900 flex-1 min-w-0 break-words">{children}</div>
+    <div className="flex flex-col gap-0.5 border-b border-gray-100 py-2 last:border-0 sm:flex-row sm:gap-4">
+      <dt className="shrink-0 text-sm text-gray-500 sm:w-44">{etiqueta}</dt>
+      <dd className="min-w-0 flex-1 whitespace-pre-line break-words text-sm text-gray-900">{children}</dd>
     </div>
+  )
+}
+
+function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <section className="mt-5">
+      <h3 className="mb-1 text-sm font-semibold text-gray-900">{titulo}</h3>
+      {children}
+    </section>
   )
 }
 
 export function BitacoraDetailModal({ log, onClose }: BitacoraDetailModalProps) {
   if (!log) return null
 
-  // El UUID se mostraba pelado: para ver de qué caso hablaba el registro había
-  // que copiarlo y buscarlo a mano. Cuando la entidad no tiene pantalla propia
-  // (pago, documento, autorización…) saltamos al estudio que la contiene.
-  const rutaEntidad = ENTITY_ROUTES[log.entidad]
-  const expedienteRelacionado =
-    !rutaEntidad && typeof log.detalle?.expediente_id === 'string' ? log.detalle.expediente_id : null
+  const tecnicos = { accion: log.accion, entidad: log.entidad, entidad_id: log.entidad_id, detalle: log.detalle }
 
   return (
-    <Modal isOpen={!!log} onClose={onClose} title="Detalle de registro" size="lg" closeOnBackdrop>
-      <div className="space-y-1">
-        <DetailRow label="Fecha/Hora">{formatDateTime(log.created_at)}</DetailRow>
-        <DetailRow label="Usuario">
-          {log.usuario_nombre || <span className="text-gray-500">Sistema</span>}
-        </DetailRow>
-        <DetailRow label="Acción">
-          <ActionBadge action={log.accion} />
-        </DetailRow>
-        <DetailRow label="Entidad">{ENTITY_LABELS[log.entidad] || log.entidad}</DetailRow>
-        {log.entidad_id && (
-          <DetailRow label="ID Entidad">
-            {rutaEntidad ? (
-              <Link href={`${rutaEntidad}/${log.entidad_id}`} className={LINK_CLASS}>
-                {log.entidad_id}
-                <IconExternalLink size={14} />
-              </Link>
-            ) : expedienteRelacionado ? (
-              <>
-                <span className="font-mono text-xs">{log.entidad_id}</span>
-                <Link href={`/expedientes/${expedienteRelacionado}`} className={`${LINK_CLASS} ml-2`}>
-                  Ver estudio
-                  <IconExternalLink size={14} />
-                </Link>
-              </>
-            ) : (
-              <span className="font-mono text-xs">{log.entidad_id}</span>
-            )}
-          </DetailRow>
-        )}
-        <DetailRow label="Dirección IP">
-          <span className="font-mono">{log.ip || '-'}</span>
-        </DetailRow>
+    <Modal isOpen onClose={onClose} title={log.accion_texto} description={fechaCompleta(log.created_at)} size="lg" closeOnBackdrop>
+      <dl>
+        <Fila etiqueta="Quién">
+          {log.actor.texto}
+          {log.actor.detalle && <span className="text-gray-500"> · {log.actor.detalle}</span>}
+        </Fila>
+        <Fila etiqueta="Sobre qué">
+          {log.registro?.ruta ? (
+            <Link href={log.registro.ruta} onClick={onClose} className="font-medium text-primary-700 hover:underline">
+              {log.registro.texto}
+            </Link>
+          ) : (
+            (log.registro?.texto ?? log.entidad_texto)
+          )}
+        </Fila>
+        {log.ip && <Fila etiqueta="Dirección IP">{log.ip}</Fila>}
+      </dl>
 
-        {log.detalle && Object.keys(log.detalle).length > 0 && (
-          <div className="pt-3">
-            <h4 className="text-sm font-medium text-gray-500 mb-2">Detalles</h4>
-            <dl className="bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 max-h-64 overflow-y-auto">
-              {Object.entries(log.detalle).map(([k, v]) => (
-                <div key={k} className="flex flex-col sm:flex-row gap-0.5 sm:gap-4 py-1.5 border-b border-gray-100 last:border-0">
-                  <dt className="text-xs font-medium text-gray-500 sm:w-40 shrink-0">{etiquetaClave(k)}</dt>
-                  <dd className="text-xs text-gray-800 break-words min-w-0">{valorLegible(v)}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        )}
-      </div>
+      {log.cambios.length > 0 && (
+        <Seccion titulo="Qué cambió">
+          <dl>
+            {log.cambios.map((c, i) => (
+              <Fila key={`${c.campo}-${i}`} etiqueta={c.campo}>
+                <span className="text-gray-500">
+                  <span className="sr-only">Antes: </span>
+                  {c.antes ?? 'Sin dato'}
+                </span>
+                <IconArrowRight size={14} className="mx-2 inline text-gray-400" />
+                <span className="font-medium">
+                  <span className="sr-only">Después: </span>
+                  {c.despues ?? 'Sin dato'}
+                </span>
+              </Fila>
+            ))}
+          </dl>
+        </Seccion>
+      )}
+
+      {log.datos.length > 0 && (
+        <Seccion titulo="Detalle">
+          <dl>
+            {log.datos.map((d, i) => (
+              <Fila key={`${d.etiqueta}-${i}`} etiqueta={d.etiqueta}>
+                {d.valor}
+              </Fila>
+            ))}
+          </dl>
+        </Seccion>
+      )}
+
+      <details className="group mt-5">
+        <summary className="flex min-h-10 cursor-pointer list-none items-center gap-1 text-sm font-medium text-gray-600 hover:text-gray-900 [&::-webkit-details-marker]:hidden">
+          Datos técnicos
+          <IconChevronDown size={16} className="transition-transform group-open:rotate-180" />
+        </summary>
+        <pre className="max-h-64 overflow-auto rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-700">{JSON.stringify(tecnicos, null, 2)}</pre>
+      </details>
     </Modal>
   )
 }
