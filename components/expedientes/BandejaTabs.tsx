@@ -10,22 +10,28 @@
 'use client'
 
 import { ESTADOS_EXPEDIENTE, type EstadoExpediente } from '@/lib/constants'
-import type { IExpedientesStats } from '@/types/expediente'
-import { revisionCofianzaDisponible } from '@/lib/bandejaCofianza'
+import type { EstudioFiltro, IExpedientesStats } from '@/types/expediente'
+import {
+  conteoDeBandeja,
+  esBandejaActiva,
+  revisionCofianzaDisponible,
+  seVeLaBandeja,
+  type BandejaDeLaCola,
+  type ClaseCondicionado,
+} from '@/lib/bandejaCofianza'
 import { cn } from '@/lib/utils'
 import { IconX } from '@/components/icons'
 
 // Bandejas en el orden del recorrido. «Antes del resultado» es el estado
 // 'borrador': ahí están los estudios enviados al prospecto, no solo los sin
 // enviar (U13: el mismo nombre que en la lista de la inmobiliaria).
-const BANDEJAS: Array<{
-  label: string
-  estado: EstadoExpediente | null
-  /** Solo se muestra con contador mayor que 0 o activa (casi siempre vacía). */
-  siHay?: boolean
-  /** Rótulo visible bajo las pestañas cuando está activa (U12). */
-  nota?: string
-}> = [
+const BANDEJAS: Array<
+  BandejaDeLaCola & {
+    label: string
+    /** Rótulo visible bajo las pestañas cuando está activa (U12). */
+    nota?: string
+  }
+> = [
   { label: 'Todos', estado: null },
   { label: 'Antes del resultado', estado: 'borrador' },
   // Bloque 4: el estado 'en_revision' trae los estudios reabiertos por un cambio de persona (esperan a la persona
@@ -38,11 +44,24 @@ const BANDEJAS: Array<{
     nota: 'Estudios no aprobados que se reabrieron por un cambio de persona (esperan a la persona nueva) y estudios devueltos a revisión a mano.',
   },
   { label: 'Incompletos', estado: 'informacion_incompleta', siHay: true },
-  // Reporte de Gerencia (21-nov), punto 6: «En revisión de Cofianza», con el conteo y el filtro del chip
-  // `revision_cofianza` (sin el segundo firmante ni el bloqueo por listas). Si la API no lo sabe, la bandeja
-  // vuelve a ser todo el estado condicionado y se llama «Condicionados» (ver revisionCofianzaDisponible).
-  { label: 'En revisión de Cofianza', estado: 'condicionado' },
+  // El estado condicionado son tres pestañas, cada una con el conteo y el filtro de su chip (lib/bandejaCofianza).
+  // Si la API no los sabe, queda una sola con todo el estado, «Condicionados». Los nombres de las otras dos son los de
+  // la lista de la inmobiliaria (lib/conteosEstudios).
+  { label: 'En revisión de Cofianza', estado: 'condicionado', clase: 'revision_cofianza' },
   { label: 'Aprobados', estado: 'aprobado' },
+  {
+    label: 'Con segundo firmante',
+    estado: 'condicionado',
+    clase: 'segundo_firmante',
+    nota: 'Estudios a los que les falta un segundo firmante válido. Mientras tanto no esperan una decisión de Cofianza.',
+  },
+  {
+    label: 'Bloqueados por listas',
+    estado: 'condicionado',
+    clase: 'bloqueado',
+    siHay: true,
+    nota: 'Estudios con una persona en listas restrictivas: esa persona debe salir del estudio para continuar. No esperan una decisión de Cofianza.',
+  },
   // U12: un no aprobable que ya se cerró pasa a «Cerrados» (el estado formal es cerrado).
   { label: 'No aprobados', estado: 'rechazado', nota: 'Los no aprobados que ya se cerraron están en «Cerrados».' },
   { label: 'Cerrados', estado: 'cerrado', nota: 'Incluye los cancelados, los finalizados y los no aprobados que ya se cerraron.' },
@@ -50,9 +69,11 @@ const BANDEJAS: Array<{
 
 export interface BandejaTabsProps {
   activeBandeja: EstadoExpediente | null
+  /** El chip de la lista: distingue las tres pestañas del condicionado. */
+  estudioFiltro?: EstudioFiltro
   misExpedientes: boolean
   stats: IExpedientesStats | null
-  onBandejaChange: (bandeja: EstadoExpediente | null) => void
+  onBandejaChange: (bandeja: EstadoExpediente | null, clase?: ClaseCondicionado) => void
   onToggleMisExpedientes: () => void
   /** Filtro «Turno del gestor» activo (llega por el enlace del aviso de bloqueos). */
   requiereAccionActivo?: boolean
@@ -64,6 +85,7 @@ export interface BandejaTabsProps {
 
 export function BandejaTabs({
   activeBandeja,
+  estudioFiltro,
   misExpedientes,
   stats,
   onBandejaChange,
@@ -73,13 +95,8 @@ export function BandejaTabs({
   conteosOcultos,
 }: BandejaTabsProps) {
   const conRevision = revisionCofianzaDisponible(stats)
-  const getCount = (estado: EstadoExpediente | null): number => {
-    if (!stats) return 0
-    if (estado === null) return stats.total
-    if (estado === 'condicionado' && conRevision) return stats.revision_cofianza ?? 0
-    return stats.por_estado[estado] || 0
-  }
-  const rotulo = (b: (typeof BANDEJAS)[number]) => (b.estado === 'condicionado' && !conRevision ? 'Condicionados' : b.label)
+  const rotulo = (b: (typeof BANDEJAS)[number]) => (b.clase === 'revision_cofianza' && !conRevision ? 'Condicionados' : b.label)
+  const esActiva = (b: BandejaDeLaCola) => !requiereAccionActivo && esBandejaActiva(b, activeBandeja, estudioFiltro)
 
   return (
     <div className="space-y-4">
@@ -103,9 +120,9 @@ export function BandejaTabs({
               </button>
             )}
             {BANDEJAS.map((bandeja) => {
-              const isActive = !requiereAccionActivo && activeBandeja === bandeja.estado
-              const count = getCount(bandeja.estado)
-              if (bandeja.siHay && count === 0 && !isActive) return null
+              const isActive = esActiva(bandeja)
+              if (!seVeLaBandeja(bandeja, stats, isActive)) return null
+              const count = stats ? conteoDeBandeja(bandeja, stats) : 0
               const config = bandeja.estado ? ESTADOS_EXPEDIENTE[bandeja.estado] : null
 
               return (
@@ -113,7 +130,7 @@ export function BandejaTabs({
                   key={bandeja.label}
                   type="button"
                   aria-pressed={isActive}
-                  onClick={() => onBandejaChange(bandeja.estado)}
+                  onClick={() => onBandejaChange(bandeja.estado, bandeja.clase)}
                   className={cn(
                     'flex h-10 items-center gap-1.5 px-3 rounded-lg text-sm font-medium whitespace-nowrap transition-colors',
                     isActive
@@ -128,7 +145,7 @@ export function BandejaTabs({
                   {rotulo(bandeja)}
                   {conteosOcultos === 'cargando' ? (
                     <span aria-hidden="true" className="inline-block h-4 w-5 animate-pulse rounded-full bg-gray-200" />
-                  ) : conteosOcultos === 'sin_dato' ? (
+                  ) : conteosOcultos === 'sin_dato' || count === null ? (
                     <span title="No se pudo contar" className="text-xs text-gray-500">
                       <span aria-hidden="true">—</span>
                       <span className="sr-only">no se pudo contar</span>
@@ -156,7 +173,7 @@ export function BandejaTabs({
         {mostrarToggle && <ToggleAsignados activo={misExpedientes} onToggle={onToggleMisExpedientes} />}
       </div>
       {(() => {
-        const nota = !requiereAccionActivo ? BANDEJAS.find((b) => b.estado !== null && b.estado === activeBandeja)?.nota : undefined
+        const nota = BANDEJAS.find(esActiva)?.nota
         return nota ? <p className="text-xs text-gray-500">{nota}</p> : null
       })()}
     </div>

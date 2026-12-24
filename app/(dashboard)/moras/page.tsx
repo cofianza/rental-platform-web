@@ -29,6 +29,7 @@ import {
   IconEye,
   IconUpload,
 } from '@/components/icons'
+import { arrendatarioDelContrato } from '@/lib/arrendatarioContrato'
 import { contratoService } from '@/services/contratoService'
 import {
   morasService,
@@ -288,18 +289,13 @@ function ReportarMora() {
     contratoService
       .getAllContratos({ estado: 'vigente,firmado', limit: 100 })
       .then((res) => {
-        // El listado embebe expedientes.solicitantes + inmuebles.codigo, así
-        // que mostramos arrendatario + código del inmueble (auto-llenado).
-        const items: ContratoSelectItem[] = res.data.map((c) => {
-          const sol = c.expedientes?.solicitantes
-          const inquilino = sol ? `${sol.nombre ?? ''} ${sol.apellido ?? ''}`.trim() : ''
-          return {
-            id: c.id,
-            numero: c.expedientes?.inmuebles?.codigo || (c.expedientes?.numero ? `Estudio ${formatNumeroEstudio(c.expedientes.numero)}` : c.id.slice(0, 8)),
-            inquilino: inquilino || '—',
-            monto: c.valor_arriendo ?? 0,
-          }
-        })
+        // Código del inmueble + arrendatario del contrato: a esa persona se le reporta la mora.
+        const items: ContratoSelectItem[] = res.data.map((c) => ({
+          id: c.id,
+          numero: c.expedientes?.inmuebles?.codigo || (c.expedientes?.numero ? `Estudio ${formatNumeroEstudio(c.expedientes.numero)}` : c.id.slice(0, 8)),
+          inquilino: arrendatarioDelContrato(c),
+          monto: c.valor_arriendo ?? 0,
+        }))
         setContratos(items)
         // Deep link: el contrato que vino en la URL trae su canon y su fecha pactada.
         // Aunque no esté entre los primeros 100: la API responde por el contrato (o 404 si no es de su cartera).

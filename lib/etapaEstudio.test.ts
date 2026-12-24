@@ -579,6 +579,24 @@ test('revisión adversaria (B5): sin asistente del contrato (flujo anterior) el 
   )
 })
 
+test('aprobado sin inmueble en los últimos tres días: la pastilla dice que se vincule, no que se registre un contrato que no existe', async () => {
+  const { vigenciaResultado } = await import('./etapaEstudio')
+  const ahoraMs = Date.parse('2026-11-23T15:00:00Z')
+  // La API manda `registro_directo: true` también en este caso: el inmueble manda.
+  const o = { hasta: '2026-11-25T15:00:00Z', firmarHasta: '2026-11-25T15:00:00Z', notariaSinMargen: true, registroDirecto: true, sinInmueble: true, ahoraMs }
+  const v = vigenciaResultado('contrato', o)
+  assert.equal(v?.texto, 'Irá a notaría · vincule el inmueble cuanto antes: vence el 25 de noviembre, 10:00')
+  assert.equal(v?.tono, 'ambar')
+  assert.match(v?.titulo ?? '', /notaría, a costo del arrendatario/)
+  assert.equal(
+    vigenciaResultado('contrato', { ...o, hasta: '2026-11-23T22:00:00Z', firmarHasta: '2026-11-23T22:00:00Z' })?.texto,
+    'Irá a notaría · vincule el inmueble cuanto antes: vence hoy a las 17:00',
+  )
+  // Con margen para la firma digital, sin inmueble se lee lo mismo que con él.
+  const conMargen = { hasta: '2026-12-10T15:00:00Z', firmarHasta: '2026-12-07T14:00:00Z', ahoraMs }
+  assert.equal(vigenciaResultado('contrato', { ...conMargen, sinInmueble: true })?.texto, vigenciaResultado('contrato', conMargen)?.texto)
+})
+
 test('decisión del 30-nov-2026: «Qué sigue» del aprobado sin margen dice lo de la API (irá a notaría), solo a quien gestiona', () => {
   const texto = 'Al resultado le quedan menos de tres días de vigencia y ya no alcanza el tiempo para la firma digital: el contrato irá a firma autenticada en notaría (no hace falta un estudio nuevo). Envíe a firma antes del 25 de noviembre de 2026 a las 10:00 (hora de Colombia), cuando vence el resultado: antes de esa hora también debe autenticarlo en notaría y registrarlo.'
   const o = { analista: false, fechaCondicion: null, esperaHasta: null, sinInmueble: false, textoNotariaSinMargen: texto }
@@ -587,7 +605,36 @@ test('decisión del 30-nov-2026: «Qué sigue» del aprobado sin margen dice lo 
   // Quien solo consulta y Cofianza: sus textos de siempre (el de la API le habla a quien gestiona).
   assert.notEqual(queSigue('contrato', { ...o, vista: 'equipo' }), texto)
   assert.notEqual(queSigue('contrato', { ...o, vista: 'cofianza' }), texto)
-  // Sin propiedad, primero vincularla; sin el dato, lo de siempre.
-  assert.match(queSigue('contrato', { ...o, vista: 'gestor', sinInmueble: true }), /vincular el inmueble/)
+  // Sin propiedad, el texto de la API dice hasta cuándo vincularla: a quien gestiona y al analista, que pueden hacerlo.
+  assert.equal(queSigue('contrato', { ...o, vista: 'gestor', sinInmueble: true }), texto)
+  assert.equal(queSigue('contrato', { ...o, vista: 'cofianza', analista: true, sinInmueble: true }), texto)
+  assert.match(queSigue('contrato', { ...o, vista: 'cofianza', sinInmueble: true }), /vincular el inmueble/)
+  assert.match(queSigue('contrato', { ...o, vista: 'equipo', sinInmueble: true }), /vincular el inmueble/)
+  assert.match(queSigue('contrato', { ...o, vista: 'gestor', sinInmueble: true, textoNotariaSinMargen: null }), /vincular el inmueble/)
+  // Con propiedad, al analista no: el contrato lo crea quien gestiona. Sin el dato, lo de siempre.
+  assert.notEqual(queSigue('contrato', { ...o, vista: 'cofianza', analista: true }), texto)
   assert.equal(queSigue('contrato', { ...o, vista: 'gestor', textoNotariaSinMargen: null }), queSigue('contrato', { ...o, vista: 'gestor' , textoNotariaSinMargen: undefined }))
+})
+
+test('en revisión con el resultado vencido: «Qué sigue» no pide esperar ni aprobar, dice a cada quien cómo se cierra', () => {
+  const o = { analista: false, fechaCondicion: null, esperaHasta: null, sinInmueble: false, resultadoVencido: '5 de enero de 2027' }
+  const vencio = /^El resultado de este estudio venció el 5 de enero de 2027 y ya no se puede aprobar\./
+  const gestor = queSigue('decision', { ...o, vista: 'gestor' })
+  assert.match(gestor, vencio)
+  assert.match(gestor, /Un analista de Cofianza lo cierra; después, usted podrá crear un estudio nuevo para esta persona, con su propio cobro\.$/)
+  assert.doesNotMatch(gestor, /reforzar|soportes/)
+  // Quien solo consulta (también con el perfil incompleto) sabe que lo crea alguien de su equipo.
+  const equipo = queSigue('decision', { ...o, vista: 'equipo', perfilIncompleto: true })
+  assert.match(equipo, vencio)
+  assert.match(equipo, /alguien de su equipo con permiso de edición podrá crear un estudio nuevo/)
+  const analista = queSigue('decision', { ...o, vista: 'cofianza', analista: true })
+  assert.match(analista, vencio)
+  assert.match(analista, /Ciérrelo en «Cambiar estado» con «Cancelar estudio»\.$/)
+  const gerencia = queSigue('decision', { ...o, vista: 'cofianza' })
+  assert.match(gerencia, vencio)
+  assert.match(gerencia, /Falta que un analista lo cierre/)
+  // Con la condición de coarrendatario manda su plazo; en otra etapa, o sin el dato, lo de siempre.
+  assert.match(queSigue('decision', { ...o, vista: 'gestor', fechaCondicion: '05/11/2026' }), /antes del 05\/11\/2026/)
+  assert.equal(queSigue('contrato', { ...o, vista: 'gestor' }), queSigue('contrato', { ...o, vista: 'gestor', resultadoVencido: null }))
+  assert.equal(queSigue('decision', { ...o, vista: 'cofianza', analista: true, resultadoVencido: null }), 'Revise el caso y decida si lo aprueba.')
 })

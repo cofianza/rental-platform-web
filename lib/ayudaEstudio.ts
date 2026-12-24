@@ -191,6 +191,22 @@ const NO_APROBADO_CON_REEMPLAZO: Record<VistaTurno, string> = {
 }
 
 /**
+ * En revisión con el resultado ya vencido: nadie puede aprobarlo y, mientras siga abierto, la API no deja crear otro para
+ * la misma persona y el mismo inmueble; solo Cofianza lo cierra (Adenda 2 §5). `fecha` ya viene escrita («5 de enero de
+ * 2027»). `analista`: administrador u operador, los que pueden cerrarlo. Pura.
+ */
+export function textoRevisionVencida(vista: VistaTurno, fecha: string, analista = false): string {
+  const vencio = `El resultado de este estudio venció el ${fecha} y ya no se puede aprobar.`
+  if (vista === 'cofianza') {
+    return analista
+      ? `${vencio} Ciérrelo en «Cambiar estado» con «Cancelar estudio».`
+      : `${vencio} Falta que un analista lo cierre; para seguir con esta persona hace falta un estudio nuevo, con su propio cobro.`
+  }
+  const quien = vista === 'gestor' ? 'usted podrá crear' : 'alguien de su equipo con permiso de edición podrá crear'
+  return `${vencio} Un analista de Cofianza lo cierra; después, ${quien} un estudio nuevo para esta persona, con su propio cobro.`
+}
+
+/**
  * El aviso de un estudio que acaba de quedar aprobado. Con algo que impide crear el contrato (el texto de
  * traba_contrato, redactado por la API) se dice eso; sin propiedad, que falta vincularla; si no, que ya
  * puede crearlo. Pura.
@@ -245,9 +261,12 @@ export function queSigue(
     firmaNotaria?: boolean
     /**
      * Decisión de Gerencia del 30-nov-2026: `notaria_sin_margen.texto` de la API (sin margen para la firma digital, el
-     * contrato irá a notaría y hasta cuándo enviarlo). Manda en la etapa 'contrato' de quien gestiona.
+     * contrato irá a notaría y hasta cuándo enviarlo). Manda en la etapa 'contrato' de quien gestiona y, si falta el
+     * inmueble, también en la del analista: los dos pueden vincularlo, y el texto dice hasta cuándo.
      */
     textoNotariaSinMargen?: string | null
+    /** En revisión con el resultado vencido (`resultado_vencido_en`): la fecha, ya escrita. */
+    resultadoVencido?: string | null
   },
 ): string {
   const analista = o.vista === 'cofianza' && o.analista
@@ -268,9 +287,10 @@ export function queSigue(
     const texto = NO_APROBADO_CON_REEMPLAZO[o.vista]
     return o.enLista ? paraLista(texto) : texto
   }
-  if (etapa === 'contrato' && o.vista === 'gestor' && o.textoNotariaSinMargen && !o.sinInmueble && !o.perfilIncompleto) {
+  if (etapa === 'contrato' && (o.vista === 'gestor' || (analista && o.sinInmueble)) && o.textoNotariaSinMargen && !o.perfilIncompleto) {
     return o.enLista ? paraLista(o.textoNotariaSinMargen) : o.textoNotariaSinMargen
   }
+  if (etapa === 'decision' && o.resultadoVencido && !o.fechaCondicion) return textoRevisionVencida(o.vista, o.resultadoVencido, analista)
   if (esEtapaDeTraba(etapa) && o.vista === 'gestor') {
     // Con el perfil incompleto no puede actuar: el texto de la API le diría que haga algo que no puede.
     if (o.perfilIncompleto) return 'Complete su perfil para poder actuar en este estudio.'

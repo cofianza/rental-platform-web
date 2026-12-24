@@ -39,15 +39,6 @@ export function textoCotejoYaNoHaceFalta(pendientes: number): string {
 }
 
 /**
- * Revisión adversaria del 30-nov-2026: en la ventana sin margen (`notaria_sin_margen` del estudio) la API no deja
- * reasignar el estudio a otra propiedad (409: reasignar pide margen para firmar), así que las salidas del canon no lo
- * ofrecen, como ya no ofrecen «Evaluar de nuevo». Queda pactar un canon dentro de lo aprobado. Pura.
- */
-export function salidaReasignarDisponible(o: { evaluacionCompletada: boolean; condicionCoarrendatario: boolean; notariaSinMargen: boolean }): boolean {
-  return o.evaluacionCompletada && !o.condicionCoarrendatario && !o.notariaSinMargen
-}
-
-/**
  * Revisión adversaria (B6): algún cotejo de identidad del contrato quedó pendiente y ya no se pide (`no_requerida`: al
  * resultado le quedan menos de tres días), aunque el contrato todavía no tenga abierto el registro en notaría. Al
  * arrendatario no se le dice «haga el cotejo» (su enlace responde que ya no hace falta): se le dice que firma en notaría.

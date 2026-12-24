@@ -54,6 +54,11 @@ interface EstudioSolicitanteCardProps {
   solicitanteTelefono?: string | null
   /** Estudio sin inmueble todavía: el contrato espera a que elija uno (U6). */
   sinInmueble?: boolean
+  /**
+   * La tarjeta del contrato, más abajo, dice qué falta (`aviso_contrato`): aquí solo va que quedó aprobado, sin «puede
+   * continuar con el contrato», que la contradice.
+   */
+  conAvisoContrato?: boolean
 }
 
 /**
@@ -81,6 +86,7 @@ export function EstudioSolicitanteCard({
   prefillNumeroDocumento,
   solicitanteTelefono,
   sinInmueble = false,
+  conAvisoContrato = false,
 }: EstudioSolicitanteCardProps) {
   // Refresco en sitio cuando el detalle del estudio recarga.
   const version = useRefrescoExpediente()
@@ -640,8 +646,9 @@ export function EstudioSolicitanteCard({
 
     if (estudio.ruta) {
       const r = estudio.ruta
+      const aprobada = r.ruta === 'perfil_fuerte' || r.ruta === 'perfil_medio'
       const tono =
-        r.ruta === 'perfil_fuerte' || r.ruta === 'perfil_medio'
+        aprobada
           ? { borde: 'border-green-200', fondo: 'bg-green-50', titulo: 'text-green-900', texto: 'text-green-800', icono: 'text-green-600' }
           : r.ruta === 'coarrendatario_requerido'
             ? { borde: 'border-amber-200', fondo: 'bg-amber-50', titulo: 'text-amber-900', texto: 'text-amber-800', icono: 'text-amber-600' }
@@ -671,9 +678,11 @@ export function EstudioSolicitanteCard({
               <p className={`text-sm font-semibold ${tono.titulo} mb-0.5`}>
                 {sinAccionSegundoFirmante(estudio) && estudio.siguiente_accion_texto ? 'En revisión' : r.titulo}
               </p>
-              <p className={`text-sm ${tono.texto}`}>
-                {sinAccionSegundoFirmante(estudio) && estudio.siguiente_accion_texto ? estudio.siguiente_accion_texto : r.mensaje}
-              </p>
+              {!(aprobada && conAvisoContrato) && (
+                <p className={`text-sm ${tono.texto}`}>
+                  {sinAccionSegundoFirmante(estudio) && estudio.siguiente_accion_texto ? estudio.siguiente_accion_texto : r.mensaje}
+                </p>
+              )}
 
               {/* §10: "se indica que puede mejorar. Nunca es un portazo." El
                   motivo de la regla dura ya trae la salida de su causa (P30). */}
@@ -731,11 +740,13 @@ export function EstudioSolicitanteCard({
             <IconCheckCircle size={20} className="text-green-600 shrink-0 mt-0.5" />
             <div>
               <p className="text-sm font-semibold text-green-900 mb-0.5">¡Estudio aprobado!</p>
-              <p className="text-sm text-green-800">
-                {sinInmueble
-                  ? 'Cuando elija el inmueble, quien tramita su arriendo preparará el contrato.'
-                  : 'Quien tramita su arriendo preparará el contrato. Le avisaremos cuando esté listo para firmar.'}
-              </p>
+              {!conAvisoContrato && (
+                <p className="text-sm text-green-800">
+                  {sinInmueble
+                    ? 'Cuando elija el inmueble, quien tramita su arriendo preparará el contrato.'
+                    : 'Quien tramita su arriendo preparará el contrato. Le avisaremos cuando esté listo para firmar.'}
+                </p>
+              )}
               {botonCertificado}
             </div>
           </div>

@@ -29,6 +29,7 @@ import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } fr
 import Link from 'next/link'
 import { contratoService, type IContratosStats } from '@/services/contratoService'
 import type { IContratoListItem, IContratoMeta, IContratoListFilters } from '@/types/contrato'
+import { arrendatarioDelContrato } from '@/lib/arrendatarioContrato'
 import { ESTADOS_CONTRATO, type EstadoContratoKey, etiquetaContrato, formatCurrency, formatDate, formatDateTime, rutaContrato } from '@/lib/constants'
 import { cn, formatNumeroEstudio } from '@/lib/utils'
 import { tieneTrabaContrato, useAprobadosSinContrato } from '@/hooks/useAprobadosSinContrato'
@@ -52,14 +53,6 @@ import {
 } from '@/components/icons'
 
 // ── Helpers de presentación ──
-
-function arrendatario(c: IContratoListItem): string {
-  // Adenda 5: el contrato va a nombre del titular de la decisión, que puede no ser el solicitante.
-  if (c.arrendatario_contrato_nombre?.trim()) return c.arrendatario_contrato_nombre.trim()
-  const s = c.expedientes?.solicitantes
-  const nombre = s ? `${s.nombre ?? ''} ${s.apellido ?? ''}`.trim() : ''
-  return nombre || '—'
-}
 
 type InmuebleResumen = { codigo?: string | null; direccion?: string | null; ciudad?: string | null } | null | undefined
 
@@ -108,7 +101,7 @@ const fecha = (iso: string | null) => (iso ? formatDateTime(iso) : '—')
 function Arrendatario({ c }: { c: IContratoListItem }) {
   return (
     <Link href={rutaContrato(c)} className="font-medium text-primary-700 hover:underline">
-      {arrendatario(c)}
+      {arrendatarioDelContrato(c)}
       {c.numero && <span className="block whitespace-nowrap font-mono text-xs font-normal text-gray-500">N° {c.numero}</span>}
     </Link>
   )

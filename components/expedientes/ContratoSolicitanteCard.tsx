@@ -2,7 +2,9 @@
  * ContratoSolicitanteCard — estado del contrato visto desde el solicitante.
  *
  * Estados visibles:
- *   - borrador / en_revision / aprobado → "Preparando su contrato..." (no accionable)
+ *   - sin contrato (con el estudio aprobado) o en borrador → "Preparando su contrato..."; con `aviso` (texto de la API),
+ *     qué falta para el contrato o que se firmará en notaría
+ *   - en_revision / aprobado → "Preparando su contrato..." (no accionable)
  *   - pendiente_firma → CTA revisar PDF + aviso: primero el correo de identidad, luego el WhatsApp de firma; o, con la
  *     firma en notaría (Adenda 6 §2, `firma_notaria`), que quien tramita le indica cómo y que no llega un enlace
  *   - firma_incompleta (V3) → la firma venció o alguien la rechazó; la inmobiliaria la reenvía
@@ -26,7 +28,7 @@ import type { IVerificacionIdentidad } from '@/types/firma'
 import { useRefrescoExpediente } from '@/components/expedientes/ExpedienteRefresco'
 import { abrirEnPestana } from '@/lib/utils'
 import { notariaParaArrendatario } from '@/lib/notariaSinMargen'
-import { IconAlertTriangle, IconCheckCircle, IconClock, IconDownload, IconRefresh } from '@/components/icons'
+import { IconAlertTriangle, IconCheckCircle, IconClock, IconDownload, IconInfo, IconRefresh } from '@/components/icons'
 
 // Fechas date-only (YYYY-MM-DD): construir al mediodia UTC para que toLocaleDateString
 // con cualquier zona horaria America no reste un dia. Sin esto, "2026-06-02" sale
@@ -78,9 +80,11 @@ interface ContratoSolicitanteCardProps {
   /** Estado actual del expediente. Permite mostrar "esperando contrato" cuando
    *  el expediente ya está aprobado pero todavía no hay contrato generado. */
   expedienteEstado?: string
+  /** `aviso_contrato` del estudio: el contrato no viene en camino (qué falta) o se firmará en notaría. */
+  aviso?: { titulo: string; texto: string }
 }
 
-export function ContratoSolicitanteCard({ expedienteId, expedienteEstado }: ContratoSolicitanteCardProps) {
+export function ContratoSolicitanteCard({ expedienteId, expedienteEstado, aviso }: ContratoSolicitanteCardProps) {
   // Refresco en sitio cuando el detalle del estudio recarga.
   const version = useRefrescoExpediente()
   const [contrato, setContrato] = useState<IContrato | null>(null)
@@ -242,6 +246,22 @@ export function ContratoSolicitanteCard({ expedienteId, expedienteEstado }: Cont
         >
           <IconRefresh size={16} /> Reintentar
         </button>
+      </div>
+    )
+  }
+
+  // Con el contrato sin crear o en borrador, lo que dice la API manda sobre «Preparando su contrato»: ese contrato no
+  // viene en camino. Desde que pasa a revisión o a firma, y si se canceló, manda el estado del contrato.
+  if (aviso && expedienteEstado === 'aprobado' && (!contrato || contrato.estado === 'borrador')) {
+    return (
+      <div className="border border-amber-200 bg-amber-50 rounded-lg p-5">
+        <div className="flex items-start gap-3">
+          <IconInfo size={20} className="text-amber-700 shrink-0 mt-0.5" />
+          <div>
+            <p className="text-sm font-semibold text-amber-900 mb-0.5">{aviso.titulo}</p>
+            <p className="text-sm text-amber-800">{aviso.texto}</p>
+          </div>
+        </div>
       </div>
     )
   }

@@ -73,6 +73,7 @@ Components import hooks, not services or stores directly, except for trivial rea
 
 - **Trato de usted** en todo texto al usuario: nada de «tú», «tienes», «puedes», «haz clic».
 - **Palabras:** «estudio» (nunca «expediente»), «evaluación» para la consulta a las centrales, «centrales de riesgo» (nunca «buró»). Ante inmobiliaria y propietario, con la Adenda 7: «arrendatario» y «segundo firmante». Ningún código interno en pantalla (`dti_mayor_65`, `via_sin_identidad`).
+- **El arrendatario de un contrato** puede no ser quien pidió el estudio (el contrato va a nombre del titular de la decisión): su nombre sale de `arrendatarioDelContrato` ([lib/arrendatarioContrato.ts](lib/arrendatarioContrato.ts)).
 - **Promesas:** un plazo, un monto o un «le avisamos» solo se escribe si la API lo hace, y la cifra sale de la API o del panel, no escrita a mano.
 - **Piezas existentes:** íconos solo de `@/components/icons` (si falta uno, se agrega allí; nunca emojis ni otro paquete); confirmaciones con `components/ui/ConfirmDialog`, nunca `window.confirm`, `alert` ni `prompt`; avisos con `toast` de `sonner`. Revise `components/ui/` antes de crear un componente.
 - **Cada lectura** tiene cargando (esqueleto), vacío y error con «Reintentar» (`components/ui/ErrorLectura`); una lectura que falló nunca se muestra como «no hay»; al recargar se atenúan los datos en vez de borrarlos. **Cada envío** deshabilita su botón mientras guarda.

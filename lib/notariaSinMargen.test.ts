@@ -10,7 +10,6 @@ import {
   MOTIVO_SIN_MARGEN,
   notariaParaArrendatario,
   pasosNotariaSinMargen,
-  salidaReasignarDisponible,
   textoCotejoYaNoHaceFalta,
 } from './notariaSinMargen'
 
@@ -43,16 +42,6 @@ test('con cotejos pendientes y sin margen: ya no hace(n) falta, en singular o pl
   assert.match(textoCotejoYaNoHaceFalta(1), /^Ya no hace falta el cotejo de identidad que faltaba/)
   assert.match(textoCotejoYaNoHaceFalta(2), /^Ya no hacen falta los cotejos de identidad que faltaban/)
   assert.doesNotMatch(`${textoCotejoYaNoHaceFalta(1)} ${textoCotejoYaNoHaceFalta(2)}`, /WhatsApp/)
-})
-
-test('revisión adversaria: en la ventana sin margen las salidas del canon no ofrecen «Reasignar» (la API responde 409)', () => {
-  const base = { evaluacionCompletada: true, condicionCoarrendatario: false, notariaSinMargen: false }
-  // Fuera de la ventana (o con la API anterior / el interruptor apagado: sin el dato), como siempre.
-  assert.equal(salidaReasignarDisponible(base), true)
-  assert.equal(salidaReasignarDisponible({ ...base, notariaSinMargen: true }), false)
-  // Las condiciones de antes siguen: evaluación sin terminar o con la condición del coarrendatario en pie.
-  assert.equal(salidaReasignarDisponible({ ...base, evaluacionCompletada: false }), false)
-  assert.equal(salidaReasignarDisponible({ ...base, condicionCoarrendatario: true }), false)
 })
 
 test('revisión adversaria (B6): un cotejo pendiente que ya no se pide = notaría por falta de margen para el arrendatario', () => {

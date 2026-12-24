@@ -20,17 +20,19 @@
  * Adenda 3 §6 (cuarto desenlace): con `condicion` el caso NO está en revisión
  * del analista: falta el coarrendatario con el puntaje mínimo. La API responde
  * 409 a aprobar a mano y a pedir soportes, así que esos botones no se ofrecen.
+ * Con el resultado vencido (`resultadoVencido`) tampoco: nadie puede aprobarlo y
+ * la tarjeta dice qué sigue (cerrarlo y, con esa persona, un estudio nuevo).
  */
 
 'use client'
 
-import { AYUDA, TEXTO_SEGUNDO_EN_VERIFICACION, TEXTO_VERIFICAR_SEGUNDO_FIRMANTE, avisoEstudioAprobado } from '@/lib/ayudaEstudio'
+import { AYUDA, TEXTO_SEGUNDO_EN_VERIFICACION, TEXTO_VERIFICAR_SEGUNDO_FIRMANTE, avisoEstudioAprobado, textoRevisionVencida } from '@/lib/ayudaEstudio'
 import { InfoTip } from '@/components/ui/InfoTip'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { IngresoVerificadoSection } from './IngresoVerificadoSection'
 import { toast } from 'sonner'
 import { Modal, ModalAcciones, botonModal } from '@/components/ui/Modal'
-import { IconShieldCheck, IconAlertTriangle, IconCheck, IconLoader, IconArrowRight, IconBell, IconMail, IconRefresh, IconPaperclip, IconUser, IconUsers } from '@/components/icons'
+import { IconShieldCheck, IconAlertTriangle, IconCheck, IconClock, IconLoader, IconArrowRight, IconBell, IconMail, IconRefresh, IconPaperclip, IconUser, IconUsers } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import { TarjetaSiguientePaso, SeccionPaso } from './TarjetaSiguientePaso'
 import { expedienteService } from '@/services/expedienteService'
@@ -51,6 +53,12 @@ import { CanalCofianza } from './ContactoCofianzaInline'
 import { sinEscribanos } from './ContratoSegundoFirmanteAviso'
 import { VerBiometria } from './VerBiometria'
 import { useTextoA7 } from './VocabularioA7'
+
+/**
+ * Bloqueos de la aprobación que esperar no resuelve: el solicitante no cumple y con el segundo firmante tampoco se
+ * aprueba, o el resultado del estudio ya venció.
+ */
+const BLOQUEO_DEFINITIVO = new Set(['APROBACION_CON_SEGUNDO_NO_PROCEDE', 'ESTUDIO_VENCIDO'])
 
 interface AprobarCondicionadoCardProps {
   expedienteId: string
@@ -77,6 +85,8 @@ interface AprobarCondicionadoCardProps {
   motivoRevisionCoarrendatario?: string | null
   /** Estudio sin propiedad: al aprobar no hay dueño a quien avisar y el contrato espera el inmueble. */
   sinInmueble?: boolean
+  /** El resultado venció en revisión y nadie puede aprobarlo: la fecha, ya escrita («5 de enero de 2027»). */
+  resultadoVencido?: string | null
   /**
    * Lo que da el estudio al verificar al segundo firmante (`verificacion_segundo.desenlace_previsto`): con
    * 'aprobado_segundo_firmante', aprobar no lleva al contrato (falta otro segundo firmante válido).
@@ -111,6 +121,7 @@ export function AprobarCondicionadoCard({
   motivoRevision,
   motivoRevisionCoarrendatario,
   sinInmueble,
+  resultadoVencido = null,
   desenlacePrevisto = null,
   desenlace = null,
   segundoEnVerificacion = false,
@@ -356,6 +367,28 @@ export function AprobarCondicionadoCard({
     )
   }
 
+  // Resultado vencido: sin «Aprobar estudio», sin pedir soportes y sin «no tiene que hacer nada»: ya no hay decisión que
+  // esperar. A Cofianza se lo dice el bloqueo (también con la página abierta desde antes de vencer). El caso L sigue
+  // abajo: volver a consultar sí trae un resultado nuevo.
+  const textoVencido = estudioSinCentrales
+    ? null
+    : !esCofianza
+      ? resultadoVencido &&
+        `${textoRevisionVencida('gestor', resultadoVencido)} Cuando lo cierre, le avisamos a quien creó el inmueble y al responsable del estudio.`
+      : bloqueo?.codigo === 'ESTUDIO_VENCIDO'
+        ? bloqueo.motivo
+        : resultadoVencido && textoRevisionVencida('cofianza', resultadoVencido, true)
+  if (textoVencido) {
+    return (
+      <TarjetaSiguientePaso
+        tono="revision"
+        icono={<IconClock size={18} />}
+        titulo="El resultado de este estudio venció: qué sigue"
+        descripcion={textoVencido}
+      />
+    )
+  }
+
   const handleEnviarEnlace = async () => {
     setEnviandoEnlace(true)
     try {
@@ -539,10 +572,10 @@ export function AprobarCondicionadoCard({
               <div role="status" className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
                 <IconAlertTriangle size={16} className="mt-0.5 shrink-0" />
                 <div>
-                  {/* El solicitante no cumple y con el segundo firmante tampoco se aprueba: el mensaje ya dice qué hacer. */}
-                  <p className="font-semibold">{bloqueo.codigo === 'APROBACION_CON_SEGUNDO_NO_PROCEDE' ? 'No se puede aprobar' : 'Todavía no se puede aprobar'}</p>
+                  {/* Con BLOQUEO_DEFINITIVO el mensaje de la API ya dice qué hacer: no hay nada que esperar. */}
+                  <p className="font-semibold">{BLOQUEO_DEFINITIVO.has(bloqueo.codigo) ? 'No se puede aprobar' : 'Todavía no se puede aprobar'}</p>
                   <p>{bloqueo.motivo}</p>
-                  {bloqueo.codigo !== 'APROBACION_CON_SEGUNDO_NO_PROCEDE' && (
+                  {!BLOQUEO_DEFINITIVO.has(bloqueo.codigo) && (
                     <p className="mt-1 text-red-700">Puede dejarlo en espera o pasarlo a «No aprobado» con «Cambiar estado».</p>
                   )}
                 </div>
@@ -784,6 +817,12 @@ export function AprobarCondicionadoCard({
                   ? 'El estudio pasa a Aprobado. Para crear el contrato, primero vincule el inmueble.'
                   : 'El estudio pasa a Aprobado y se puede crear el contrato.'}
             </li>
+            {!canalPropietario && desenlacePrevisto !== 'aprobado_segundo_firmante' && (
+              <li>
+                Si el segundo firmante ya terminó su evaluación y con las dos personas se aprueba, la decisión queda con las
+                dos: pueden cambiar el canon aprobado y a nombre de quién va el contrato.
+              </li>
+            )}
             <li>
               {sinInmueble
                 ? 'Se le avisa al solicitante.'

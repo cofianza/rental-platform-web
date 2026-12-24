@@ -221,10 +221,21 @@ export interface IExpediente {
    * Decisión de Gerencia del 30-nov-2026 (solo si la API lo activó): al resultado le quedan menos de tres días y ya no
    * alcanza el tiempo para la firma digital, pero sigue vigente: el contrato irá a firma en notaría (no es traba). El
    * texto lo redacta la API («Envíe a firma antes del…»). Ausente en los demás casos o con una API anterior.
-   * `registro_directo`: sin el asistente del contrato (flujo anterior, p. ej. el propietario directo) «Enviar a firma»
-   * responde que el contrato va a notaría: se registra desde el detalle del contrato, y la web no dice «envíe a firma».
+   * `registro_directo`: sin el asistente del contrato (flujo anterior, p. ej. el propietario directo) o todavía sin
+   * inmueble no hay «Enviar a firma» que sirva: se registra desde el detalle del contrato, y la web no dice «envíe a firma».
    */
   notaria_sin_margen?: { texto: string; registro_directo?: boolean } | null
+  /**
+   * Solo en el detalle y solo al solicitante aprobado: su contrato no viene en camino (falta elegir el inmueble, el canon
+   * es mayor al aprobado o el resultado venció) o se firmará en notaría. Lo redacta la API, con su título. Ausente en los
+   * demás casos o con una API anterior.
+   */
+  aviso_contrato?: { titulo: string; texto: string }
+  /**
+   * Solo en el detalle y para todos menos el solicitante: el estudio sigue en revisión, pero su resultado ya venció (ISO:
+   * cuándo) y nadie puede aprobarlo. Ausente en los demás casos o con una API anterior.
+   */
+  resultado_vencido_en?: string
   /**
    * Adenda 6 §7: evaluar de nuevo el estudio por un canon mayor (al reasignarlo o desde el contrato) no tiene costo
    * hoy. false: requeriría una consulta adicional o el resultado ya venció. Solo en un aprobado evaluado con la Adenda
@@ -319,6 +330,9 @@ export interface IExpedientesStats {
    * null = la API no lo pudo saber; ausente = API anterior. En los dos casos la bandeja es «Condicionados», como antes.
    */
   revision_cofianza?: number | null
+  /** Las otras dos pestañas del condicionado, «Con segundo firmante» y «Bloqueados por listas»: con null o ausentes no se muestran. */
+  segundo_firmante?: number | null
+  bloqueado?: number | null
 }
 
 /**

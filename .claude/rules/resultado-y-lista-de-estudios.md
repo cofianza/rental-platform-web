@@ -3,11 +3,19 @@ paths:
   - "app/(dashboard)/expedientes/**"
   - "app/(dashboard)/estudios/**"
   - "components/expedientes/resultado/**"
+  - "components/expedientes/AprobarCondicionadoCard.tsx"
+  - "components/expedientes/BandejaTabs.tsx"
+  - "components/expedientes/ContratoSolicitanteCard.tsx"
+  - "components/expedientes/EstudioEstadoCard.tsx"
+  - "components/expedientes/EstudioSolicitanteCard.tsx"
+  - "components/expedientes/ExpedientesListado.tsx"
   - "components/estudios/**"
   - "hooks/useResultadoEstudio.ts"
   - "hooks/useEtapaEstudio.ts"
   - "hooks/useListaResultados.ts"
+  - "lib/ayudaEstudio.ts"
   - "lib/listaResultado.ts"
+  - "lib/bandejaCofianza.ts"
 ---
 
 # Pantalla de resultado y lista de estudios (Adenda 7)
@@ -20,4 +28,8 @@ paths:
 
 **A failed read is not «no hay».** Use [components/ui/ErrorLectura.tsx](../../components/ui/ErrorLectura.tsx) when nothing was ever read (with something read, keep the last data) and `esFallaDeLectura` ([lib/erroresApi.ts](../../lib/erroresApi.ts)) to tell a failure (network, 5xx, 429, session) from a definitive answer of the API (403, 404). `useEtapaEstudio` returns `errorEtapa` instead of computing a stage from an empty read.
 
+**An estudio that can't move on says so (`GET /expedientes/:id`, classic detail).** The API sends the fact and the web never deduces it; missing = nothing to say. `aviso_contrato` `{titulo, texto}` (only to the solicitante, only `aprobado`): the contract is not on its way (no property yet, canon above the approved one, expired result) or will be signed at a notaría. `ContratoSolicitanteCard` shows it instead of «Preparando su contrato» while there is no contract or it is a draft, and `EstudioSolicitanteCard` (`conAvisoContrato`) then only says that the estudio was approved, never «puede continuar con el contrato». `resultado_vencido_en` (every other role, `condicionado`): the result expired in review and nobody can approve it. The strip (`textoRevisionVencida`), `AprobarCondicionadoCard` (`resultadoVencido`) and the state dialog (without «Aprobar estudio») say what follows: Cofianza closes it, then a new estudio. `EstudioEstadoCard` must not contradict them: with `sinDecision` it drops the «decida si lo aprueba» / «Cofianza la verifica antes de decidir» line, and «Reasignar a otra propiedad» is not offered (the API answers 409). Exception: when a central didn't answer (`estudioSinCentrales`) the card and the strip stay as always and the API's block text points to «Volver a consultar las centrales», because querying again does bring a new result.
+
 **Estudio list (Adenda 7 §7, block 5).** For inmobiliaria (`/estudios` and `/expedientes`) and propietario (`/expedientes`), `EstudiosDelGestor` in [components/estudios/ListaResultados.tsx](../../components/estudios/ListaResultados.tsx) asks `GET /expedientes/lista-resultado` ([hooks/useListaResultados.ts](../../hooks/useListaResultados.ts)); `vigente: false` (remembered 10 min in the same `sessionStorage` key as the result screen) or a failed FIRST read renders the old `EstudiosExpedientesFusion`; a failed later read shows the error inside the new list. It opens in «Requieren su acción» (case 14); filters, counts, labels, «Qué hacer» and «Vence» come from the API — the web only maps «Qué hacer» to a link (`rutaQueHacer` in [lib/listaResultado.ts](../../lib/listaResultado.ts): the estudio, the V3 assistant with `?canon=`, or the contract; a viewer gets «Ver estudio» or «Ver contrato») and formats dates. Rows waiting for the authorization go apart («Esperando autorización», §7.4) with «Reenviar enlace» (`ConfirmDialog`, then `autorizacionService.enviarEnlace`; the API keeps its guards). While it is not known which list applies, a neutral skeleton (never the new header/filters). Old links with `?estudio_filtro=` / `?search=` (Inicio, the detail, Contratos) open the adenda filter that contains them (`filtroDesdeUrl`). **The view lives in the URL** (`vistaDesdeUrl` / `urlDeVista`: filter, search, page, rows per page; only what differs from the default), written with `history.replaceState` so «atrás» returns to the same list; the menu link without params opens the default view. A link from an estudio back to the list uses `rutaDeLaLista(userId)` (last view of that account in the tab, `recordarVista`), never a fixed `/expedientes`. A search looks only in the open filter: without results there, `busquedaSinResultados` says how many are in «Todos» and offers it. `quienVa` names an invited or evaluated second signer; «sin segundo firmante» only when there is nobody. Viewers read «Requieren acción del equipo». Table from `lg` (scrolls if it still doesn't fit, e.g. the propietario's sidebar), one card per estudio below.
+
+**Cofianza's list (`/expedientes`, internal roles).** `BandejaTabs` splits the estado `condicionado` into three tabs: «En revisión de Cofianza», «Con segundo firmante» and «Bloqueados por listas» (this one only when there is at least one, or when it is the open one). Each asks the list for `estado=condicionado` PLUS its chip (`estudio_filtro`), so the tab, its count, the URL and the export agree: which tab is open is decided by estado + chip, never by the estado alone. The rule is pure, in [lib/bandejaCofianza.ts](../../lib/bandejaCofianza.ts). The counts come from `GET /expedientes/stats` (`revision_cofianza`, `segundo_firmante`, `bloqueado`); missing or `null` = unknown: a single tab «Condicionados» with the whole estado and no other two, never a false 0.
