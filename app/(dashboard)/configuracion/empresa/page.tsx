@@ -357,10 +357,10 @@ export default function EmpresaPage() {
             <div>
               <h2 className="text-sm font-semibold text-primary-700">Cuenta para pagos por transferencia</h2>
               <p className="text-xs text-gray-500 mt-1">
-                Cuenta a la que las inmobiliarias transfieren la tarifa mensual. Sale en la cuenta de cobro (PDF), en el aviso
-                de cuenta emitida, en los recordatorios de pago y en la pestaña «Cuentas de cobro Cofianza». La cuenta sale a
-                nombre de la razón social y el NIT de arriba, y el comprobante se pide al correo de arriba. Si deja vacíos los
-                tres datos, no se muestra.
+                Cuenta a la que las inmobiliarias transfieren la tarifa mensual y la prima. Sale en la cuenta de cobro (PDF), en
+                el aviso de cuenta emitida, en los recordatorios de pago, en la pestaña «Cuentas de cobro Cofianza» y en los
+                avisos de la prima. La cuenta sale a nombre de la razón social y el NIT de arriba, y el comprobante se pide al
+                correo de arriba. Si deja vacíos los tres datos, no se muestra.
               </p>
             </div>
             <div>

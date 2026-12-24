@@ -107,6 +107,11 @@ interface EstudioEstadoCardProps {
    */
   coarrendatarioVigente?: boolean
   /**
+   * En revisión con el resultado vencido: nadie lo va a decidir, así que ninguna persona dice «decida si lo aprueba» ni
+   * «Cofianza la verifica antes de decidir». Qué sigue lo dicen la franja y la tarjeta de la decisión.
+   */
+  sinDecision?: boolean
+  /**
    * Estado del expediente: cerrado, el siguiente paso ya no es el contrato. La
    * decisión del analista sobre el condicionado llega en `decision_cofianza`.
    */
@@ -477,6 +482,7 @@ export function EstudioEstadoCard({
   destinacion,
   reasignable = true,
   coarrendatarioVigente = true,
+  sinDecision = false,
   expedienteEstado,
   cierre: cierreProp,
   reaperturaAbierta = false,
@@ -612,6 +618,7 @@ export function EstudioEstadoCard({
           tieneContrato={tieneContrato}
           expedienteId={expedienteId}
           expedienteEstado={expedienteEstado}
+          sinDecision={sinDecision}
           cierre={cierre}
           reaperturaAbierta={reaperturaAbierta}
           venceReapertura={venceReapertura}
@@ -640,6 +647,7 @@ export function EstudioEstadoCard({
           // Quien ya salió del estudio no se vuelve a consultar.
           sinReintento={!coarrendatarioVigente || coaSalio}
           expedienteEstado={expedienteEstado}
+          sinDecision={sinDecision}
           cierre={cierre}
           // Verificar al segundo firmante mueve el estudio: encabezado y franja, al día.
           onExpedienteCambio={onExpedienteCambio}
@@ -683,6 +691,8 @@ interface EstudioPanelProps {
   /** Solo titular: ya hay contrato (o el estudio se cerró): no se dice «generar contrato». */
   tieneContrato?: boolean
   expedienteEstado?: string
+  /** En revisión con el resultado vencido: no se dice que falte decidirla. */
+  sinDecision?: boolean
   cierre?: CierreEstudio
   /** Solo titular: el estudio se reabrió por un reemplazo y espera a la persona nueva. */
   reaperturaAbierta?: boolean
@@ -718,6 +728,7 @@ function EstudioPanel({
   sinReintento,
   tieneContrato = false,
   expedienteEstado,
+  sinDecision = false,
   cierre = null,
   reaperturaAbierta = false,
   venceReapertura = null,
@@ -822,19 +833,22 @@ function EstudioPanel({
     recargar: recargarVerificacion,
   } = useVerificacionSegundoDetalle(estudio.id, segundoPorVerificar, version)
   const [releyendoVerificacion, setReleyendoVerificacion] = useState(false)
-  const siguientePasoBase = verificaAnalista
-    ? // Sin leer la verificación (cargando, o la lectura falló) no se afirma «decida si lo aprueba»: puede que lo suyo
-      // sean los botones de abajo. Si falló, se dice abajo y se ofrece reintentar.
-      (cargandoVerificacion || errorVerificacion) && estudio.listas?.estado !== 'por_confirmar'
+  const siguientePasoBase =
+    sinDecision && estudio.estado === 'completado' && !esSalidaDelEstudio(personaA5d)
       ? ''
-      : textoVerificacionAnalista(estudio.listas?.estado, verificacion)
-    : personaA5d
-      ? personaA5d.texto
-      : reabierto
-        ? TEXTO_EN_ESPERA
-        : sinReintento && estudio.estado === 'fallido'
-          ? 'La consulta falló y el estudio ya se resolvió: esta evaluación ya no se reintenta.'
-          : getSiguientePaso(estudio, esAnalista, esCoarrendatario, esRolInterno(userRol), esGestor, cierre)
+      : verificaAnalista
+        ? // Sin leer la verificación (cargando, o la lectura falló) no se afirma «decida si lo aprueba»: puede que lo suyo
+          // sean los botones de abajo. Si falló, se dice abajo y se ofrece reintentar.
+          (cargandoVerificacion || errorVerificacion) && estudio.listas?.estado !== 'por_confirmar'
+          ? ''
+          : textoVerificacionAnalista(estudio.listas?.estado, verificacion)
+        : personaA5d
+          ? personaA5d.texto
+          : reabierto
+            ? TEXTO_EN_ESPERA
+            : sinReintento && estudio.estado === 'fallido'
+              ? 'La consulta falló y el estudio ya se resolvió: esta evaluación ya no se reintenta.'
+              : getSiguientePaso(estudio, esAnalista, esCoarrendatario, esRolInterno(userRol), esGestor, cierre)
   // Estudio sin propiedad: antes del contrato va la vinculación del inmueble.
   // Con contrato, con el estudio cerrado o no aprobable ya no es el siguiente paso.
   const siguientePaso =

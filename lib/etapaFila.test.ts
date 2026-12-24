@@ -365,28 +365,15 @@ test('Oficina Virtual (punto 13): la frase del canon no afirma un tope que no es
   )
 })
 
-test('revisión del 30-nov-2026: en la ventana sin margen (va a notaría) la frase del canon no dice «Elija un inmueble» ni «evalúe de nuevo» (la API responde 409)', async () => {
-  const { fraseCanonGestor, accionCanon } = await import('./etapaFila')
-  const hasta = { hasta_canon: true, canon_habilitado_cop: 1_050_000 }
-  const o = { sinReasignar: true }
-  assert.equal(fraseCanonGestor(hasta, o), 'Aprobado hasta $1.050.000. Pida bajar el canon a ese valor o menos')
-  assert.equal(fraseCanonGestor(hasta, { ...o, propietario: true }), 'Aprobado hasta $1.050.000. Baje el canon a ese valor o menos')
-  assert.equal(fraseCanonGestor({ ...hasta, hasta_canon: false }, o), 'Canon mayor al evaluado. Pida bajar el canon a $1.050.000 o menos')
-  assert.equal(
-    fraseCanonGestor({ ...hasta, sobre_tope: true }, o),
-    'El canon supera el tope de Cofianza. Pida bajar el canon a $1.050.000 o menos, o pida la excepción a la Gerencia General',
-  )
-  assert.equal(fraseCanonGestor({}, o), 'El canon supera lo aprobado. Pida bajar el canon')
-  assert.equal(accionCanon(hasta, o), 'pedir bajar el canon a $1.050.000 o menos')
-  assert.equal(accionCanon({ ...hasta, sobre_tope: true }, o), 'pedir bajar el canon a $1.050.000 o menos, o pedir la excepción a la Gerencia General')
-  assert.equal(accionCanon({}, o), 'pedir bajar el canon')
-  for (const t of [fraseCanonGestor(hasta, o), fraseCanonGestor({ ...hasta, puede_reevaluar: true }, o), accionCanon(hasta, o)]) {
-    assert.doesNotMatch(t, /inmueble|reasign|eval[uú]e|evaluar/i)
+test('en los últimos tres días (va a notaría) la frase del canon es la misma: el estudio todavía se puede reasignar', () => {
+  const aprobado: Partial<IExpediente> = {
+    estado: 'aprobado',
+    depende_de: 'gestor',
+    traba_contrato: { codigo: 'canon_excede', texto: '', hasta_canon: true, canon_habilitado_cop: 1_050_000 },
   }
-  // Fuera de la ventana, lo de siempre.
-  assert.equal(fraseCanonGestor(hasta), 'Aprobado hasta $1.050.000. Elija un inmueble de ese valor o pida bajar el canon')
-  assert.equal(fraseCanonGestor(hasta, { sinReasignar: false }), fraseCanonGestor(hasta))
-  assert.equal(accionCanon(hasta, { sinReasignar: false }), accionCanon(hasta))
+  const deSiempre = 'elegir un inmueble de hasta $1.050.000 o pedir bajar el canon'
+  assert.equal(accionDeFila(fila(aprobado), 'canon_excede'), deSiempre)
+  assert.equal(accionDeFila(fila({ ...aprobado, notaria_sin_margen: { texto: 'Irá a notaría' } }), 'canon_excede'), deSiempre)
 })
 
 test('puntaje de la fila: el del titular de la decisión (con el segundo firmante de titular, el suyo y rotulado)', () => {

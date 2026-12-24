@@ -4,6 +4,7 @@
  */
 
 import { apiClient, ApiClientError } from '@/lib/api'
+import { conteosDelCondicionado } from '@/lib/bandejaCofianza'
 import { instanteBogota } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth.store'
 import type {
@@ -198,10 +199,7 @@ class ExpedienteService {
     return {
       total: response.data?.total || 0,
       por_estado,
-      // Solo un número sirve; cualquier otra cosa es «no se sabe» (null).
-      ...(response.data && 'revision_cofianza' in response.data
-        ? { revision_cofianza: typeof response.data.revision_cofianza === 'number' ? (response.data.revision_cofianza as number) : null }
-        : {}),
+      ...conteosDelCondicionado(response.data),
     }
   }
 

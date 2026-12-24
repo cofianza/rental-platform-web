@@ -286,6 +286,7 @@ const venceEn = (dias: number) => (dias <= 0 ? 'Vence hoy' : `Vence en ${dias} $
  *   el contrato irá a notaría y `firmarHasta` es el fin de la vigencia: «Irá a notaría · envíe a firma antes del 25 de
  *   noviembre, 10:00» (ámbar; con la hora y sin contar días: «Vence en 3 días» chocaría con «menos de tres días»).
  *   Con `registroDirecto` (flujo anterior: «Enviar a firma» responde que va a notaría), «regístrelo antes del…».
+ *   Con `sinInmueble` todavía no hay contrato que enviar ni registrar: «vincule el inmueble cuanto antes: vence el…».
  * null en las demás etapas (en firma o con contrato ya no aplica) o sin la fecha. Pura.
  */
 export function vigenciaResultado(
@@ -299,6 +300,8 @@ export function vigenciaResultado(
     notariaSinMargen?: boolean
     /** `notaria_sin_margen.registro_directo`: sin asistente del contrato no hay «Enviar a firma» que sirva; se registra. */
     registroDirecto?: boolean
+    /** Aprobado sin inmueble: lo primero es vincularlo. */
+    sinInmueble?: boolean
     ahoraMs: number
   },
 ): VigenciaResultado | null {
@@ -322,12 +325,13 @@ export function vigenciaResultado(
     const hastaFirma = o.firmarHasta ?? o.hasta
     const enviar = plazoHasta(hastaFirma, o.ahoraMs)
     const hora = horaColombia(hastaFirma)
-    const cuando =
-      !enviar || enviar.dias <= 0
-        ? `hoy${hora ? ` antes de las ${hora}` : ''}`
-        : `antes del ${fechaLegible(hastaFirma, o.ahoraMs)}${hora ? `, ${hora}` : ''}`
+    const esHoy = !enviar || enviar.dias <= 0
+    const dia = `${fechaLegible(hastaFirma, o.ahoraMs)}${hora ? `, ${hora}` : ''}`
+    const queHacer = o.sinInmueble
+      ? `vincule el inmueble cuanto antes: vence ${esHoy ? `hoy${hora ? ` a las ${hora}` : ''}` : `el ${dia}`}`
+      : `${o.registroDirecto ? 'regístrelo' : 'envíe a firma'} ${esHoy ? `hoy${hora ? ` antes de las ${hora}` : ''}` : `antes del ${dia}`}`
     return {
-      texto: `Irá a notaría · ${o.registroDirecto ? 'regístrelo' : 'envíe a firma'} ${cuando}`,
+      texto: `Irá a notaría · ${queHacer}`,
       tono: 'ambar',
       titulo: `Ya no alcanza el tiempo para la firma digital: el contrato se firmará con firma autenticada en notaría, a costo del arrendatario. El resultado vence el ${fechaLegible(o.hasta)}${horaColombia(o.hasta) ? ` a las ${horaColombia(o.hasta)}` : ''} (hora de Colombia)`,
     }

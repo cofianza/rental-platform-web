@@ -117,13 +117,13 @@ import { setVerComoApi } from '@/lib/api'
 import { useResultadoEstudio } from '@/hooks/useResultadoEstudio'
 import { useRecargaDiferida } from '@/hooks/useRecargaDiferida'
 import { PantallaResultado } from '@/components/expedientes/resultado/PantallaResultado'
+import { fechaLarga } from '@/components/expedientes/resultado/formato'
 import { useTextoA7, useVocabularioA7, VocabularioA7Context } from '@/components/expedientes/VocabularioA7'
 import { ESTADOS_CON_PANTALLA } from '@/types/resultado'
 import { etiquetaMunicipio } from '@/lib/municipios'
 import { textoHabitara } from '@/lib/habitara'
 import { puedeMarcarPrueba } from '@/lib/marcaPrueba'
 import { rutaDeLaLista } from '@/lib/listaResultado'
-import { salidaReasignarDisponible } from '@/lib/notariaSinMargen'
 import { EtiquetaPrueba } from '@/components/expedientes/EtiquetaPrueba'
 import { MarcaPruebaAviso, MarcaPruebaBoton } from '@/components/expedientes/MarcaPrueba'
 
@@ -719,9 +719,13 @@ function ExpedienteDetalleContenido({ alRecargar }: { alRecargar?: () => void })
   // propietario sí les toca: agendarla o marcarla como hecha. Sin esto la franja no decía de quién era.
   const turno = turnoBase ?? (!isInternalRole && etapaTurno === 'visita' ? 'gestor' : null)
   const vistaTurno = isInternalRole ? 'cofianza' : puedeEditar ? 'gestor' : 'equipo'
+  // En revisión con el resultado ya vencido no hay decisión que esperar: la franja y la tarjeta dicen qué sigue. Si ninguna
+  // central respondió (caso L) se quedan como siempre: volver a consultarlas sí trae un resultado nuevo.
+  const resultadoVencido = estudioSinCentrales ? null : fechaLarga(expediente.resultado_vencido_en)
   // Las mismas transiciones que ofrece el modal (con condición no se aprueba a mano).
-  // Con la operación bloqueada tampoco: la API responde 409 mientras la persona siga en el estudio.
-  const transicionesModal = (transiciones ?? []).filter((t) => !((condicionCoa || etapa === 'bloqueado') && t.estado_destino === 'aprobado'))
+  // Con la operación bloqueada o el resultado vencido tampoco: la API responde 409.
+  const sinAprobar = !!condicionCoa || etapa === 'bloqueado' || !!expediente.resultado_vencido_en
+  const transicionesModal = (transiciones ?? []).filter((t) => !(sinAprobar && t.estado_destino === 'aprobado'))
   // Al dueño la API solo le ofrece cerrar o cancelar: el botón lo dice, y no como acción principal.
   const soloCierre = transicionesModal.every((t) => t.estado_destino === 'cerrado')
   // Punto 7: hasta cuándo sirve el resultado (aprobado sin contrato), junto al estado del encabezado.
@@ -733,6 +737,7 @@ function ExpedienteDetalleContenido({ alRecargar }: { alRecargar?: () => void })
         sinMargen: expediente.traba_contrato?.sin_margen,
         notariaSinMargen: !!expediente.notaria_sin_margen,
         registroDirecto: expediente.notaria_sin_margen?.registro_directo === true,
+        sinInmueble: !expediente.inmueble,
         ahoraMs: ahora,
       })
     : null
@@ -753,15 +758,9 @@ function ExpedienteDetalleContenido({ alRecargar }: { alRecargar?: () => void })
           canonHabilitadoCop: expediente.traba_contrato?.canon_habilitado_cop ?? titular?.canon_habilitado_cop ?? null,
           inmuebleId: expediente.inmueble?.id,
           puedeReevaluar: expediente.traba_contrato?.codigo === 'canon_excede' && expediente.traba_contrato.puede_reevaluar === true,
-          // Como la tarjeta de la evaluación: se reasigna la evaluación ya ejecutada del titular. En la ventana sin margen
-          // para la firma digital (el contrato irá a notaría) la API no deja reasignar (409): no se ofrece.
+          // Como la tarjeta de la evaluación: se reasigna la evaluación ya ejecutada del titular.
           estudio:
-            titular &&
-            salidaReasignarDisponible({
-              evaluacionCompletada: titular.estado === 'completado',
-              condicionCoarrendatario: !!titular.condicion_coarrendatario,
-              notariaSinMargen: !!expediente.notaria_sin_margen,
-            })
+            titular && titular.estado === 'completado' && !titular.condicion_coarrendatario
               ? {
                   id: titular.id,
                   canonEvaluado: titular.canon_evaluado ?? null,
@@ -1019,7 +1018,7 @@ function ExpedienteDetalleContenido({ alRecargar }: { alRecargar?: () => void })
                 : etapaTurno === 'segundo_firmante'
                   ? accionSegundoFirmante(titularCondicionado)
                   : etapaTurno === 'canon_excede'
-                    ? accionCanon(expediente.traba_contrato, { sinReasignar: !!expediente.notaria_sin_margen })
+                    ? accionCanon(expediente.traba_contrato)
                     : esEtapaDeTraba(etapaTurno)
                       ? ACCION_GESTOR[etapaTurno]
                       : etapaTurno === 'firma' && firmaNotaria
@@ -1029,7 +1028,7 @@ function ExpedienteDetalleContenido({ alRecargar }: { alRecargar?: () => void })
             // Oficina Virtual (punto 13), como la lista: «Aprobado hasta $X. Elija un inmueble de ese valor o pida bajar el canon».
             fraseGestor:
               turno === 'gestor' && etapaTurno === 'canon_excede'
-                ? fraseCanonGestor(expediente.traba_contrato, { propietario: user?.rol === 'propietario', sinReasignar: !!expediente.notaria_sin_margen })
+                ? fraseCanonGestor(expediente.traba_contrato, { propietario: user?.rol === 'propietario' })
                 : undefined,
             // Como en la lista: si otro analista ya la tomó, «En revisión de X» (o «Lo verifica X») y sin coral.
             tomadoPor: (revisionAnalista || verificacion) && puedeAsignar ? analistaAjeno(expediente.analista, user?.id) : null,
@@ -1078,6 +1077,7 @@ function ExpedienteDetalleContenido({ alRecargar }: { alRecargar?: () => void })
                     reemplazoPosible,
                     firmaNotaria,
                     textoNotariaSinMargen: expediente.notaria_sin_margen?.texto ?? null,
+                    resultadoVencido,
                   }))}
                 </p>
               </div>
@@ -1263,6 +1263,7 @@ function ExpedienteDetalleContenido({ alRecargar }: { alRecargar?: () => void })
                   prefillNumeroDocumento={expediente.solicitante?.numero_documento ?? null}
                   solicitanteTelefono={expediente.solicitante?.telefono ?? null}
                   sinInmueble={!expediente.inmueble}
+                  conAvisoContrato={!!expediente.aviso_contrato}
                 />
                 <CoarrendatarioCard
                   expedienteId={id}
@@ -1271,7 +1272,7 @@ function ExpedienteDetalleContenido({ alRecargar }: { alRecargar?: () => void })
                   onUpdate={fetchExpediente}
                   condicion={condicionCoa}
                 />
-                <ContratoSolicitanteCard expedienteId={id} expedienteEstado={expediente.estado} />
+                <ContratoSolicitanteCard expedienteId={id} expedienteEstado={expediente.estado} aviso={expediente.aviso_contrato} />
               </div>
             )}
 
@@ -1359,6 +1360,7 @@ function ExpedienteDetalleContenido({ alRecargar }: { alRecargar?: () => void })
                         motivoRevision={titularCondicionado?.observaciones ?? null}
                         motivoRevisionCoarrendatario={titularCondicionado ? obsCoaRevision : null}
                         sinInmueble={!expediente.inmueble}
+                        resultadoVencido={resultadoVencido}
                         desenlacePrevisto={titularCondicionado?.verificacion_segundo?.desenlace_previsto ?? null}
                         desenlace={titularCondicionado?.desenlace ?? null}
                         segundoEnVerificacion={segundoEnVerificacion}
@@ -1390,17 +1392,16 @@ function ExpedienteDetalleContenido({ alRecargar }: { alRecargar?: () => void })
                       canonAprobado={expediente.estado === 'aprobado' ? (expediente.sin_inmueble?.canonAprobadoCop ?? null) : null}
                       destinacion={expediente.destinacion_objetivo ?? null}
                       onReasignado={fetchExpediente}
-                      // Mismos guards de la API (reasignacion.service).
+                      // Mismos guards de la API (reasignacion.service): con el resultado vencido, 409 (estudio nuevo).
                       reasignable={
                         expediente.estado !== 'cerrado' &&
                         expediente.estado !== 'rechazado' &&
+                        !expediente.resultado_vencido_en &&
                         expediente.inmueble?.reservado_por_expediente_id !== id &&
-                        (!!expediente.inmueble || expediente.estado === 'aprobado') &&
-                        // En la ventana sin margen para la firma digital (el contrato irá a notaría) reasignar responde
-                        // 409 «cree un estudio nuevo»: no se ofrece, como en las salidas del canon.
-                        !expediente.notaria_sin_margen
+                        (!!expediente.inmueble || expediente.estado === 'aprobado')
                       }
                       coarrendatarioVigente={coarrendatarioVigente}
+                      sinDecision={etapa === 'decision' && !condicionCoa && !!resultadoVencido}
                       expedienteEstado={expediente.estado}
                       cierre={cierreDelEstudio(expediente.estado, expediente.estado_pre_cancelacion)}
                       reaperturaAbierta={!!expediente.reapertura_abierta}

@@ -26,7 +26,7 @@ import { FiltrosActivos } from './FiltrosActivos'
 import { ExpedientesTablaCofianza, ExpedientesTablaCofianzaSkeleton } from './ExpedientesTablaCofianza'
 import { EXPEDIENTE_UI_MESSAGES } from './constants'
 import { instanteBogota } from '@/lib/utils'
-import { corregirFiltroDeBandeja, estudioFiltroDeBandeja } from '@/lib/bandejaCofianza'
+import { corregirFiltroDeBandeja, estudioFiltroDeBandeja, type ClaseCondicionado } from '@/lib/bandejaCofianza'
 import { chipsDeFiltros, esRolCofianza, hayFiltrosQueEsconden, hoyBogota, QUITAR_CHIP, type ClaveChip } from '@/lib/filtrosExpedientes'
 import { NOTA_MOSTRAR_PRUEBA } from '@/lib/marcaPrueba'
 
@@ -80,11 +80,11 @@ export function ExpedientesListado() {
 
   // «Turno del gestor»: llega por el enlace del aviso de bloqueos.
   const requiereAccionActivo = filters.estudio_filtro === 'requiere_accion'
-  const elegirBandeja = (bandeja: Parameters<typeof setActiveBandeja>[0]) => {
+  const elegirBandeja = (bandeja: Parameters<typeof setActiveBandeja>[0], clase?: ClaseCondicionado) => {
     setActiveBandeja(bandeja)
-    // «En revisión de Cofianza» pide la lista con su chip (si la API lo sabe); las demás, sin chip (también
-    // quita «Turno del gestor»).
-    const filtro = estudioFiltroDeBandeja(bandeja, stats)
+    // Las tres del condicionado piden la lista con su chip («En revisión de Cofianza», si la API lo sabe); las demás,
+    // sin chip (también quita «Turno del gestor»).
+    const filtro = estudioFiltroDeBandeja(bandeja, stats, clase)
     if ((filters.estudio_filtro ?? 'todos') !== filtro) setFilters({ estudio_filtro: filtro, page: 1 })
     // Adenda de precios §8.2: la cola del analista va por prioridad (la ordena
     // la API) y luego por antigüedad: lo más antiguo primero.
@@ -136,7 +136,7 @@ export function ExpedientesListado() {
       <PageHeader
         title="Estudios"
         // Mientras carga otra bandeja, no la cifra de la anterior.
-        subtitle={meta && filasDeLaPestana ? `${meta.total} estudios` : 'Cargando...'}
+        subtitle={meta && filasDeLaPestana ? `${meta.total} ${meta.total === 1 ? 'estudio' : 'estudios'}` : 'Cargando...'}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <ExportButton
@@ -172,6 +172,7 @@ export function ExpedientesListado() {
       {/* Bandejas operativas; «Asignados a mí» va con los filtros */}
       <BandejaTabs
         activeBandeja={activeBandeja}
+        estudioFiltro={filters.estudio_filtro}
         misExpedientes={misExpedientes}
         stats={stats}
         onBandejaChange={elegirBandeja}
