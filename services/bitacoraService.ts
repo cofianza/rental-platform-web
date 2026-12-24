@@ -1,7 +1,9 @@
 import { apiClient } from '@/lib/api'
+import { conTextos } from '@/lib/bitacora'
 import { leerPaginacion } from '@/lib/paginacion'
 import type {
   IAuditLogFilters,
+  IAuditLogOpciones,
   IAuditLogsResponse,
   IAuditStatsResponse,
   IAuditLog,
@@ -37,9 +39,14 @@ class BitacoraService {
     // `meta` o `pagination`: la API vieja mandaba `pagination` y la pantalla
     // mostraba «0 registros» sin paginación (sirve con las dos).
     return {
-      data: response.data || [],
+      data: (response.data || []).map(conTextos),
       meta: leerPaginacion(response, filters.limit ?? 10),
     }
+  }
+
+  async getOpciones(): Promise<IAuditLogOpciones> {
+    const response = await apiClient.get<IAuditLogOpciones>('/audit-logs/filtros')
+    return response.data
   }
 
   async getStats(): Promise<IAuditStats> {

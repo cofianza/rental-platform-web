@@ -2,13 +2,16 @@
 
 import { Suspense } from 'react'
 import { PageHeader } from '@/components/ui'
-import { IconRefresh } from '@/components/icons'
+import { ErrorLectura } from '@/components/ui/ErrorLectura'
 import { SkeletonPage } from '@/components/ui/Skeleton'
 import { BitacoraFilters } from '@/components/bitacora/BitacoraFilters'
 import { BitacoraTable } from '@/components/bitacora/BitacoraTable'
 import { BitacoraDetailModal } from '@/components/bitacora/BitacoraDetailModal'
 import { useBitacora } from '@/hooks/useBitacora'
 import { useAuth } from '@/hooks/useAuth'
+import { hayFiltros } from '@/lib/bitacora'
+
+const SUBTITULO = 'Todo lo que se hace en la plataforma'
 
 function BitacoraContent() {
   const { user } = useAuth()
@@ -31,9 +34,9 @@ function BitacoraContent() {
   if (!isAdmin) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Bitácora" subtitle="Registro de actividad del sistema" />
+        <PageHeader title="Bitácora" subtitle={SUBTITULO} />
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-8 text-center">
-          <div className="text-red-600 mb-2">Acceso Denegado</div>
+          <div className="text-red-600 mb-2">Acceso denegado</div>
           <p className="text-gray-500">
             Solo los administradores pueden acceder a esta sección.
           </p>
@@ -42,33 +45,22 @@ function BitacoraContent() {
     )
   }
 
+  // Mientras carga, el total es todavía el del filtro anterior.
+  const total =
+    meta && !error
+      ? ` · ${meta.total.toLocaleString('es-CO')} ${meta.total === 1 ? 'registro' : 'registros'}${hayFiltros(filters) && !isLoading ? ' con estos filtros' : ''}`
+      : ''
+
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Bitácora"
-        subtitle={meta ? `${meta.total} registros de actividad` : error ? '—' : 'Cargando...'}
-      />
+      <PageHeader title="Bitácora" subtitle={`${SUBTITULO}${total}`} />
 
-      {error && (
-        <div role="alert" className="flex flex-wrap items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
-          <span className="flex-1">No se pudo cargar la bitácora: {error}</span>
-          <button type="button" onClick={fetchLogs} disabled={isLoading} className="inline-flex items-center gap-1.5 rounded-md border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-100">
-            <IconRefresh size={14} />
-            Reintentar
-          </button>
-        </div>
-      )}
+      {error && <ErrorLectura texto={error} onReintentar={fetchLogs} />}
 
-      <BitacoraFilters
-        filters={filters}
-        onFilterChange={setFilters}
-        onClearFilters={clearFilters}
-        isLoading={isLoading}
-      />
+      <BitacoraFilters filters={filters} onFilterChange={setFilters} onClearFilters={clearFilters} />
 
-      {/* Sin registros por un fallo no es «no se encontraron registros». */}
-      {!(error && logs.length === 0) && (
-      <div className="relative">
+      {/* Tras un fallo, lo que quedó es de la búsqueda anterior: no se muestra como si fuera de esta. */}
+      {!error && (
         <BitacoraTable
           logs={logs}
           meta={meta}
@@ -77,7 +69,6 @@ function BitacoraContent() {
           onViewDetail={viewDetail}
           isLoading={isLoading}
         />
-      </div>
       )}
 
       <BitacoraDetailModal log={selectedLog} onClose={clearSelectedLog} />

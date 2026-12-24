@@ -1,10 +1,12 @@
 'use client'
 
+import Link from 'next/link'
 import { IconChevronLeft, IconChevronRight } from '@/components/icons'
 import { SkeletonTable } from '@/components/ui/Skeleton'
+import { hayFiltros } from '@/lib/bitacora'
 import { cn } from '@/lib/utils'
 import { ActionBadge } from './ActionBadge'
-import { ITEMS_PER_PAGE_OPTIONS, ENTITY_LABELS, BITACORA_MESSAGES } from './constants'
+import { ITEMS_PER_PAGE_OPTIONS } from './constants'
 import type { IAuditLog, IAuditLogFilters, IAuditLogsMeta } from '@/types/bitacora'
 
 interface BitacoraTableProps {
@@ -16,187 +18,169 @@ interface BitacoraTableProps {
   isLoading?: boolean
 }
 
-function formatDateTime(dateStr: string) {
-  return new Date(dateStr).toLocaleString('es-CO', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+const EN_COLOMBIA = { timeZone: 'America/Bogota' } as const
+const dia = (iso: string) => new Date(iso).toLocaleDateString('es-CO', { ...EN_COLOMBIA, day: 'numeric', month: 'short', year: 'numeric' })
+const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-CO', { ...EN_COLOMBIA, hour: 'numeric', minute: '2-digit' })
+
+const TH = 'px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500'
+const BOTON_PAGINA =
+  'flex h-10 w-10 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50'
+
+/** Qué se hizo y lo esencial en una línea; abre el detalle también con el teclado. */
+function Accion({ log, onVer }: { log: IAuditLog; onVer: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation()
+        onVer()
+      }}
+      className="block min-h-10 w-full min-w-0 rounded text-left md:min-h-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+    >
+      <ActionBadge action={log.accion} label={log.accion_texto} />
+      {log.resumen && <span className="mt-1 block break-words text-sm text-gray-600">{log.resumen}</span>}
+      <span className="mt-1 block text-xs font-medium text-primary-700 md:sr-only">Ver detalle</span>
+    </button>
+  )
 }
 
-export function BitacoraTable({
-  logs,
-  meta,
-  filters,
-  onFilterChange,
-  onViewDetail,
-  isLoading = false,
-}: BitacoraTableProps) {
-  const handlePageChange = (newPage: number) => {
-    onFilterChange({ page: newPage })
-  }
-
-  const handleLimitChange = (newLimit: number) => {
-    onFilterChange({ limit: newLimit, page: 1 })
-  }
-
-  if (isLoading && logs.length === 0) {
-    return <SkeletonTable filas={8} columnas={5} etiqueta="Cargando la bitácora…" />
-  }
-
-  if (!isLoading && logs.length === 0) {
+/** De qué registro es («Estudio N.° 2026-0001» y, debajo, de quién), con el enlace a su pantalla si la tiene. */
+function SobreQue({ log }: { log: IAuditLog }) {
+  if (!log.registro) return <span className="text-gray-500">{log.entidad_texto}</span>
+  const { texto, ruta } = log.registro
+  const [principal, ...resto] = texto.split(' · ')
+  // Un número («Contrato CTO-2026-0001») no se parte por sus guiones.
+  const entero = principal.length <= 24 && 'whitespace-nowrap'
+  const debajo = resto.length > 0 && <span className="block text-xs text-gray-500">{resto.join(' · ')}</span>
+  if (!ruta) {
     return (
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-8 text-center">
-        <p className="text-gray-500">{BITACORA_MESSAGES.NO_RESULTS}</p>
+      <span className="block break-words text-gray-700">
+        <span className={cn(entero)}>{principal}</span>
+        {debajo}
+      </span>
+    )
+  }
+  return (
+    <Link
+      href={ruta}
+      onClick={(e) => e.stopPropagation()}
+      className="group block min-h-10 break-words rounded py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 md:min-h-0 md:py-0"
+    >
+      <span className={cn('font-medium text-primary-700 group-hover:underline', entero)}>{principal}</span>
+      {debajo}
+    </Link>
+  )
+}
+
+export function BitacoraTable({ logs, meta, filters, onFilterChange, onViewDetail, isLoading = false }: BitacoraTableProps) {
+  // Sin `meta` todavía no ha llegado la primera respuesta: no se sabe si hay registros.
+  if (logs.length === 0 && (isLoading || !meta)) {
+    return <SkeletonTable filas={8} columnas={4} etiqueta="Cargando la bitácora…" />
+  }
+
+  if (logs.length === 0) {
+    return (
+      <div className="rounded-lg border border-gray-200 bg-white p-8 text-center shadow-sm">
+        <p className="text-gray-500">{hayFiltros(filters) ? 'No hay registros con esos filtros.' : 'Todavía no hay registros.'}</p>
       </div>
     )
   }
 
   return (
     <div
-      className={cn('bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden relative transition-opacity', isLoading && 'pointer-events-none opacity-60')}
+      className={cn('relative overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition-opacity', isLoading && 'pointer-events-none opacity-60')}
       aria-busy={isLoading}
     >
-
-      {/* Desktop */}
-      <div className="hidden md:block overflow-x-auto">
+      {/* Escritorio */}
+      <div className="hidden overflow-x-auto md:block">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Fecha/Hora
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Usuario
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Accion
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Entidad
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                IP
-              </th>
+              <th scope="col" className={TH}>Fecha</th>
+              <th scope="col" className={TH}>Quién</th>
+              <th scope="col" className={TH}>Qué hizo</th>
+              <th scope="col" className={TH}>Sobre qué</th>
+              <th scope="col" className={cn(TH, 'hidden xl:table-cell')}>IP</th>
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
+          <tbody className="divide-y divide-gray-200 bg-white">
             {logs.map((log) => (
-              <tr
-                key={log.id}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    e.currentTarget.click()
-                  }
-                }}
-                className="hover:bg-gray-50 transition-colors cursor-pointer"
-                onClick={() => onViewDetail(log)}
-              >
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {formatDateTime(log.created_at)}
+              <tr key={log.id} onClick={() => onViewDetail(log)} className="cursor-pointer align-top text-sm transition-colors hover:bg-gray-50">
+                <td className="whitespace-nowrap px-4 py-3 text-gray-700">
+                  {dia(log.created_at)}
+                  <span className="block text-xs text-gray-500">{hora(log.created_at)}</span>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                  {log.usuario_nombre || <span className="text-gray-500">Sistema</span>}
+                <td className="max-w-[12rem] break-words px-4 py-3 text-gray-900">
+                  {log.actor.texto}
+                  {log.actor.detalle && <span className="block text-xs text-gray-500">{log.actor.detalle}</span>}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <ActionBadge action={log.accion} />
+                <td className="min-w-[16rem] px-4 py-3">
+                  <Accion log={log} onVer={() => onViewDetail(log)} />
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {ENTITY_LABELS[log.entidad] || log.entidad}
+                <td className="min-w-[11.5rem] max-w-[16rem] px-4 py-3">
+                  <SobreQue log={log} />
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-mono">
-                  {log.ip || '-'}
-                </td>
+                <td className="hidden w-[9.5rem] min-w-[9.5rem] max-w-[9.5rem] break-all px-4 py-3 font-mono text-xs text-gray-500 xl:table-cell">{log.ip || '—'}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      {/* Mobile */}
-      <div className="md:hidden divide-y divide-gray-200">
+      {/* Celular */}
+      <ul className="divide-y divide-gray-200 md:hidden">
         {logs.map((log) => (
-          <div
-            key={log.id}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                e.currentTarget.click()
-              }
-            }}
-            className="p-4 space-y-2 cursor-pointer hover:bg-gray-50 transition-colors"
-            onClick={() => onViewDetail(log)}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0 text-sm font-medium text-gray-900 break-words">
-                {log.usuario_nombre || 'Sistema'}
-              </div>
-              <ActionBadge action={log.accion} />
-            </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
-              <span>{ENTITY_LABELS[log.entidad] || log.entidad}</span>
-              {log.ip && <span className="font-mono">{log.ip}</span>}
-            </div>
-            <div className="text-xs text-gray-500">{formatDateTime(log.created_at)}</div>
-          </div>
+          <li key={log.id} className="space-y-1 p-4 text-sm">
+            <p className="break-words text-xs text-gray-500">
+              <span className="font-medium text-gray-900">{log.actor.texto}</span>
+              {log.actor.detalle && ` · ${log.actor.detalle}`}
+              <span className="block">
+                {dia(log.created_at)}, {hora(log.created_at)}
+              </span>
+            </p>
+            <Accion log={log} onVer={() => onViewDetail(log)} />
+            <SobreQue log={log} />
+          </li>
         ))}
-      </div>
+      </ul>
 
-      {/* Pagination */}
+      {/* Paginación */}
       {meta && meta.totalPages > 0 && (
-        <div className="px-4 py-3 border-t border-gray-200 bg-gray-50">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="text-sm text-gray-500">
-              Mostrando {(meta.page - 1) * meta.limit + 1} -{' '}
-              {Math.min(meta.page * meta.limit, meta.total)} de {meta.total} registros
-            </div>
-
-            <div className="flex flex-wrap items-center gap-4">
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-gray-500">Mostrar:</span>
-                <select
-                  value={filters.limit}
-                  onChange={(e) => handleLimitChange(Number(e.target.value))}
-                  className="px-2 py-1 text-sm border border-gray-300 rounded focus:outline-hidden focus:ring-2 focus:ring-primary-500"
-                >
-                  {ITEMS_PER_PAGE_OPTIONS.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  aria-label="Página anterior"
-                  onClick={() => handlePageChange(meta.page - 1)}
-                  disabled={meta.page <= 1}
-                  className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                  <IconChevronLeft size={20} />
-                </button>
-                <span className="px-3 text-sm text-gray-700">
-                  {meta.page} / {meta.totalPages}
-                </span>
-                <button
-                  type="button"
-                  aria-label="Página siguiente"
-                  onClick={() => handlePageChange(meta.page + 1)}
-                  disabled={meta.page >= meta.totalPages}
-                  className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                  <IconChevronRight size={20} />
-                </button>
-              </div>
+        <div className="flex flex-col gap-3 border-t border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            {(meta.page - 1) * meta.limit + 1} a {Math.min(meta.page * meta.limit, meta.total)} de {meta.total.toLocaleString('es-CO')} registros
+          </p>
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="flex items-center gap-2">
+              Mostrar
+              <select
+                value={filters.limit}
+                onChange={(e) => onFilterChange({ limit: Number(e.target.value), page: 1 })}
+                className="h-10 rounded-lg border border-gray-300 bg-white px-2 focus:outline-hidden focus:ring-2 focus:ring-primary-500"
+              >
+                {ITEMS_PER_PAGE_OPTIONS.map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="flex items-center gap-1">
+              <button type="button" aria-label="Página anterior" onClick={() => onFilterChange({ page: meta.page - 1 })} disabled={meta.page <= 1} className={BOTON_PAGINA}>
+                <IconChevronLeft size={20} />
+              </button>
+              <span className="px-2 text-gray-700">
+                {meta.page} / {meta.totalPages}
+              </span>
+              <button
+                type="button"
+                aria-label="Página siguiente"
+                onClick={() => onFilterChange({ page: meta.page + 1 })}
+                disabled={meta.page >= meta.totalPages}
+                className={BOTON_PAGINA}
+              >
+                <IconChevronRight size={20} />
+              </button>
             </div>
           </div>
         </div>

@@ -110,7 +110,8 @@ export function Modal({
         return
       }
       if (event.key !== 'Tab' || !contentRef.current) return
-      const nodos = Array.from(contentRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+      // Un desplegable (<summary>) también recibe el foco con Tab; al abrir no, que suele ir al final.
+      const nodos = Array.from(contentRef.current.querySelectorAll<HTMLElement>(`${FOCUSABLE}, summary`)).filter(
         (el) => el.offsetParent !== null
       )
       if (nodos.length === 0) {
