@@ -620,10 +620,20 @@ class ExpedienteService {
    * Tarea 3.2: marca la cita como omitida (visita ya coordinada por fuera),
    * lo que permite habilitar el estudio sin exigir una cita 'realizada'.
    */
-  /** Lo que impide aprobar el condicionado ahora; null si nada lo impide. */
-  async bloqueoAprobacion(expedienteId: string): Promise<{ codigo: string; motivo: string } | null> {
-    const response = await apiClient.get<{ bloqueo: { codigo: string; motivo: string } | null }>(`/expedientes/${expedienteId}/aprobacion-bloqueo`)
-    return response.data.bloqueo
+  /**
+   * Lo que impide aprobar el condicionado ahora (`bloqueo`, null si nada lo impide) y cómo queda el estudio al
+   * aprobarlo (`desenlaceAlAprobar`): con 'aprobado_segundo_firmante', aprobar no lleva al contrato. null = la regla
+   * no lo decide (queda aprobado); undefined = la API no lo pudo leer, o es una anterior.
+   */
+  async bloqueoAprobacion(expedienteId: string): Promise<{
+    bloqueo: { codigo: string; motivo: string } | null
+    desenlaceAlAprobar: 'aprobado' | 'aprobado_segundo_firmante' | null | undefined
+  }> {
+    const response = await apiClient.get<{
+      bloqueo: { codigo: string; motivo: string } | null
+      desenlace_al_aprobar?: 'aprobado' | 'aprobado_segundo_firmante' | null
+    }>(`/expedientes/${expedienteId}/aprobacion-bloqueo`)
+    return { bloqueo: response.data.bloqueo, desenlaceAlAprobar: response.data.desenlace_al_aprobar }
   }
 
   /** Adenda 4 §10: el ingreso verificado vigente, su efecto en las dos reglas y los soportes admitidos. */

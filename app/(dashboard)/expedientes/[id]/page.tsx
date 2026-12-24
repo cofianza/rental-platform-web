@@ -519,7 +519,12 @@ function ExpedienteDetalleContenido({ alRecargar }: { alRecargar?: () => void })
         setTransiciones(null)
       }
 
-      toast.success('Estado actualizado correctamente')
+      // Aprobar la revisión de quien no puede ir solo no pasa el estudio a «Aprobado»: queda con segundo firmante.
+      toast.success(
+        estadoDestino === 'aprobado' && expedienteActualizado.estado === 'condicionado'
+          ? 'Quedó aprobado con segundo firmante: falta un segundo firmante válido.'
+          : 'Estado actualizado correctamente',
+      )
     } catch (err) {
       // Sin acta de entrega no se cierra; Cofianza no la carga por la inmobiliaria,
       // pero un administrador puede cerrar sin ella (se cierra este modal y se pide el motivo).

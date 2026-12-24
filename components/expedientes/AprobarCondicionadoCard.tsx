@@ -4,8 +4,9 @@
  *
  * Adenda 2 §5: la revisión manual la resuelve SOLO un analista de Cofianza
  * (admin/operador), que es quien ve "Aprobar estudio". Mientras tanto el dueño
- * puede reforzar el caso: pedir soportes al solicitante o sumar un
- * coarrendatario (su tarjeta va justo debajo). La central no se elige ni se
+ * puede reforzar el caso pidiendo soportes al solicitante. Sumar a otra persona
+ * (la tarjeta de justo debajo) solo se le dice a Cofianza: en revisión la API
+ * no deja invitar a quien gestiona. La central no se elige ni se
  * re-consulta a mano (CORR §2): la decide la cascada del motor. Única
  * excepción, Política §14 caso L: si ninguna central respondió, el analista
  * puede volver a ejecutar la misma consulta.
@@ -193,23 +194,34 @@ export function AprobarCondicionadoCard({
   // Lo que impide aprobar ahora (p. ej. Política §15 sin el coarrendatario de 80):
   // se dice antes del formulario, no al final después de llenarlo.
   const [bloqueo, setBloqueo] = useState<{ codigo: string; motivo: string } | null>(null)
+  // undefined = no se sabe todavía (o no se pudo leer): no se afirma cómo queda.
+  const [desenlaceAlAprobar, setDesenlaceAlAprobar] = useState<string | null>()
   // Sube al registrar un ingreso verificado: el bloqueo se vuelve a pedir.
   const [versionBloqueo, setVersionBloqueo] = useState(0)
   useEffect(() => {
     if (!esCofianza || expedienteEstado !== 'condicionado' || condicion) return
     let cancel = false
     expedienteService.bloqueoAprobacion(expedienteId).then(
-      (b) => { if (!cancel) setBloqueo(b) },
+      (r) => {
+        if (cancel) return
+        setBloqueo(r.bloqueo)
+        setDesenlaceAlAprobar(r.desenlaceAlAprobar)
+      },
       () => {},
     )
     return () => { cancel = true }
   }, [esCofianza, expedienteEstado, condicion, expedienteId, versionBloqueo])
+  // Quien no puede ir solo queda aprobado con segundo firmante también cuando lo aprueba un analista: se dice antes.
+  const desenlaceFinal = desenlacePrevisto ?? desenlaceAlAprobar
+  const quedaConSegundo = desenlaceFinal === 'aprobado_segundo_firmante'
   const esDueno = userRol === 'propietario' || userRol === 'inmobiliaria'
   // Adenda 7 §4.4: a quien gestiona, con la adenda, «arrendatario» y «segundo firmante» (solo al mostrar).
   const t = useTextoA7()
   // Canal del propietario directo con la condición de segundo firmante: no se puede sumar (opción a, 11-nov).
   // El motivo lo da la ventana de la API; sin él, el texto de abajo.
-  const sinSegundoFirmante = !!canalPropietario && !!condicion
+  // Un estudio sin inmueble todavía no es de ningún canal: ahí sí se puede sumar (esCanalPropietarioDirecto de la API).
+  const canalDirecto = !!canalPropietario && !sinInmueble
+  const sinSegundoFirmante = canalDirecto && !!condicion
   const [motivoCanal, setMotivoCanal] = useState<string | null>(null)
   useEffect(() => {
     if (!sinSegundoFirmante) return
@@ -440,7 +452,7 @@ export function AprobarCondicionadoCard({
         documentos_consultados: documentos,
         evaluacion,
         ...(sinInfoBuro ? { fuente_capacidad_verificada: fuenteCapacidad } : {}),
-        ...(condicionAdicional ? { condicion_adicional: true } : {}),
+        ...(condicionAdicional && !quedaConSegundo ? { condicion_adicional: true } : {}),
         ...(notaIdentidad.trim() ? { nota_identidad: notaIdentidad.trim() } : {}),
       })
       setConfirmAprobarOpen(false)
@@ -455,7 +467,7 @@ export function AprobarCondicionadoCard({
       // segundo firmante (la API responde 'condicionado'): no se dice «ya puede crear el contrato».
       const conSegundoFirmante = res.expediente?.estado
         ? res.expediente.estado === 'condicionado'
-        : desenlacePrevisto === 'aprobado_segundo_firmante'
+        : quedaConSegundo
       // Aprobado: si algo impide crear el contrato (`traba_contrato` de la misma respuesta: canon, segundo firmante
       // sin terminar, resultado vencido), se dice eso y no «ya puede crearlo». Sin el campo (no se pudo leer, o una
       // API anterior), el aviso de siempre.
@@ -482,7 +494,7 @@ export function AprobarCondicionadoCard({
   }
 
   // §15 exige coarrendatario al que no tiene historial, y en este canal no lo hay.
-  const sinSalidaAprobable = !!canalPropietario && !!sinInfoBuro
+  const sinSalidaAprobable = canalDirecto && !!sinInfoBuro && !quedaConSegundo
 
   return (
     <>
@@ -535,7 +547,10 @@ export function AprobarCondicionadoCard({
       pie={
         <>
           <span className="font-semibold text-gray-800">Cuando se decida.</span>{' '}
-          <strong className="font-semibold text-gray-800">Aprobado:</strong> se crea el contrato desde este estudio.{' '}
+          <strong className="font-semibold text-gray-800">Aprobado:</strong>{' '}
+          {quedaConSegundo
+            ? 'queda con segundo firmante; el contrato se crea cuando haya un segundo firmante válido.'
+            : 'se crea el contrato desde este estudio. Si queda aprobado con segundo firmante, primero falta esa persona.'}{' '}
           <strong className="font-semibold text-gray-800">No aprobado:</strong> {t('no se puede hacer contrato con este solicitante para este inmueble.')}
         </>
       }
@@ -558,9 +573,11 @@ export function AprobarCondicionadoCard({
           <>
             <p>
               Revise el caso, los soportes y el coarrendatario si lo hay.{' '}
-              {desenlacePrevisto === 'aprobado_segundo_firmante'
-                ? 'Si lo aprueba, el estudio queda aprobado con segundo firmante: para el contrato falta un segundo firmante válido.'
-                : 'Si lo aprueba, el estudio pasa a Aprobado y se puede crear el contrato.'}{' '}
+              {quedaConSegundo
+                ? `Si lo aprueba, el estudio queda aprobado con segundo firmante: para el contrato falta un segundo firmante válido${canalDirecto ? ', y en inmuebles sin inmobiliaria todavía no se puede sumar' : ''}.`
+                : desenlaceFinal === undefined
+                  ? 'Si lo aprueba, el estudio pasa a Aprobado y se puede crear el contrato; si la persona no puede ir sola, queda aprobado con segundo firmante y todavía no hay contrato.'
+                  : 'Si lo aprueba, el estudio pasa a Aprobado y se puede crear el contrato.'}{' '}
               Para no aprobarlo, use «Cambiar estado», arriba.
             </p>
             {/* Si con el ingreso el estudio quedó no aprobado, se recarga (onAprobado recarga el estudio). */}
@@ -610,7 +627,7 @@ export function AprobarCondicionadoCard({
       </SeccionPaso>
 
       <SeccionPaso
-        titulo={esCofianza ? 'La inmobiliaria o el propietario pueden reforzar el caso' : 'Mientras tanto, puede reforzar el caso (opcional)'}
+        titulo={esCofianza ? 'Mientras tanto, se puede reforzar el caso (opcional)' : 'Mientras tanto, puede reforzar el caso (opcional)'}
         // Opcional: no es el turno de nadie (el coral queda para lo que sí le toca a quien mira).
         icono={esDueno ? <IconPaperclip size={16} className="text-gray-500" /> : <IconUsers size={16} className="text-gray-500" />}
       >
@@ -636,7 +653,7 @@ export function AprobarCondicionadoCard({
           <p className="mb-1.5 font-medium text-gray-900">{t('Documentos de soporte del solicitante')}</p>
           <SoportesCondicionadoSection expedienteId={expedienteId} permitirSubir={false} />
         </div>
-        {!canalPropietario && (
+        {esCofianza && !canalDirecto && (
           <div>
             <p className="font-medium text-gray-900">{t('Sumar un coarrendatario (en el recuadro de abajo)')}</p>
             <p className="mt-0.5">
@@ -756,7 +773,7 @@ export function AprobarCondicionadoCard({
           <PasoModal
             n={2}
             titulo="Lo que verificó"
-            ayuda="Queda en el registro de la decisión y, si el estudio tiene puntaje, lo vuelve a calcular."
+            ayuda={quedaConSegundo ? 'Queda en el registro de la decisión.' : 'Queda en el registro de la decisión y, si el estudio tiene puntaje, lo vuelve a calcular.'}
             listo={evaluacionCompleta(evaluacion) && !faltaNotaIdentidad}
           />
         <EvaluacionRevisionManual value={evaluacion} onChange={setEvaluacion} disabled={loading} />
@@ -782,8 +799,9 @@ export function AprobarCondicionadoCard({
             />
           </div>
         )}
-        <CondicionAdicional checked={condicionAdicional} onChange={setCondicionAdicional} disabled={loading} />
-        {sinInfoBuro && (
+        {/* Con segundo firmante todavía no hay tarifa que cambiar: se asigna cuando el estudio quede aprobado. */}
+        {!quedaConSegundo && <CondicionAdicional checked={condicionAdicional} onChange={setCondicionAdicional} disabled={loading} />}
+        {sinInfoBuro && !quedaConSegundo && (
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-gray-700">
             <p>
               <strong>Sin historial en ninguna central:</strong> para aprobarlo se exige un coarrendatario
@@ -811,13 +829,15 @@ export function AprobarCondicionadoCard({
           <p className="font-semibold text-gray-900">Al aprobar</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5">
             <li>
-              {desenlacePrevisto === 'aprobado_segundo_firmante'
+              {quedaConSegundo
                 ? 'El estudio queda aprobado con segundo firmante: para crear el contrato falta un segundo firmante válido.'
+                : desenlaceFinal === undefined
+                  ? 'El estudio pasa a Aprobado; si la persona no puede ir sola, queda aprobado con segundo firmante y todavía no hay contrato.'
                 : sinInmueble
                   ? 'El estudio pasa a Aprobado. Para crear el contrato, primero vincule el inmueble.'
                   : 'El estudio pasa a Aprobado y se puede crear el contrato.'}
             </li>
-            {!canalPropietario && desenlacePrevisto !== 'aprobado_segundo_firmante' && (
+            {!canalDirecto && !quedaConSegundo && (
               <li>
                 Si el segundo firmante ya terminó su evaluación y con las dos personas se aprueba, la decisión queda con las
                 dos: pueden cambiar el canon aprobado y a nombre de quién va el contrato.
