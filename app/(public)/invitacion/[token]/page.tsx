@@ -6,7 +6,7 @@
 
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { toast } from 'sonner'
@@ -17,13 +17,33 @@ import { formatCurrency } from '@/lib/constants'
 import {
   getInvitacionInfo,
   canjearInvitacion,
+  type ContactoInvitado,
   type InvitacionInfo,
 } from '@/services/invitacionService'
 import { esErrorTransitorio, mensajeParaProspecto } from '@/lib/errorMessages'
 import { formatNumeroEstudio } from '@/lib/utils'
+import { MENSAJE_NO_ES_CELULAR, noEsCelularColombiano, problemaCelular } from '@/lib/telefono'
+import { authService } from '@/services/authService'
 import { EsqueletoFlujo } from '@/components/public/EsqueletoFlujo'
+import { PhoneInput } from '@/components/ui/PhoneInput'
+import { esNombreValido } from '@/components/expedientes/CoarrendatarioInviteForm'
+import { enfocarPrimerError } from '@/components/contratos/v3/campos'
 
 type Status = 'loading' | 'error' | 'ready'
+type ErroresContacto = Partial<Record<keyof ContactoInvitado, string>>
+
+const SOLO_LETRAS = 'solo puede tener letras; si lleva un punto, deje un espacio después (Ma. Fernanda).'
+
+function erroresDe(c: ContactoInvitado): ErroresContacto {
+  const e: ErroresContacto = {}
+  if (!c.nombre.trim()) e.nombre = 'Escriba su nombre'
+  else if (!esNombreValido(c.nombre.trim())) e.nombre = `El nombre ${SOLO_LETRAS}`
+  if (!c.apellido.trim()) e.apellido = 'Escriba su apellido'
+  else if (!esNombreValido(c.apellido.trim())) e.apellido = `El apellido ${SOLO_LETRAS}`
+  const celular = problemaCelular(c.telefono) ?? (noEsCelularColombiano(c.telefono) ? MENSAJE_NO_ES_CELULAR : null)
+  if (celular) e.telefono = celular
+  return e
+}
 
 // Cómo se nombra la cuenta abierta: el rol interno ("operador_analista") no le
 // dice nada a quien llegó por un correo.
@@ -51,6 +71,12 @@ export default function InvitacionPage() {
   const [errorMsg, setErrorMsg] = useState<string>('')
   const [canjeando, setCanjeando] = useState(false)
   const [reintentable, setReintentable] = useState(false)
+  // Quien entró con el enlace a su correo no tiene celular en su cuenta: lo escribe aquí (null = no hace falta).
+  const [contacto, setContacto] = useState<ContactoInvitado | null>(null)
+  const [erroresContacto, setErroresContacto] = useState<ErroresContacto>({})
+  const [errorContacto, setErrorContacto] = useState<string | null>(null)
+  // Hasta saber si falta el celular no se puede aceptar: los campos aparecen encima del botón.
+  const [leyendoPerfil, setLeyendoPerfil] = useState(true)
 
   const cargar = useCallback(() => {
     if (!token) {
@@ -81,21 +107,74 @@ export default function InvitacionPage() {
     cargar()
   }, [cargar])
 
+  const puedeCanjear =
+    isAuthenticated &&
+    user?.rol === 'solicitante' &&
+    !!info &&
+    user.email?.toLowerCase() === info.email_invitacion.toLowerCase()
+
+  useEffect(() => {
+    if (!puedeCanjear) return
+    let vigente = true
+    authService
+      .getMyProfile()
+      .then((perfil) => {
+        if (!vigente || perfil.telefono?.trim()) return
+        setContacto((c) => c ?? { nombre: perfil.nombre ?? '', apellido: perfil.apellido ?? '', telefono: '' })
+      })
+      // Sin el perfil no se sabe si falta: si falta, la API lo pide al aceptar.
+      .catch(() => {})
+      .finally(() => {
+        if (vigente) setLeyendoPerfil(false)
+      })
+    return () => {
+      vigente = false
+    }
+  }, [puedeCanjear])
+
+  const editarContacto = (campo: keyof ContactoInvitado, valor: string) => {
+    setContacto((c) => (c ? { ...c, [campo]: valor } : c))
+    setErroresContacto((e) => ({ ...e, [campo]: undefined }))
+  }
+
   const saveTokenAndGo = (dest: string) => {
     sessionStorage.setItem('invitacion_token', token)
     router.push(dest)
   }
 
-  const handleCanjear = async () => {
-    if (!info) return
+  const handleCanjear = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!info || canjeando || leyendoPerfil) return
+    setErrorContacto(null)
+    if (contacto) {
+      const errores = erroresDe(contacto)
+      setErroresContacto(errores)
+      if (Object.keys(errores).length > 0) {
+        enfocarPrimerError()
+        return
+      }
+    }
     setCanjeando(true)
     try {
-      const result = await canjearInvitacion(token)
+      const result = await canjearInvitacion(
+        token,
+        contacto
+          ? { nombre: contacto.nombre.trim(), apellido: contacto.apellido.trim(), telefono: contacto.telefono }
+          : undefined,
+      )
       sessionStorage.removeItem('invitacion_token')
       toast.success('Su estudio está listo. El siguiente paso es autorizar la consulta en centrales')
       router.push(result.redirect)
     } catch (err: unknown) {
-      toast.error(mensajeParaProspecto(err, 'No se pudo canjear la invitación'))
+      const mensaje = mensajeParaProspecto(err, 'No se pudo canjear la invitación')
+      if ((err as { code?: string }).code === 'CONTACTO_REQUERIDO') {
+        // Los campos aparecen ahora: el motivo queda fijo sobre ellos y el foco va al primero.
+        setContacto((c) => c ?? { nombre: '', apellido: '', telefono: '' })
+        setErrorContacto(mensaje)
+        requestAnimationFrame(() => document.getElementById('contacto-nombre')?.focus())
+      } else {
+        toast.error(mensaje)
+      }
       setCanjeando(false)
     }
   }
@@ -277,7 +356,7 @@ export default function InvitacionPage() {
       )}
 
       {isAuthenticated && !wrongRole && emailMatch && (
-        <div>
+        <form onSubmit={handleCanjear} noValidate>
           <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
             <div className="flex items-start gap-3">
               <IconCheck size={20} className="text-green-600 mt-0.5 flex-shrink-0" />
@@ -288,9 +367,50 @@ export default function InvitacionPage() {
               </p>
             </div>
           </div>
+          {contacto && (
+            <fieldset className="mb-4 space-y-4" disabled={canjeando}>
+              <legend className="mb-1 text-sm font-semibold text-gray-900">Sus datos de contacto</legend>
+              <p className="text-sm text-gray-600">
+                Escriba su propio celular: ahí le llegan por WhatsApp los mensajes de su estudio, como el enlace para
+                autorizar la consulta.
+              </p>
+              {errorContacto && (
+                <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+                  {errorContacto}
+                </p>
+              )}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <CampoTexto
+                  id="contacto-nombre"
+                  label="Nombre"
+                  autoComplete="given-name"
+                  value={contacto.nombre}
+                  onChange={(v) => editarContacto('nombre', v)}
+                  error={erroresContacto.nombre}
+                />
+                <CampoTexto
+                  id="contacto-apellido"
+                  label="Apellido"
+                  autoComplete="family-name"
+                  value={contacto.apellido}
+                  onChange={(v) => editarContacto('apellido', v)}
+                  error={erroresContacto.apellido}
+                />
+              </div>
+              <PhoneInput
+                id="contacto-telefono"
+                label="Celular"
+                value={contacto.telefono}
+                onChange={(v) => editarContacto('telefono', v)}
+                error={erroresContacto.telefono}
+                disabled={canjeando}
+              />
+            </fieldset>
+          )}
           <button
-            onClick={handleCanjear}
-            disabled={canjeando}
+            type="submit"
+            disabled={canjeando || leyendoPerfil}
+            aria-busy={canjeando || leyendoPerfil || undefined}
             className="w-full min-h-11 px-4 py-3 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             {canjeando ? (
@@ -302,8 +422,34 @@ export default function InvitacionPage() {
               'Canjear invitación'
             )}
           </button>
-        </div>
+        </form>
       )}
+    </div>
+  )
+}
+
+function CampoTexto({
+  id, label, value, onChange, error, autoComplete,
+}: {
+  id: string; label: string; value: string; onChange: (v: string) => void; error?: string; autoComplete: string
+}) {
+  return (
+    <div>
+      <label htmlFor={id} className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
+      <input
+        id={id}
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        autoComplete={autoComplete}
+        maxLength={100}
+        aria-invalid={!!error}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className={`w-full min-h-11 px-3 py-2.5 border rounded-lg text-base focus:outline-none focus:ring-2 focus:ring-primary-500 ${
+          error ? 'border-red-300 bg-red-50' : 'border-gray-300'
+        }`}
+      />
+      {error && <p id={`${id}-error`} role="alert" className="mt-1.5 text-sm text-red-600">{error}</p>}
     </div>
   )
 }

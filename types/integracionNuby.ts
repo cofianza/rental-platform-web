@@ -103,6 +103,8 @@ export type MotivoNoTraidoNuby =
   | 'sin_direccion'
   | 'sin_municipio'
   | 'codigo_invalido'
+  /** La dirección o la ciudad llevan un enlace: Cofianza las pone en correos y WhatsApp a otras personas. */
+  | 'texto_con_enlaces'
   | 'datos_no_validos'
   /** La persona titular de la inmobiliaria cambió o dejó de estar activa mientras corría la copia. */
   | 'titular_no_activo'

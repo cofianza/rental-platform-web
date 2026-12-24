@@ -262,6 +262,8 @@ const MOTIVOS_NO_TRAIDO: Record<MotivoFijoNuby, string> = {
   sin_municipio: 'No tiene municipio.',
   codigo_invalido:
     'Su código no es válido en Cofianza: debe empezar por una letra o un número, llevar solo letras sin tilde, números, espacios, guiones (-) o guiones bajos (_), y tener hasta 30 caracteres. Cámbielo en nuby y entrará en una copia siguiente.',
+  texto_con_enlaces:
+    'La dirección o la ciudad de este inmueble tiene un enlace o un punto pegado a la palabra siguiente (por ejemplo, «2.Apto»). Quite el enlace o deje un espacio después del punto en nuby, y entrará en una copia siguiente.',
   datos_no_validos: 'Cofianza no pudo guardar este inmueble con los datos que tiene en nuby.',
 }
 
