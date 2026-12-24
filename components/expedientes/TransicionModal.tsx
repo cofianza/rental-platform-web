@@ -337,6 +337,11 @@ export function TransicionModal({
               Queda en: <Badge estado={estadoSeleccionado} label={etiquetaDestino} />
             </p>
           )}
+          {pideEvaluacion && (
+            <p className="mt-1 text-sm text-gray-600">
+              Si la persona no puede ir sola, queda aprobado con segundo firmante y todavía no hay contrato.
+            </p>
+          )}
         </div>
 
         {tipoLista && catalogo && (
