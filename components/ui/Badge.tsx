@@ -57,8 +57,8 @@ export function Badge({ estado, className, label: labelOverride }: BadgeProps) {
         className
       )}
     >
-      {/* Círculo de color */}
-      <span className={cn('w-1.5 h-1.5 shrink-0 rounded-full', textColor.replace('text-', 'bg-'))} />
+      {/* Del color del texto. Armar la clase (`text-` por `bg-`) no sirve: Tailwind solo genera las que ve escritas. */}
+      <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-current" />
       {label}
     </span>
   )

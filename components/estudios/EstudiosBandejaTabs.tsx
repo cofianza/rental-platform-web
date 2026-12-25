@@ -121,7 +121,7 @@ export function EstudiosBandejaTabs({
                   <span
                     className={cn(
                       'w-2 h-2 rounded-full',
-                      isActive ? config.textColor.replace('text-', 'bg-') : 'bg-gray-400'
+                      isActive ? 'bg-current' : 'bg-gray-400'
                     )}
                   />
                 )}

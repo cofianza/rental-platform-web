@@ -8,7 +8,7 @@
 
 'use client'
 
-import { formatCurrency } from '@/lib/constants'
+import { formatCurrency, formatMontoCompacto } from '@/lib/constants'
 import { Children, useCallback, useEffect, useState } from 'react'
 import type { IconProps } from '@/components/icons'
 import type { TotalesPorOrigen } from '@/services/dashboardService'
@@ -18,14 +18,8 @@ import { IconRefresh, IconX, IconTrendingUp, IconTrendingDown } from '@/componen
 
 export const money = (n: number | null | undefined) => formatCurrency(Number(n ?? 0))
 
-/** Moneda compacta para valores grandes en cards estrechas: $2,1 M / $850 k. */
-export const moneyCompact = (n: number | null | undefined) => {
-  const v = Number(n ?? 0)
-  const abs = Math.abs(v)
-  if (abs >= 1_000_000) return `$${(v / 1_000_000).toLocaleString('es-CO', { maximumFractionDigits: 1 })} M`
-  if (abs >= 1_000) return `$${(v / 1_000).toLocaleString('es-CO', { maximumFractionDigits: 0 })} k`
-  return money(v)
-}
+/** Moneda compacta para valores grandes en tarjetas angostas: $2,1 M / $850 mil. */
+export const moneyCompact = (n: number | null | undefined) => formatMontoCompacto(Number(n ?? 0))
 
 /** Porcentaje con coma decimal y un decimal: «12,5 %» (espacio duro: no se parte en dos líneas). */
 export const pct = (n: number | null | undefined) =>

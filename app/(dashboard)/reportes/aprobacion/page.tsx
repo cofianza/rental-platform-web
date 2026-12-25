@@ -423,16 +423,16 @@ export default function AprobacionExpedientesPage() {
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200">
                 {/* Fija al desplazar la tabla a los lados (a 390 px las columnas no caben): siempre se sabe de qué mes es la fila. */}
-                <th className={`text-left px-4 py-3 font-medium text-gray-700 bg-gray-50 ${COLUMNA_FIJA}`}>Periodo</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-700">Aprobados</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-500">Tarifa automática</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-500">Tarifa no automática</th>
-                {conDesglose && <th className="text-right px-4 py-3 font-medium text-gray-700">Con segundo firmante</th>}
-                <th className="text-right px-4 py-3 font-medium text-gray-700">No aprobados</th>
-                {conDesglose && <th className="text-right px-4 py-3 font-medium text-gray-700">Bloqueados por listas</th>}
-                <th className="text-right px-4 py-3 font-medium text-gray-700">En revisión de Cofianza</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-700">Decididos</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-700">Tasa</th>
+                <th className={`text-left align-bottom text-xs px-3 py-3 font-medium text-gray-700 bg-gray-50 ${COLUMNA_FIJA}`}>Periodo</th>
+                <th className="text-right align-bottom text-xs px-3 py-3 font-medium text-gray-700">Aprobados</th>
+                <th className="text-right align-bottom text-xs px-3 py-3 font-medium text-gray-500">Tarifa automática</th>
+                <th className="text-right align-bottom text-xs px-3 py-3 font-medium text-gray-500">Tarifa no automática</th>
+                {conDesglose && <th className="text-right align-bottom text-xs px-3 py-3 font-medium text-gray-700">Con segundo firmante</th>}
+                <th className="text-right align-bottom text-xs px-3 py-3 font-medium text-gray-700">No aprobados</th>
+                {conDesglose && <th className="text-right align-bottom text-xs px-3 py-3 font-medium text-gray-700">Bloqueados por listas</th>}
+                <th className="text-right align-bottom text-xs px-3 py-3 font-medium text-gray-700">En revisión de Cofianza</th>
+                <th className="text-right align-bottom text-xs px-3 py-3 font-medium text-gray-700">Decididos</th>
+                <th className="text-right align-bottom text-xs px-3 py-3 font-medium text-gray-700">Tasa</th>
               </tr>
             </thead>
             <tbody>
@@ -441,18 +441,18 @@ export default function AprobacionExpedientesPage() {
                   key={i}
                   className={`border-b border-gray-100 ${i % 2 === 1 ? 'bg-gray-50/50' : ''}`}
                 >
-                  <td className={`px-4 py-3 text-gray-900 bg-white ${COLUMNA_FIJA}`}>{p.periodo}</td>
-                  <td className="px-4 py-3 text-right text-green-600 font-medium">{p.aprobados}</td>
-                  <td className="px-4 py-3 text-right text-gray-600">{p.aprobados_tarifa_automatica}</td>
-                  <td className="px-4 py-3 text-right text-gray-600">{p.aprobados_tarifa_no_automatica}</td>
-                  {conDesglose && <td className="px-4 py-3 text-right text-sky-700 font-medium">{p.con_segundo_firmante ?? 0}</td>}
-                  <td className="px-4 py-3 text-right text-red-600 font-medium">{p.rechazados}</td>
-                  {conDesglose && <td className="px-4 py-3 text-right text-red-900 font-medium">{p.bloqueados ?? 0}</td>}
-                  <td className="px-4 py-3 text-right text-amber-600 font-medium">
+                  <td className={`px-3 py-3 text-gray-900 bg-white ${COLUMNA_FIJA}`}>{p.periodo}</td>
+                  <td className="px-3 py-3 text-right text-green-600 font-medium">{p.aprobados}</td>
+                  <td className="px-3 py-3 text-right text-gray-600">{p.aprobados_tarifa_automatica}</td>
+                  <td className="px-3 py-3 text-right text-gray-600">{p.aprobados_tarifa_no_automatica}</td>
+                  {conDesglose && <td className="px-3 py-3 text-right text-sky-700 font-medium">{p.con_segundo_firmante ?? 0}</td>}
+                  <td className="px-3 py-3 text-right text-red-600 font-medium">{p.rechazados}</td>
+                  {conDesglose && <td className="px-3 py-3 text-right text-red-900 font-medium">{p.bloqueados ?? 0}</td>}
+                  <td className="px-3 py-3 text-right text-amber-600 font-medium">
                     {p.condicionados}
                   </td>
-                  <td className="px-4 py-3 text-right text-gray-900 font-medium">{p.total}</td>
-                  <td className={`px-4 py-3 text-right font-medium ${tasaColor(p.tasa)}`}>
+                  <td className="px-3 py-3 text-right text-gray-900 font-medium">{p.total}</td>
+                  <td className={`px-3 py-3 text-right font-medium ${tasaColor(p.tasa)}`}>
                     {tasaLegible(p.tasa)}
                   </td>
                 </tr>
@@ -460,31 +460,31 @@ export default function AprobacionExpedientesPage() {
             </tbody>
             <tfoot>
               <tr className="bg-gray-50 border-t-2 border-gray-200">
-                <td className={`px-4 py-3 font-bold text-gray-900 bg-gray-50 ${COLUMNA_FIJA}`}>Totales</td>
-                <td className="px-4 py-3 text-right font-bold text-green-600">
+                <td className={`px-3 py-3 font-bold text-gray-900 bg-gray-50 ${COLUMNA_FIJA}`}>Totales</td>
+                <td className="px-3 py-3 text-right font-bold text-green-600">
                   {data.totales.total_aprobados}
                 </td>
-                <td className="px-4 py-3 text-right font-bold text-gray-600">
+                <td className="px-3 py-3 text-right font-bold text-gray-600">
                   {data.totales.total_aprobados_tarifa_automatica}
                 </td>
-                <td className="px-4 py-3 text-right font-bold text-gray-600">
+                <td className="px-3 py-3 text-right font-bold text-gray-600">
                   {data.totales.total_aprobados_tarifa_no_automatica}
                 </td>
                 {conDesglose && (
-                  <td className="px-4 py-3 text-right font-bold text-sky-700">{data.totales.total_con_segundo_firmante ?? 0}</td>
+                  <td className="px-3 py-3 text-right font-bold text-sky-700">{data.totales.total_con_segundo_firmante ?? 0}</td>
                 )}
-                <td className="px-4 py-3 text-right font-bold text-red-600">
+                <td className="px-3 py-3 text-right font-bold text-red-600">
                   {data.totales.total_rechazados}
                 </td>
-                {conDesglose && <td className="px-4 py-3 text-right font-bold text-red-900">{data.totales.total_bloqueados ?? 0}</td>}
-                <td className="px-4 py-3 text-right font-bold text-amber-600">
+                {conDesglose && <td className="px-3 py-3 text-right font-bold text-red-900">{data.totales.total_bloqueados ?? 0}</td>}
+                <td className="px-3 py-3 text-right font-bold text-amber-600">
                   {data.totales.total_condicionados}
                 </td>
-                <td className="px-4 py-3 text-right font-bold text-gray-900">
+                <td className="px-3 py-3 text-right font-bold text-gray-900">
                   {data.totales.total_resueltos}
                 </td>
                 <td
-                  className={`px-4 py-3 text-right font-bold ${tasaColor(data.totales.tasa_global)}`}
+                  className={`px-3 py-3 text-right font-bold ${tasaColor(data.totales.tasa_global)}`}
                 >
                   {tasaLegible(data.totales.tasa_global)}
                 </td>

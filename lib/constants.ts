@@ -735,6 +735,15 @@ export function formatCurrency(value: number): string {
     .replace(/\u00a0/g, '')
 }
 
+/** Dinero corto para tarjetas angostas: «$13,5 M», «$850 mil»; por debajo de mil, completo. */
+export function formatMontoCompacto(value: number): string {
+  const abs = Math.abs(value)
+  // Desde 999.500 el redondeo a miles daría «$1.000 mil».
+  if (abs >= 999_500) return `$${(value / 1_000_000).toLocaleString('es-CO', { maximumFractionDigits: 1 })} M`
+  if (abs >= 1_000) return `$${Math.round(value / 1_000).toLocaleString('es-CO')} mil`
+  return formatCurrency(value)
+}
+
 /**
  * Formatea fechas al formato colombiano
  * @param date - Fecha a formatear (ISO con hora o "YYYY-MM-DD" date-only)

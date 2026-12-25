@@ -17,7 +17,7 @@ import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/ui'
-import { Skeleton, SkeletonTable } from '@/components/ui/Skeleton'
+import { Skeleton, SkeletonCards, SkeletonTable } from '@/components/ui/Skeleton'
 import { cn } from '@/lib/utils'
 import {
   IconAlertTriangle,
@@ -56,7 +56,7 @@ import {
   textoReporte,
 } from '@/lib/reporteMora'
 import { abrirEnPestana } from '@/lib/utils'
-import { formatCurrency, fechaCompleta } from '@/lib/constants'
+import { formatCurrency, formatMontoCompacto, fechaCompleta } from '@/lib/constants'
 import { MotivoDialog } from '@/components/ui/MotivoDialog'
 import { SearchInput } from '@/components/ui/SearchInput'
 import { useAuthStore } from '@/stores/auth.store'
@@ -668,7 +668,7 @@ function ReportarMora() {
             Seguimiento de moras
           </h3>
           <p className="mt-0.5 text-xs text-gray-500">
-            Haga clic en una fila o en el ticket para ver el detalle y el historial del caso.
+            Abra un caso para ver su detalle y su historial.
             {esInterno && ' Ordenadas de más antigua a más reciente.'}
             {!loading && totalMoras > moras.length && ` Mostrando ${moras.length} de ${totalMoras}.`}
           </p>
@@ -696,7 +696,12 @@ function ReportarMora() {
       </div>
 
       {loading && moras.length === 0 ? (
-        <SkeletonTable filas={5} columnas={7} etiqueta="Cargando moras…" className="rounded-none border-0" />
+        <div className="@container">
+          <SkeletonTable filas={5} columnas={7} etiqueta="Cargando moras…" className="hidden rounded-none border-0 @4xl:block" />
+          <div className="p-4 @4xl:hidden">
+            <SkeletonCards cantidad={3} etiqueta="Cargando moras…" />
+          </div>
+        </div>
       ) : falloCarga ? (
         <div className="p-8 text-center bg-amber-50">
           <p className="font-semibold text-amber-900 text-sm">No se pudieron cargar las moras</p>
@@ -720,134 +725,90 @@ function ReportarMora() {
                 : 'Sin resultados para este filtro.'}
         </div>
       ) : (
-        <div className={cn('overflow-x-auto transition-opacity', loading && 'pointer-events-none opacity-60')} aria-busy={loading}>
-        <table className="w-full min-w-max text-sm">
-          <thead className="bg-gray-50 border-b border-gray-200">
-            <tr>
-              <th className="px-4 py-3 text-left font-semibold text-gray-600 text-xs uppercase tracking-wide">
-                Ticket
-              </th>
-              <th className="px-4 py-3 text-left font-semibold text-gray-600 text-xs uppercase tracking-wide">
-                Inquilino
-              </th>
-              <th className="px-4 py-3 text-left font-semibold text-gray-600 text-xs uppercase tracking-wide">
-                Inmueble
-              </th>
-              <th className="px-4 py-3 text-right font-semibold text-gray-600 text-xs uppercase tracking-wide">
-                Monto
-              </th>
-              <th className="px-4 py-3 text-center font-semibold text-gray-600 text-xs uppercase tracking-wide">
-                Días
-              </th>
-              <th className="px-4 py-3 text-center font-semibold text-gray-600 text-xs uppercase tracking-wide">
-                Escala en
-              </th>
-              <th className="px-4 py-3 text-center font-semibold text-gray-600 text-xs uppercase tracking-wide">
-                Coa.
-              </th>
-              <th className="px-4 py-3 text-left font-semibold text-gray-600 text-xs uppercase tracking-wide">
-                Fase
-              </th>
-              <th className="px-4 py-3 text-right font-semibold text-gray-600 text-xs uppercase tracking-wide">
-                Estudio
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {moras.map((m) => {
-              const dias = Math.floor(
-                (Date.now() - new Date(m.reportado_at).getTime()) / 86_400_000,
-              )
-              // Nada en la tabla decía cuándo escalaría sola la mora, así que
-              // el operador no sabía a cuál llegarle hoy. La Fase 3 espera el
-              // reporte completo (Adenda 6.1 §4).
-              const escalaEn = escalaEnMora(m, Date.now())
-              const chip = chipReporte(m.reporte_estado)
-              const cfg = FASE_CONFIG[m.estado]
-              return (
-                <tr
-                  key={m.id}
-                  onClick={() => setDetalleId(m.id)}
-                  className="border-b border-gray-100 hover:bg-gray-50 cursor-pointer"
-                >
-                  <td className="px-4 py-3 font-mono text-xs font-bold text-gray-900">
-                    {/* Con teclado la fila no recibe foco: el ticket abre el detalle. */}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setDetalleId(m.id)
-                      }}
-                      className="font-mono hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500 rounded"
-                    >
-                      {m.ticket_numero}
-                    </button>
-                  </td>
-                  <td className="px-4 py-3 text-gray-900">{m.inquilino_nombre}</td>
-                  <td className="px-4 py-3 text-gray-600 truncate max-w-[200px]">
-                    {m.inmueble_codigo && (
-                      <span className="font-mono text-xs bg-gray-100 px-1.5 py-0.5 rounded mr-1.5">
-                        {m.inmueble_codigo}
-                      </span>
-                    )}
-                    {m.inmueble_direccion ?? '—'}
-                  </td>
-                  <td className="px-4 py-3 text-right font-bold text-gray-900">
-                    {formatCurrency(m.monto_mora)}
-                  </td>
-                  <td className="px-4 py-3 text-center text-gray-700">{dias}</td>
-                  <td
-                    className={`px-4 py-3 text-center ${
-                      typeof escalaEn === 'number' && escalaEn <= 1
-                        ? 'font-semibold text-amber-700'
-                        : 'text-gray-700'
-                    }`}
-                  >
-                    {escalaEn === null
-                      ? '—'
-                      : escalaEn === 'espera_reporte'
-                        ? 'Espera reporte completo'
-                        : escalaEn === 0
-                        ? 'Hoy'
-                        : escalaEn < 0
-                          ? `Vencida hace ${-escalaEn} d`
-                          : `${escalaEn} d`}
-                  </td>
-                  <td className="px-4 py-3 text-center">
-                    {m.coarrendatario_nombre ? (
-                      <span className="inline-flex items-center rounded-md bg-primary-50 px-2 py-0.5 text-xs font-semibold text-primary-700">
-                        Sí
-                      </span>
-                    ) : (
-                      <span className="text-gray-500">—</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-bold border ${cfg.chip} ${cfg.chipText}`}
-                    >
-                      <span className={`w-1.5 h-1.5 rounded-full ${cfg.bdot}`} />
-                      {cfg.label}
-                    </span>
-                    {chip && (
-                      <span className={cn('mt-1 block w-fit rounded-full border px-2 py-0.5 text-[11px] font-semibold', TONO_CHIP[chip.tono])}>
-                        {chip.texto}
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
-                    <Link
-                      href={`/expedientes/${m.expediente_id}`}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-primary-700 hover:text-primary-900 whitespace-nowrap"
-                    >
-                      Ver estudio <IconChevronRight size={14} />
-                    </Link>
-                  </td>
+        <div className={cn('@container transition-opacity', loading && 'pointer-events-none opacity-60')} aria-busy={loading}>
+          {/* Según el ancho real de la lista: con el menú lateral abierto, 1280 px dan para estas siete columnas. */}
+          <div className="hidden overflow-x-auto @4xl:block">
+            <table className="w-full text-sm">
+              <thead className="border-b border-gray-200 bg-gray-50">
+                <tr className="text-xs font-semibold uppercase tracking-wide text-gray-600">
+                  <th scope="col" className="py-3 pl-4 pr-3 text-left sm:pl-6">Ticket</th>
+                  <th scope="col" className="px-3 py-3 text-left">Inquilino</th>
+                  <th scope="col" className="px-3 py-3 text-left">Inmueble</th>
+                  <th scope="col" className="px-3 py-3 text-right">Monto</th>
+                  <th scope="col" className="px-3 py-3 text-right">Días</th>
+                  <th scope="col" className="px-3 py-3 text-left">Escala en</th>
+                  <th scope="col" className="px-3 py-3 text-left">Fase</th>
+                  <th scope="col" className="py-3 pl-3 pr-4 sm:pr-6">
+                    <span className="sr-only">Estudio</span>
+                  </th>
                 </tr>
-              )
-            })}
-          </tbody>
-        </table>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {moras.map((m) => (
+                  <tr key={m.id} onClick={() => setDetalleId(m.id)} className="cursor-pointer align-top hover:bg-gray-50">
+                    <td className="py-3 pl-4 pr-3 sm:pl-6">
+                      <TicketMora mora={m} onAbrir={setDetalleId} />
+                    </td>
+                    <td className="px-3 py-3 text-gray-900">
+                      <InquilinoMora mora={m} esInterno={esInterno} />
+                    </td>
+                    <td className="px-3 py-3">
+                      <InmuebleMora mora={m} />
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right font-bold tabular-nums text-gray-900">
+                      {formatCurrency(m.monto_mora)}
+                    </td>
+                    <td className="px-3 py-3 text-right tabular-nums text-gray-700">{diasDeMora(m)}</td>
+                    <td className="px-3 py-3">
+                      <EscalaMora mora={m} />
+                    </td>
+                    <td className="px-3 py-3">
+                      <FaseMora mora={m} />
+                    </td>
+                    <td className="py-3 pl-3 pr-4 text-right sm:pr-6" onClick={(e) => e.stopPropagation()}>
+                      <EnlaceEstudio expedienteId={m.expediente_id} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Angosta y celular: una tarjeta por caso, sin correr nada de lado. */}
+          <ul className="divide-y divide-gray-100 @4xl:hidden">
+            {moras.map((m) => (
+              <li key={m.id} onClick={() => setDetalleId(m.id)} className="cursor-pointer px-4 py-4 hover:bg-gray-50 sm:px-6">
+                <div className="flex items-start justify-between gap-3">
+                  <TicketMora mora={m} onAbrir={setDetalleId} />
+                  <span className="shrink-0 font-bold tabular-nums text-gray-900">{formatCurrency(m.monto_mora)}</span>
+                </div>
+                <div className="mt-1 text-sm text-gray-900">
+                  <InquilinoMora mora={m} esInterno={esInterno} />
+                </div>
+                <div className="mt-2 text-sm">
+                  <InmuebleMora mora={m} />
+                </div>
+                <div className="mt-3">
+                  <FaseMora mora={m} />
+                </div>
+                <dl className="mt-3 grid grid-cols-2 gap-3 rounded-lg bg-gray-50 p-3 text-sm">
+                  <div>
+                    <dt className="text-xs text-gray-600">Días desde el reporte</dt>
+                    <dd className="tabular-nums text-gray-900">{diasDeMora(m)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-gray-600">Escala en</dt>
+                    <dd>
+                      <EscalaMora mora={m} />
+                    </dd>
+                  </div>
+                </dl>
+                <div className="mt-1" onClick={(e) => e.stopPropagation()}>
+                  <EnlaceEstudio expedienteId={m.expediente_id} />
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </div>
@@ -859,20 +820,20 @@ function ReportarMora() {
         title={esInterno ? 'Gestión de mora' : 'Reportar mora'}
         subtitle={
           esInterno
-            ? 'Cola de moras reportadas por propietarios e inmobiliarias. Cada caso pasa a Fase 2 a los 4 días del reporte y a Fase 3 a los 10, si el reporte está completo; la columna “Escala en” marca los que ya toca escalar.'
+            ? 'Cola de moras reportadas por propietarios e inmobiliarias. Cada caso pasa a Fase 2 a los 4 días del reporte y a Fase 3 a los 10, si el reporte está completo; el dato “Escala en” marca los que ya toca escalar.'
             : 'Avise a Cofianza cuando un inquilino se atrase. Cofianza gestiona el caso en 3 fases (Recordatorio → Urgencia → Legal).'
         }
       />
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {/* Sin datos, «—» y no 0: un 0 afirma que no hay moras. */}
         <KpiCard label="Moras reportadas" value={stats?.reportadas_mes ?? '—'} sub="Este mes" />
         <KpiCard label="Resueltas" value={stats?.resueltas ?? '—'} color="primary" sub="Pagadas" />
         <KpiCard label="En gestión" value={stats?.en_gestion ?? '—'} color="coral" sub="Activas" />
         <KpiCard
           label="Monto en mora"
-          value={stats ? formatCompactCOP(stats.monto_total) : '—'}
+          value={stats ? formatMontoCompacto(stats.monto_total) : '—'}
           color="red"
           sub="Total adeudado"
         />
@@ -926,21 +887,106 @@ function KpiCard({
           ? 'text-red-500'
           : 'text-gray-900'
   return (
-    <div className="rounded-xl border border-gray-200 bg-white px-5 py-4">
+    <div className="rounded-xl border border-gray-200 bg-white px-4 py-3.5 sm:px-5 sm:py-4">
       <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-gray-500">{label}</p>
-      <p className={`text-3xl font-black leading-none tracking-tight ${colorClass}`}>{value}</p>
+      <p className={`text-2xl font-black leading-none sm:text-3xl tracking-tight ${colorClass}`}>{value}</p>
       {sub && <p className="mt-1 text-xs text-gray-500">{sub}</p>}
     </div>
   )
 }
 
-function formatCompactCOP(monto: number): string {
-  if (monto >= 1_000_000) {
-    const m = monto / 1_000_000
-    return `$${m.toFixed(m >= 10 ? 0 : 1)}M`
-  }
-  if (monto >= 1_000) return `$${(monto / 1_000).toFixed(0)}K`
-  return formatCurrency(monto)
+// ============================================================
+// Celdas de la lista (las mismas en la tabla y en la tarjeta)
+// ============================================================
+
+const diasDeMora = (m: IMoraTicket) => Math.floor((Date.now() - new Date(m.reportado_at).getTime()) / 86_400_000)
+
+/** Con teclado la fila no recibe foco: el ticket abre el detalle. */
+function TicketMora({ mora, onAbrir }: { mora: IMoraTicket; onAbrir: (id: string) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation()
+        onAbrir(mora.id)
+      }}
+      className="whitespace-nowrap rounded font-mono text-xs font-bold text-gray-900 hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500"
+    >
+      {mora.ticket_numero}
+    </button>
+  )
+}
+
+function InquilinoMora({ mora, esInterno }: { mora: IMoraTicket; esInterno: boolean }) {
+  return (
+    <>
+      <span className="break-words">{mora.inquilino_nombre}</span>
+      {mora.coarrendatario_nombre && (
+        <span className="mt-0.5 block text-xs text-gray-600">{esInterno ? 'Con coarrendatario' : 'Con segundo firmante'}</span>
+      )}
+    </>
+  )
+}
+
+function InmuebleMora({ mora }: { mora: IMoraTicket }) {
+  return (
+    <>
+      <span className="break-words text-gray-700">{mora.inmueble_direccion ?? '—'}</span>
+      {mora.inmueble_codigo && <span className="mt-0.5 block font-mono text-xs text-gray-500">{mora.inmueble_codigo}</span>}
+    </>
+  )
+}
+
+/**
+ * Nada en la lista decía cuándo escalaría sola la mora, así que el operador no
+ * sabía a cuál llegarle hoy. La Fase 3 espera el reporte completo (Adenda 6.1 §4).
+ */
+function EscalaMora({ mora }: { mora: IMoraTicket }) {
+  const escalaEn = escalaEnMora(mora, Date.now())
+  const texto =
+    escalaEn === null
+      ? '—'
+      : escalaEn === 'espera_reporte'
+        ? 'Espera reporte completo'
+        : escalaEn === 0
+          ? 'Hoy'
+          : escalaEn < 0
+            ? `Vencida hace ${-escalaEn} d`
+            : `${escalaEn} d`
+  const urge = typeof escalaEn === 'number' && escalaEn <= 1
+  return <span className={urge ? 'font-semibold text-amber-700' : 'text-gray-700'}>{texto}</span>
+}
+
+function FaseMora({ mora }: { mora: IMoraTicket }) {
+  const cfg = FASE_CONFIG[mora.estado]
+  const chip = chipReporte(mora.reporte_estado)
+  return (
+    <span className="flex flex-wrap gap-1">
+      <span
+        className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-1 text-xs font-bold ${cfg.chip} ${cfg.chipText}`}
+      >
+        <span className={`h-1.5 w-1.5 rounded-full ${cfg.bdot}`} />
+        {cfg.label}
+      </span>
+      {chip && (
+        <span className={cn('inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold', TONO_CHIP[chip.tono])}>
+          {chip.texto}
+        </span>
+      )}
+    </span>
+  )
+}
+
+function EnlaceEstudio({ expedienteId }: { expedienteId: string | null }) {
+  if (!expedienteId) return null
+  return (
+    <Link
+      href={`/expedientes/${expedienteId}`}
+      className="inline-flex min-h-10 items-center gap-1 whitespace-nowrap text-xs font-semibold text-primary-700 hover:text-primary-900 @4xl:min-h-0"
+    >
+      Ver estudio <IconChevronRight size={14} />
+    </Link>
+  )
 }
 
 // ============================================================

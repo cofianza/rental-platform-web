@@ -47,7 +47,7 @@ function HorizontalBarChart({ data }: { data: TiempoEtapa[] }) {
         {data.map((d, i) => {
           const y = i * (barHeight + 8) + 4
           const barW = (d.promedio_dias / maxDays) * chartWidth
-          const color = d.es_cuello_botella ? '#ef4444' : '#0d9488'
+          const color = d.es_cuello_botella ? '#ef4444' : '#059669'
           const timeLabel = formatTime(d.promedio_dias)
           return (
             <g key={d.etapa}>
@@ -320,7 +320,7 @@ export default function TiemposPorEtapaPage() {
       {hasEtapas && (
         <div className="flex gap-4">
           <span className="flex items-center gap-1.5 text-xs text-gray-600">
-            <span className="w-3 h-3 rounded bg-teal-600" />
+            <span className="w-3 h-3 rounded bg-primary-600" />
             Normal
           </span>
           <span className="flex items-center gap-1.5 text-xs text-gray-600">

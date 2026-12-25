@@ -13,20 +13,8 @@ import { usePuedeEditar } from '@/hooks/usePuedeEditar'
 import Link from 'next/link'
 import { useEffect, useState, useCallback } from 'react'
 import { dashboardService, type PortfolioStats } from '@/services/dashboardService'
-import { formatCurrency } from '@/lib/constants'
+import { formatMontoCompacto } from '@/lib/constants'
 import { notaContratosCerrados } from '@/lib/contratosCancelados'
-
-// Formato colombiano: «$1,5 M» y «$850 mil» (antes «$1.5M» y «$850K»).
-function formatCompactCOP(monto: number): string {
-  if (monto >= 1_000_000) {
-    const millones = monto / 1_000_000
-    return `$${millones.toLocaleString('es-CO', { maximumFractionDigits: millones >= 10 ? 0 : 1 })} M`
-  }
-  if (monto >= 1_000) {
-    return `$${Math.round(monto / 1_000).toLocaleString('es-CO')} mil`
-  }
-  return formatCurrency(monto)
-}
 
 export function OficinaVirtualHero() {
   const puedeEditar = usePuedeEditar()
@@ -87,7 +75,7 @@ export function OficinaVirtualHero() {
               (no mira pagos ni moras): mismo nombre que en el panel del propietario. */}
           <StatCard
             label="Canon contratado / mes"
-            value={loading ? '…' : stats ? formatCompactCOP(stats.canon_mensual) : '—'}
+            value={loading ? '…' : stats ? formatMontoCompacto(stats.canon_mensual) : '—'}
           />
         </div>
 

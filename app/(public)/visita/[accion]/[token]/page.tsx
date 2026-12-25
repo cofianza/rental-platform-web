@@ -275,7 +275,7 @@ export default function GestionarVisitaPage() {
           {visita.fecha && (
             <div className="flex items-center gap-2">
               <IconCalendar size={16} className="text-gray-500 shrink-0" />
-              <span className="text-gray-700 capitalize">{fmtFechaLarga(visita.fecha)}</span>
+              <span className="text-gray-700 first-letter:uppercase">{fmtFechaLarga(visita.fecha)}</span>
             </div>
           )}
         </div>
@@ -404,7 +404,7 @@ export default function GestionarVisitaPage() {
             <div className="space-y-4 max-h-[50vh] overflow-y-auto pr-1">
               {dias.map((dia) => (
                 <div key={dia.fecha}>
-                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 capitalize">
+                  <p className="text-sm font-semibold text-gray-700 mb-2 first-letter:uppercase">
                     {fmtDia(dia.fecha)}
                   </p>
                   <div className="flex flex-wrap gap-2">
