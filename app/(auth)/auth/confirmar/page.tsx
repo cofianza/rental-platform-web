@@ -190,7 +190,6 @@ export default function ConfirmarEnlacePage() {
         )}
         <div className="flex flex-col gap-3">
           <Button
-            variante="accent"
             tamano="lg"
             className="w-full"
             onClick={confirmar}
@@ -263,8 +262,8 @@ export default function ConfirmarEnlacePage() {
           onClick={entrar}
           disabled={entrando}
           className={cn(
-            'w-full py-3.5 rounded-xl text-ink-900 font-bold text-[15px] flex items-center justify-center gap-2',
-            'bg-coral-500 hover:bg-coral-400 transition-all',
+            'w-full py-3.5 rounded-xl text-white font-bold text-[15px] flex items-center justify-center gap-2',
+            'bg-primary-700 hover:bg-primary-800 transition-all',
             'disabled:opacity-50 disabled:cursor-not-allowed',
           )}
         >
@@ -331,7 +330,7 @@ export default function ConfirmarEnlacePage() {
         <button
           type="submit"
           disabled={enviando}
-          className="w-full min-h-11 py-2.5 px-4 rounded-lg text-white font-medium text-sm bg-primary-700 hover:bg-primary-800 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full min-h-11 py-2.5 px-4 rounded-lg text-white font-semibold text-sm bg-primary-700 hover:bg-primary-800 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {enviando ? (
             <>

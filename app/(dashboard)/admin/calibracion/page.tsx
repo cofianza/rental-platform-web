@@ -242,7 +242,7 @@ export default function AdminCalibracionPage() {
         actions={
           <Link
             href="/admin/calibracion/acreedores"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
           >
             <IconBank size={16} />
             Lista de acreedores
@@ -259,7 +259,7 @@ export default function AdminCalibracionPage() {
           <button
             type="button"
             onClick={reintentar}
-            className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+            className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100"
           >
             <IconRefresh size={14} />
             Reintentar
@@ -310,7 +310,7 @@ export default function AdminCalibracionPage() {
                   <button
                     type="button"
                     onClick={() => setBusqueda('')}
-                    className="mt-4 inline-flex min-h-10 items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                    className="mt-4 inline-flex min-h-10 items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
                   >
                     Borrar la búsqueda
                   </button>

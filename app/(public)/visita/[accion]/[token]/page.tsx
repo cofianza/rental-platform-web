@@ -195,7 +195,7 @@ export default function GestionarVisitaPage() {
                 setError(null)
                 setIntento((n) => n + 1)
               }}
-              className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-primary-800"
+              className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-800"
             >
               <IconRefresh size={16} /> Reintentar
             </button>

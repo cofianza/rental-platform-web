@@ -9,7 +9,8 @@
 
 'use client'
 
-import { ESTADOS_EXPEDIENTE, type EstadoExpediente } from '@/lib/constants'
+import { ChipFiltro } from '@/components/ui/ChipFiltro'
+import { type EstadoExpediente } from '@/lib/constants'
 import type { EstudioFiltro, IExpedientesStats } from '@/types/expediente'
 import {
   conteoDeBandeja,
@@ -104,8 +105,8 @@ export function BandejaTabs({
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
         {/* Bandeja tabs con scroll horizontal. En móvil el borde derecho se
             desvanece: sin esa pista, una pestaña cortada no parecía deslizable. */}
-        <div className="-mx-4 flex-1 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none]">
-          <nav className="flex gap-1 min-w-max pr-6 sm:min-w-0 sm:flex-wrap sm:pr-0" aria-label="Bandejas">
+        <div className="-mx-4 -my-1 flex-1 overflow-x-auto px-4 py-1 [mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none]">
+          <nav className="flex gap-2 min-w-max pr-6 sm:min-w-0 sm:flex-wrap sm:pr-0" aria-label="Bandejas">
             {/* Cofianza no tiene esa pestaña: llega al filtro por el enlace del aviso
                 de bloqueos, y sin este chip quedaba activo sin decirlo ni poder quitarse. */}
             {requiereAccionActivo && (
@@ -113,7 +114,7 @@ export function BandejaTabs({
                 type="button"
                 onClick={() => onBandejaChange(null)}
                 aria-label="Quitar el filtro Turno del gestor"
-                className="flex h-10 items-center gap-1.5 px-3 rounded-lg text-sm font-medium whitespace-nowrap transition-colors border bg-coral-50 text-coral-700 border-coral-300 hover:bg-coral-100"
+                className="flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full border border-coral-500 bg-coral-50 px-3.5 text-sm font-medium text-coral-800 transition-colors hover:bg-coral-100"
               >
                 Turno del gestor
                 <IconX size={14} />
@@ -123,48 +124,15 @@ export function BandejaTabs({
               const isActive = esActiva(bandeja)
               if (!seVeLaBandeja(bandeja, stats, isActive)) return null
               const count = stats ? conteoDeBandeja(bandeja, stats) : 0
-              const config = bandeja.estado ? ESTADOS_EXPEDIENTE[bandeja.estado] : null
-
               return (
-                <button
+                <ChipFiltro
                   key={bandeja.label}
-                  type="button"
-                  aria-pressed={isActive}
+                  activo={isActive}
+                  conteo={conteosOcultos ?? count ?? 'sin_dato'}
                   onClick={() => onBandejaChange(bandeja.estado, bandeja.clase)}
-                  className={cn(
-                    'flex h-10 items-center gap-1.5 px-3 rounded-lg text-sm font-medium whitespace-nowrap transition-colors',
-                    isActive
-                      ? config
-                        ? `${config.bgColor} ${config.textColor} ${config.borderColor} border`
-                        : 'bg-primary-100 text-primary-700 border border-primary-300'
-                      : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 border border-transparent'
-                  )}
                 >
-                  {/* Sin punto de color: en las inactivas era un punto gris en cada una, y el
-                      color de la activa ya lo da el fondo. */}
                   {rotulo(bandeja)}
-                  {conteosOcultos === 'cargando' ? (
-                    <span aria-hidden="true" className="inline-block h-4 w-5 animate-pulse rounded-full bg-gray-200" />
-                  ) : conteosOcultos === 'sin_dato' || count === null ? (
-                    <span title="No se pudo contar" className="text-xs text-gray-500">
-                      <span aria-hidden="true">—</span>
-                      <span className="sr-only">no se pudo contar</span>
-                    </span>
-                  ) : (
-                  <span
-                    className={cn(
-                      'inline-flex items-center justify-center min-w-[20px] px-1.5 py-0.5 rounded-full text-xs font-semibold tabular-nums',
-                      isActive
-                        ? config
-                          ? `${config.textColor} bg-white/60`
-                          : 'text-primary-700 bg-white/60'
-                        : 'text-gray-600 bg-gray-100'
-                    )}
-                  >
-                    {count}
-                  </span>
-                  )}
-                </button>
+                </ChipFiltro>
               )
             })}
           </nav>

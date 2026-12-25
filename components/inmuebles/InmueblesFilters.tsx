@@ -45,7 +45,7 @@ export function InmueblesFilters({
 
   // Se adapta al ancho que le queda (menú abierto, zoom o celular), no al de la pantalla.
   return (
-    <div className="@container rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+    <div className="@container rounded-xl border border-gray-200 bg-white p-4">
       <div className="space-y-3">
         {/* Primera fila: búsqueda y botón crear */}
         <div className="flex flex-col gap-3 @xl:flex-row @xl:items-center @xl:justify-between">
@@ -71,7 +71,7 @@ export function InmueblesFilters({
             <button
               type="button"
               onClick={onCreateClick}
-              className="inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors @xl:w-auto"
+              className="inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors @xl:w-auto"
             >
               <IconPlus size={18} />
               Nuevo inmueble

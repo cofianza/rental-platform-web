@@ -27,6 +27,7 @@
 
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
+import { KPICard } from '@/components/ui/KPICard'
 import { contratoService, type IContratosStats } from '@/services/contratoService'
 import type { IContratoListItem, IContratoMeta, IContratoListFilters } from '@/types/contrato'
 import { arrendatarioDelContrato } from '@/lib/arrendatarioContrato'
@@ -39,7 +40,7 @@ import { useConteosOficina } from '@/hooks/useConteosOficina'
 import { notaContratosCerrados } from '@/lib/contratosCancelados'
 import type { SeccionOficina } from '@/types/oficinaVirtual'
 import { ContratosFilters } from './ContratosFilters'
-import { Skeleton, SkeletonCards, SkeletonTable } from '@/components/ui/Skeleton'
+import { SkeletonCards, SkeletonTable } from '@/components/ui/Skeleton'
 import { AvisoCifras } from '@/components/ui/AvisoCifras'
 import { ErrorLectura } from '@/components/ui/ErrorLectura'
 import {
@@ -102,7 +103,7 @@ function Arrendatario({ c }: { c: IContratoListItem }) {
   return (
     <Link href={rutaContrato(c)} className="font-medium text-primary-700 hover:underline">
       {arrendatarioDelContrato(c)}
-      {c.numero && <span className="block whitespace-nowrap font-mono text-xs font-normal text-gray-500">N° {c.numero}</span>}
+      {c.numero && <span className="block whitespace-nowrap text-xs font-normal tabular-nums text-gray-500">N.º {c.numero}</span>}
     </Link>
   )
 }
@@ -310,7 +311,7 @@ export function ContratosInmobiliariaView() {
         const etapaTraba = etapaDeTraba(e.traba_contrato?.codigo)
         const cta = !puedeEditar || e.traba_contrato?.codigo === 'vencido' ? 'Ver estudio' : etapaTraba ? 'Ver qué falta' : 'Generar contrato'
         return (
-          <Link href={`/expedientes/${e.id}`} className={cn(BTN_CORAL, 'min-h-10', enTarjeta && BTN_TARJETA)}>
+          <Link href={`/expedientes/${e.id}`} className={cn(BTN_ACCION, 'min-h-10', enTarjeta && BTN_TARJETA)}>
             {cta}
             <IconChevronRight size={14} />
           </Link>
@@ -381,26 +382,29 @@ export function ContratosInmobiliariaView() {
           paneles de abajo. */}
       {!sinConteos && !cargandoConteos && !conteos && <AvisoCifras onReintentar={() => void ov.refetch()} cargando={ov.isLoading} />}
       <div className="grid grid-cols-1 gap-3 @xl:grid-cols-3 @xl:gap-4">
-        <StatCard
+        <KPICard
+          enFila
           label="Pendientes de generar"
           // El total real (el mismo del Inicio); la lista de abajo puede mostrar menos.
           value={conteos ? conteos.aprobados_sin_contrato.por_generar : sinConteos && !loadingSinContrato && !errorSinContrato ? porGenerar.length : null}
           cargando={cargandoConteos || (sinConteos && loadingSinContrato)}
-          color="text-coral-700"
+          tone="orange"
           sub="Estudios aprobados sin contrato"
         />
-        <StatCard
+        <KPICard
+          enFila
           label="En proceso de firma"
           value={conteos ? conteos.en_firma : stats ? stats.en_proceso_firma + (stats.por_estado.firma_incompleta ?? 0) : null}
           cargando={cargandoConteos}
-          color={ESTADOS_CONTRATO.pendiente_firma.textColor}
+          tone="purple"
           sub="Esperando firmas o por reenviar"
         />
-        <StatCard
+        <KPICard
+          enFila
           label="Activos"
           value={conteos ? conteos.activos : (stats?.activos ?? null)}
           cargando={cargandoConteos}
-          color={ESTADOS_CONTRATO.vigente.textColor}
+          tone="green"
           sub="Contratos vigentes"
           nota={
             notaCerrados && (
@@ -510,7 +514,7 @@ export function ContratosInmobiliariaView() {
             ]}
             estado={(c) => <EstadoBadge c={c} />}
             accion={(c, enTarjeta) => (
-              <Link href={rutaContrato(c)} className={cn(BTN_CORAL, enTarjeta && BTN_TARJETA)}>
+              <Link href={rutaContrato(c)} className={cn(BTN_ACCION, enTarjeta && BTN_TARJETA)}>
                 {/* Un borrador V3 puede estar en el paso 1: "enviar a firma" sería prometer de más. */}
                 {!puedeEditar ? (enTarjeta ? 'Ver contrato' : 'Ver') : c.destinacion ? 'Continuar contrato' : 'Revisar y enviar a firma'}
                 <IconChevronRight size={14} />
@@ -627,7 +631,7 @@ function Paginacion({
           onClick={() => onPage((p) => Math.max(1, p - 1))}
           disabled={meta.page <= 1 || loading}
           aria-label={`Página anterior de ${que}`}
-          className="inline-flex min-h-10 items-center gap-1 rounded-md border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 transition-colors sm:min-h-0 hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 transition-colors sm:min-h-0 hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <IconArrowLeft size={14} />
           Anterior
@@ -637,7 +641,7 @@ function Paginacion({
           onClick={() => onPage((p) => p + 1)}
           disabled={meta.page >= meta.totalPages || loading}
           aria-label={`Página siguiente de ${que}`}
-          className="inline-flex min-h-10 items-center gap-1 rounded-md border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 transition-colors sm:min-h-0 hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 transition-colors sm:min-h-0 hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Siguiente
           <IconArrowRight size={14} />
@@ -661,48 +665,6 @@ function ResumenTope({ meta }: { meta: IContratoMeta }) {
 }
 
 // ── Subcomponentes de presentación ───────────────────────────
-
-function StatCard({
-  label,
-  value,
-  sub,
-  color = 'text-gray-900',
-  cargando = false,
-  nota,
-}: {
-  label: string
-  /** null = no se pudo leer: «—» (nunca un 0). */
-  value: number | string | null
-  sub: string
-  color?: string
-  /** Mientras carga, el esqueleto en lugar de la cifra. */
-  cargando?: boolean
-  /** Al lado de la cifra (p. ej. «(4 cancelados)»). */
-  nota?: ReactNode
-}) {
-  // Angosta, una fila (nombre y ayuda a la izquierda, la cifra a la derecha): las tres tarjetas apiladas ocupaban
-  // media pantalla del celular antes de la primera lista. Con ancho, la tarjeta de siempre (la grilla se ignora).
-  return (
-    <div
-      className="grid grid-cols-[minmax(7rem,1fr)_auto] items-center gap-x-3 rounded-xl border border-gray-200 bg-white px-4 py-3 @xl:block @xl:px-5 @xl:py-4"
-      aria-busy={cargando}
-    >
-      <div className="col-start-1 row-start-1 text-[11px] font-bold uppercase tracking-wide text-gray-500 @xl:mb-1.5">{label}</div>
-      {cargando ? (
-        <div className="col-start-2 row-span-2 row-start-1">
-          <span className="sr-only">Cargando…</span>
-          <Skeleton className="h-[30px] w-14" />
-        </div>
-      ) : (
-        <div className="col-start-2 row-span-2 row-start-1 flex flex-wrap items-baseline justify-end gap-x-2 @xl:justify-start">
-          <span className={cn('text-3xl font-black leading-none tracking-tight', color)}>{value ?? '—'}</span>
-          {nota}
-        </div>
-      )}
-      <div className="col-start-1 row-start-2 mt-1 text-xs text-gray-500">{sub}</div>
-    </div>
-  )
-}
 
 function Panel({
   title,
@@ -746,7 +708,7 @@ function VerLink({ c, enTarjeta = false }: { c: Parameters<typeof rutaContrato>[
     <Link
       href={rutaContrato(c)}
       className={cn(
-        'inline-flex items-center gap-1 rounded-md border-[1.5px] border-gray-200 px-3 py-1 text-xs font-bold text-gray-600 transition-colors hover:border-coral-500 hover:text-coral-700',
+        'inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1 text-xs font-semibold text-gray-700 transition-colors hover:border-primary-600 hover:text-primary-700',
         enTarjeta && BTN_TARJETA,
       )}
     >
@@ -759,8 +721,8 @@ function VerLink({ c, enTarjeta = false }: { c: Parameters<typeof rutaContrato>[
 // ── Lista adaptable: tabla con ancho, filas-tarjeta sin él ───
 
 // Nunca en dos líneas: la columna del inmueble cede el ancho.
-const BTN_CORAL =
-  'inline-flex items-center gap-1 whitespace-nowrap rounded-md border-[1.5px] border-coral-500 px-3 py-1 text-xs font-bold text-coral-700 transition-colors hover:bg-coral-50'
+const BTN_ACCION =
+  'inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-primary-600 px-3 py-1 text-xs font-semibold text-primary-700 transition-colors hover:bg-primary-50'
 /** En la tarjeta la acción ocupa todo el ancho y mide 40 px (dedo). */
 const BTN_TARJETA = 'w-full min-h-10 justify-center'
 
@@ -803,13 +765,13 @@ function ListaAdaptable<T extends { id: string }>({
 }) {
   // Primera y última celda con el margen del encabezado del panel (sm:px-6).
   const borde = 'sm:first:pl-6 sm:last:pr-6'
-  const th = cn('px-4 py-3 font-bold', borde)
+  const th = cn('px-4 py-3', borde)
   return (
     <>
       <div className="hidden overflow-x-auto @4xl:block">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-gray-200 text-left text-[11px] uppercase tracking-wide text-gray-600">
+            <tr className="border-b border-gray-200 bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
               <th className={th}>{tituloPrincipal}</th>
               <th className={th}>{tituloInmueble}</th>
               {datos.map((d) => (

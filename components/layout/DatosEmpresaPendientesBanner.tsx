@@ -78,7 +78,7 @@ export function DatosEmpresaPendientesBanner() {
         </p>
         <Link
           href={RUTA_DATOS_EMPRESA}
-          className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-amber-700 px-3 py-2 font-semibold text-white hover:bg-amber-800"
+          className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-primary-700 px-3 py-2 font-semibold text-white hover:bg-primary-800"
         >
           Completar datos
           <IconArrowRight size={14} />
@@ -98,7 +98,7 @@ export function DatosEmpresaPendientesBanner() {
             <button
               type="button"
               onClick={cerrar}
-              className="rounded-lg border border-gray-300 px-4 py-2 font-medium text-gray-700 hover:bg-gray-50"
+              className="rounded-lg border border-gray-300 px-4 py-2 font-semibold text-gray-700 hover:bg-gray-50 text-sm min-h-10"
             >
               Más tarde
             </button>
@@ -108,7 +108,7 @@ export function DatosEmpresaPendientesBanner() {
                 cerrar()
                 router.push(RUTA_DATOS_EMPRESA)
               }}
-              className="inline-flex items-center gap-1 rounded-lg bg-amber-700 px-4 py-2 font-semibold text-white hover:bg-amber-800"
+              className="inline-flex items-center gap-1 rounded-lg bg-primary-700 px-4 py-2 font-semibold text-white hover:bg-primary-800"
             >
               Completar ahora
               <IconArrowRight size={14} />

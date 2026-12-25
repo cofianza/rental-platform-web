@@ -5,6 +5,7 @@
  * Listado con filtros, paginación y ordenamiento
  */
 
+import { ChipFiltro } from '@/components/ui/ChipFiltro'
 import { usePuedeEditar } from '@/hooks/usePuedeEditar'
 import { useState, useCallback, Suspense } from 'react'
 import { useRouter } from 'next/navigation'
@@ -331,24 +332,11 @@ function VitrinaFilterChips({ filters, onSelect }: VitrinaFilterChipsProps) {
   return (
     // Se acomodan en dos filas si no caben (antes se corrían de lado con barra de scroll).
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Ver propiedades">
-      {chips.map((c) => {
-        const isActive = active === c.key
-        return (
-          <button
-            key={c.key}
-            type="button"
-            aria-pressed={isActive}
-            onClick={() => onSelect(c.patch)}
-            className={`inline-flex min-h-10 items-center whitespace-nowrap px-4 rounded-full text-sm font-medium transition-colors border ${
-              isActive
-                ? 'bg-primary-700 text-white border-primary-700 shadow-sm'
-                : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-            }`}
-          >
-            {c.label}
-          </button>
-        )
-      })}
+      {chips.map((c) => (
+        <ChipFiltro key={c.key} activo={active === c.key} onClick={() => onSelect(c.patch)}>
+          {c.label}
+        </ChipFiltro>
+      ))}
     </div>
   )
 }

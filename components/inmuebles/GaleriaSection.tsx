@@ -707,7 +707,7 @@ export function GaleriaSection({ inmuebleId, canEdit = false, onFachadaChange }:
             <button
               onClick={handleSaveDescription}
               disabled={isSavingDescription}
-              className="px-4 py-2 text-sm font-medium text-white bg-primary-700 hover:bg-primary-800 rounded-lg transition-colors disabled:opacity-50 flex items-center gap-2"
+              className="px-4 py-2 text-sm font-semibold text-white bg-primary-700 hover:bg-primary-800 rounded-lg transition-colors disabled:opacity-50 flex items-center gap-2 min-h-10"
             >
               {isSavingDescription ? (
                 <IconLoader size={16} className="animate-spin" />

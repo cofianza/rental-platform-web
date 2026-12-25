@@ -19,6 +19,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { IconArrowRight, IconPhone, IconRefresh } from '@/components/icons'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { formatDate, formatDateTime } from '@/lib/constants'
 import { citaService } from '@/services/citaService'
 import { usePuedeEditar } from '@/hooks/usePuedeEditar'
 import { ESTADO_CITA_CONFIG, type ICita } from '@/types/cita'
@@ -31,13 +32,13 @@ function formatFecha(iso: string | null): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return '—'
   const hoy = new Date()
-  const ayer = new Date(hoy)
-  ayer.setDate(hoy.getDate() - 1)
-  const mismoDia = (a: Date, b: Date) => a.toDateString() === b.toDateString()
-  const hora = d.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
+  const ayer = new Date(hoy.getTime() - 86_400_000)
+  // El día también en hora de Colombia, como la hora: fuera del país no coincide con el del navegador.
+  const mismoDia = (a: Date, b: Date) => formatDate(a) === formatDate(b)
+  const hora = d.toLocaleTimeString('es-CO', { timeZone: 'America/Bogota', hour: 'numeric', minute: '2-digit' })
   if (mismoDia(d, hoy)) return `Hoy, ${hora}`
   if (mismoDia(d, ayer)) return `Ayer, ${hora}`
-  return `${d.toLocaleDateString('es-CO', { day: '2-digit', month: 'short' })}, ${hora}`
+  return formatDateTime(d)
 }
 
 export function SolicitudesVisitaWidget() {
@@ -75,7 +76,7 @@ export function SolicitudesVisitaWidget() {
 
   if (loading) {
     return (
-      <div role="status" aria-live="polite" className="bg-white border border-gray-200 rounded-lg p-4 space-y-2">
+      <div role="status" aria-live="polite" className="bg-white border border-gray-200 rounded-xl p-4 space-y-2">
         <span className="sr-only">Cargando solicitudes de visita…</span>
         <Skeleton className="h-4 w-1/2 max-w-xs" />
         <Skeleton className="h-3 w-3/4 max-w-md" />
@@ -85,7 +86,7 @@ export function SolicitudesVisitaWidget() {
 
   if (error) {
     return (
-      <div className="bg-white border border-gray-200 rounded-lg p-4 flex flex-wrap items-center gap-2 text-sm text-gray-600" role="alert">
+      <div className="bg-white border border-gray-200 rounded-xl p-4 flex flex-wrap items-center gap-2 text-sm text-gray-600" role="alert">
         No pudimos cargar las solicitudes de visita.
         <button
           type="button"
@@ -139,7 +140,7 @@ export function SolicitudesVisitaWidget() {
       <div className="hidden @4xl:block">
         <table className="w-full text-sm">
           <thead>
-            <tr className="bg-gray-50 border-b border-gray-200 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+            <tr className="bg-gray-50 border-b border-gray-200 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
               {/* w-full + max-w-0: el solicitante toma el ancho que sobra y el comentario se corta con «…». */}
               <th className="w-full max-w-0 px-4 py-2.5">Solicitante</th>
               <th className="px-4 py-2.5">Propiedad</th>

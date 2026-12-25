@@ -145,7 +145,7 @@ function UsuariosContent() {
       {error && (
         <div role="alert" className="flex flex-wrap items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
           <span className="flex-1">No se pudo cargar la lista de usuarios: {error}</span>
-          <button type="button" onClick={fetchUsers} disabled={isLoading} className="inline-flex items-center gap-1.5 rounded-md border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-100">
+          <button type="button" onClick={fetchUsers} disabled={isLoading} className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-100 min-h-10">
             <IconRefresh size={14} />
             Reintentar
           </button>

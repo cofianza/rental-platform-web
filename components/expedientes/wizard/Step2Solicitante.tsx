@@ -416,7 +416,7 @@ export function Step2Solicitante({
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-gray-900">
+            <h2 className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-gray-900">
               <span className="inline-block h-2 w-2 rounded-full bg-primary-600" />
               Editar arrendatario
             </h2>
@@ -444,7 +444,7 @@ export function Step2Solicitante({
             onClick={handleSaveEdit}
             disabled={isSavingEdit}
             className={cn(
-              'inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors disabled:opacity-50',
+              'inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors disabled:opacity-50 min-h-10',
               isEditDirty && 'ring-2 ring-amber-400 ring-offset-2',
             )}
           >
@@ -477,7 +477,7 @@ export function Step2Solicitante({
     return (
       <div className="space-y-6">
         <div>
-          <h2 className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-gray-900">
+          <h2 className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-gray-900">
             <span className="inline-block h-2 w-2 rounded-full bg-primary-600" />
             {WIZARD_MESSAGES.STEP2_TITLE}
           </h2>
@@ -530,7 +530,7 @@ export function Step2Solicitante({
                 type="button"
                 onClick={usarContactoEscrito}
                 disabled={isActualizandoContacto}
-                className="inline-flex items-center gap-2 rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-amber-700 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg min-h-10 bg-primary-700 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-primary-800 disabled:opacity-50"
               >
                 {isActualizandoContacto && <IconLoader size={14} className="animate-spin" />}
                 Actualizar la ficha con el que escribí
@@ -539,7 +539,7 @@ export function Step2Solicitante({
                 type="button"
                 onClick={() => onUpdate({ contactoPropuesto: null })}
                 disabled={isActualizandoContacto}
-                className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-800 transition-colors hover:bg-amber-100 disabled:opacity-50"
+                className="rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm font-semibold text-amber-800 transition-colors hover:bg-amber-100 disabled:opacity-50 min-h-10"
               >
                 Mantener el registrado
               </button>
@@ -569,7 +569,7 @@ export function Step2Solicitante({
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-gray-900">
+            <h2 className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-gray-900">
               <span className="inline-block h-2 w-2 rounded-full bg-primary-600" />
               {WIZARD_MESSAGES.CREATE_NEW_SOLICITANTE}
             </h2>
@@ -602,7 +602,7 @@ export function Step2Solicitante({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-gray-900">
+        <h2 className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-gray-900">
           <span className="inline-block h-2 w-2 rounded-full bg-primary-600" />
           {WIZARD_MESSAGES.STEP2_TITLE}
         </h2>
@@ -612,7 +612,7 @@ export function Step2Solicitante({
       </div>
 
       {/* Búsqueda — barra unificada (tipo + número + buscar en un solo grupo) */}
-      <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+      <div className="rounded-xl border border-gray-200 bg-white p-6">
         <div className="flex items-start gap-3 mb-4">
           <span className="shrink-0 inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary-50">
             <IconSearch size={20} className="text-primary-600" />
@@ -664,7 +664,7 @@ export function Step2Solicitante({
             type="button"
             onClick={handleSearch}
             disabled={isSearching || !searchTipoDoc || !searchNumDoc.trim()}
-            className="rounded-lg sm:rounded-l-none px-6 py-3 bg-primary-700 text-white text-sm font-semibold hover:bg-primary-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
+            className="rounded-lg sm:rounded-l-none px-4 py-2 bg-primary-700 text-white text-sm font-semibold hover:bg-primary-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 min-h-10"
           >
             {isSearching ? <IconLoader size={18} className="animate-spin" /> : <IconSearch size={18} />}
             Buscar
@@ -684,7 +684,7 @@ export function Step2Solicitante({
           <button
             type="button"
             onClick={handleStartCreate}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-primary-700 bg-primary-50 border border-primary-200 rounded-lg hover:bg-primary-100 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-primary-700 bg-primary-50 border border-primary-200 rounded-lg hover:bg-primary-100 transition-colors min-h-10"
           >
             <IconPlus size={16} />
             Crear arrendatario

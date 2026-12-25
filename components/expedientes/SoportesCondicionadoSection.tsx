@@ -194,7 +194,7 @@ export function SoportesCondicionadoSection({
       {permitirSubir && !showUploadForm && (
         <button
           onClick={() => setShowUploadForm(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors min-h-10"
         >
           <IconPlus size={16} />
           Subir documento
@@ -202,7 +202,7 @@ export function SoportesCondicionadoSection({
       )}
 
       {permitirSubir && showUploadForm && (
-        <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-3">
+        <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
           <div>
             <label htmlFor="soporte-proposito" className="block text-sm font-medium text-gray-700 mb-1">
               Tipo de documento <span className="text-red-500">*</span>
@@ -237,7 +237,7 @@ export function SoportesCondicionadoSection({
             <button
               onClick={handleUpload}
               disabled={uploading || !file}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 transition-colors min-h-10"
             >
               {uploading ? 'Subiendo…' : 'Subir'}
             </button>
@@ -247,7 +247,7 @@ export function SoportesCondicionadoSection({
                 setFile(null)
               }}
               disabled={uploading}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors min-h-10"
             >
               Cancelar
             </button>

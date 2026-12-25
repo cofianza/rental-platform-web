@@ -10,7 +10,7 @@ import { GestionPerfilesPage } from '@/components/dashboard/secciones/GestionPer
 
 export default function PropietariosPage() {
   return (
-    <AdminSeccionPage label="Propietarios">
+    <AdminSeccionPage>
       <GestionPerfilesPage rol="propietario" />
     </AdminSeccionPage>
   )

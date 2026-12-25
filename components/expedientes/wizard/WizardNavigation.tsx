@@ -50,7 +50,7 @@ export function WizardNavigation({
           type="button"
           onClick={onCancel}
           disabled={isSubmitting}
-          className="inline-flex w-full items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 sm:w-auto"
+          className="inline-flex w-full items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 sm:w-auto min-h-10"
         >
           {WIZARD_MESSAGES.CANCEL}
         </button>
@@ -59,7 +59,7 @@ export function WizardNavigation({
           type="button"
           onClick={onPrevious}
           disabled={isSubmitting}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 sm:w-auto"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 sm:w-auto min-h-10"
         >
           <IconArrowLeft size={16} />
           {WIZARD_MESSAGES.PREVIOUS}
@@ -77,7 +77,7 @@ export function WizardNavigation({
           type="button"
           onClick={handleNextClick}
           disabled={!canProceed || isSubmitting}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary-700 px-6 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto min-h-10"
         >
           {isSubmitting ? (
             <>

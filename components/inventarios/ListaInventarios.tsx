@@ -207,7 +207,7 @@ export function ListaInventarios({
       ) : (
         <div className={cn('space-y-3', cargando && 'opacity-60')} aria-busy={cargando || undefined}>
           {error && <ErrorConReintento mensaje={error} onReintentar={() => void cargar()} />}
-          <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white">
+          <ul className="divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white">
             {pagina.filas.map((i) => (
               <FilaInventario
                 key={i.id}

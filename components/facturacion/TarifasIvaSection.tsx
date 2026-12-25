@@ -64,7 +64,7 @@ export function TarifasIvaSection() {
 
   if (loading) {
     return (
-      <div role="status" aria-live="polite" className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6 space-y-4">
+      <div role="status" aria-live="polite" className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6 space-y-4">
         <span className="sr-only">Cargando tarifas de IVA…</span>
         <Skeleton className="h-5 w-48 max-w-full" />
         <SkeletonText lineas={4} />
@@ -73,7 +73,7 @@ export function TarifasIvaSection() {
   }
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
+    <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6">
       <div className="mb-4">
         <h3 className="text-base font-semibold text-gray-900">Tarifas de IVA por concepto</h3>
         <p className="text-sm text-gray-500 mt-1">
@@ -102,7 +102,7 @@ export function TarifasIvaSection() {
                 value={t.tasa}
                 disabled={!isAdmin || saving || t.derivada}
                 onChange={(e) => handleChange(t.concepto, e.target.value)}
-                className="w-24 rounded-md border border-gray-300 px-2 py-1 text-sm text-right focus:border-primary-500 focus:ring-1 focus:ring-primary-500 disabled:bg-gray-50 disabled:text-gray-500"
+                className="w-24 rounded-lg border border-gray-300 px-2 py-1 text-sm text-right focus:border-primary-500 focus:ring-1 focus:ring-primary-500 disabled:bg-gray-50 disabled:text-gray-500"
               />
               <span className="text-sm text-gray-500 w-4">%</span>
               {t.derivada ? (
@@ -122,7 +122,7 @@ export function TarifasIvaSection() {
           <button
             onClick={handleSave}
             disabled={!edited || saving}
-            className="inline-flex w-full sm:w-auto justify-center items-center gap-2 px-4 py-2 bg-primary-700 text-white text-sm rounded-lg hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex w-full sm:w-auto justify-center items-center gap-2 px-4 py-2 bg-primary-700 text-white text-sm rounded-lg hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed font-semibold min-h-10"
           >
             {saving ? (
               <IconLoader size={16} className="animate-spin" />

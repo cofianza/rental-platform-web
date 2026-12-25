@@ -512,7 +512,7 @@ function EnlaceVersion({ id, children }: { id: string; children: React.ReactNode
 function CorreccionEnCaptura({ vista }: { vista: VistaInventario }) {
   if (!vista.reemplaza_a) return null
   return (
-    <section aria-labelledby="titulo-version" className="rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800">
+    <section aria-labelledby="titulo-version" className="rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800">
       <h2 id="titulo-version" className="flex items-center gap-2 font-semibold text-gray-900">
         <IconHistory className="h-4 w-4 shrink-0 text-gray-500" aria-hidden />
         Versión {vista.version}: corrige la versión {vista.reemplaza_a.version}
@@ -590,7 +590,7 @@ function InventarioCerrado({
   // La salida cerrada cuyo PDF espera: el mismo nombre que en la lista y en el inmueble.
   const espera = vista.tipo === 'salida' && vista.estado === 'cerrado' && vista.documento && !vista.documento.listo ? vista.documento.espera : null
   return (
-    <section aria-labelledby="titulo-cerrado" className="space-y-1 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800">
+    <section aria-labelledby="titulo-cerrado" className="space-y-1 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800">
       <h2 id="titulo-cerrado" className="flex items-center gap-2 font-semibold text-gray-900">
         <IconLock className="h-4 w-4 shrink-0 text-gray-500" aria-hidden />
         {espera === 'firmas'

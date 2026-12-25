@@ -115,7 +115,7 @@ export function FormularioConexionNuby({ esAdmin, instanciaActual, enviando, onC
   }
 
   return (
-    <section aria-labelledby={`${id}-titulo`} className="rounded-xl border border-gray-200 bg-white shadow-sm">
+    <section aria-labelledby={`${id}-titulo`} className="rounded-xl border border-gray-200 bg-white">
       <div className="border-b border-gray-100 p-4 sm:p-6">
         <h2 id={`${id}-titulo`} className="text-base font-semibold text-gray-900">
           {cambiando ? 'Cambiar credenciales' : esAdmin ? 'Conectar el nuby de esta inmobiliaria' : 'Conecte su nuby'}

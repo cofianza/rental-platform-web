@@ -138,7 +138,7 @@ export default function VerificarIdentidadPage() {
             <button
               type="button"
               onClick={cargar}
-              className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-primary-800"
+              className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-800"
             >
               <IconRefresh size={16} /> Reintentar
             </button>
@@ -235,7 +235,7 @@ export default function VerificarIdentidadPage() {
             type="button"
             onClick={confirmarOpcion}
             disabled={!opcion || enviando}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary-700 px-6 py-3 text-base font-bold text-white transition-colors hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary-700 px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {enviando ? <IconLoader size={20} className="animate-spin" /> : <IconArrowRight size={18} />}
             Continuar
@@ -271,7 +271,7 @@ export default function VerificarIdentidadPage() {
             type="button"
             onClick={verificar}
             disabled={!documento || !selfie || enviando}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary-700 px-6 py-3 text-base font-bold text-white transition-colors hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary-700 px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {enviando && <IconLoader size={20} className="animate-spin" />}
             {enviando ? 'Verificando…' : aviso ? 'Verificar con la nueva selfie' : 'Verificar mi identidad'}

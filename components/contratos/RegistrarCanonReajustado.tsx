@@ -107,7 +107,7 @@ export function RegistrarCanonReajustado({
       <button
         type="button"
         onClick={() => setAbierto(true)}
-        className="mt-3 px-3 py-1.5 text-xs font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800"
+        className="mt-3 px-3 py-1.5 text-xs font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 min-h-10 sm:min-h-8"
       >
         {!hecho ? 'Registrar canon reajustado' : puedeBajarlo ? 'Corregir canon reajustado' : 'Registrar un canon más alto'}
       </button>

@@ -180,7 +180,7 @@ export default function ConfiguracionPage() {
       />
 
       {/* Lista de secciones */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 divide-y divide-gray-200">
+      <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-200">
         {seccionesVisibles.map((seccion) => {
           const Icon = seccion.icon
           return (

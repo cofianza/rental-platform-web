@@ -359,7 +359,7 @@ export function EditarParametro({ p, valores, params, historial, onClose, onGuar
                 type="button"
                 onClick={onClose}
                 disabled={guardando}
-                className="min-h-11 rounded-lg border border-gray-300 px-4 py-2 font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                className="min-h-10 rounded-lg border border-gray-300 px-4 py-2 font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 text-sm"
               >
                 Cancelar
               </button>

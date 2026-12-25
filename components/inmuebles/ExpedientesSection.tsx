@@ -48,7 +48,7 @@ export function ExpedientesSection({
           <button
             type="button"
             onClick={onRetry}
-            className="mt-4 rounded-md border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-100"
+            className="mt-4 rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100 min-h-10"
           >
             Reintentar
           </button>
@@ -67,7 +67,7 @@ export function ExpedientesSection({
         {canCreate && (
           <Link
             href={`/expedientes/nuevo?inmueble_id=${inmuebleId}`}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors min-h-10"
           >
             <IconPlus size={16} />
             Crear estudio

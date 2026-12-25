@@ -75,7 +75,7 @@ export function PlantillaPreviewModal({
       <div className="px-4 py-3 sm:px-6 border-t border-gray-200 shrink-0">
         <button
           onClick={onClose}
-          className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+          className="px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 min-h-10"
         >
           Cerrar
         </button>

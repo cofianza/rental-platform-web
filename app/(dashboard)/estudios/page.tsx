@@ -71,14 +71,14 @@ function EstudiosAdminView() {
 
   if (error) {
     return (
-      <div className="bg-white rounded-lg border border-gray-200 p-8 text-center">
+      <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
         <IconAlertTriangle size={48} className="mx-auto text-red-400 mb-4" />
         <h3 className="text-lg font-medium text-gray-900 mb-2">No se pudieron cargar las evaluaciones</h3>
         <p className="text-sm text-gray-500 mb-4">{error}</p>
         <button
           type="button"
           onClick={() => fetchEstudios()}
-          className="inline-flex min-h-10 items-center gap-2 px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors"
+          className="inline-flex min-h-10 items-center gap-2 px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors font-semibold text-sm"
         >
           <IconRefresh size={18} />
           {ESTUDIO_UI_MESSAGES.ERROR_RETRY}
@@ -103,7 +103,7 @@ function EstudiosAdminView() {
         onBandejaChange={setActiveBandeja}
       />
 
-      <div className="bg-white rounded-lg border border-gray-200 p-4">
+      <div className="bg-white rounded-xl border border-gray-200 p-4">
         <EstudiosFilters
           filters={filters}
           isLoading={isLoading}
@@ -116,7 +116,7 @@ function EstudiosAdminView() {
       {/* Al buscar, ordenar o paginar se siguen viendo las filas de antes mientras llegan las nuevas. Al
           cambiar de bandeja no: serían de otro estado (reporte de Gerencia, punto 12). */}
       <div
-        className={`relative bg-white rounded-lg border border-gray-200 p-4${isLoading && estudios.length > 0 && filasDeLaPestana ? ' opacity-60 pointer-events-none' : ''}`}
+        className={`relative bg-white rounded-xl border border-gray-200 p-4${isLoading && estudios.length > 0 && filasDeLaPestana ? ' opacity-60 pointer-events-none' : ''}`}
         aria-busy={isLoading}
       >
         {isLoading && estudios.length > 0 && filasDeLaPestana && (
@@ -169,7 +169,7 @@ function EstudiosPageSkeleton() {
         {[1, 2, 3, 4, 5].map((i) => (
           <div
             key={i}
-            className={`flex items-center justify-between rounded-lg border border-gray-200 bg-white px-4 py-3 @3xl:block @3xl:p-4${i === 1 ? ' col-span-2 @3xl:col-span-1' : ''}`}
+            className={`flex items-center justify-between rounded-xl border border-gray-200 bg-white px-4 py-3 @3xl:block @3xl:p-4${i === 1 ? ' col-span-2 @3xl:col-span-1' : ''}`}
           >
             <div className="h-3 w-24 bg-gray-200 rounded animate-pulse @3xl:mb-2" />
             <div className="h-7 w-12 bg-gray-200 rounded animate-pulse @3xl:h-8 @3xl:w-16" />
@@ -183,7 +183,7 @@ function EstudiosPageSkeleton() {
         ))}
       </div>
 
-      <div className="bg-white rounded-lg border border-gray-200 p-4">
+      <div className="bg-white rounded-xl border border-gray-200 p-4">
         <div className="flex flex-col gap-3 @6xl:flex-row @6xl:gap-4">
           <div className="flex-1 h-10 bg-gray-200 rounded animate-pulse" />
           <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-[minmax(0,6fr)_minmax(0,6fr)_minmax(0,5fr)_minmax(0,5fr)] @6xl:flex @6xl:gap-4">
@@ -195,7 +195,7 @@ function EstudiosPageSkeleton() {
         </div>
       </div>
 
-      <div className="bg-white rounded-lg border border-gray-200 p-4">
+      <div className="bg-white rounded-xl border border-gray-200 p-4">
         <EstudiosSkeleton count={10} />
       </div>
     </div>

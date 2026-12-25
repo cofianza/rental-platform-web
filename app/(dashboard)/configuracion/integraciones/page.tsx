@@ -33,7 +33,7 @@ export default function IntegracionesPage() {
   const noEsTitular = !!user?.rol_miembro && user.rol_miembro !== 'owner'
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="max-w-3xl">
       <PageHeader
         title="Integraciones"
         subtitle="Conecte nuby para traer a Cofianza los inmuebles que tiene disponibles para arrendar."

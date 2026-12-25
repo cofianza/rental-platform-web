@@ -284,7 +284,7 @@ export function PropertyGrid({ inicial }: { inicial?: VitrinaInicial } = {}) {
           <p className="text-sm text-gray-500 mb-4">Tuvimos un problema al buscar. Inténtelo de nuevo en un momento.</p>
           <button
             onClick={fetchProperties}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800"
           >
             <IconRefresh size={16} />
             Reintentar

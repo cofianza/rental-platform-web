@@ -25,6 +25,7 @@ import {
 } from '@/components/icons'
 import { abrirEnPestana } from '@/lib/utils'
 import { textoPagadorManual } from '@/lib/pagadorManual'
+import { formatDateTime } from '@/lib/constants'
 
 // ============================================
 // Types
@@ -109,13 +110,6 @@ function formatCOP(amount: number): string {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(amount)
-}
-
-function formatDateTime(dateString: string): string {
-  return new Date(dateString).toLocaleString('es-CO', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  })
 }
 
 // ============================================
@@ -233,11 +227,11 @@ export function PagoDetalleModal({ isOpen, onClose, pagoId }: PagoDetalleModalPr
 
           {/* Monto y método */}
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="rounded-lg border border-gray-200 bg-white p-4">
+            <div className="rounded-xl border border-gray-200 bg-white p-4">
               <dt className="mb-1 text-sm text-gray-600">Monto</dt>
               <dd className="text-xl font-bold tabular-nums text-gray-900">{montoDelPago(pago)}</dd>
             </div>
-            <div className="rounded-lg border border-gray-200 bg-white p-4">
+            <div className="rounded-xl border border-gray-200 bg-white p-4">
               <dt className="mb-1 text-sm text-gray-600">Método</dt>
               <dd className="text-lg font-medium text-gray-900">{METODOS_LABELS[pago.metodo] || pago.metodo}</dd>
             </div>

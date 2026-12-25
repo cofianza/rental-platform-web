@@ -12,6 +12,7 @@ import { PageHeader } from '@/components/ui'
 import { IconArrowLeft, IconDownload } from '@/components/icons'
 import { formatCurrency, formatDate } from '@/lib/constants'
 import { reporteService, type CuposVencidosData } from '@/services/reporteService'
+import { titulosApilables } from '@/lib/tablaApilable'
 
 /** 'YYYY-MM' del mes en curso en hora Colombia. */
 function mesActual(): string {
@@ -106,7 +107,7 @@ export default function CuposVencidosReportePage() {
               type="button"
               onClick={() => data && descargarCsv(data)}
               disabled={!hayFilas || loading}
-              className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-3 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 min-h-10"
             >
               <IconDownload size={16} />
               Descargar CSV
@@ -130,14 +131,14 @@ export default function CuposVencidosReportePage() {
           <button
             type="button"
             onClick={reintentar}
-            className="rounded-md border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-100"
+            className="rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100 min-h-10"
           >
             Reintentar
           </button>
         </div>
       )}
 
-      <div className="bg-white rounded-lg border border-gray-200 p-4 flex flex-wrap gap-3 items-end">
+      <div className="bg-white rounded-xl border border-gray-200 p-4 flex flex-wrap gap-3 items-end">
         <div className="flex flex-col gap-1">
           <label htmlFor="cupos-vencidos-mes" className="text-xs font-medium text-gray-600">Mes</label>
           <input
@@ -151,13 +152,13 @@ export default function CuposVencidosReportePage() {
         <button
           onClick={aplicar}
           disabled={loading || !mes}
-          className="px-4 py-2 bg-primary-700 text-white text-sm font-medium rounded-lg hover:bg-primary-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-4 py-2 bg-primary-700 text-white text-sm font-semibold rounded-lg hover:bg-primary-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-10"
         >
           Aplicar
         </button>
       </div>
 
-      <div className={`bg-white rounded-lg border border-gray-200 overflow-x-auto transition-opacity ${recargando ? 'opacity-60' : ''}`} aria-busy={recargando}>
+      <div className={`bg-white rounded-xl border border-gray-200 overflow-x-auto transition-opacity ${recargando ? 'opacity-60' : ''}`} aria-busy={recargando}>
         {loading && !data ? (
           <div className="animate-pulse p-4 space-y-2">
             {Array.from({ length: 4 }).map((_, i) => (
@@ -165,14 +166,14 @@ export default function CuposVencidosReportePage() {
             ))}
           </div>
         ) : hayFilas ? (
-          <table className="w-full text-sm">
+          <table className="tabla-apilable w-full text-sm" style={titulosApilables(['Inmobiliaria', 'Compra', 'Cupos vencidos', 'Valor unitario', 'Valor total'])}>
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200">
-                <th className="text-left px-4 py-3 font-medium text-gray-700">Inmobiliaria</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-700">Compra</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-700">Cupos vencidos</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-700">Valor unitario</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-700">Valor total</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Inmobiliaria</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Compra</th>
+                <th className="text-right px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Cupos vencidos</th>
+                <th className="text-right px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Valor unitario</th>
+                <th className="text-right px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Valor total</th>
               </tr>
             </thead>
             <tbody>

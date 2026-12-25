@@ -606,7 +606,7 @@ function ExpedienteDetalleContenido({ alRecargar }: { alRecargar?: () => void })
         </p>
         <Link
           href={rutaListado}
-          className="inline-block px-4 py-2 bg-primary-700 text-white rounded-lg text-sm font-medium hover:bg-primary-800 transition-colors"
+          className="inline-flex items-center justify-center px-4 py-2 bg-primary-700 text-white rounded-lg text-sm font-semibold hover:bg-primary-800 transition-colors min-h-10"
         >
           {user?.rol === 'solicitante' ? 'Ver mis estudios' : 'Volver al listado'}
         </Link>
@@ -625,7 +625,7 @@ function ExpedienteDetalleContenido({ alRecargar }: { alRecargar?: () => void })
         <p className="text-gray-500 mb-6">{error}</p>
         <button
           onClick={fetchExpediente}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-primary-700 text-white rounded-lg text-sm font-medium hover:bg-primary-800 transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-primary-700 text-white rounded-lg text-sm font-semibold hover:bg-primary-800 transition-colors min-h-10"
         >
           <IconRefresh size={18} />
           Reintentar
@@ -835,7 +835,7 @@ function ExpedienteDetalleContenido({ alRecargar }: { alRecargar?: () => void })
               {usuarioReal?.rol === 'administrador' && !verComo && (expediente.inmobiliaria_id || expediente.inmueble) && (
                 <Link
                   href={`/expedientes/${id}?verComo=${expediente.inmobiliaria_id ? 'inmobiliaria' : 'propietario'}`}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                  className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                 >
                   <IconEye size={16} />
                   {expediente.inmobiliaria_id ? 'Ver como la inmobiliaria' : 'Ver como el propietario'}
@@ -1149,14 +1149,14 @@ function ExpedienteDetalleContenido({ alRecargar }: { alRecargar?: () => void })
         role="tabpanel"
         id={`panel-${activeTab}`}
         aria-labelledby={`tab-${activeTab}`}
-        className={`${activeTab === 'resumen' ? '' : 'bg-white rounded-xl shadow-sm border border-gray-200'}${isLoading ? ' pointer-events-none' : ''}`}
+        className={`${activeTab === 'resumen' ? '' : 'bg-white rounded-xl border border-gray-200'}${isLoading ? ' pointer-events-none' : ''}`}
       >
         {/* Tab: Resumen. Siempre montado (oculto en las otras pestañas): al
             volver no se desmontan y re-piden sus tarjetas. Se mantienen al día
             con el contador de cargas (fetchExpediente), no remontándose. Oculto
             también: sus botones tienen que estar al día al volver (solo «Pasos
             anteriores» plegados espera a abrirse, ResumenPorEtapa). */}
-        <div className={user?.rol === 'solicitante' ? 'p-4 sm:p-6 space-y-6 bg-white rounded-xl shadow-sm border border-gray-200' : 'space-y-4'} hidden={activeTab !== 'resumen'}>
+        <div className={user?.rol === 'solicitante' ? 'p-4 sm:p-6 space-y-6 bg-white rounded-xl border border-gray-200' : 'space-y-4'} hidden={activeTab !== 'resumen'}>
             {/* Banner del cierre del expediente — distinto si fue cancelado
                 vs cierre natural vs rechazado. Aplica a todos los roles. */}
             {expediente.estado === 'rechazado' ||
@@ -1862,7 +1862,7 @@ function ExpedienteDetalleSkeleton() {
       </div>
 
       {/* Progress bar skeleton */}
-      <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
+      <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6">
         <div className="flex justify-between">
           {[1, 2, 3].map((i) => (
             <div key={i} className="flex flex-col items-center gap-2">
@@ -1881,7 +1881,7 @@ function ExpedienteDetalleSkeleton() {
       </div>
 
       {/* Content skeleton */}
-      <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
+      <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {[1, 2].map((i) => (
             <div key={i} className="border border-gray-200 rounded-lg p-4 sm:p-5">

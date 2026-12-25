@@ -186,7 +186,7 @@ export function AccionHabilitarEstudioCard({
             setLoading(true)
             void fetchCitas()
           }}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100"
         >
           <IconRefresh size={16} /> Reintentar
         </button>
@@ -214,7 +214,7 @@ export function AccionHabilitarEstudioCard({
             type="button"
             onClick={() => setShowOmitir(true)}
             disabled={submitting}
-            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 self-start rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-50 sm:self-auto"
+            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 self-start rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-50 sm:self-auto"
           >
             <IconCalendar size={16} aria-hidden="true" />
             Marcar la visita como hecha
@@ -306,7 +306,7 @@ export function AccionHabilitarEstudioCard({
               <button
                 onClick={() => setShowRechazar(true)}
                 disabled={submitting}
-                className="inline-flex min-h-10 items-center gap-2 px-4 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                className="inline-flex min-h-10 items-center gap-2 px-4 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
               >
                 No habilitar
               </button>

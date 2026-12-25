@@ -660,7 +660,7 @@ function CargaMigracion() {
             <Tabla head={['Fila', 'Resultado', 'Inmueble', 'Arrendatario', 'Canon', 'Reportable', 'Tarifa', 'Motivos y advertencias']} zebra>
               {filas.map((f) => (
                 <tr key={f.n_fila}>
-                  <Td className="font-semibold">{f.n_fila}</Td>
+                  <Td conRotulo className="font-semibold">{f.n_fila}</Td>
                   <Td className="whitespace-nowrap">
                     <div className="flex flex-col items-start gap-1">
                       <Chip tone={RESULTADO[f.resultado].tone}>{RESULTADO[f.resultado].label}</Chip>

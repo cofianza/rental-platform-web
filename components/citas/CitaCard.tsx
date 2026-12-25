@@ -142,14 +142,14 @@ export function CitaCard({ cita, onAction, pagoEstudioEstado }: CitaCardProps) {
   return (
     // El widget "Tus proximas acciones" enlaza a /citas#cita-<id>: sin el ancla
     // el usuario caia arriba del tablero a buscar la cita a ojo.
-    <div id={`cita-${cita.id}`} className="scroll-mt-24 bg-white rounded-lg border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow">
+    <div id={`cita-${cita.id}`} className="scroll-mt-24 bg-white rounded-xl border border-gray-200 p-4 hover:shadow-md transition-shadow">
       {/* Header: número de expediente + estado */}
       <div className="flex items-start justify-between gap-2 mb-3">
         <div className="min-w-0">
           {expediente ? (
             <Link
               href={`/expedientes/${expediente.id}`}
-              className="text-xs font-mono text-primary-700 hover:underline"
+              className="text-xs tabular-nums text-primary-700 hover:underline"
             >
               Estudio {formatNumeroEstudio(expediente.numero)}
             </Link>
@@ -245,7 +245,7 @@ export function CitaCard({ cita, onAction, pagoEstudioEstado }: CitaCardProps) {
                 setConfirmMode('aceptar')
                 setAction('confirmar')
               }}
-              className="inline-flex min-h-10 flex-1 items-center justify-center px-3 py-1.5 text-xs font-medium text-white bg-primary-700 rounded hover:bg-primary-800"
+              className="inline-flex min-h-10 flex-1 items-center justify-center px-3 py-1.5 text-xs font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800"
             >
               Confirmar
             </button>
@@ -254,13 +254,13 @@ export function CitaCard({ cita, onAction, pagoEstudioEstado }: CitaCardProps) {
                 setConfirmMode('reprogramar')
                 setAction('confirmar')
               }}
-              className="inline-flex min-h-10 items-center justify-center px-3 py-1.5 text-xs font-medium text-amber-700 border border-amber-300 rounded hover:bg-amber-50"
+              className="inline-flex min-h-10 items-center justify-center px-3 py-1.5 text-xs font-semibold text-amber-700 border border-amber-300 rounded-lg hover:bg-amber-50"
             >
               Proponer otro horario
             </button>
             <button
               onClick={() => setAction('cancelar')}
-              className="inline-flex min-h-10 items-center justify-center px-3 py-1.5 text-xs font-medium text-red-600 border border-red-300 rounded hover:bg-red-50"
+              className="inline-flex min-h-10 items-center justify-center px-3 py-1.5 text-xs font-semibold text-red-600 border border-red-300 rounded-lg hover:bg-red-50"
             >
               Cancelar
             </button>
@@ -271,19 +271,19 @@ export function CitaCard({ cita, onAction, pagoEstudioEstado }: CitaCardProps) {
           <>
             <button
               onClick={() => setAction('realizar')}
-              className="inline-flex min-h-10 flex-1 items-center justify-center px-3 py-1.5 text-xs font-medium text-white bg-primary-700 rounded hover:bg-primary-800"
+              className="inline-flex min-h-10 flex-1 items-center justify-center px-3 py-1.5 text-xs font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800"
             >
               Marcar realizada
             </button>
             <button
               onClick={() => setAction('no_asistio')}
-              className="inline-flex min-h-10 items-center justify-center px-3 py-1.5 text-xs font-medium text-gray-700 border border-gray-300 rounded hover:bg-gray-50"
+              className="inline-flex min-h-10 items-center justify-center px-3 py-1.5 text-xs font-semibold text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50"
             >
               No asistió
             </button>
             <button
               onClick={() => setAction('cancelar')}
-              className="inline-flex min-h-10 items-center justify-center px-3 py-1.5 text-xs font-medium text-red-600 border border-red-300 rounded hover:bg-red-50"
+              className="inline-flex min-h-10 items-center justify-center px-3 py-1.5 text-xs font-semibold text-red-600 border border-red-300 rounded-lg hover:bg-red-50"
             >
               Cancelar
             </button>
@@ -315,7 +315,7 @@ export function CitaCard({ cita, onAction, pagoEstudioEstado }: CitaCardProps) {
             ) : expediente && puedeEditar ? (
               <button
                 onClick={() => setAction('habilitar_estudio')}
-                className="flex min-h-10 flex-1 items-center justify-center gap-1 rounded bg-green-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-green-700"
+                className="flex min-h-10 flex-1 items-center justify-center gap-1 rounded-lg bg-primary-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-800"
               >
                 <IconShieldCheck size={12} />
                 Habilitar evaluación

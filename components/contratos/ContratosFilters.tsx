@@ -44,7 +44,7 @@ export function ContratosFilters({
           value={filters.search || ''}
           onChange={(e) => onFilterChange({ search: e.target.value || undefined })}
           placeholder="Nombre, cédula, dirección o contrato…"
-          aria-label="Buscar contratos por nombre, cédula, dirección o contrato (N° o código)"
+          aria-label="Buscar contratos por nombre, cédula, dirección o contrato (N.º o código)"
           className="w-full pl-9 pr-10 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
         />
         {filters.search && (

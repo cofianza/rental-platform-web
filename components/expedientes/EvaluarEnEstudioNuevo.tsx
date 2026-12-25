@@ -63,9 +63,8 @@ export function EvaluarEnEstudioNuevo({ expedienteId, conBorrador, inmuebleDesti
   return (
     <>
       <Button
-        variante={principal ? 'accent' : 'primary'}
         tamano={principal ? 'md' : 'sm'}
-        className={principal ? 'min-h-11' : 'min-h-10'}
+        className={principal ? 'min-h-11' : 'sm:min-h-10'}
         onClick={() => setAbierto(true)}
       >
         Crear estudio nuevo <IconArrowRight size={14} />

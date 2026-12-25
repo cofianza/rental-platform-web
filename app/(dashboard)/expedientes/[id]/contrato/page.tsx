@@ -596,7 +596,7 @@ function Asistente({
     <>
       <PageHeader
         className="mb-0"
-        title={`Contrato N° ${contrato.numero} · Borrador`}
+        title={`Contrato N.º ${contrato.numero} · Borrador`}
         subtitle={resumen ? `Estudio ${formatNumeroEstudio(resumen.expedienteNumero)}` : undefined}
         actions={
           editable && (
@@ -658,7 +658,7 @@ function Asistente({
 
       <fieldset
         disabled={!editable}
-        className="min-w-0 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-7"
+        className="min-w-0 rounded-xl border border-gray-200 bg-white p-4 sm:p-7"
       >
         {paso === 1 && (
           <Paso1Confirmacion

@@ -42,7 +42,7 @@ function TableRowSkeleton() {
 
 function CardSkeleton() {
   return (
-    <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-3">
+    <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
       <div className="flex items-center justify-between">
         <Skeleton className="h-5 w-32" />
         <Skeleton className="h-6 w-24 rounded-full" />
@@ -70,12 +70,12 @@ export function EstudiosTableSkeleton({ rows = 5 }: { rows?: number }) {
       <table className="w-full">
         <thead>
           <tr className="bg-gray-50 border-b border-gray-200">
-            <th className="py-3 pl-4 pr-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Solicitante</th>
-            <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Proveedor · Fecha</th>
-            <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Estado</th>
-            <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Resultado</th>
-            <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider w-36">Puntaje de la central</th>
-            <th className="py-3 pl-3 pr-4">
+            <th className="py-3 pl-4 pr-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Solicitante</th>
+            <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Proveedor · Fecha</th>
+            <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Estado</th>
+            <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Resultado</th>
+            <th className="px-3 py-3 text-left w-36 text-xs font-semibold uppercase tracking-wide text-gray-600">Puntaje de la central</th>
+            <th className="py-3 pl-3 pr-4 text-xs font-semibold uppercase tracking-wide text-gray-600">
               <span className="sr-only">Acciones</span>
             </th>
           </tr>

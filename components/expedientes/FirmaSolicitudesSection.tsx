@@ -152,7 +152,7 @@ export function FirmaSolicitudesSection({
           <button
             type="button"
             onClick={() => setEnviarOpen(true)}
-            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 bg-primary-700 text-white hover:bg-primary-800"
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 bg-primary-700 text-white hover:bg-primary-800"
           >
             <IconMail size={16} />
             Enviar a firma
@@ -221,7 +221,7 @@ export function FirmaSolicitudesSection({
                         }}
                         disabled={reenviandoId === s.id || s.envios_realizados >= s.max_envios}
                         type="button"
-                        className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
+                        className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
                       >
                         {reenviandoId === s.id ? <IconLoader size={16} className="animate-spin" /> : <IconMail size={16} />}
                         Reenviar enlace

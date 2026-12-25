@@ -9,6 +9,8 @@
 
 'use client'
 
+import { KPICard } from '@/components/ui/KPICard'
+import { ChipFiltro } from '@/components/ui/ChipFiltro'
 import { Modal } from '@/components/ui/Modal'
 import { usePuedeEditar } from '@/hooks/usePuedeEditar'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -56,7 +58,7 @@ import {
   textoReporte,
 } from '@/lib/reporteMora'
 import { abrirEnPestana } from '@/lib/utils'
-import { formatCurrency, formatMontoCompacto, fechaCompleta } from '@/lib/constants'
+import { formatCurrency, formatMontoCompacto, fechaCompleta, formatDate, formatDateTime } from '@/lib/constants'
 import { MotivoDialog } from '@/components/ui/MotivoDialog'
 import { SearchInput } from '@/components/ui/SearchInput'
 import { useAuthStore } from '@/stores/auth.store'
@@ -634,7 +636,7 @@ function ReportarMora() {
           <button
             type="submit"
             disabled={reportando || cargandoDatos || !contratoId || !monto}
-            className="inline-flex w-full sm:w-auto justify-center items-center gap-2 px-5 py-2.5 text-sm font-bold text-ink-900 bg-coral-500 hover:bg-coral-400 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg shadow-sm transition-colors"
+            className="inline-flex w-full sm:w-auto justify-center items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg shadow-sm transition-colors min-h-10"
           >
             {reportando ? <IconLoader size={16} className="animate-spin" /> : <IconAlertTriangle size={16} />}
             {reportando ? 'Reportando…' : esInterno ? 'Registrar mora' : 'Reportar a Cofianza'}
@@ -673,24 +675,14 @@ function ReportarMora() {
             {!loading && totalMoras > moras.length && ` Mostrando ${moras.length} de ${totalMoras}.`}
           </p>
         </div>
-        <div className="-mx-1 flex max-w-full gap-2 overflow-x-auto px-1 pb-1 sm:pb-0">
+        <div role="group" aria-label="Filtrar moras" className="-mx-1 flex max-w-full gap-2 overflow-x-auto p-1">
         {FILTROS.filter((f) => !f.soloInterno || esInterno).map((f) => (
-          <button
-            key={f.key}
-            type="button"
-            aria-pressed={filtro === f.key}
-            onClick={() => setFiltro(f.key)}
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] px-3.5 py-2 sm:py-1 text-xs font-bold transition-colors ${
-              filtro === f.key
-                ? 'border-primary-600 bg-primary-50 text-primary-700'
-                : 'border-gray-200 bg-white text-gray-600 hover:border-primary-600'
-            }`}
-          >
+          <ChipFiltro key={f.key} activo={filtro === f.key} onClick={() => setFiltro(f.key)}>
             {f.key in FASE_CONFIG && (
               <span className={`h-1.5 w-1.5 rounded-full ${FASE_CONFIG[f.key as MoraEstado].bdot}`} />
             )}
             {f.label}
-          </button>
+          </ChipFiltro>
         ))}
         </div>
       </div>
@@ -709,7 +701,7 @@ function ReportarMora() {
           <button
             type="button"
             onClick={cargarDatos}
-            className="mt-4 rounded-md border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-100"
+            className="mt-4 rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100 min-h-10"
           >
             Reintentar
           </button>
@@ -828,13 +820,13 @@ function ReportarMora() {
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {/* Sin datos, «—» y no 0: un 0 afirma que no hay moras. */}
-        <KpiCard label="Moras reportadas" value={stats?.reportadas_mes ?? '—'} sub="Este mes" />
-        <KpiCard label="Resueltas" value={stats?.resueltas ?? '—'} color="primary" sub="Pagadas" />
-        <KpiCard label="En gestión" value={stats?.en_gestion ?? '—'} color="coral" sub="Activas" />
-        <KpiCard
+        <KPICard label="Moras reportadas" value={stats?.reportadas_mes ?? '—'} sub="Este mes" />
+        <KPICard label="Resueltas" value={stats?.resueltas ?? '—'} tone="green" sub="Pagadas" />
+        <KPICard label="En gestión" value={stats?.en_gestion ?? '—'} tone="orange" sub="Activas" />
+        <KPICard
           label="Monto en mora"
           value={stats ? formatMontoCompacto(stats.monto_total) : '—'}
-          color="red"
+          tone="red"
           sub="Total adeudado"
         />
       </div>
@@ -864,38 +856,6 @@ function ReportarMora() {
 }
 
 // ============================================================
-// KPI card
-// ============================================================
-
-function KpiCard({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string
-  value: number | string
-  sub?: string
-  color?: 'primary' | 'coral' | 'red'
-}) {
-  const colorClass =
-    color === 'primary'
-      ? 'text-primary-600'
-      : color === 'coral'
-        ? 'text-coral-700'
-        : color === 'red'
-          ? 'text-red-500'
-          : 'text-gray-900'
-  return (
-    <div className="rounded-xl border border-gray-200 bg-white px-4 py-3.5 sm:px-5 sm:py-4">
-      <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-gray-500">{label}</p>
-      <p className={`text-2xl font-black leading-none sm:text-3xl tracking-tight ${colorClass}`}>{value}</p>
-      {sub && <p className="mt-1 text-xs text-gray-500">{sub}</p>}
-    </div>
-  )
-}
-
-// ============================================================
 // Celdas de la lista (las mismas en la tabla y en la tarjeta)
 // ============================================================
 
@@ -910,7 +870,7 @@ function TicketMora({ mora, onAbrir }: { mora: IMoraTicket; onAbrir: (id: string
         e.stopPropagation()
         onAbrir(mora.id)
       }}
-      className="whitespace-nowrap rounded font-mono text-xs font-bold text-gray-900 hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500"
+      className="whitespace-nowrap rounded text-xs tabular-nums font-bold text-gray-900 hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500"
     >
       {mora.ticket_numero}
     </button>
@@ -1274,20 +1234,11 @@ function MoraDetalleModal({
                   label="Vencimiento canon"
                   // Fecha sin hora (medianoche UTC): sin timeZone, en Colombia
                   // se veía un día antes que en el WhatsApp.
-                  value={new Date(mora.fecha_vencimiento_canon).toLocaleDateString('es-CO', {
-                    day: '2-digit',
-                    month: 'short',
-                    year: 'numeric',
-                    timeZone: 'UTC',
-                  })}
+                  value={formatDate(mora.fecha_vencimiento_canon.slice(0, 10))}
                 />
                 <Field
                   label="Reportada el"
-                  value={new Date(mora.reportado_at).toLocaleDateString('es-CO', {
-                    day: '2-digit',
-                    month: 'short',
-                    year: 'numeric',
-                  })}
+                  value={formatDate(mora.reportado_at)}
                 />
                 <Field label="Teléfono inquilino" value={mora.inquilino_telefono ?? '—'} />
                 {/* Reporte de la Oficina Virtual (punto 2) y Adenda 6.1 §4: estado del reporte y plazo de pago. */}
@@ -1396,7 +1347,7 @@ function MoraDetalleModal({
                         type="button"
                         onClick={handleCargarDocumento}
                         disabled={acting || !archivoDetalle}
-                        className="inline-flex min-h-10 justify-center items-center gap-1.5 rounded-lg bg-primary-700 px-3 py-2 text-xs font-bold text-white hover:bg-primary-800 disabled:opacity-50"
+                        className="inline-flex min-h-10 justify-center items-center gap-1.5 rounded-lg bg-primary-700 px-3 py-2 text-xs font-semibold text-white hover:bg-primary-800 disabled:opacity-50"
                       >
                         {acting ? <IconLoader size={14} className="animate-spin" /> : <IconUpload size={14} />}
                         Cargar el contrato autenticado
@@ -1418,7 +1369,7 @@ function MoraDetalleModal({
                           type="button"
                           onClick={handleVerDocumento}
                           disabled={abriendoDocumento}
-                          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-bold text-gray-800 hover:bg-gray-100 disabled:opacity-50"
+                          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-800 hover:bg-gray-100 disabled:opacity-50"
                         >
                           <IconEye size={14} /> Ver documento
                         </button>
@@ -1426,7 +1377,7 @@ function MoraDetalleModal({
                           type="button"
                           onClick={() => setVerificarAbierto(true)}
                           disabled={acting || mora.reporte_notaria.fecha_en_rango === false}
-                          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-primary-300 bg-primary-50 px-3 py-2 text-xs font-bold text-primary-700 hover:bg-primary-100 disabled:opacity-50"
+                          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-primary-300 bg-primary-50 px-3 py-2 text-xs font-semibold text-primary-700 hover:bg-primary-100 disabled:opacity-50"
                         >
                           <IconCheck size={14} /> Dar por verificado
                         </button>
@@ -1434,7 +1385,7 @@ function MoraDetalleModal({
                           type="button"
                           onClick={() => setRechazo('no_corresponde')}
                           disabled={acting}
-                          className="min-h-10 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                          className="min-h-10 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
                         >
                           No corresponde
                         </button>
@@ -1442,7 +1393,7 @@ function MoraDetalleModal({
                           type="button"
                           onClick={() => setRechazo('fecha_fuera_de_rango')}
                           disabled={acting}
-                          className="min-h-10 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                          className="min-h-10 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
                         >
                           Fecha fuera de rango
                         </button>
@@ -1514,12 +1465,7 @@ function MoraDetalleModal({
                             )}
                             <p>{msg.mensaje}</p>
                             <p className="text-[10px] opacity-60 mt-1">
-                              {new Date(msg.created_at).toLocaleString('es-CO', {
-                                day: '2-digit',
-                                month: 'short',
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}
+                              {formatDateTime(msg.created_at)}
                               {esSistema && autor && ` · ${autor}`}
                             </p>
                           </div>
@@ -1540,7 +1486,7 @@ function MoraDetalleModal({
                         type="button"
                         onClick={handleReanudar}
                         disabled={acting}
-                        className="rounded-md border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+                        className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50 min-h-10 sm:min-h-8"
                       >
                         Reanudar WhatsApp
                       </button>
@@ -1569,7 +1515,7 @@ function MoraDetalleModal({
                       type="button"
                       onClick={handleEnviarMensaje}
                       disabled={enviando || !mensaje.trim()}
-                      className="min-h-10 px-4 py-2 text-sm font-bold text-white bg-primary-700 hover:bg-primary-800 disabled:opacity-50 rounded-lg"
+                      className="min-h-10 px-4 py-2 text-sm font-semibold text-white bg-primary-700 hover:bg-primary-800 disabled:opacity-50 rounded-lg"
                     >
                       {enviando ? <IconLoader size={14} className="animate-spin" /> : 'Enviar'}
                     </button>
@@ -1607,7 +1553,7 @@ function MoraDetalleModal({
                   type="button"
                   onClick={() => setCancelarAbierto(true)}
                   disabled={acting}
-                  className="px-3 py-2 text-xs font-bold text-gray-600 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+                  className="px-3 py-2 text-xs font-semibold text-gray-600 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50 min-h-10 sm:min-h-8"
                 >
                   Cancelar caso
                 </button>
@@ -1615,7 +1561,7 @@ function MoraDetalleModal({
                   type="button"
                   onClick={() => setPagarAbierto(true)}
                   disabled={acting}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-primary-700 bg-primary-50 border border-primary-300 rounded-lg hover:bg-primary-100 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-primary-700 bg-primary-50 border border-primary-300 rounded-lg hover:bg-primary-100 disabled:opacity-50 min-h-10 sm:min-h-8"
                 >
                   <IconCheck size={14} /> Marcar pagada
                 </button>
@@ -1626,7 +1572,7 @@ function MoraDetalleModal({
                 type="button"
                 onClick={() => setEscalarAbierto(true)}
                 disabled={acting}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-ink-900 bg-coral-500 hover:bg-coral-400 rounded-lg disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-primary-700 hover:bg-primary-800 rounded-lg disabled:opacity-50 min-h-10 sm:min-h-8"
               >
                 {acting ? <IconLoader size={14} className="animate-spin" /> : <IconClock size={14} />}
                 Escalar a {mora.estado === 'fase_1' ? 'Fase 2 (Urgencia)' : 'Fase 3 (Legal)'}

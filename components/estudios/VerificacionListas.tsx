@@ -138,7 +138,7 @@ export function VerificacionListas({
         type="button"
         onClick={() => setAbierto(true)}
         disabled={enviando}
-        className={`${BOTON} border-amber-700 bg-amber-700 text-white hover:bg-amber-800`}
+        className={`${BOTON} border-primary-700 bg-primary-700 text-white hover:bg-primary-800`}
       >
         {enviando ? <IconLoader size={16} className="animate-spin" /> : <IconShieldCheck size={16} />}
         Registrar verificación de listas

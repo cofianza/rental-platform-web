@@ -9,7 +9,7 @@ import { IconCheck, IconLock, IconPlug, IconRefresh } from '@/components/icons'
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton'
 import { CONTACTO_NUBY, textoHorasNuby } from '@/lib/integracionNuby'
 
-const TARJETA = 'rounded-xl border border-gray-200 bg-white shadow-sm'
+const TARJETA = 'rounded-xl border border-gray-200 bg-white'
 
 export function NubyCargando() {
   return (
@@ -52,12 +52,12 @@ export function NubySoloTitular() {
 
 export function NubyErrorCarga({ mensaje, onReintentar }: { mensaje: string; onReintentar: () => void }) {
   return (
-    <div role="alert" className="rounded-xl border border-red-200 bg-white p-6 text-center shadow-sm sm:p-8">
+    <div role="alert" className="rounded-xl border border-red-200 bg-white p-6 text-center sm:p-8">
       <p className="mb-3 text-sm text-red-700">{mensaje}</p>
       <button
         type="button"
         onClick={onReintentar}
-        className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
+        className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50"
       >
         <IconRefresh size={16} /> Reintentar
       </button>

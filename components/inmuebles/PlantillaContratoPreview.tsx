@@ -46,7 +46,7 @@ export function PlantillaContratoPreview({ inmuebleId }: Props) {
   }, [inmuebleId])
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
       <div className="flex items-start justify-between gap-3 px-4 py-3 border-b border-gray-100 bg-gray-50">
         <div className="min-w-0">
           <h3 className="text-sm font-semibold text-gray-900">Vista previa del contrato</h3>

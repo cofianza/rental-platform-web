@@ -7,6 +7,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
+import { KPICard } from '@/components/ui/KPICard'
 import { PageHeader, ExportButton } from '@/components/ui'
 import { IconArrowLeft } from '@/components/icons'
 import {
@@ -14,14 +15,17 @@ import {
   type TiemposData,
   type TiempoEtapa,
 } from '@/services/reporteService'
+import { titulosApilables } from '@/lib/tablaApilable'
 
 // ============================================
 // HELPERS
 // ============================================
 
+const unDecimal = (n: number) => n.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
 function formatTime(dias: number): string {
-  if (dias >= 1) return `${dias.toFixed(1)} dias`
-  return `${(dias * 24).toFixed(1)} horas`
+  if (dias >= 1) return `${unDecimal(dias)} días`
+  return `${unDecimal(dias * 24)} horas`
 }
 
 // ============================================
@@ -122,7 +126,7 @@ function CardsSkeleton() {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
       {Array.from({ length: 3 }).map((_, i) => (
-        <div key={i} className="animate-pulse bg-white rounded-lg border border-gray-200 p-4">
+        <div key={i} className="animate-pulse bg-white rounded-xl border border-gray-200 p-4">
           <div className="h-3 bg-gray-200 rounded w-24 mb-2" />
           <div className="h-6 bg-gray-200 rounded w-16" />
         </div>
@@ -246,7 +250,7 @@ export default function TiemposPorEtapaPage() {
           <button
             type="button"
             onClick={reintentar}
-            className="rounded-md border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-100"
+            className="rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100 min-h-10"
           >
             Reintentar
           </button>
@@ -254,7 +258,7 @@ export default function TiemposPorEtapaPage() {
       )}
 
       {/* Filters */}
-      <div className="bg-white rounded-lg border border-gray-200 p-4 flex flex-wrap gap-3 items-end">
+      <div className="bg-white rounded-xl border border-gray-200 p-4 flex flex-wrap gap-3 items-end">
         <div className="flex flex-col gap-1">
           <label htmlFor="tiempos-desde" className="text-xs font-medium text-gray-600">Desde</label>
           <input id="tiempos-desde"
@@ -276,7 +280,7 @@ export default function TiemposPorEtapaPage() {
         <button
           onClick={handleApply}
           disabled={loading}
-          className="px-4 py-2 bg-primary-700 text-white text-sm font-medium rounded-lg hover:bg-primary-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-4 py-2 bg-primary-700 text-white text-sm font-semibold rounded-lg hover:bg-primary-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-10"
         >
           Aplicar
         </button>
@@ -287,24 +291,9 @@ export default function TiemposPorEtapaPage() {
         <CardsSkeleton />
       ) : hasEtapas ? (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-white rounded-lg border border-gray-200 p-4">
-            <p className="text-xs font-medium text-gray-500 mb-1">Tiempo total promedio</p>
-            <p className="text-2xl font-bold text-primary-600">
-              {formatTime(data.resumen.tiempo_total_promedio_dias)}
-            </p>
-          </div>
-          <div className="bg-white rounded-lg border border-gray-200 p-4">
-            <p className="text-xs font-medium text-gray-500 mb-1">Etapa más lenta</p>
-            <p className="text-2xl font-bold text-red-600">
-              {data.resumen.etapa_mas_lenta}
-            </p>
-          </div>
-          <div className="bg-white rounded-lg border border-gray-200 p-4">
-            <p className="text-xs font-medium text-gray-500 mb-1">Etapa más rápida</p>
-            <p className="text-2xl font-bold text-green-600">
-              {data.resumen.etapa_mas_rapida}
-            </p>
-          </div>
+          <KPICard label="Tiempo total promedio" value={formatTime(data.resumen.tiempo_total_promedio_dias)} />
+          <KPICard label="Etapa más lenta" value={data.resumen.etapa_mas_lenta} tone="red" />
+          <KPICard label="Etapa más rápida" value={data.resumen.etapa_mas_rapida} tone="green" />
         </div>
       ) : null}
 
@@ -331,7 +320,7 @@ export default function TiemposPorEtapaPage() {
       )}
 
       {/* Chart */}
-      <div className={`bg-white rounded-lg border border-gray-200 p-4 sm:p-6 transition-opacity ${recargando ? 'opacity-60' : ''}`}>
+      <div className={`bg-white rounded-xl border border-gray-200 p-4 sm:p-6 transition-opacity ${recargando ? 'opacity-60' : ''}`}>
         {loading && !data ? (
           <ChartSkeleton />
         ) : hasEtapas ? (
@@ -344,21 +333,21 @@ export default function TiemposPorEtapaPage() {
       </div>
 
       {/* Detail Table */}
-      <div className={`bg-white rounded-lg border border-gray-200 overflow-x-auto transition-opacity ${recargando ? 'opacity-60' : ''}`} aria-busy={recargando}>
+      <div className={`bg-white rounded-xl border border-gray-200 overflow-x-auto transition-opacity ${recargando ? 'opacity-60' : ''}`} aria-busy={recargando}>
         {loading && !data ? (
           <div className="p-4">
             <TableSkeleton />
           </div>
         ) : hasEtapas ? (
-          <table className="w-full text-sm">
+          <table className="tabla-apilable w-full text-sm" style={titulosApilables(['Etapa', 'Promedio', 'Mínimo', 'Máximo', 'Estudios', 'Cuello de botella'])}>
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200">
-                <th className="text-left px-4 py-3 font-medium text-gray-700">Etapa</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-700">Promedio</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-700">Minimo</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-700">Maximo</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-700"># Estudios</th>
-                <th className="text-center px-4 py-3 font-medium text-gray-700">Cuello de botella</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Etapa</th>
+                <th className="text-right px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Promedio</th>
+                <th className="text-right px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Mínimo</th>
+                <th className="text-right px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Máximo</th>
+                <th className="text-right px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Estudios</th>
+                <th className="text-center px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Cuello de botella</th>
               </tr>
             </thead>
             <tbody>

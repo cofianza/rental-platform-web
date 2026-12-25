@@ -125,7 +125,7 @@ export function VitrinaPreview({ inicial = null }: { inicial?: PublicProperty[] 
               <button
                 type="button"
                 onClick={cargar}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800"
+                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800"
               >
                 <IconRefresh size={16} />
                 Reintentar

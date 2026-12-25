@@ -95,7 +95,7 @@ export function matriculaEnResumen(a: {
 }): string | null {
   // Pendiente primero: con la autorización, un «000» guardado también sale «Pendiente».
   if (a.matriculaPendiente) return `${MATRICULA_PENDIENTE} (así saldrá en el contrato)`
-  if (a.matricula) return `N° ${a.matricula}${a.matriculaExpedidaPor ? `, expedida por ${a.matriculaExpedidaPor}` : ''}`
+  if (a.matricula) return `N.º ${a.matricula}${a.matriculaExpedidaPor ? `, expedida por ${a.matriculaExpedidaPor}` : ''}`
   return null
 }
 

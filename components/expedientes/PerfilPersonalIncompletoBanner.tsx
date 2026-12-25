@@ -55,7 +55,7 @@ export function PerfilPersonalIncompletoBanner({ user }: Props) {
         </p>
         <Link
           href={`/configuracion/cuenta${returnTo}`}
-          className="inline-flex items-center gap-1.5 mt-3 px-3 py-2 bg-amber-600 text-white text-sm font-medium rounded-lg hover:bg-amber-700 transition-colors"
+          className="inline-flex items-center gap-1.5 mt-3 px-3 py-2 min-h-10 bg-primary-700 text-white text-sm font-semibold rounded-lg hover:bg-primary-800 transition-colors"
         >
           Completar mi perfil
           <IconArrowRight size={14} />

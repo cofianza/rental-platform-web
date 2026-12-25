@@ -255,7 +255,7 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl font-bold text-gray-900 md:text-3xl">
-            <span>Contrato N° {e.numero}</span>
+            <span>Contrato N.º {e.numero}</span>
             <span className={cn('rounded-full border px-2.5 py-0.5 text-sm font-semibold', tonoContrato(e.estado, true))}>
               {etiquetaContrato(e.estado, true)}
             </span>
@@ -328,11 +328,11 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
               {e.aviso?.texto ??
                 'La firma quedó incompleta. Mientras no firmen todas las partes, la fianza no opera y Cofianza no responde por este inmueble.'}
             </p>
-            {e.aviso && <p className="text-xs text-red-700">Aviso entregado el {formatDateTime(e.aviso.entregadoEn)}.</p>}
+            {e.aviso && <p className="text-xs text-red-700">Aviso entregado el {formatDateTime(e.aviso.entregadoEn)}</p>}
             {acuse ? (
               <p className="flex items-center gap-1.5 text-sm font-medium text-red-900">
                 <IconCheck size={16} className="shrink-0" />
-                Aviso aceptado por {acuse.nombre} el {formatDateTime(acuse.en)}.
+                Aviso aceptado por {acuse.nombre} el {formatDateTime(acuse.en)}
               </p>
             ) : !e.aviso || !e.acuseDisponible ? null : rol === 'inmobiliaria' && editable ? (
               // El texto del aviso ya dice que hay que aceptarlo para reenviar o cancelar (e5-11.7.4-v3).
@@ -347,8 +347,8 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
         </div>
       )}
 
-      <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-7">
-        <h2 className="font-display text-lg font-bold text-gray-900">Proceso de firma</h2>
+      <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 sm:p-7">
+        <h2 className="text-lg font-bold text-gray-900">Proceso de firma</h2>
 
         {activa && (
           <Aviso tono="exito">
@@ -420,7 +420,7 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
         )}
         {terminado && (
           <Aviso>
-            {e.fechaTerminacion ? `Contrato terminado el ${formatDateTime(e.fechaTerminacion)}. ` : 'Contrato terminado. '}
+            {e.fechaTerminacion ? `Contrato terminado el ${formatDateTime(e.fechaTerminacion)} ` : 'Contrato terminado. '}
             {e.fechaActivacion ? `La fianza operó desde el ${formatDateTime(e.fechaActivacion)}; ya no opera.` : 'La fianza ya no opera.'}
           </Aviso>
         )}
@@ -547,7 +547,6 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
         {incompleta && editable && !notaria && (
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Button
-              variante="accent"
               onClick={() => setConfirmarReenvio(true)}
               disabled={ocupado || !e.reenvio.puede || !!bloqueoAcuse}
               aria-describedby={e.reenvio.motivo || bloqueoAcuse ? reenvioId : undefined}
@@ -590,9 +589,9 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
       />
 
       {e.acta && (
-        <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-7">
+        <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 sm:p-7">
           <div>
-            <h2 className="font-display text-lg font-bold text-gray-900">Acta de entrega e inventario</h2>
+            <h2 className="text-lg font-bold text-gray-900">Acta de entrega e inventario</h2>
             <p className="mt-1 text-sm text-gray-500">
               {textoActa({
                 ultima: e.acta.archivos[0]
@@ -652,9 +651,9 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
         </section>
       )}
 
-      <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-7">
+      <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 sm:p-7">
         <div>
-          <h2 className="font-display text-lg font-bold text-gray-900">Documentos</h2>
+          <h2 className="text-lg font-bold text-gray-900">Documentos</h2>
           <p className="mt-1 text-sm text-gray-500">
             {e.ruta === 'B'
               ? 'Lo que se firma es un solo PDF: el contrato de la inmobiliaria sin modificaciones, una página divisoria, el Anexo de condiciones y el certificado del estudio.'
@@ -689,7 +688,7 @@ export function EstadoFirma({ enviado: e, expedienteId, editable, banner, v3 }: 
         title="¿Prorrogar el plazo para firmar?"
         message={
           s && e.prorroga?.hasta
-            ? `El plazo pasa del ${formatDateTime(s.expiraEn)} al ${formatDateTime(e.prorroga.hasta)}. Es la única prórroga de este proceso de firma y nunca va más allá de la vigencia del certificado del estudio.`
+            ? `El plazo pasa del ${formatDateTime(s.expiraEn)} al ${formatDateTime(e.prorroga.hasta)} Es la única prórroga de este proceso de firma y nunca va más allá de la vigencia del certificado del estudio.`
             : ''
         }
         confirmLabel="Prorrogar plazo"

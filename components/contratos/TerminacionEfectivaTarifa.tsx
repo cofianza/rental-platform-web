@@ -87,7 +87,7 @@ export function TerminacionEfectivaTarifa({
           setFecha(actual ?? '')
           setAbierto(true)
         }}
-        className="mt-3 px-3 py-1.5 text-xs font-semibold text-primary-700 bg-white border border-primary-200 rounded-lg hover:bg-primary-50"
+        className="mt-3 px-3 py-1.5 text-xs font-semibold text-primary-700 bg-white border border-primary-200 rounded-lg hover:bg-primary-50 min-h-10 sm:min-h-8"
       >
         {actual ? 'Corregir fecha efectiva' : 'Registrar fecha efectiva'}
       </button>

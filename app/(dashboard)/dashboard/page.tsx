@@ -5,10 +5,11 @@
 
 'use client'
 
+import { ChipFiltro } from '@/components/ui/ChipFiltro'
 import { PrimerosPasosWidget } from '@/components/dashboard/PrimerosPasosWidget'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import Link from 'next/link'
-import { PageHeader, KPICard, Badge } from '@/components/ui'
+import { PageHeader, KPICard, Badge, buttonClasses } from '@/components/ui'
 import {
   IconFolderOpen, IconCheck, IconClock, IconDollarSign,
   IconChevronRight, IconRefresh, IconCalendar, IconReceipt, IconX,
@@ -27,7 +28,7 @@ import type { ICondicionCoarrendatario } from '@/types/estudio'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useUltimaPeticion } from '@/hooks/useUltimaPeticion'
 import { useAuthStore } from '@/stores/auth.store'
-import { formatCurrency, formatDate, ESTADOS_EXPEDIENTE } from '@/lib/constants'
+import { formatCurrency, formatDate, formatDateTime, ESTADOS_EXPEDIENTE } from '@/lib/constants'
 import type { DashboardSummary, ExpedientePorEstado } from '@/services/dashboardService'
 import type { IExpediente } from '@/types/expediente'
 import { AccionesPendientesWidget } from '@/components/dashboard/AccionesPendientesWidget'
@@ -252,25 +253,17 @@ export default function DashboardPage() {
       <AvisoCuentaIncompleta />
 
       {/* Date filter bar */}
-      <div className="flex items-center gap-2 flex-wrap">
+      <div className="flex items-center gap-2 flex-wrap" role="group" aria-label="Periodo">
         <IconCalendar size={16} className="text-gray-500" />
         {DATE_PRESETS.map((preset, idx) => (
-          <button
-            key={preset.label}
-            onClick={() => handlePresetClick(idx)}
-            className={`px-3 py-1.5 text-xs font-medium rounded-full transition-colors ${
-              activePreset === idx
-                ? 'bg-primary-700 text-white'
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-            }`}
-          >
+          <ChipFiltro key={preset.label} activo={activePreset === idx} onClick={() => handlePresetClick(idx)}>
             {preset.label}
-          </button>
+          </ChipFiltro>
         ))}
         <button
           onClick={() => fetchAll()}
           disabled={loading}
-          className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-600 bg-gray-100 rounded-full hover:bg-gray-200 disabled:opacity-50"
+          className={buttonClasses('secondary', 'md', 'ml-auto')}
         >
           <IconRefresh size={14} className={loading ? 'animate-spin' : ''} />
           Actualizar
@@ -281,10 +274,9 @@ export default function DashboardPage() {
       {cargaInicial ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="bg-white rounded-lg shadow-sm border border-gray-200 p-5 animate-pulse">
-              <div className="h-4 w-24 bg-gray-200 rounded mb-3" />
-              <div className="h-8 w-16 bg-gray-200 rounded mb-2" />
-              <div className="h-3 w-32 bg-gray-200 rounded" />
+            <div key={i} className="animate-pulse rounded-xl border border-gray-200 bg-white p-3.5 sm:p-4">
+              <div className="mb-2.5 h-4 w-24 rounded bg-gray-200" />
+              <div className="h-7 w-16 rounded bg-gray-200" />
             </div>
           ))}
         </div>
@@ -294,30 +286,30 @@ export default function DashboardPage() {
         <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 transition-opacity ${recargando ? 'opacity-60' : ''}`} aria-busy={recargando}>
           {/* Es el total abierto hoy: no depende del periodo elegido. */}
           <KPICard
-            title="Estudios abiertos (hoy)"
+            label="Estudios abiertos (hoy)"
             value={summary.totalExpedientesActivos}
-            icon={IconFolderOpen}
-            accentColor="bg-primary-600"
+            Icon={IconFolderOpen}
+            tone="green"
           />
           <KPICard
-            title="Tasa de aprobación"
+            label="Tasa de aprobación"
             value={tasaLegible(summary.tasaAprobacion)}
-            icon={IconCheck}
-            accentColor="bg-green-600"
+            Icon={IconCheck}
+            tone="green"
             // Bloque 4: el mismo desglose de /estudios y /reportes, si la API manda las cifras.
-            detalle={desgloseTasa ? fraseDesgloseAprobacion(desgloseTasa) : undefined}
+            sub={desgloseTasa ? fraseDesgloseAprobacion(desgloseTasa) : undefined}
           />
           <KPICard
-            title="Tiempo promedio"
+            label="Tiempo promedio"
             value={`${summary.tiempoPromedioResolucionDias} días`}
-            icon={IconClock}
-            accentColor="bg-amber-600"
+            Icon={IconClock}
+            tone="amber"
           />
           <KPICard
-            title="Ingresos del periodo"
+            label="Ingresos del periodo"
             value={formatCurrency(summary.ingresosDelPeriodo)}
-            icon={IconDollarSign}
-            accentColor="bg-blue-600"
+            Icon={IconDollarSign}
+            tone="gray"
           />
         </div>
       ) : null}
@@ -325,7 +317,7 @@ export default function DashboardPage() {
       {/* Main content: Chart + Pendientes */}
       <div className={`grid grid-cols-1 lg:grid-cols-3 gap-6 transition-opacity ${recargando ? 'pointer-events-none opacity-60' : ''}`} aria-busy={recargando}>
         {/* Donut Chart — 1 col */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
+        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6">
           <h2 className="text-lg font-semibold text-gray-900 mb-4">Estudios por estado</h2>
           {cargaInicial ? (
             <div className="flex items-center justify-center h-64 animate-pulse">
@@ -339,26 +331,17 @@ export default function DashboardPage() {
         </div>
 
         {/* Pendientes — 2 col */}
-        <div className="lg:col-span-2 bg-white rounded-lg shadow-sm border border-gray-200">
+        <div className="lg:col-span-2 bg-white rounded-xl border border-gray-200">
           <div className="px-4 sm:px-6 py-4 border-b border-gray-200 flex flex-wrap items-center gap-3">
             <h2 className="text-lg font-semibold text-gray-900 mr-auto">Pendientes prioritarios</h2>
             {/* Filtro de alcance: sin él, "pendientes" era un montón indistinto
                 de toda la plataforma y el analista no veía ni lo suyo ni lo
                 huérfano. */}
-            <div className="flex max-w-full items-center gap-1 overflow-x-auto" role="group" aria-label="Alcance">
+            <div className="-mx-1 flex max-w-full items-center gap-2 overflow-x-auto p-1" role="group" aria-label="Alcance">
               {ALCANCES.filter((a) => a.key !== 'mios' || isOperador).map((a) => (
-                <button
-                  key={a.key}
-                  onClick={() => setAlcance(a.key)}
-                  aria-pressed={alcance === a.key}
-                  className={`shrink-0 whitespace-nowrap px-3 py-2 sm:py-1.5 text-xs font-medium rounded-full transition-colors ${
-                    alcance === a.key
-                      ? 'bg-primary-700 text-white'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
-                >
+                <ChipFiltro key={a.key} activo={alcance === a.key} onClick={() => setAlcance(a.key)}>
                   {a.label}
-                </button>
+                </ChipFiltro>
               ))}
             </div>
             <Link
@@ -508,15 +491,7 @@ function resolverCitaActiva(
 /** "23 abr 2026, 3:00 p. m." en zona Bogotá (independiente del browser). */
 function formatCitaFecha(iso: string | null): string {
   if (!iso) return 'Fecha por confirmar'
-  return new Date(iso).toLocaleString('es-CO', {
-    timeZone: 'America/Bogota',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  })
+  return formatDateTime(iso)
 }
 
 /** Info del pago del estudio por expediente (cuando ya aplica). */
@@ -547,7 +522,7 @@ function AvisoCuentaIncompleta() {
         </p>
         <Link
           href="/configuracion/cuenta?returnTo=%2Fdashboard"
-          className="inline-flex items-center gap-1.5 mt-3 px-3 py-1.5 bg-amber-600 text-white text-xs font-medium rounded hover:bg-amber-700 transition-colors"
+          className="inline-flex items-center gap-1.5 mt-3 px-3 py-1.5 min-h-10 bg-primary-700 text-white text-xs font-semibold rounded-lg hover:bg-primary-800 transition-colors"
         >
           Completar en Mi cuenta
           <IconArrowRight size={14} />
@@ -726,7 +701,7 @@ function SolicitanteDashboard() {
             </p>
             <Link
               href="/configuracion/cuenta?returnTo=%2Fdashboard"
-              className="inline-flex items-center gap-1.5 mt-3 px-3 py-1.5 bg-amber-600 text-white text-xs font-medium rounded hover:bg-amber-700 transition-colors"
+              className="inline-flex items-center gap-1.5 mt-3 px-3 py-1.5 min-h-10 bg-primary-700 text-white text-xs font-semibold rounded-lg hover:bg-primary-800 transition-colors"
             >
               Completar en Mi cuenta
               <IconArrowRight size={14} />
@@ -825,7 +800,7 @@ function SolicitanteDashboard() {
                 </div>
                 <Link
                   href={`/expedientes/${exp.id}`}
-                  className="w-full md:w-auto flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-amber-800 bg-white border border-amber-300 rounded-lg hover:bg-amber-50 shadow-sm transition-colors shrink-0"
+                  className="w-full md:w-auto flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-amber-800 bg-white border border-amber-300 rounded-lg hover:bg-amber-50 shadow-sm transition-colors shrink-0 min-h-10"
                 >
                   Ver mi estudio
                 </Link>
@@ -895,7 +870,7 @@ function SolicitanteDashboard() {
                 </div>
                 <Link
                   href={`/expedientes/${exp.id}`}
-                  className="w-full md:w-auto flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-amber-800 bg-white border border-amber-300 rounded-lg hover:bg-amber-50 shadow-sm transition-colors shrink-0"
+                  className="w-full md:w-auto flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-amber-800 bg-white border border-amber-300 rounded-lg hover:bg-amber-50 shadow-sm transition-colors shrink-0 min-h-10"
                 >
                   Ver mi estudio
                 </Link>
@@ -935,7 +910,7 @@ function SolicitanteDashboard() {
 
       {/* Active processes */}
       {loadingExp ? (
-        <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-8 animate-pulse" role="status" aria-label="Cargando sus estudios…">
+        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-8 animate-pulse" role="status" aria-label="Cargando sus estudios…">
           <div className="h-6 w-48 max-w-full bg-gray-200 rounded mb-4" />
           <div className="h-4 w-full bg-gray-200 rounded mb-2" />
           <div className="h-4 w-3/4 bg-gray-200 rounded" />
@@ -951,17 +926,17 @@ function SolicitanteDashboard() {
               setExpError(false)
               setReloadKey((k) => k + 1)
             }}
-            className="rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+            className="rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100 min-h-10"
           >
             Reintentar
           </button>
         </div>
       ) : expedientes.length === 0 ? (
-        <div className="bg-white rounded-lg border border-gray-200 p-8 text-center">
+        <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
           <IconFolderOpen size={48} className="mx-auto text-gray-300 mb-4" />
           <h3 className="text-lg font-semibold text-gray-900 mb-2">Sin estudios activos</h3>
           <p className="text-sm text-gray-500 mb-4">Aún no tiene estudios de arrendamiento. Explore la vitrina para encontrar su próximo hogar.</p>
-          <Link href="/" className="inline-flex items-center gap-2 px-4 py-2 bg-primary-700 text-white font-medium rounded-lg hover:bg-primary-800 transition-colors">
+          <Link href="/" className="inline-flex items-center gap-2 px-4 py-2 bg-primary-700 text-white font-semibold rounded-lg hover:bg-primary-800 transition-colors text-sm min-h-10">
             Explorar inmuebles
           </Link>
         </div>

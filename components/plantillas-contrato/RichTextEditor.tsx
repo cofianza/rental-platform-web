@@ -153,7 +153,7 @@ function VariableDropdown({ onInsert }: { onInsert: (variable: string) => void }
         ref={buttonRef}
         type="button"
         onClick={handleToggle}
-        className="flex items-center gap-1 px-2.5 py-1.5 text-sm font-medium text-primary-700 bg-primary-50 border border-primary-200 rounded-lg hover:bg-primary-100 transition-colors"
+        className="flex items-center gap-1 px-2.5 py-2 text-sm font-semibold text-primary-700 bg-primary-50 border border-primary-200 rounded-lg hover:bg-primary-100 transition-colors min-h-10"
       >
         <IconPlus size={14} />
         Variable

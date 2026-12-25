@@ -8,11 +8,12 @@
 
 'use client'
 
-import { formatCurrency, formatMontoCompacto } from '@/lib/constants'
+import { formatCurrency, formatMontoCompacto, formatDate } from '@/lib/constants'
+import { titulosApilables } from '@/lib/tablaApilable'
 import { Children, useCallback, useEffect, useState } from 'react'
 import type { IconProps } from '@/components/icons'
 import type { TotalesPorOrigen } from '@/services/dashboardService'
-import { IconRefresh, IconX, IconTrendingUp, IconTrendingDown } from '@/components/icons'
+import { IconRefresh, IconX } from '@/components/icons'
 
 // ── Formatters ───────────────────────────────────────────────
 
@@ -25,15 +26,7 @@ export const moneyCompact = (n: number | null | undefined) => formatMontoCompact
 export const pct = (n: number | null | undefined) =>
   `${Number(n ?? 0).toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0%`
 
-export const fechaCorta = (iso: string | null | undefined) => {
-  if (!iso) return '—'
-  // Una fecha sin hora (YYYY-MM-DD) se lee como dia calendario de Bogota;
-  // `new Date('2026-09-07')` es medianoche UTC y en America sale un dia antes.
-  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00-05:00` : iso)
-  return Number.isNaN(d.getTime())
-    ? '—'
-    : d.toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'America/Bogota' })
-}
+export const fechaCorta = (iso: string | null | undefined) => (iso ? formatDate(iso) : '—')
 
 /** Tiempo relativo en español ("hace 3 h", "hace 2 d"). Cae a fechaCorta si es viejo. */
 export const fechaRelativa = (iso: string | null | undefined) => {
@@ -152,7 +145,7 @@ export function SeccionEstado({
         <p className="mt-1 text-xs text-red-600">{error}</p>
         <button
           onClick={onRetry}
-          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 min-h-10"
         >
           <IconRefresh size={14} /> Reintentar
         </button>
@@ -206,25 +199,8 @@ export function SeccionHeader({
 
 // ── KPIs compactos ───────────────────────────────────────────
 
-type KpiTone = 'green' | 'orange' | 'blue' | 'red' | 'purple' | 'gray'
-
-const KPI_TONE: Record<KpiTone, { value: string; iconBg: string }> = {
-  green: { value: 'text-primary-700', iconBg: 'bg-primary-50 text-primary-600' },
-  orange: { value: 'text-coral-700', iconBg: 'bg-coral-50 text-coral-700' },
-  blue: { value: 'text-blue-600', iconBg: 'bg-blue-50 text-blue-600' },
-  red: { value: 'text-red-600', iconBg: 'bg-red-50 text-red-600' },
-  purple: { value: 'text-purple-600', iconBg: 'bg-purple-50 text-purple-600' },
-  gray: { value: 'text-ink-900', iconBg: 'bg-ink-100 text-ink-500' },
-}
-
-type KpiAccent = 'none' | 'danger' | 'warning' | 'risk'
-
-const KPI_ACCENT: Record<KpiAccent, string> = {
-  none: '',
-  danger: 'border-l-4 border-l-red-500 bg-red-50/40',
-  warning: 'border-l-4 border-l-coral-500 bg-coral-50/40',
-  risk: 'border-l-4 border-l-purple-500 bg-purple-50/40',
-}
+/** La tarjeta de cifra de toda la plataforma. */
+export { KPICard as Kpi } from '@/components/ui/KPICard'
 
 /**
  * `loading`/`error`: el estado de la carga de la sección. Sin datos, los KPIs
@@ -252,112 +228,15 @@ export function KpiRow({
     5: 'sm:grid-cols-3 lg:grid-cols-5',
   }[cols]
   return (
-    <div className={`dash-reveal mb-4 grid grid-cols-2 gap-2.5 ${grid}`} aria-busy={loading || undefined}>
+    <div className={`dash-reveal mb-4 grid grid-cols-2 gap-3 ${grid}`} aria-busy={loading || undefined}>
       {loading
         ? Children.toArray(children).map((_, i) => (
-            <div key={i} aria-hidden="true" className="rounded-xl border border-ink-200 bg-white p-3">
-              <SkeletonBar className="h-2.5 w-20" />
-              <SkeletonBar className="mt-2 h-5 w-16" />
+            <div key={i} aria-hidden="true" className="rounded-xl border border-gray-200 bg-white p-3.5 sm:p-4">
+              <SkeletonBar className="h-3 w-20" />
+              <SkeletonBar className="mt-2.5 h-6 w-16" />
             </div>
           ))
         : children}
-    </div>
-  )
-}
-
-export interface KpiDelta {
-  value: string
-  dir: 'up' | 'down'
-  tone?: 'good' | 'bad' | 'neutral'
-}
-
-export function Kpi({
-  label,
-  value,
-  sub,
-  tone = 'gray',
-  Icon,
-  accent = 'none',
-  delta,
-  unavailable = false,
-  onClick,
-  active = false,
-  hint,
-}: {
-  label: string
-  value: string | number
-  sub?: string
-  /** Definición de una línea para quien no conoce la métrica (tooltip nativo). */
-  hint?: string
-  tone?: KpiTone
-  Icon?: React.ComponentType<IconProps>
-  /** Franja lateral + fondo tenue para resaltar alertas (danger/warning/risk). */
-  accent?: KpiAccent
-  /** Indicador de tendencia opcional junto al valor. */
-  delta?: KpiDelta
-  /** Borde punteado y badge "sin datos" (métrica no configurada), sin bajar el contraste del texto. */
-  unavailable?: boolean
-  /** Hace la tarjeta clicable (drill-down). */
-  onClick?: () => void
-  /** Resalta la tarjeta como filtro activo. */
-  active?: boolean
-}) {
-  const t = KPI_TONE[tone]
-  const DeltaArrow = delta?.dir === 'down' ? IconTrendingDown : IconTrendingUp
-  const deltaColor =
-    delta?.tone === 'good' ? 'text-primary-600' : delta?.tone === 'bad' ? 'text-red-600' : 'text-ink-500'
-
-  const className = [
-    'relative min-w-0 rounded-xl border p-3 text-left',
-    active ? 'border-primary-500 ring-[3px] ring-primary-600/10' : 'border-ink-200',
-    KPI_ACCENT[accent],
-    // El fondo del acento no compite con bg-white (dos bg-* en la misma tarjeta: gana el orden del CSS, no el de la clase).
-    unavailable ? 'border-dashed bg-ink-50' : accent === 'none' ? 'bg-white' : '',
-    onClick ? 'w-full cursor-pointer transition hover:border-ink-300 hover:shadow-sm' : '',
-  ]
-    .filter(Boolean)
-    .join(' ')
-
-  const inner = (
-    <>
-      {unavailable && (
-        <span className="absolute right-2 top-2 rounded bg-ink-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-500">
-          sin datos
-        </span>
-      )}
-      <div className={`flex items-center gap-2 ${unavailable ? 'pr-14' : ''}`}>
-        {Icon && (
-          <span className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${t.iconBg}`}>
-            <Icon size={15} />
-          </span>
-        )}
-        <span className="line-clamp-2 text-xs font-semibold text-ink-500">{label}</span>
-      </div>
-      <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
-        <span className={`min-w-0 break-words text-lg font-extrabold tabular-nums tracking-tight sm:text-xl ${t.value}`}>
-          {typeof value === 'number' ? value.toLocaleString('es-CO') : value}
-        </span>
-        {delta && (
-          <span className={`inline-flex items-center gap-0.5 text-[10px] font-bold ${deltaColor}`}>
-            <DeltaArrow size={12} />
-            {delta.value}
-          </span>
-        )}
-      </div>
-      {sub && <div className="mt-0.5 text-xs text-ink-500">{sub}</div>}
-    </>
-  )
-
-  if (onClick) {
-    return (
-      <button type="button" onClick={onClick} className={className} title={hint}>
-        {inner}
-      </button>
-    )
-  }
-  return (
-    <div className={className} title={hint}>
-      {inner}
     </div>
   )
 }
@@ -410,15 +289,16 @@ export function Tabla({
   return (
     <div className="overflow-x-auto rounded-xl border border-ink-200 bg-white">
       <table
-        className={`w-full border-collapse text-left [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-ink-50 ${zeb} ${dens}`}
+        className={`${head.length <= 16 ? 'tabla-apilable' : ''} w-full border-collapse text-left [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-ink-50 ${zeb} ${dens}`}
+        style={titulosApilables(head)}
       >
         <thead className={sticky ? 'sticky top-0 z-10' : ''}>
-          <tr className="bg-ink-50">
+          <tr className="bg-gray-50">
             {head.map((h, i) => (
               <th
                 key={i}
                 scope="col"
-                className="whitespace-nowrap border-b border-ink-200 px-3 py-2.5 text-[11px] font-bold uppercase tracking-wide text-ink-500"
+                className="border-b border-ink-200 px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-gray-600"
               >
                 {h}
               </th>
@@ -431,8 +311,17 @@ export function Tabla({
   )
 }
 
-export function Td({ children, className = '' }: { children?: React.ReactNode; className?: string }) {
-  return <td className={`border-b border-ink-100 px-3 py-2.5 text-xs text-ink-800 ${className}`}>{children}</td>
+export function Td({
+  children,
+  className = '',
+  conRotulo,
+}: {
+  children?: React.ReactNode
+  className?: string
+  /** Primera columna que no sirve de título en el celular (el número de fila): lleva su rótulo, como las demás. */
+  conRotulo?: boolean
+}) {
+  return <td data-dato={conRotulo || undefined} className={`border-b border-ink-100 px-3 py-2.5 text-xs text-ink-800 ${className}`}>{children}</td>
 }
 
 // ── Cartera por origen (spec migración §4.1) ────────────────

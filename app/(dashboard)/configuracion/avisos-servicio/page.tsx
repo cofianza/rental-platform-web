@@ -135,7 +135,7 @@ export default function AvisosServicioPage() {
     'inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition disabled:opacity-50'
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="max-w-3xl">
       <PageHeader
         title="Avisos de servicio"
         subtitle="Cuando algo falle (WhatsApp, correos, pagos, firma…), publique un aviso: sale como banner arriba del panel de quienes elija, con qué hacer mientras tanto."
@@ -144,7 +144,7 @@ export default function AvisosServicioPage() {
             <button
               type="button"
               onClick={() => setFormulario({ aviso: null })}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-800"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-800"
             >
               <IconPlus size={16} />
               Nuevo aviso
@@ -154,13 +154,13 @@ export default function AvisosServicioPage() {
       />
 
       {!esAdmin ? (
-        <div className="rounded-xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-600 shadow-sm">
+        <div className="rounded-xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-600">
           Solo el administrador puede publicar avisos de servicio.
         </div>
       ) : cargando ? (
         <SkeletonDetail bloques={2} etiqueta="Cargando los avisos…" />
       ) : errorCarga ? (
-        <div className="rounded-xl border border-red-200 bg-white p-8 text-center shadow-sm">
+        <div className="rounded-xl border border-red-200 bg-white p-8 text-center">
           <p className="text-sm text-red-700">{errorCarga}</p>
           <button
             type="button"
@@ -177,7 +177,7 @@ export default function AvisosServicioPage() {
       ) : (
         <div className="space-y-8">
           {/* Atajos */}
-          <section aria-labelledby="avisos-atajos" className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+          <section aria-labelledby="avisos-atajos" className="rounded-xl border border-gray-200 bg-white p-4">
             <h2 id="avisos-atajos" className="text-sm font-semibold text-gray-900">
               Publicar rápido
             </h2>
@@ -206,7 +206,7 @@ export default function AvisosServicioPage() {
               Publicados ahora {publicados.length > 0 && <span className="text-gray-500">({publicados.length})</span>}
             </h2>
             {publicados.length === 0 ? (
-              <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-600 shadow-sm">
+              <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-600">
                 <IconCheckCircle size={20} className="shrink-0 text-primary-600" />
                 No hay avisos publicados: nadie ve un banner de fallas en este momento.
               </div>
@@ -260,7 +260,7 @@ export default function AvisosServicioPage() {
                 <IconHistory size={18} className="text-gray-500" />
                 Historial
               </h2>
-              <ul className="divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white shadow-sm">
+              <ul className="divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white">
                 {historial.map((a) => {
                   const Icono = ICONO_SERVICIO[a.servicio]
                   const cuando = a.activo

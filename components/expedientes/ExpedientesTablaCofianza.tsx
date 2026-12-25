@@ -250,7 +250,7 @@ export function ExpedientesTablaCofianza({
     )
   }
 
-  const th = 'px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500'
+  const th = 'px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-600'
 
   return (
     <>
@@ -269,7 +269,7 @@ export function ExpedientesTablaCofianza({
               <col className="w-[7rem] @5xl:w-[7.5rem]" />
             </colgroup>
             <thead>
-              <tr className="border-b border-gray-200">
+              <tr className="border-b border-gray-200 bg-gray-50">
                 {/* El número va bajo el nombre: una columna menos y sin cortes en «N.º 2026-…». */}
                 <th
                   scope="col"

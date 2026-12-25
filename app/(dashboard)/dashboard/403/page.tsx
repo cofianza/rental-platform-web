@@ -31,7 +31,7 @@ export default function ForbiddenPage() {
 
       <Link
         href="/dashboard"
-        className="px-6 py-2.5 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors font-medium"
+        className="inline-flex items-center justify-center px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors font-semibold text-sm min-h-10"
       >
         Volver al inicio
       </Link>

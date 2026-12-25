@@ -35,7 +35,7 @@ function BitacoraContent() {
     return (
       <div className="space-y-6">
         <PageHeader title="Bitácora" subtitle={SUBTITULO} />
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-8 text-center">
+        <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
           <div className="text-red-600 mb-2">Acceso denegado</div>
           <p className="text-gray-500">
             Solo los administradores pueden acceder a esta sección.

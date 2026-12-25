@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { toast } from 'sonner'
-import { Breadcrumbs } from '@/components/ui'
+import { Breadcrumbs, PageHeader } from '@/components/ui'
 import { SkeletonDetail } from '@/components/ui/Skeleton'
 import { TipoDocumentoForm } from '@/components/tipos-documento/TipoDocumentoForm'
 import { tipoDocumentoAdminService } from '@/services/tipoDocumentoAdminService'
@@ -71,7 +71,7 @@ export default function EditarTipoDocumentoPage() {
         ]}
       />
 
-      <h1 className="text-xl font-semibold text-gray-900">Editar Tipo de Documento</h1>
+      <PageHeader title="Editar tipo de documento" />
 
       <TipoDocumentoForm
         mode="edit"

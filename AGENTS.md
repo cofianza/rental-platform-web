@@ -28,6 +28,7 @@ Viven en `.claude/rules/`. Claude Code carga sola la que corresponde al abrir co
 | `app/(auth)/**`, `services/authService.ts`, `app/(public)/invitacion/**` | [enlace-magico](.claude/rules/enlace-magico.md) | La sesión se adopta solo cuando la persona confirma la cuenta |
 | `components/layout/NotificationBell.tsx`, `components/notificaciones/**`, `lib/notificaciones*.ts`… | [notificaciones](.claude/rules/notificaciones.md) | Agrupación, íconos por tipo y contador |
 | `components/expedientes/MarcaPrueba.tsx`, `lib/marcaPrueba.ts`, `lib/filtrosExpedientes.ts` | [estudios-de-prueba](.claude/rules/estudios-de-prueba.md) | Quién los marca, quién los ve y qué cifras los excluyen |
+| `components/ui/**`, `app/globals.css` o el aspecto de cualquier pantalla | [apariencia](.claude/rules/apariencia.md) | Qué pieza se usa para botones, títulos, filtros, cifras, tablas y fechas |
 
 **Dónde se escribe una regla nueva:** en el archivo de su tema (o en uno nuevo con su `paths:` y su fila aquí). Escriba la regla vigente, no su historia: esa va en el PR. Aquí solo va lo que aplica a cualquier cambio de la web.
 
@@ -63,7 +64,7 @@ Components import hooks, not services or stores directly, except for trivial rea
 
 **RBAC.** Roles live in [types/auth.ts](types/auth.ts) (`administrador | operador_analista | gerencia_consulta | propietario | inmobiliaria | solicitante`). Permission map is keyed by `Resource` in [types/permissions.ts](types/permissions.ts). Sidebar items in [lib/constants.ts](lib/constants.ts) (`NAV_ITEMS`) are filtered by both `resource` (RBAC `read` check) **and** an optional `requiredRoles` allowlist — use `requiredRoles` to hide routes from roles that technically have `read` but shouldn't see the link (the inline comments explain the rationale per item; preserve them when editing).
 
-**Theming.** Tailwind v4. Source of truth for tokens is `@theme inline` in [app/globals.css](app/globals.css); [tailwind.config.ts](tailwind.config.ts) is kept in sync for tools that still read it — mirror any color change in both files. Palettes: `primary` (emerald, post-2026 rebrand), `coral` (accent CTAs), `ink` (dark hero). Display font is Outfit (`font-display`); italic accent is Fraunces (`font-script`).
+**Theming.** Tailwind v4. Source of truth for tokens is `@theme inline` in [app/globals.css](app/globals.css); [tailwind.config.ts](tailwind.config.ts) is kept in sync for tools that still read it — mirror any color change in both files. Palettes: `primary` (emerald, post-2026 rebrand), `coral` (notices and pending counters, never buttons), `ink` (dark hero). Display font is Outfit (`font-display`); italic accent is Fraunces (`font-script`).
 
 **PDF + rich text.** [react-pdf](https://www.npmjs.com/package/react-pdf) is wired via the webpack alias in [next.config.ts](next.config.ts) (`pdfjs-dist$` → `pdf.min.mjs`, `canvas → false`). Rich-text editing uses TipTap (`@tiptap/react` + starter-kit + extensions).
 

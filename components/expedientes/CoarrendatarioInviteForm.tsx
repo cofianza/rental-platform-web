@@ -336,7 +336,7 @@ export function CoarrendatarioInviteForm({
           className={
             botonPrincipal
               ? 'inline-flex min-h-10 items-center gap-2 px-4 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1'
-              : 'inline-flex min-h-10 items-center gap-2 px-4 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500'
+              : 'inline-flex min-h-10 items-center gap-2 px-4 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500'
           }
         >
           {agrega ? 'Cargar al segundo firmante' : personaNueva ? 'Cargar a la persona nueva' : t(botonPrincipal ? 'Agregar coarrendatario' : 'Invitar a un coarrendatario')}
@@ -397,14 +397,14 @@ export function CoarrendatarioInviteForm({
             <button
               onClick={handleInvitar}
               disabled={submitting}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 transition-colors min-h-10"
             >
               {submitting ? 'Enviando…' : 'Enviar invitación'}
             </button>
             <button
               onClick={() => (enModal ? enModal.onCancelar() : setShowForm(false))}
               disabled={submitting}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors min-h-10"
             >
               Cancelar
             </button>

@@ -32,11 +32,14 @@ import { EditorClausula } from '@/components/contratos/v3/EditorClausula'
 import { useAuth } from '@/hooks/useAuth'
 import { useClausulasAdmin } from '@/hooks/useClausulasAdmin'
 import { etiquetaContrato, formatDate } from '@/lib/constants'
+import { titulosApilables } from '@/lib/tablaApilable'
 import type { EstadoRegistro } from '@/services/clausulasService'
 import type { ClausulaRegistro } from '@/types/contratoV3'
 
 type Datos = ReturnType<typeof useClausulasAdmin>
 type Pestana = 'biblioteca' | 'registro'
+
+const COLUMNAS_USOS = ['Contrato N.º', 'Estado', 'Versión usada', 'Cláusula', 'Fecha']
 
 const ESTADO: Record<EstadoRegistro, { label: string; className: string }> = {
   activa: { label: 'Activa', className: 'border-green-300 bg-green-50 text-green-700' },
@@ -252,14 +255,14 @@ function Tabla({
   return (
     <div className="space-y-3">
       <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
-        <table className="min-w-full divide-y divide-gray-200 text-sm">
+        <table className="tabla-apilable min-w-full divide-y divide-gray-200 text-sm" style={titulosApilables(columnas.map((c) => (c === 'Acciones' ? '' : c)))}>
           <thead className="bg-gray-50">
             <tr>
               {columnas.map((col) => (
                 <th
                   key={col}
                   scope="col"
-                  className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
+                  className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600"
                 >
                   {col}
                 </th>
@@ -407,15 +410,15 @@ function Detalle({
         ) : usos.length === 0 ? (
           <p className="mt-2 text-sm text-gray-500">Ningún contrato la ha usado.</p>
         ) : (
-          <div className="mt-2 overflow-x-auto rounded-lg border border-gray-200 bg-white">
-            <table className="min-w-full divide-y divide-gray-200 text-sm">
+          <div className="mt-2 overflow-x-auto rounded-xl border border-gray-200 bg-white">
+            <table className="tabla-apilable min-w-full divide-y divide-gray-200 text-sm" style={titulosApilables(COLUMNAS_USOS)}>
               <thead className="bg-gray-50">
                 <tr>
-                  {['Contrato N°', 'Estado', 'Versión usada', 'Cláusula', 'Fecha'].map((col) => (
+                  {COLUMNAS_USOS.map((col) => (
                     <th
                       key={col}
                       scope="col"
-                      className="whitespace-nowrap px-3 py-2 text-left text-xs font-semibold text-gray-500"
+                      className="whitespace-nowrap px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600"
                     >
                       {col}
                     </th>

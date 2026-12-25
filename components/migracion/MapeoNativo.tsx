@@ -9,6 +9,7 @@
 'use client'
 
 import { useState } from 'react'
+import { formatDate } from '@/lib/constants'
 import { Button, Modal } from '@/components/ui'
 import { IconCheck, IconPlus, IconTrash } from '@/components/icons'
 import { Chip, Tabla, Td, money, type ChipTone } from '@/components/dashboard/secciones/_shared'
@@ -390,7 +391,7 @@ function formato(campo: CampoMapeo, v: string | number | boolean | null | undefi
       return money(Number(v))
     case 'fecha_inicio':
     case 'fecha_vencimiento':
-      return new Date(`${v}T00:00:00`).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })
+      return formatDate(String(v))
     case 'autoriza_reporte':
       return v ? 'Sí' : 'No'
     case 'destinacion':
@@ -410,7 +411,7 @@ export function TablaVistaPrevia({ vista }: { vista: VistaPreviaNativa }) {
     <Tabla head={['Fila', 'Resultado', ...campos.map((c) => c.corta), 'Motivos y advertencias']} zebra>
       {vista.filas.map((f) => (
         <tr key={f.n_fila}>
-          <Td className="font-semibold">{f.n_fila}</Td>
+          <Td conRotulo className="font-semibold">{f.n_fila}</Td>
           <Td className="whitespace-nowrap">
             <Chip tone={RESULTADO[f.resultado].tone}>{RESULTADO[f.resultado].label}</Chip>
           </Td>

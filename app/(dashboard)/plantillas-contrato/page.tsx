@@ -160,15 +160,15 @@ export default function PlantillasContratoPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-gray-900">Plantillas de Contrato</h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <h1 className="text-2xl font-bold text-gray-900 md:text-3xl">Plantillas de Contrato</h1>
+          <p className="mt-1 text-sm text-gray-600">
             Gestione las plantillas de los contratos de arrendamiento
           </p>
         </div>
         {canCreate && (
           <button
             onClick={() => setFormModal({ isOpen: true, plantilla: null })}
-            className="flex w-full items-center justify-center gap-2 px-4 py-2.5 sm:w-auto sm:py-2 bg-primary-700 text-white text-sm font-medium rounded-lg hover:bg-primary-800"
+            className="flex w-full items-center justify-center gap-2 px-4 py-2 sm:w-auto sm:py-2 bg-primary-700 text-white text-sm font-semibold rounded-lg hover:bg-primary-800 min-h-10"
           >
             <IconPlus size={18} />
             Nueva plantilla

@@ -10,6 +10,8 @@
 
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { toast } from 'sonner'
+import { formatDate } from '@/lib/constants'
+import { titulosApilables } from '@/lib/tablaApilable'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { IconLoader, IconPlus, IconRefresh } from '@/components/icons'
 import {
@@ -24,7 +26,7 @@ const CAMPO =
   'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-50'
 
 const fecha = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', year: 'numeric' }) : '—'
+  iso ? formatDate(iso) : '—'
 
 const estudios = (n: number) => (n === 1 ? '1 estudio' : `${n} estudios`)
 
@@ -93,7 +95,7 @@ export function CortesiaSection() {
         </p>
       </div>
 
-      <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm space-y-4">
+      <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor={ids.org} className="mb-1 block text-sm font-medium text-gray-700">
@@ -155,7 +157,7 @@ export function CortesiaSection() {
             type="button"
             onClick={() => setConfirmar(true)}
             disabled={!puedeDar}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-primary-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {dando ? <IconLoader size={16} className="animate-spin" /> : <IconPlus size={16} />}
             Dar estudios de cortesía
@@ -176,18 +178,18 @@ export function CortesiaSection() {
           </button>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
-          <table className="min-w-full divide-y divide-gray-200">
+        <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+          <table className="tabla-apilable min-w-full divide-y divide-gray-200" style={titulosApilables(['Fecha', 'Inmobiliaria', 'Dados', 'Disponibles', 'Vence', 'Motivo', 'Dado por'])}>
             <caption className="sr-only">Estudios de cortesía dados</caption>
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-4 py-2 text-left text-xs font-medium uppercase text-gray-500">Fecha</th>
-                <th className="px-4 py-2 text-left text-xs font-medium uppercase text-gray-500">Inmobiliaria</th>
-                <th className="px-4 py-2 text-right text-xs font-medium uppercase text-gray-500">Dados</th>
-                <th className="px-4 py-2 text-right text-xs font-medium uppercase text-gray-500">Disponibles</th>
-                <th className="px-4 py-2 text-left text-xs font-medium uppercase text-gray-500">Vence</th>
-                <th className="px-4 py-2 text-left text-xs font-medium uppercase text-gray-500">Motivo</th>
-                <th className="px-4 py-2 text-left text-xs font-medium uppercase text-gray-500">Dado por</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Fecha</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Inmobiliaria</th>
+                <th className="px-4 py-2 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Dados</th>
+                <th className="px-4 py-2 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Disponibles</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Vence</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Motivo</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Dado por</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200 bg-white">

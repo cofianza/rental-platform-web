@@ -15,6 +15,8 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
+import { formatDate, formatDateTime } from '@/lib/constants'
+import { KPICard } from '@/components/ui/KPICard'
 import { apiClient } from '@/lib/api'
 import { sinReferenciasInternas } from '@/lib/utils'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -54,6 +56,7 @@ import { ahorroPaquete, condicionesCompraPaquete, textoAhorro } from '@/lib/ahor
 import { saldoEnPaquete } from '@/lib/saldoPaquete'
 import { useEnVerPanel } from '@/lib/verPanel'
 import { avisoVueltaCompra, compraEnProceso } from '@/lib/compraCupos'
+import { titulosApilables } from '@/lib/tablaApilable'
 
 const TIPO_LABELS: Record<string, string> = {
   compra: 'Compra',
@@ -334,7 +337,7 @@ export default function CreditosEstudiosPage() {
     return (
       <div className="space-y-6">
         <PageHeader title="Cupos de estudios" />
-        <div role="alert" className="flex flex-col items-start gap-3 rounded-lg border border-gray-200 bg-white p-4 sm:p-6">
+        <div role="alert" className="flex flex-col items-start gap-3 rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
           <p className="text-sm text-gray-700">No pudimos cargar sus cupos ni los paquetes disponibles.</p>
           <Button
             variante="secondary"
@@ -379,61 +382,39 @@ export default function CreditosEstudiosPage() {
       )}
 
       {/* Saldo */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Saldo total</p>
-              <p className="text-3xl font-bold text-gray-900 mt-1">{saldo?.saldo_efectivo ?? saldo?.saldo_total ?? 0}</p>
-              <p className="text-xs text-gray-500 mt-1">cupos disponibles</p>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        <KPICard
+          label="Saldo total"
+          value={saldo?.saldo_efectivo ?? saldo?.saldo_total ?? 0}
+          tone="green"
+          Icon={IconCheckCircle}
+          sub={
+            <>
+              <p>cupos disponibles</p>
               {!!saldo?.saldo_reservado && (
-                <p className="text-xs text-gray-500 mt-1">
+                <p>
                   {saldo.saldo_reservado} {saldo.saldo_reservado === 1 ? 'reservado' : 'reservados'} en estudios sin resultado
                 </p>
               )}
-            </div>
-            <div className="p-3 rounded-full bg-primary-100 text-primary-600">
-              <IconCheckCircle size={28} />
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Sin vencimiento</p>
-              <p className="text-3xl font-bold text-gray-900 mt-1">{saldo?.saldo_perpetuo ?? 0}</p>
-              <p className="text-xs text-gray-500 mt-1">no expiran</p>
-            </div>
-            <div className="p-3 rounded-full bg-green-100 text-green-600">
-              <IconReceipt size={28} />
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Con vencimiento</p>
-              <p className="text-3xl font-bold text-gray-900 mt-1">
-                {saldo?.saldo_con_vencimiento ?? 0}
-              </p>
-              {saldo?.proximo_vencimiento && (
-                <p className="text-xs text-amber-600 mt-1">
-                  próximo: {new Date(saldo.proximo_vencimiento).toLocaleDateString('es-CO')}
-                </p>
-              )}
-            </div>
-            <div className="p-3 rounded-full bg-amber-100 text-amber-600">
-              <IconClock size={28} />
-            </div>
-          </div>
-        </div>
+            </>
+          }
+        />
+        <KPICard label="Sin vencimiento" value={saldo?.saldo_perpetuo ?? 0} Icon={IconReceipt} sub="no expiran" />
+        <KPICard
+          label="Con vencimiento"
+          value={saldo?.saldo_con_vencimiento ?? 0}
+          Icon={IconClock}
+          sub={
+            saldo?.proximo_vencimiento && (
+              <span className="text-amber-700">próximo: {formatDate(saldo.proximo_vencimiento)}</span>
+            )
+          }
+        />
       </div>
 
       {/* Detalle por paquete — Adenda de precios §3.8 */}
       {detallePaquetes.length > 0 && (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
+        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6">
           <h2 className="text-lg font-semibold text-gray-900 mb-1">Sus paquetes</h2>
           <p className="text-sm text-gray-500 mb-4">
             Los estudios se descuentan primero del paquete que vence antes. El cupo queda reservado al habilitar el
@@ -441,23 +422,23 @@ export default function CreditosEstudiosPage() {
             cupos no usados se extinguen al vencer el paquete.
           </p>
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
+            <table className="tabla-apilable min-w-full divide-y divide-gray-200" style={titulosApilables(['Compra', 'Comprados', 'Consumidos', 'Reservados', 'Disponibles', 'Vence', 'Estado'])}>
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Compra</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Comprados</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Consumidos</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Reservados</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Disponibles</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Vence</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Estado</th>
+                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Compra</th>
+                  <th className="px-4 py-2 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Comprados</th>
+                  <th className="px-4 py-2 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Consumidos</th>
+                  <th className="px-4 py-2 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Reservados</th>
+                  <th className="px-4 py-2 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Disponibles</th>
+                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Vence</th>
+                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Estado</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
                 {detallePaquetes.map((d) => (
                   <tr key={d.lote_id}>
                     <td className="px-4 py-3 text-sm text-gray-700 whitespace-nowrap">
-                      {new Date(d.fecha_compra).toLocaleDateString('es-CO')}
+                      {formatDate(d.fecha_compra)}
                       {d.origen !== 'compra' && <span className="ml-1 text-xs text-gray-500">(cortesía de Cofianza)</span>}
                     </td>
                     <td className="px-4 py-3 text-sm text-right text-gray-900">{d.comprados}</td>
@@ -465,7 +446,7 @@ export default function CreditosEstudiosPage() {
                     <td className="px-4 py-3 text-sm text-right text-gray-700">{d.reservados ?? 0}</td>
                     <td className="px-4 py-3 text-sm text-right font-semibold text-gray-900">{d.disponibles}</td>
                     <td className="px-4 py-3 text-sm text-gray-700 whitespace-nowrap">
-                      {d.vence_en ? new Date(d.vence_en).toLocaleDateString('es-CO') : 'Sin vencimiento'}
+                      {d.vence_en ? formatDate(d.vence_en) : 'Sin vencimiento'}
                     </td>
                     <td className="px-4 py-3 text-sm">
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${ESTADO_PAQUETE[d.estado].clase}`}>
@@ -507,7 +488,7 @@ export default function CreditosEstudiosPage() {
                     href={c.payment_link_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-10 items-center rounded-md border border-amber-300 bg-white px-3 font-medium hover:bg-amber-100"
+                    className="inline-flex min-h-10 items-center rounded-lg border border-amber-300 bg-white px-3 font-semibold hover:bg-amber-100"
                   >
                     Retomar el pago
                   </a>
@@ -520,7 +501,7 @@ export default function CreditosEstudiosPage() {
 
       {/* Paquetes */}
       {isInmobiliaria && puedeEditar && (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
+        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6">
           <h2 className="text-lg font-semibold text-gray-900 mb-1">Comprar paquete</h2>
           <p className="text-sm text-gray-500 mb-4">
             Pague con tarjeta o PSE por la pasarela de pago segura. Los cupos se suman a su saldo
@@ -595,12 +576,12 @@ export default function CreditosEstudiosPage() {
                       key={p.id}
                       className={`relative border rounded-lg p-5 transition ${
                         esPopular
-                          ? 'border-2 border-coral-500 shadow-md md:scale-[1.02]'
-                          : 'border-gray-200 hover:border-primary-400 hover:shadow-md'
+                          ? 'border-2 border-primary-600'
+                          : 'border-gray-200 hover:border-primary-400'
                       }`}
                     >
                       {esPopular && (
-                        <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wide bg-coral-500 text-ink-900 shadow-sm whitespace-nowrap">
+                        <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wide bg-primary-700 text-white whitespace-nowrap">
                           Más popular
                         </span>
                       )}
@@ -650,11 +631,7 @@ export default function CreditosEstudiosPage() {
                         onClick={() => handleComprar(p.id)}
                         // Mientras se lee el saldo a favor no se sabe si cubre el paquete (y si hay que confirmarlo).
                         disabled={comprando !== null || cargandoSaldoAFavor}
-                        className={`w-full min-h-10 mt-4 px-4 py-2 disabled:bg-gray-400 rounded-md text-sm font-medium transition flex items-center justify-center gap-2 ${
-                          esPopular
-                            ? 'bg-coral-500 text-ink-900 hover:bg-coral-400'
-                            : 'bg-primary-700 text-white hover:bg-primary-800'
-                        }`}
+                        className="mt-4 flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-800 disabled:bg-gray-400"
                       >
                         {comprando === p.id ? (
                           <>
@@ -686,7 +663,7 @@ export default function CreditosEstudiosPage() {
       {/* Facturación electrónica del paquete */}
       {datosFact && (
         datosFact.faltantes.length === 0 ? (
-          <div className="flex gap-3 rounded-lg border border-gray-200 bg-white p-4 text-sm text-gray-700">
+          <div className="flex gap-3 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700">
             <IconReceipt size={18} className="mt-0.5 shrink-0 text-primary-700" />
             <p>
               Cofianza le envía la factura electrónica de cada compra a <strong>{datosFact.email}</strong>, a nombre
@@ -714,7 +691,7 @@ export default function CreditosEstudiosPage() {
               <button
                 type="button"
                 onClick={() => setFacturaModal({ compraId: null, faltantes: datosFact.faltantes, datos: {} })}
-                className="rounded-md border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-amber-100"
+                className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-amber-100 min-h-10 sm:min-h-8"
               >
                 Completar ahora
               </button>
@@ -724,32 +701,32 @@ export default function CreditosEstudiosPage() {
       )}
 
       {/* Historial */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
+      <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">Historial de movimientos</h2>
 
         {movimientos.length === 0 ? (
           <div className="text-center py-8 text-gray-500 text-sm">Aún no hay movimientos</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
+            <table className="tabla-apilable min-w-full divide-y divide-gray-200" style={titulosApilables(['Fecha', 'Tipo', 'Cantidad', 'Saldo', 'Notas', 'Factura'])}>
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                     Fecha
                   </th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                     Tipo
                   </th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-2 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
                     Cantidad
                   </th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-2 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
                     Saldo
                   </th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                     Notas
                   </th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-2 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
                     Factura
                   </th>
                 </tr>
@@ -758,7 +735,7 @@ export default function CreditosEstudiosPage() {
                 {movimientos.map((m) => (
                   <tr key={m.id}>
                     <td className="px-4 py-3 text-sm text-gray-700 whitespace-nowrap">
-                      {new Date(m.created_at).toLocaleString('es-CO')}
+                      {formatDateTime(m.created_at)}
                     </td>
                     <td className="px-4 py-3 text-sm">
                       <span
@@ -815,7 +792,7 @@ export default function CreditosEstudiosPage() {
                           <button
                             onClick={() => handleFacturarClick(m.compra_id!)}
                             disabled={facturando === m.compra_id}
-                            className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-primary-700 bg-primary-50 border border-primary-200 rounded hover:bg-primary-100 disabled:opacity-50 transition"
+                            className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-primary-700 bg-primary-50 border border-primary-200 rounded-lg hover:bg-primary-100 disabled:opacity-50 transition min-h-10 sm:min-h-8"
                           >
                             {facturando === m.compra_id ? (
                               <IconLoader className="animate-spin" size={12} />
@@ -951,7 +928,7 @@ function FacturaDatosForm({ faltantes, datos, onChange, onSubmit, onCancel, load
             type="text"
             value={datos.razon_social || ''}
             onChange={(e) => set('razon_social', e.target.value)}
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
             placeholder="Razón social o nombre completo"
           />
         </div>
@@ -966,7 +943,7 @@ function FacturaDatosForm({ faltantes, datos, onChange, onSubmit, onCancel, load
             type="text"
             value={datos.nit || ''}
             onChange={(e) => set('nit', e.target.value)}
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
             placeholder="900123456-7"
             aria-invalid={!!errorNit}
           />
@@ -983,7 +960,7 @@ function FacturaDatosForm({ faltantes, datos, onChange, onSubmit, onCancel, load
             type="text"
             value={datos.direccion || ''}
             onChange={(e) => set('direccion', e.target.value)}
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
             placeholder="Calle 100 # 20-30"
           />
         </div>
@@ -999,7 +976,7 @@ function FacturaDatosForm({ faltantes, datos, onChange, onSubmit, onCancel, load
               type="email"
               value={datos.email || ''}
               onChange={(e) => set('email', e.target.value)}
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
               placeholder="facturacion@empresa.com"
             />
           </div>
@@ -1014,7 +991,7 @@ function FacturaDatosForm({ faltantes, datos, onChange, onSubmit, onCancel, load
               type="tel"
               value={datos.telefono || ''}
               onChange={(e) => set('telefono', e.target.value)}
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
               placeholder="3001234567"
             />
           </div>
@@ -1035,14 +1012,14 @@ function FacturaDatosForm({ faltantes, datos, onChange, onSubmit, onCancel, load
         <button
           onClick={onCancel}
           disabled={loading}
-          className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+          className="px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 min-h-10"
         >
           Cancelar
         </button>
         <button
           onClick={onSubmit}
           disabled={loading || !!errorNit}
-          className="px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-md hover:bg-primary-800 disabled:opacity-50 flex items-center gap-2"
+          className="px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 flex items-center gap-2 min-h-10"
         >
           {loading && <IconLoader className="animate-spin" size={14} />}
           {accion}

@@ -281,10 +281,10 @@ export function VistaPreviaContrato({
                   : null)
 
   return (
-    <section id="vista-previa" className="scroll-mt-20 space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-7">
+    <section id="vista-previa" className="scroll-mt-20 space-y-4 rounded-xl border border-gray-200 bg-white p-4 sm:p-7">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="font-display text-lg font-bold text-gray-900">
+          <h2 className="text-lg font-bold text-gray-900">
             {rutaB ? 'Documentos del contrato' : 'Vista previa del contrato'}
           </h2>
           <p className="mt-1 text-sm text-gray-500">
@@ -296,12 +296,11 @@ export function VistaPreviaContrato({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variante="primary" onClick={generar} disabled={ocupado || motivoNoGenerar !== null}>
+          <Button variante={documento && !documento.desactualizado ? 'secondary' : 'primary'} onClick={generar} disabled={ocupado || motivoNoGenerar !== null}>
             {v3.accion === 'generar' ? <IconLoader size={16} className="animate-spin" /> : <IconFileText size={16} />}
             {v3.accion === 'generar' ? 'Generando…' : rutaB ? 'Generar Anexo' : 'Generar vista previa'}
           </Button>
           <Button
-            variante="accent"
             onClick={onEnviar}
             disabled={ocupado || motivoNoEnviar !== null}
             aria-describedby={motivoNoEnviar ? motivoId : undefined}

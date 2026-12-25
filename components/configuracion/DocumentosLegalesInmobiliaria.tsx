@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import Link from 'next/link'
+import { formatDate } from '@/lib/constants'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import {
   IconLoader,
@@ -220,7 +221,7 @@ export function DocumentosLegalesInmobiliaria() {
 
       {/* Contacto y notificaciones: a dónde llegan los mensajes de Cofianza
           (correo + WhatsApp). Editable desde Mi cuenta. */}
-      <div className="bg-white rounded-lg border border-gray-200 p-5">
+      <div className="bg-white rounded-xl border border-gray-200 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold text-gray-900 mb-1">Contacto y notificaciones</h3>
@@ -241,7 +242,7 @@ export function DocumentosLegalesInmobiliaria() {
           </div>
           <Link
             href="/configuracion/cuenta"
-            className="shrink-0 px-3 py-1.5 text-sm font-semibold text-primary-700 bg-primary-50 border border-primary-200 rounded-md hover:bg-primary-100 transition-colors"
+            className="inline-flex items-center justify-center shrink-0 px-3 py-2 text-sm font-semibold text-primary-700 bg-primary-50 border border-primary-200 rounded-lg hover:bg-primary-100 transition-colors min-h-10"
           >
             Editar en Mi cuenta
           </Link>
@@ -260,7 +261,7 @@ export function DocumentosLegalesInmobiliaria() {
               setPerfilEstado('cargando')
               setRecargaPerfil((n) => n + 1)
             }}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-300 bg-white px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50"
           >
             <IconRefresh size={14} /> Reintentar
           </button>
@@ -336,7 +337,7 @@ export function DocumentosLegalesInmobiliaria() {
                 type="button"
                 onClick={guardarAfianzadora}
                 disabled={savingAf || !afDirty}
-                className="inline-flex items-center gap-2 rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50 min-h-10"
               >
                 {savingAf ? <IconLoader size={15} className="animate-spin" /> : null}
                 {savingAf ? 'Guardando…' : 'Guardar'}
@@ -486,7 +487,7 @@ function DocumentoCard({
       <p className="mt-2 text-xs leading-relaxed text-gray-600">{config.descripcion}</p>
 
       {cargado && documento && (
-        <div className="mt-3 rounded-lg border border-gray-200 bg-white p-2 text-xs text-gray-600">
+        <div className="mt-3 rounded-xl border border-gray-200 bg-white p-2 text-xs text-gray-600">
           <p
             className="flex items-center gap-1.5 font-medium text-gray-800"
             title={documento.nombre_archivo}
@@ -496,11 +497,7 @@ function DocumentoCard({
           </p>
           <p className="mt-0.5 text-gray-500">
             {(documento.tamano_bytes / 1024).toFixed(0)} KB ·{' '}
-            {new Date(documento.subido_en).toLocaleDateString('es-CO', {
-              day: '2-digit',
-              month: 'short',
-              year: 'numeric',
-            })}
+            {formatDate(documento.subido_en)}
           </p>
         </div>
       )}
@@ -529,7 +526,7 @@ function DocumentoCard({
               type="button"
               onClick={handleDownload}
               disabled={uploading || removing}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 min-h-10 sm:min-h-8"
             >
               <IconDownload size={14} /> Descargar
             </button>
@@ -538,7 +535,7 @@ function DocumentoCard({
                 type="button"
                 onClick={handleDelete}
                 disabled={uploading || removing}
-                className="flex items-center justify-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                className="flex items-center justify-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50 min-h-10 sm:min-h-8"
               >
                 {removing ? <IconLoader size={14} className="animate-spin" /> : <IconTrash size={14} />}
                 Eliminar

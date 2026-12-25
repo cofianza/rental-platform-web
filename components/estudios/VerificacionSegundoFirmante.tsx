@@ -107,7 +107,7 @@ export function VerificacionSegundoFirmante({
             type="button"
             onClick={() => setDialogo('resolver')}
             disabled={enviando !== null}
-            className={`${BOTON} border-amber-700 bg-amber-700 text-white hover:bg-amber-800`}
+            className={`${BOTON} border-primary-700 bg-primary-700 text-white hover:bg-primary-800`}
           >
             {enviando === 'resolver' ? <IconLoader size={16} className="animate-spin" /> : <IconShieldCheck size={16} />}
             Dar por verificado

@@ -5,7 +5,7 @@
  */
 
 import type { ICascadaCentrales, IRevisionManual } from '@/services/calibracionService'
-import { formatDate } from '@/lib/constants'
+import { formatDate, formatDateTime } from '@/lib/constants'
 import { BotonReintentar } from './BotonReintentar'
 
 const pct = (n: number, total: number) => (total > 0 ? `${Math.round((n / total) * 100)} %` : '—')
@@ -124,7 +124,7 @@ export function Indicadores({
           </dl>
           <p className="mt-3 text-xs text-gray-500">
             {revision.auco.ultima_falla
-              ? `Última falla: ${new Date(revision.auco.ultima_falla.en).toLocaleString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'medium', timeStyle: 'short' })} (hora de Colombia). Si se repite, escriba a soporte de Auco: help@tech.auco.ai.`
+              ? `Última falla: ${formatDateTime(revision.auco.ultima_falla.en)} (hora de Colombia). Si se repite, escriba a soporte de Auco: help@tech.auco.ai.`
               : 'Sin fallas en este periodo.'}
           </p>
         </Bloque>

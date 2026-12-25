@@ -78,7 +78,7 @@ export function ExportButton({ endpoint, params, entityName }: ExportButtonProps
       <button
         onClick={() => setOpen(!open)}
         disabled={loading}
-        className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
+        className="inline-flex items-center gap-2 px-3 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 min-h-10"
       >
         {loading ? (
           <IconLoader size={16} className="animate-spin" />

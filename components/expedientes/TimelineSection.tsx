@@ -24,6 +24,7 @@ import {
   IconCheckCircle,
   IconInfo,
 } from '@/components/icons'
+import { ChipFiltro } from '@/components/ui/ChipFiltro'
 import { formatDateTime } from '@/lib/constants'
 import { expedienteService } from '@/services/expedienteService'
 import type { ITimelineEvento, ITimelinePagination } from '@/types/expediente'
@@ -499,27 +500,11 @@ function FilterChips({
       aria-label="Filtrar por tipo de evento"
       className="flex flex-wrap gap-2"
     >
-      {FILTROS.map((f) => {
-        const activo = filtro === f.value
-        return (
-          <button
-            key={f.value}
-            type="button"
-            aria-pressed={activo}
-            onClick={() => onChange(f.value)}
-            className={cn(
-              'inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full border px-3 text-sm font-medium transition-colors',
-              'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1',
-              activo
-                ? 'border-primary-300 bg-primary-50 text-primary-800'
-                : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
-            )}
-          >
-            {activo && <IconCheck size={14} />}
-            {f.label}
-          </button>
-        )
-      })}
+      {FILTROS.map((f) => (
+        <ChipFiltro key={f.value} activo={filtro === f.value} onClick={() => onChange(f.value)}>
+          {f.label}
+        </ChipFiltro>
+      ))}
     </div>
   )
 }

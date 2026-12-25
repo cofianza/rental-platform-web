@@ -215,7 +215,7 @@ export function DatosArrendadorForm() {
         <button
           type="button"
           onClick={() => setRecarga((n) => n + 1)}
-          className="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+          className="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100 min-h-10"
         >
           Reintentar
         </button>
@@ -243,7 +243,7 @@ export function DatosArrendadorForm() {
       <fieldset disabled={soloLectura} className="space-y-6 border-0 p-0 m-0 disabled:opacity-70">
       {/* Logo (solo inmobiliaria) */}
       {isInmobiliaria && (
-        <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
+        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6">
           <h3 className="text-base font-semibold text-gray-900 mb-1">Logo de la inmobiliaria</h3>
           <p className="text-sm text-gray-500 mb-4">
             Aparecerá en la esquina superior derecha de cada contrato. PNG, JPG o WebP. Máx 2 MB.
@@ -262,7 +262,7 @@ export function DatosArrendadorForm() {
                 <button
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploadingLogo}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-sm bg-primary-700 text-white rounded-lg hover:bg-primary-800 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 px-4 py-2 text-sm bg-primary-700 text-white rounded-lg hover:bg-primary-800 disabled:opacity-50 font-semibold min-h-10"
                 >
                   {uploadingLogo ? (
                     <IconLoader size={16} className="animate-spin" />
@@ -319,7 +319,7 @@ export function DatosArrendadorForm() {
       )}
 
       {/* Datos generales del arrendador */}
-      <div className="bg-white rounded-lg border border-gray-200 p-6 space-y-4">
+      <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
         <h3 className="text-base font-semibold text-gray-900">Datos generales</h3>
 
         {perfil.rol === 'inmobiliaria' && (
@@ -480,7 +480,7 @@ export function DatosArrendadorForm() {
       </div>
 
       {/* Cuenta de recaudo */}
-      <div className="bg-white rounded-lg border border-gray-200 p-6 space-y-4">
+      <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
         <h3 className="text-base font-semibold text-gray-900">Cuenta de recaudo del canon</h3>
         <p className="text-sm text-gray-500 -mt-2">
           Datos donde el arrendatario debe consignar el canon mensual (parágrafo 1, cláusula CUARTA).
@@ -535,7 +535,7 @@ export function DatosArrendadorForm() {
       </div>
 
       {/* WhatsApp del arrendador: firma + aviso de pagos */}
-      <div className="bg-white rounded-lg border border-gray-200 p-6 space-y-4">
+      <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
         <h3 className="text-base font-semibold text-gray-900">WhatsApp del arrendador (firma y pagos)</h3>
         <p className="text-sm text-gray-500 -mt-2">
           A este WhatsApp <strong>le llega el enlace para firmar el contrato</strong> como arrendador.
@@ -616,7 +616,7 @@ export function DatosArrendadorForm() {
           <button
             onClick={handleSave}
             disabled={saving}
-            className="inline-flex w-full sm:w-auto justify-center items-center gap-2 px-6 py-2.5 bg-primary-700 text-white text-sm font-medium rounded-lg hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex w-full sm:w-auto justify-center items-center gap-2 px-4 py-2 bg-primary-700 text-white text-sm font-semibold rounded-lg hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed min-h-10"
           >
             {saving ? (
               <IconLoader size={16} className="animate-spin" />

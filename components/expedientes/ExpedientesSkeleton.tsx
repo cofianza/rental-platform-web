@@ -65,7 +65,7 @@ function TableRowSkeleton() {
  */
 function CardSkeleton() {
   return (
-    <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-3">
+    <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
       {/* Header: código y estado */}
       <div className="flex items-center justify-between">
         <Skeleton className="h-5 w-24" />
@@ -105,25 +105,25 @@ export function ExpedientesTableSkeleton({ rows = 5 }: { rows?: number }) {
       <table className="w-full">
         <thead>
           <tr className="bg-gray-50 border-b border-gray-200">
-            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
               Código
             </th>
-            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
               Inmueble
             </th>
-            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
               Solicitante
             </th>
-            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
               Estado
             </th>
-            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
               Responsable
             </th>
-            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
               Fecha
             </th>
-            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
               Acciones
             </th>
           </tr>

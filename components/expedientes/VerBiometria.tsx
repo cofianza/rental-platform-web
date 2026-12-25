@@ -29,6 +29,7 @@ import {
   IconUser,
   IconUserCheck,
 } from '@/components/icons'
+import { formatDateTime } from '@/lib/constants'
 import { Button } from '@/components/ui/Button'
 import { Modal, ModalAcciones, botonModal } from '@/components/ui/Modal'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -110,20 +111,7 @@ function motivoVisible(r: IResumenBiometriaAnalista): string | null {
   }
 }
 
-const fechaHora = (iso: string | null | undefined) => {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime())
-    ? '—'
-    : d.toLocaleString('es-CO', {
-        timeZone: 'America/Bogota',
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-}
+const fechaHora = (iso: string | null | undefined) => (iso ? formatDateTime(iso) : '—')
 
 const fecha = (iso: string | null | undefined) => {
   if (!iso) return '—'

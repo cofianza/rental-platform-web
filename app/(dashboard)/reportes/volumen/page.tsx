@@ -270,7 +270,7 @@ export default function VolumenExpedientesPage() {
           <button
             type="button"
             onClick={reintentar}
-            className="rounded-md border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-100"
+            className="rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100 min-h-10"
           >
             Reintentar
           </button>
@@ -278,7 +278,7 @@ export default function VolumenExpedientesPage() {
       )}
 
       {/* Filters */}
-      <div className="bg-white rounded-lg border border-gray-200 p-4 flex flex-wrap gap-3 items-end">
+      <div className="bg-white rounded-xl border border-gray-200 p-4 flex flex-wrap gap-3 items-end">
         <div className="flex flex-col gap-1">
           <label htmlFor="volumen-desde" className="text-xs font-medium text-gray-600">Desde</label>
           <input id="volumen-desde"
@@ -314,7 +314,7 @@ export default function VolumenExpedientesPage() {
         <button
           onClick={handleApply}
           disabled={loading}
-          className="px-4 py-2 bg-primary-700 text-white text-sm font-medium rounded-lg hover:bg-primary-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-4 py-2 bg-primary-700 text-white text-sm font-semibold rounded-lg hover:bg-primary-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-10"
         >
           Aplicar
         </button>
@@ -333,7 +333,7 @@ export default function VolumenExpedientesPage() {
       </div>
 
       {/* Chart */}
-      <div className={`bg-white rounded-lg border border-gray-200 p-4 sm:p-6 transition-opacity ${recargando ? 'opacity-60' : ''}`}>
+      <div className={`bg-white rounded-xl border border-gray-200 p-4 sm:p-6 transition-opacity ${recargando ? 'opacity-60' : ''}`}>
         {loading && !data ? (
           <ChartSkeleton />
         ) : hasPeriodos ? (
@@ -346,7 +346,7 @@ export default function VolumenExpedientesPage() {
       </div>
 
       {/* Summary Table */}
-      <div className={`bg-white rounded-lg border border-gray-200 overflow-x-auto transition-opacity ${recargando ? 'opacity-60' : ''}`} aria-busy={recargando}>
+      <div className={`bg-white rounded-xl border border-gray-200 overflow-x-auto transition-opacity ${recargando ? 'opacity-60' : ''}`} aria-busy={recargando}>
         {loading && !data ? (
           <div className="p-4">
             <TableSkeleton />
@@ -355,10 +355,10 @@ export default function VolumenExpedientesPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200">
-                <th className="text-left px-4 py-3 font-medium text-gray-700">Periodo</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-700">Creados</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-700">Cerrados</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-700">Neto</th>
+                <th className="text-left px-2 py-3 sm:px-4 text-xs font-semibold uppercase tracking-wide text-gray-600">Periodo</th>
+                <th className="text-right px-2 py-3 sm:px-4 text-xs font-semibold uppercase tracking-wide text-gray-600">Creados</th>
+                <th className="text-right px-2 py-3 sm:px-4 text-xs font-semibold uppercase tracking-wide text-gray-600">Cerrados</th>
+                <th className="text-right px-2 py-3 sm:px-4 text-xs font-semibold uppercase tracking-wide text-gray-600">Neto</th>
               </tr>
             </thead>
             <tbody>
@@ -367,10 +367,10 @@ export default function VolumenExpedientesPage() {
                   key={i}
                   className={`border-b border-gray-100 ${i % 2 === 1 ? 'bg-gray-50/50' : ''}`}
                 >
-                  <td className="px-4 py-3 text-gray-900">{p.periodo}</td>
-                  <td className="px-4 py-3 text-right text-primary-700 font-medium">{p.creados}</td>
-                  <td className="px-4 py-3 text-right text-coral-700 font-medium">{p.cerrados}</td>
-                  <td className="px-4 py-3 text-right font-medium">
+                  <td className="px-2 py-3 sm:px-4 text-gray-900">{p.periodo}</td>
+                  <td className="px-2 py-3 sm:px-4 text-right text-primary-700 font-medium">{p.creados}</td>
+                  <td className="px-2 py-3 sm:px-4 text-right text-coral-700 font-medium">{p.cerrados}</td>
+                  <td className="px-2 py-3 sm:px-4 text-right font-medium">
                     <span className={p.neto >= 0 ? 'text-blue-600' : 'text-red-600'}>
                       {p.neto >= 0 ? '+' : ''}
                       {p.neto}
@@ -381,14 +381,14 @@ export default function VolumenExpedientesPage() {
             </tbody>
             <tfoot>
               <tr className="bg-gray-50 border-t-2 border-gray-200">
-                <td className="px-4 py-3 font-bold text-gray-900">Totales</td>
-                <td className="px-4 py-3 text-right font-bold text-primary-700">
+                <td className="px-2 py-3 sm:px-4 font-bold text-gray-900">Totales</td>
+                <td className="px-2 py-3 sm:px-4 text-right font-bold text-primary-700">
                   {data.totales.total_creados}
                 </td>
-                <td className="px-4 py-3 text-right font-bold text-coral-700">
+                <td className="px-2 py-3 sm:px-4 text-right font-bold text-coral-700">
                   {data.totales.total_cerrados}
                 </td>
-                <td className="px-4 py-3 text-right font-bold">
+                <td className="px-2 py-3 sm:px-4 text-right font-bold">
                   <span
                     className={
                       data.totales.total_neto >= 0 ? 'text-blue-600' : 'text-red-600'

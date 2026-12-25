@@ -597,7 +597,7 @@ export default function LoteMigracionPage() {
           <Tabla head={['Fila', 'Inmueble', 'Arrendatario', 'Canon', 'Estado', 'Marca', 'Tarifa', 'Contrato', '']}>
             {filas.map((f) => (
               <tr key={f.fila_id}>
-                <Td>{f.n_fila}</Td>
+                <Td conRotulo>{f.n_fila}</Td>
                 <Td>
                   {f.direccion ?? '—'}
                   {f.municipio && <span className="block text-[11px] text-ink-500">{f.municipio}</span>}
@@ -900,7 +900,7 @@ export default function LoteMigracionPage() {
                           <div className="flex flex-wrap items-center gap-2">
                             <label
                               htmlFor={`soporte-${au.id}`}
-                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 min-h-10 sm:min-h-8"
                             >
                               <IconUpload size={14} /> {soporte ? soporte.name : 'Adjuntar soporte PDF'}
                             </label>

@@ -101,7 +101,7 @@ export function ExpedientesListado() {
   // Estado de error
   if (error) {
     return (
-      <div className="bg-white rounded-lg border border-gray-200 p-8 text-center">
+      <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
         <IconAlertTriangle size={48} className="mx-auto text-red-400 mb-4" />
         <h2 className="text-lg font-medium text-gray-900 mb-2">No se pudieron cargar los estudios</h2>
         <p className="mx-auto max-w-md text-sm text-gray-500 mb-4">{error}</p>
@@ -109,7 +109,7 @@ export function ExpedientesListado() {
           <button
             type="button"
             onClick={() => fetchExpedientes()}
-            className="inline-flex min-h-10 items-center gap-2 px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors"
+            className="inline-flex min-h-10 items-center gap-2 px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors font-semibold text-sm"
           >
             <IconRefresh size={18} />
             {EXPEDIENTE_UI_MESSAGES.ERROR_RETRY}
@@ -185,7 +185,7 @@ export function ExpedientesListado() {
       />
 
       {/* Una sola superficie: la barra de filtros encabeza la cola que filtra. */}
-      <section aria-label="Estudios" className="rounded-lg border border-gray-200 bg-white">
+      <section aria-label="Estudios" className="rounded-xl border border-gray-200 bg-white">
         <div ref={barraRef} className="border-b border-gray-100 p-3 sm:p-4">
           <ExpedientesFilters
             barra

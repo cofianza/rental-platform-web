@@ -369,7 +369,7 @@ export default function InmuebleDetailPage() {
             { label: 'Error' },
           ]}
         />
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-8 text-center">
+        <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
           <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <IconBuilding2 size={32} className="text-red-600" />
           </div>
@@ -382,14 +382,14 @@ export default function InmuebleDetailPage() {
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               onClick={() => fetchInmueble()}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors min-h-10"
             >
               <IconRefresh size={16} />
               Reintentar
             </button>
             <Link
               href="/inmuebles"
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors min-h-10"
             >
               <IconArrowLeft size={16} />
               Volver al listado
@@ -413,7 +413,7 @@ export default function InmuebleDetailPage() {
         <Link
           key="edit"
           href={`/inmuebles/${inmueble.id}/editar`}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors min-h-10"
         >
           <IconEdit size={16} />
           Editar
@@ -434,7 +434,7 @@ export default function InmuebleDetailPage() {
             <Link
               key="iniciar-estudio"
               href={`/expedientes/nuevo?inmueble_id=${inmueble.id}`}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors min-h-10"
             >
               <IconPlay size={16} />
               Iniciar estudio
@@ -446,7 +446,7 @@ export default function InmuebleDetailPage() {
             <button
               key="deactivate"
               onClick={() => setShowDeactivateDialog(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors min-h-10"
             >
               <IconPower size={16} />
               Desactivar
@@ -472,7 +472,7 @@ export default function InmuebleDetailPage() {
               <button
                 key="terminar-contrato"
                 onClick={handleAbrirTerminar}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors min-h-10"
               >
                 <IconPower size={16} />
                 Terminar contrato
@@ -608,7 +608,7 @@ export default function InmuebleDetailPage() {
           </div>
 
           {/* Tabs */}
-          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
             <div className="border-b border-gray-200">
               <nav className="flex -mb-px overflow-x-auto">
                 {tabs.map((tab) => {
@@ -854,7 +854,7 @@ export default function InmuebleDetailPage() {
         {/* Right column - Sidebar */}
         <div className="space-y-6">
           {/* Financial info */}
-          <div className="bg-white rounded-lg border border-gray-200 p-4">
+          <div className="bg-white rounded-xl border border-gray-200 p-4">
             <h3 className="text-sm font-medium text-gray-900 mb-4">Información Financiera</h3>
             <dl className="space-y-3 text-sm">
               <div className="flex justify-between">
@@ -890,7 +890,7 @@ export default function InmuebleDetailPage() {
 
           {/* Owner info */}
           {inmueble.propietario && (
-            <div className="bg-white rounded-lg border border-gray-200 p-4">
+            <div className="bg-white rounded-xl border border-gray-200 p-4">
               <h3 className="text-sm font-medium text-gray-900 mb-4">Propietario</h3>
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center shrink-0">
@@ -931,7 +931,7 @@ export default function InmuebleDetailPage() {
             const toggleBloqueado =
               isTogglingVitrina || (inmueble.estado !== 'disponible' && !inmueble.visible_vitrina)
             return (
-            <div className="bg-white rounded-lg border border-gray-200 p-4">
+            <div className="bg-white rounded-xl border border-gray-200 p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <IconGlobe size={18} className="text-gray-500" />

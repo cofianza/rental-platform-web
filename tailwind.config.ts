@@ -26,7 +26,7 @@ const config: Config = {
           900: '#064e3b',
           950: '#022c22',
         },
-        // Coral — accent CTAs principales
+        // Coral — avisos y contadores de algo pendiente; nunca botones
         coral: {
           50: '#fff7ed',
           100: '#ffedd5',

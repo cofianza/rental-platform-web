@@ -128,7 +128,7 @@ function Inventarios() {
         </div>
       ) : sinModulo ? (
         acceso.habilitado === false ? (
-          <div className="rounded-lg border border-gray-200 bg-white px-4 py-6 text-center text-sm text-gray-600">
+          <div className="rounded-xl border border-gray-200 bg-white px-4 py-6 text-center text-sm text-gray-600">
             <p>{INVENTARIOS_NO_DISPONIBLES}</p>
             <Link
               href="/inmuebles"
@@ -138,7 +138,7 @@ function Inventarios() {
             </Link>
           </div>
         ) : (
-          <div role="alert" className="rounded-lg border border-gray-200 bg-white px-4 py-6 text-center text-sm text-gray-600">
+          <div role="alert" className="rounded-xl border border-gray-200 bg-white px-4 py-6 text-center text-sm text-gray-600">
             <p>{INVENTARIOS_SIN_VERIFICAR}</p>
             <Button variante="secondary" tamano="sm" className="mt-3 min-h-10" onClick={() => window.location.reload()}>
               Reintentar

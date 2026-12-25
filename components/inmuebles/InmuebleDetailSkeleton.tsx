@@ -37,7 +37,7 @@ export function InmuebleDetailSkeleton() {
           {/* Info cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Basic info card */}
-            <div className="bg-white rounded-lg border border-gray-200 p-4 space-y-3">
+            <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
               <div className="h-5 w-32 bg-gray-200 rounded" />
               <div className="space-y-2">
                 <div className="h-4 w-full bg-gray-200 rounded" />
@@ -47,7 +47,7 @@ export function InmuebleDetailSkeleton() {
             </div>
 
             {/* Location card */}
-            <div className="bg-white rounded-lg border border-gray-200 p-4 space-y-3">
+            <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
               <div className="h-5 w-28 bg-gray-200 rounded" />
               <div className="space-y-2">
                 <div className="h-4 w-full bg-gray-200 rounded" />
@@ -58,7 +58,7 @@ export function InmuebleDetailSkeleton() {
           </div>
 
           {/* Characteristics */}
-          <div className="bg-white rounded-lg border border-gray-200 p-4 space-y-3">
+          <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
             <div className="h-5 w-36 bg-gray-200 rounded" />
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {[1, 2, 3, 4].map((i) => (
@@ -74,7 +74,7 @@ export function InmuebleDetailSkeleton() {
         {/* Right column - Sidebar */}
         <div className="space-y-6">
           {/* Status card */}
-          <div className="bg-white rounded-lg border border-gray-200 p-4 space-y-4">
+          <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-4">
             <div className="flex items-center justify-between">
               <div className="h-6 w-24 bg-gray-200 rounded-full" />
               <div className="h-4 w-32 bg-gray-200 rounded" />
@@ -86,7 +86,7 @@ export function InmuebleDetailSkeleton() {
           </div>
 
           {/* Financial card */}
-          <div className="bg-white rounded-lg border border-gray-200 p-4 space-y-3">
+          <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
             <div className="h-5 w-40 bg-gray-200 rounded" />
             <div className="space-y-2">
               <div className="flex justify-between">
@@ -105,7 +105,7 @@ export function InmuebleDetailSkeleton() {
           </div>
 
           {/* Owner card */}
-          <div className="bg-white rounded-lg border border-gray-200 p-4 space-y-3">
+          <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
             <div className="h-5 w-28 bg-gray-200 rounded" />
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 bg-gray-200 rounded-full" />
@@ -119,7 +119,7 @@ export function InmuebleDetailSkeleton() {
       </div>
 
       {/* Tabs skeleton */}
-      <div className="bg-white rounded-lg border border-gray-200 p-4">
+      <div className="bg-white rounded-xl border border-gray-200 p-4">
         <div className="flex gap-4 border-b border-gray-200 pb-3 mb-4">
           <div className="h-8 w-24 bg-gray-200 rounded" />
           <div className="h-8 w-20 bg-gray-200 rounded" />

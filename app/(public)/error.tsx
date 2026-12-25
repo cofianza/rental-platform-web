@@ -31,7 +31,7 @@ export default function PublicError({ reset }: { error: Error & { digest?: strin
             reset()
           })
         }
-        className="inline-flex min-h-11 items-center px-6 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors font-medium disabled:opacity-60"
+        className="inline-flex min-h-11 items-center px-6 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors font-semibold disabled:opacity-60"
       >
         {reintentando ? 'Reintentando…' : 'Reintentar'}
       </button>

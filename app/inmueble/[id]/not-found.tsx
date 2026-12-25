@@ -22,7 +22,7 @@ export default function InmuebleNoDisponible() {
         </p>
         <Link
           href="/vitrina"
-          className="inline-flex items-center px-5 py-2.5 rounded-lg bg-primary-700 text-white font-medium hover:bg-primary-800"
+          className="inline-flex items-center px-5 py-2.5 rounded-lg bg-primary-700 text-white font-semibold hover:bg-primary-800"
         >
           Ver otros inmuebles
         </Link>

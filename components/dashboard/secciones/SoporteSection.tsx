@@ -18,6 +18,7 @@ import {
   IconLoader,
 } from '@/components/icons'
 import { Modal } from '@/components/ui/Modal'
+import { PageHeader } from '@/components/ui'
 import {
   Chip,
   FiltroBar,
@@ -25,7 +26,6 @@ import {
   Kpi,
   KpiRow,
   SeccionEstado,
-  SeccionHeader,
   Tabla,
   Td,
   fechaCorta,
@@ -178,13 +178,13 @@ export function SoporteSection() {
 
   return (
     <div>
-      <SeccionHeader
+      <PageHeader
         title="Soporte"
         subtitle="SLA: Alta 24h · Media 48h · Baja 72h"
-        right={
+        actions={
           <button
             onClick={() => setCreateOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-coral-500 px-4 py-2 text-sm font-semibold text-ink-900 hover:bg-coral-400 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-800 transition-colors min-h-10"
           >
             <IconPlus size={16} /> Nuevo ticket
           </button>
@@ -274,7 +274,7 @@ export function SoporteSection() {
                   action: (
                     <button
                       onClick={() => setCreateOpen(true)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-coral-500 px-4 py-2 text-sm font-semibold text-ink-900 hover:bg-coral-400 transition-colors"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-800 transition-colors min-h-10"
                     >
                       <IconPlus size={16} /> Nuevo ticket
                     </button>
@@ -321,7 +321,7 @@ export function SoporteSection() {
                 <Td className="text-right">
                   <button
                     onClick={() => openDetail(t.id)}
-                    className="rounded-lg border border-ink-200 px-3 py-1.5 text-xs font-semibold text-ink-700 hover:border-coral-400 hover:text-coral-700 transition-colors"
+                    className="rounded-lg border border-ink-200 px-3 py-1.5 text-xs font-semibold text-ink-700 hover:border-primary-600 hover:text-primary-700 transition-colors"
                   >
                     Ver
                   </button>
@@ -384,14 +384,14 @@ export function SoporteSection() {
           <div className="flex justify-end gap-3 pt-2 border-t border-gray-200">
             <button
               onClick={() => setCreateOpen(false)}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+              className="px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 min-h-10"
             >
               Cancelar
             </button>
             <button
               onClick={handleCreate}
               disabled={creating}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 min-h-10"
             >
               {creating && <IconLoader size={16} className="animate-spin" />}
               Crear ticket

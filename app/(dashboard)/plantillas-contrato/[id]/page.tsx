@@ -140,7 +140,7 @@ export default function PlantillaDetallePage() {
           {error && (
             <button
               onClick={() => fetchPlantilla()}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 min-h-10"
             >
               <IconRefresh size={16} /> Reintentar
             </button>
@@ -205,7 +205,7 @@ export default function PlantillaDetallePage() {
           <button
             onClick={handlePreview}
             disabled={isLoadingPreview}
-            className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 min-h-10"
           >
             {isLoadingPreview ? (
               <IconLoader size={16} className="animate-spin" />
@@ -217,7 +217,7 @@ export default function PlantillaDetallePage() {
           {canEdit && (
             <button
               onClick={() => setFormOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800"
+              className="flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 min-h-10"
             >
               <IconEdit size={16} />
               Editar
@@ -226,7 +226,7 @@ export default function PlantillaDetallePage() {
           {canDelete && plantilla.activa && (
             <button
               onClick={() => setDeactivateOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-red-700 bg-white border border-red-300 rounded-lg hover:bg-red-50"
+              className="flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-red-700 bg-white border border-red-300 rounded-lg hover:bg-red-50 min-h-10"
             >
               <IconPower size={16} />
               Desactivar

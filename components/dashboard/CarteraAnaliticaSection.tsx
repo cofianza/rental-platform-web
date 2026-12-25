@@ -20,13 +20,13 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
+import { KPICard } from '@/components/ui/KPICard'
 import { useAuthStore } from '@/stores/auth.store'
 import { dashboardService, type MiCarteraAnalitica } from '@/services/dashboardService'
 import { moneyCompact } from '@/components/dashboard/secciones/_shared'
 import { cn } from '@/lib/utils'
 import { desgloseDeCifras, fraseDesgloseAprobacion, tasaLegible } from '@/lib/conteosEstudios'
 import { Skeleton, SkeletonCards } from '@/components/ui/Skeleton'
-import { InfoTip } from '@/components/ui/InfoTip'
 import { AvisoCifras } from '@/components/ui/AvisoCifras'
 import { useConteosOficina } from '@/hooks/useConteosOficina'
 import { detalleAprobacion, textoAprobamos, TEXTO_PERIODO } from '@/lib/conteosOficina'
@@ -84,7 +84,7 @@ export function CarteraAnaliticaSection() {
             setLoading(true)
             setIntento((n) => n + 1)
           }}
-          className="mt-4 rounded-md border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-100"
+          className="mt-4 rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100 min-h-10"
         >
           Reintentar
         </button>
@@ -126,34 +126,34 @@ export function CarteraAnaliticaSection() {
       {/* Salud de su cartera */}
       <Panel title="Salud de su cartera">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard
+          <KPICard
             label="Contratos activos"
             value={cifra(contratos?.activos, s.contratosActivos)}
             cargando={cargando}
-            color="text-primary-600"
+            tone="green"
             // Punto 7: los cancelados y terminados, junto al contador (como en Contratos y en Inicio).
             sub={notaCerrados ? `con Cofianza ${notaCerrados}` : 'con Cofianza'}
           />
           {/* Migración §9.5: con cartera migrada, la morosidad es la de la originada y la migrada va aparte. */}
-          <StatCard
+          <KPICard
             label={s.contratosMigrados && s.migrada ? 'Morosidad (cartera originada)' : 'Morosidad actual'}
             value={`${s.morosidadPct}%`}
-            color={s.moraActiva > 0 ? 'text-red-500' : 'text-gray-900'}
+            tone={s.moraActiva > 0 ? 'red' : 'gray'}
             sub={
               `${s.moraActiva} contrato${s.moraActiva === 1 ? '' : 's'} en mora` +
               (s.contratosMigrados && s.migrada ? ` · migrada: ${s.migrada.morosidadPct}% (${s.migrada.moraActiva} en mora)` : '')
             }
           />
-          <StatCard
+          <KPICard
             label="Días prom. de mora"
             value={s.diasPromedioMora || '—'}
-            color="text-coral-700"
+            tone="orange"
             sub="cuando hay incumplimiento"
           />
-          <StatCard
+          <KPICard
             label="Canon gestionado"
             value={moneyCompact(s.canonGestionado)}
-            color="text-primary-600"
+            tone="green"
             sub="contratos activos"
           />
         </div>
@@ -167,12 +167,12 @@ export function CarteraAnaliticaSection() {
             e.scorePromedio !== undefined ? (conConteos ? 'lg:grid-cols-4' : 'lg:grid-cols-3') : conConteos ? 'lg:grid-cols-3' : '',
           )}
         >
-          <StatCard
+          <KPICard
             label="Estudios aprobados"
             // Punto 1: la pestaña «Aprobados» de Estudios sobre «Todos», desde el inicio.
             value={cifra(pestanas?.aprobado, e.aprobados)}
             cargando={cargando}
-            color="text-primary-600"
+            tone="green"
             sub={
               conConteos
                 ? typeof pestanas?.todos === 'number'
@@ -183,39 +183,39 @@ export function CarteraAnaliticaSection() {
           />
           {/* La API puede no enviar este dato: entonces la tarjeta no se muestra. */}
           {e.scorePromedio !== undefined && (
-            <StatCard
+            <KPICard
               label="Puntaje promedio de la central"
               value={e.scorePromedio != null ? String(e.scorePromedio) : '—'}
-              color="text-blue-600"
+              tone="blue"
               sub="escala de 0 a 999 · inquilinos calificados"
             />
           )}
           {conConteos ? (
             // Punto 13: la misma tasa y la misma frase de Estudios, con el detalle al pasar el cursor o tocar.
-            <StatCard
+            <KPICard
               label="Tasa de aprobación"
               value={aprob && aprob.tasa !== null ? tasaLegible(aprob.tasa) : '—'}
               cargando={cargando}
-              color="text-primary-600"
+              tone="green"
               sub={textoAprobamos(aprob) ?? TEXTO_PERIODO.ultimos_30_dias}
               ayuda={detalleAprobacion(aprob)}
             />
           ) : (
-            <StatCard
+            <KPICard
               label="Tasa de aprobación"
               value={d.total ? tasaLegible(d.tasaAprobacion) : '—'}
-              color="text-primary-600"
+              tone="green"
               sub={desgloseTasa ? `últimos 30 días · ${fraseDesgloseAprobacion(desgloseTasa)}` : 'últimos 30 días'}
             />
           )}
           {/* Punto 1: lo que Cofianza revisa AHORA, la misma cifra de la pestaña de Estudios (antes eran las decisiones
               del periodo que seguían en revisión, y no coincidía). */}
           {conConteos && (
-            <StatCard
+            <KPICard
               label="En revisión de Cofianza"
               value={cifra(pestanas?.revision_cofianza, 0)}
               cargando={cargando}
-              color="text-amber-700"
+              tone="amber"
               sub={TEXTO_PERIODO.ahora}
             />
           )}
@@ -291,43 +291,6 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function StatCard({
-  label,
-  value,
-  sub,
-  color = 'text-gray-900',
-  cargando = false,
-  ayuda,
-}: {
-  label: string
-  value: string | number
-  sub: string
-  color?: string
-  /** Mientras carga, el esqueleto en lugar de la cifra (nunca un 0). */
-  cargando?: boolean
-  /** El detalle al pasar el cursor o tocar (sirve en el celular). */
-  ayuda?: string | null
-}) {
-  return (
-    <div className="rounded-xl border border-gray-200 bg-white px-5 py-4" aria-busy={cargando}>
-      {/* La burbuja se ancla a la tarjeta (abre desde su borde izquierdo): a 390 px no se sale de la pantalla. */}
-      <div className="relative mb-1.5 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-gray-500">
-        {label}
-        {ayuda && !cargando && <InfoTip texto={ayuda} etiqueta={`Detalle: ${label.toLowerCase()}`} anclada lado="derecha" />}
-      </div>
-      {cargando ? (
-        <>
-          <span className="sr-only">Cargando…</span>
-          <Skeleton className="h-[30px] w-16" />
-        </>
-      ) : (
-        <div className={cn('text-3xl font-black leading-none tracking-tight', color)}>{value}</div>
-      )}
-      <div className="mt-1 text-xs text-gray-500">{sub}</div>
-    </div>
-  )
-}
-
 function DecisionCard({
   label,
   value,
@@ -346,9 +309,9 @@ function DecisionCard({
           <Skeleton className="mx-auto h-8 w-10" />
         </>
       ) : (
-        <div className="text-2xl font-black">{value}</div>
+        <div className="text-xl font-bold tabular-nums sm:text-2xl">{value}</div>
       )}
-      <div className="mt-1 text-[11px] font-bold uppercase tracking-wide text-gray-500">{label}</div>
+      <div className="mt-1 text-xs font-semibold text-gray-600">{label}</div>
     </div>
   )
 }

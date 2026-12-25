@@ -33,7 +33,7 @@ import {
   IconAlertTriangle,
   IconRefresh,
 } from '@/components/icons'
-import { CONTACTO_COFIANZA, formatDate } from '@/lib/constants'
+import { CONTACTO_COFIANZA, formatDate, formatDateTime } from '@/lib/constants'
 import { mensajeParaProspecto } from '@/lib/errorMessages'
 import type { IEstudio } from '@/types/estudio'
 import type { IAutorizacion } from '@/types/autorizacion'
@@ -330,7 +330,7 @@ export function EstudioSolicitanteCard({
         <button
           type="button"
           onClick={() => void fetchEstudio()}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100"
         >
           <IconRefresh size={16} /> Reintentar
         </button>
@@ -369,10 +369,10 @@ export function EstudioSolicitanteCard({
   // no la hay, con el plazo del §12 que la API deriva (`expiracion`, que ya
   // viaja en el listado). El "48 horas" de antes era una promesa de la web.
   const venceTexto = autorizacion?.token_expiracion
-    ? `vence el ${new Date(autorizacion.token_expiracion).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}`
+    ? `vence el ${formatDateTime(autorizacion.token_expiracion)}`
     : estudio.expiracion?.expiraEn
-      ? `vence el ${formatDate(estudio.expiracion.expiraEn)}`
-      : 'tiene un plazo para usarse'
+      ? `vence el ${formatDate(estudio.expiracion.expiraEn)}.`
+      : 'tiene un plazo para usarse.'
   const cardFirmaAutorizacion = (
     <div className="border-2 border-primary-200 bg-primary-50/40 rounded-lg p-6">
       <div className="flex items-start gap-3">
@@ -390,7 +390,7 @@ export function EstudioSolicitanteCard({
               : ' y apenas autorice empezamos su evaluación.'}
           </p>
           <p className="text-xs text-gray-500">
-            El enlace es personal y {venceTexto}. ¿No le llegó? Revise su correo (incluido spam)
+            El enlace es personal y {venceTexto} ¿No le llegó? Revise su correo (incluido spam)
             o pídale a quien tramita su arriendo que se lo reenvíe.
           </p>
         </div>
@@ -517,7 +517,7 @@ export function EstudioSolicitanteCard({
           <button
             type="button"
             onClick={() => void fetchAutorizacion()}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100"
           >
             <IconRefresh size={16} /> Reintentar
           </button>
@@ -550,9 +550,9 @@ export function EstudioSolicitanteCard({
 
         {/* BLQ §3.5: el documento solo lo corrige quien tramita el arriendo
             («Corregir datos»); la API ya no acepta cambiarlo aquí. */}
-        <div className="bg-white border border-gray-200 rounded-lg p-4 mb-4">
+        <div className="bg-white border border-gray-200 rounded-xl p-4 mb-4">
           <p className="text-xs font-medium text-gray-700 mb-1">Documento que se consultará</p>
-          <p className="font-mono text-sm font-semibold text-gray-900">
+          <p className="text-sm font-semibold tabular-nums text-gray-900">
             {numeroDoc.trim() ? `${tipoDoc.toUpperCase()} ${numeroDoc}` : 'Sin documento registrado'}
           </p>
           <p className="text-xs text-gray-500 mt-2">
@@ -563,7 +563,7 @@ export function EstudioSolicitanteCard({
         <button
           onClick={handleEjecutar}
           disabled={!canSubmit}
-          className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
+          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm min-h-10"
         >
           {submitting && <IconLoader size={16} className="animate-spin" />}
           {submitting
@@ -579,7 +579,7 @@ export function EstudioSolicitanteCard({
     // Adenda 4 V3 §12: ya consultado, la decisión espera hasta 48 h a que el
     // coarrendatario autorice; «menos de un minuto» no era cierto.
     if (estudio.espera_autorizacion) {
-      const hasta = new Date(estudio.espera_autorizacion.hasta).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Bogota' })
+      const hasta = formatDateTime(estudio.espera_autorizacion.hasta)
       return (
         <div className="border border-amber-200 bg-amber-50 rounded-lg p-5">
           <div className="flex items-start gap-3">
@@ -637,7 +637,7 @@ export function EstudioSolicitanteCard({
           type="button"
           onClick={handleDescargarCertificado}
           disabled={descargandoCert}
-          className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+          className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
         >
           <IconDownload size={14} />
           {descargandoCert ? 'Preparando certificado…' : 'Descargar certificado'}
@@ -701,7 +701,7 @@ export function EstudioSolicitanteCard({
                   {r.ofertaCoarrendatario && <p className={`text-sm ${tono.texto}`}>{r.ofertaCoarrendatario}</p>}
                   <a
                     href="#coarrendatario"
-                    className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                    className="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
                   >
                     <IconUsers size={14} />
                     Invitar a mi coarrendatario
@@ -715,7 +715,7 @@ export function EstudioSolicitanteCard({
               {estudio.condicion_coarrendatario && !estudio.condicion_coarrendatario.vencida && !sinAccionSegundoFirmante(estudio) && (
                 <a
                   href="#coarrendatario"
-                  className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                  className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
                 >
                   <IconUsers size={14} />
                   Invitar a mi coarrendatario

@@ -91,7 +91,7 @@ export function CargarSolicitanteForm({ nombreQueSale, papel = 'solicitante', ca
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-3 sm:p-4">
+    <div className="space-y-3 rounded-xl border border-gray-200 bg-white p-3 sm:p-4">
       <p className="text-sm text-gray-700">Datos de la persona que entra {papel ? `como ${papel}` : 'al estudio'}. Le enviaremos a esta persona su solicitud de autorización por correo y, si escribe el celular, por WhatsApp.</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <FormField id={idDe('nombre')} label="Nombre" value={nombre} error={errores.nombre} onChange={(v) => { setNombre(v); limpiar('nombre') }} />

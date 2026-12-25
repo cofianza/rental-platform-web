@@ -9,6 +9,7 @@
 'use client'
 
 import { useEffect, useMemo, useState, useId } from 'react'
+import { KPICard } from '@/components/ui/KPICard'
 import { dashboardService, type MiInmueble } from '@/services/dashboardService'
 import { money } from '@/components/dashboard/secciones/_shared'
 import { cn } from '@/lib/utils'
@@ -127,7 +128,7 @@ export function RentabilidadPropietarioSection() {
                 setLoading(true)
                 setIntento((n) => n + 1)
               }}
-              className="mt-4 rounded-md border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-100"
+              className="mt-4 rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100 min-h-10"
             >
               Reintentar
             </button>
@@ -214,16 +215,16 @@ export function RentabilidadPropietarioSection() {
       {!fallo && (
       <Panel title="Resumen de su cartera" dot="bg-primary-600">
         <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-4">
-          <Stat label="Ingresos brutos" value={money(cartera.brutos)} sub="mensual" Icon={IconDollarSign} color="text-blue-600" />
-          <Stat label="Gastos" value={money(cartera.gastosMes)} sub="mensual" Icon={IconBarChart3} color="text-coral-700" />
-          <Stat
+          <KPICard label="Ingresos brutos" value={money(cartera.brutos)} sub="mensual" Icon={IconDollarSign} />
+          <KPICard label="Gastos" value={money(cartera.gastosMes)} sub="mensual" Icon={IconBarChart3} tone="orange" />
+          <KPICard
             label="Ingreso neto"
             value={money(cartera.netoMes)}
             sub="mensual"
             Icon={IconTrendingUp}
-            color={cartera.netoMes >= 0 ? 'text-primary-600' : 'text-red-500'}
+            tone={cartera.netoMes >= 0 ? 'green' : 'red'}
           />
-          <Stat
+          <KPICard
             label="Rentabilidad"
             value={cartera.rent != null ? pct(cartera.rent) : '—'}
             sub={
@@ -234,7 +235,7 @@ export function RentabilidadPropietarioSection() {
                   : 'anual promedio'
             }
             Icon={IconBarChart3}
-            color="text-primary-600"
+            tone="green"
           />
         </div>
       </Panel>
@@ -347,27 +348,3 @@ function CalcInput({
   )
 }
 
-function Stat({
-  label,
-  value,
-  sub,
-  Icon,
-  color,
-}: {
-  label: string
-  value: string
-  sub: string
-  Icon: typeof IconDollarSign
-  color: string
-}) {
-  return (
-    <div className="rounded-xl border border-gray-200 bg-white px-5 py-4">
-      <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-gray-500">
-        <Icon size={13} />
-        {label}
-      </div>
-      <div className={cn('text-2xl font-black leading-none tracking-tight', color)}>{value}</div>
-      <div className="mt-1 text-xs text-gray-500">{sub}</div>
-    </div>
-  )
-}

@@ -23,6 +23,7 @@
 
 'use client'
 
+import { ChipFiltro } from '@/components/ui/ChipFiltro'
 import { buttonClasses } from '@/components/ui/Button'
 import Link from 'next/link'
 import { usePuedeEditar } from '@/hooks/usePuedeEditar'
@@ -143,7 +144,7 @@ export function EstudiosExpedientesFusion() {
       {/* Encabezado: qué es la lista, con el ritmo del mes y la tasa en una frase (antes eran tarjetas que filtraban lo mismo que los chips). */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-black tracking-tight text-gray-900">Estudios</h1>
+          <h1 className="text-2xl font-bold text-gray-900 md:text-3xl">Estudios</h1>
           {/* Punto 1: cada cifra con su periodo («desde el inicio», «este mes», «últimos 30 días»); mientras cargan, el
               esqueleto, nunca un 0. Los conteos son de toda la cartera: no dependen de los filtros de la lista. */}
           <p className="mt-0.5 max-w-2xl text-sm text-gray-600">
@@ -192,7 +193,7 @@ export function EstudiosExpedientesFusion() {
             </Link>
           )}
           {puedeEditar && (
-            <Link href="/expedientes/nuevo" className={buttonClasses('accent')}>
+            <Link href="/expedientes/nuevo" className={buttonClasses()}>
               <IconPlus size={16} />
               Nuevo estudio
             </Link>
@@ -235,44 +236,24 @@ export function EstudiosExpedientesFusion() {
           el borde derecho se desvanece: sin esa pista no parecían deslizables. */}
       {!sinEstudios && (
         <div>
-          <div className="-mx-4 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none]">
-            <nav aria-label="Filtrar por etapa" className="flex min-w-max gap-1 pr-6 sm:min-w-0 sm:flex-wrap sm:pr-0">
+          <div className="-mx-4 -my-1 overflow-x-auto px-4 py-1 [mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none]">
+            <nav aria-label="Filtrar por etapa" className="flex min-w-max gap-2 pr-6 sm:min-w-0 sm:flex-wrap sm:pr-0">
               {chips.map((c) => {
                 const activo = activeChip === c.id
                 const n = conteoChip(c.id)
                 const turno = c.id === 'requiere_accion' && !!n && puedeEditar
                 return (
-                  <button
+                  // Mientras cargan los conteos, un esqueleto en lugar del número (nunca un 0).
+                  <ChipFiltro
                     key={c.id}
-                    type="button"
-                    aria-pressed={activo}
+                    activo={activo}
+                    tono={turno ? 'aviso' : 'verde'}
+                    conteo={n ?? (conteos === undefined && !conFiltros ? 'cargando' : null)}
                     aria-describedby={c.ayuda ? `ayuda-chip-${c.id}` : undefined}
                     onClick={() => elegir(c.id)}
-                    className={cn(
-                      'flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary-600',
-                      activo
-                        ? turno
-                          ? 'border-coral-300 bg-coral-50 text-coral-800'
-                          : 'border-primary-300 bg-primary-50 text-primary-800'
-                        : 'border-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-900',
-                    )}
                   >
                     {c.label}
-                    {/* Mientras cargan los conteos, un esqueleto en lugar del número (nunca un 0). */}
-                    {n == null && conteos === undefined && !conFiltros && (
-                      <span aria-hidden="true" className="inline-block h-4 w-5 animate-pulse rounded-full bg-gray-200" />
-                    )}
-                    {n != null && (
-                      <span
-                        className={cn(
-                          'inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums',
-                          turno ? 'bg-coral-100 text-coral-800' : activo ? 'bg-white/70 text-primary-800' : 'bg-gray-100 text-gray-600',
-                        )}
-                      >
-                        {n}
-                      </span>
-                    )}
-                  </button>
+                  </ChipFiltro>
                 )
               })}
             </nav>
@@ -291,7 +272,7 @@ export function EstudiosExpedientesFusion() {
       )}
 
       {/* Una sola superficie: la barra de filtros encabeza la lista que filtra (como la cola de Cofianza). */}
-      <section aria-label="Estudios" className="rounded-lg border border-gray-200 bg-white">
+      <section aria-label="Estudios" className="rounded-xl border border-gray-200 bg-white">
         {!sinEstudios && (
           <div className="border-b border-gray-100 p-3 sm:p-4">
             <ExpedientesFilters
@@ -328,7 +309,7 @@ export function EstudiosExpedientesFusion() {
               <button
                 type="button"
                 onClick={() => fetchExpedientes()}
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary-700 px-4 py-2 text-white transition-colors hover:bg-primary-800"
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary-700 px-4 py-2 text-white transition-colors hover:bg-primary-800 font-semibold text-sm"
               >
                 <IconRefresh size={18} />
                 Reintentar

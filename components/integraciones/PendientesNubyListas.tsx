@@ -57,7 +57,7 @@ function Lista({
 }) {
   const id = useId()
   return (
-    <section aria-labelledby={id} className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <section aria-labelledby={id} className="overflow-hidden rounded-xl border border-gray-200 bg-white">
       <div className="border-b border-gray-100 px-4 py-4 sm:px-6">
         <h2 id={id} className="text-sm font-semibold text-gray-900">
           {titulo} <span className="font-normal text-gray-500">({total.toLocaleString('es-CO')})</span>
