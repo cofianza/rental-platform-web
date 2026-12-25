@@ -55,6 +55,7 @@ export function CobroTarifaContrato({
           liquidacionActiva={cobro.liquidacion_activa}
           confirmado={cobro.canon_confirmado_aniversario ?? null}
           propuesto={cobro.canon_propuesto ?? null}
+          puedeBajarlo={rol === 'administrador'}
           onRegistrado={recargar}
         />
       )}

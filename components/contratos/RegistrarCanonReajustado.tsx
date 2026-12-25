@@ -14,6 +14,7 @@ import { toast } from 'sonner'
 import { Modal, ModalAcciones, botonModal } from '@/components/ui/Modal'
 import { CampoPesos } from '@/components/contratos/v3/campos'
 import { IconAlertTriangle, IconCalendar, IconLoader } from '@/components/icons'
+import { CONTACTO_COFIANZA_TEXTO } from '@/components/expedientes/ContactoCofianzaInline'
 import { formatCurrency, formatDate } from '@/lib/constants'
 import { mesTexto, periodoDesde } from '@/lib/tarifaCobro'
 import { tarifaCobroService } from '@/services/tarifaCobroService'
@@ -25,6 +26,7 @@ export function RegistrarCanonReajustado({
   liquidacionActiva,
   confirmado,
   propuesto,
+  puedeBajarlo,
   onRegistrado,
 }: {
   contratoId: string
@@ -38,6 +40,8 @@ export function RegistrarCanonReajustado({
   confirmado: { valor: number; desde: string } | null
   /** V3: la propuesta con IPC; en migrados no hay. */
   propuesto: { valor: number; ipc_anual: number } | null
+  /** Bajar un canon ya registrado solo lo hace Cofianza (la API responde 422 a la inmobiliaria). */
+  puedeBajarlo: boolean
   onRegistrado: () => void
 }) {
   const [abierto, setAbierto] = useState(false)
@@ -53,7 +57,9 @@ export function RegistrarCanonReajustado({
   const textoPropuesta = propuesto
     ? `Con la variación del IPC de ${propuesto.ipc_anual.toLocaleString('es-CO')} %, el canon reajustado sería de hasta ${formatCurrency(propuesto.valor)}.`
     : null
-  const menor = canon !== undefined && !!canonActual && canon < canonActual
+  // El piso de la API para la inmobiliaria: el canon que ya rige para ese mes, también si es el recién registrado.
+  const piso = hecho?.valor ?? canonActual ?? 0
+  const menor = canon !== undefined && canon < piso
 
   const cerrar = () => {
     if (enviando) return
@@ -65,6 +71,10 @@ export function RegistrarCanonReajustado({
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!canon) return setError('Indique el canon reajustado.')
+    // Se dice antes de confirmar: la API lo rechazaría.
+    if (menor && !puedeBajarlo) {
+      return setError(`El canon no puede ser menor que ${formatCurrency(piso)}. Para bajarlo, comuníquese con Cofianza ${CONTACTO_COFIANZA_TEXTO}.`)
+    }
     setError(null)
     if (!revisando) return setRevisando(true)
     setEnviando(true)
@@ -90,7 +100,7 @@ export function RegistrarCanonReajustado({
       </p>
       <p className="mt-1 text-sm text-gray-600">
         {hecho
-          ? `Registrado: ${formatCurrency(hecho.valor)} desde ${mesTexto(hecho.desde)}. Si necesita corregirlo, regístrelo de nuevo.`
+          ? `Registrado: ${formatCurrency(hecho.valor)} desde ${mesTexto(hecho.desde)}. ${puedeBajarlo ? 'Si necesita corregirlo, regístrelo de nuevo.' : `Si es más alto, regístrelo de nuevo. Para bajarlo, comuníquese con Cofianza ${CONTACTO_COFIANZA_TEXTO}.`}`
           : `El ${formatDate(aniversario)} el contrato cumple un año más y el canon se reajusta. Mientras no registre el canon reajustado, la tarifa mensual se ${liquidacionActiva ? 'liquida' : 'liquidará'} sobre el canon actual.`}
       </p>
       {!hecho && textoPropuesta && <p className="mt-1 text-sm text-gray-600">{textoPropuesta}</p>}
@@ -99,7 +109,7 @@ export function RegistrarCanonReajustado({
         onClick={() => setAbierto(true)}
         className="mt-3 px-3 py-1.5 text-xs font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800"
       >
-        {hecho ? 'Corregir canon reajustado' : 'Registrar canon reajustado'}
+        {!hecho ? 'Registrar canon reajustado' : puedeBajarlo ? 'Corregir canon reajustado' : 'Registrar un canon más alto'}
       </button>
 
       <Modal
@@ -136,8 +146,9 @@ export function RegistrarCanonReajustado({
         <form id="registrar-canon-form" noValidate onSubmit={enviar} className="space-y-4">
           <p className="text-sm text-gray-600">
             Canon actual: <strong className="font-medium text-gray-900">{canonActual ? formatCurrency(canonActual) : '—'}</strong>.
-            Si el aniversario cae a mitad de mes, la tarifa toma el nuevo canon desde el mes siguiente. No puede ser menor
-            que el canon actual.{textoPropuesta && ` ${textoPropuesta}`}
+            Si el aniversario cae a mitad de mes, la tarifa toma el nuevo canon desde el mes siguiente.
+            {!puedeBajarlo && (hecho ? ` No puede ser menor que el ya registrado (${formatCurrency(piso)}).` : ' No puede ser menor que el canon actual.')}
+            {textoPropuesta && ` ${textoPropuesta}`}
           </p>
           {revisando && canon ? (
             <div className="space-y-2 rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm text-gray-800">
@@ -148,7 +159,7 @@ export function RegistrarCanonReajustado({
               {menor && (
                 <p className="flex items-start gap-1.5 text-amber-800">
                   <IconAlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-                  El nuevo canon es menor que el actual. Revise que el valor esté bien escrito.
+                  El nuevo canon es menor que {hecho ? 'el ya registrado' : 'el actual'}. Revise que el valor esté bien escrito.
                 </p>
               )}
             </div>

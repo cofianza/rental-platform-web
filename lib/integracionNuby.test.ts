@@ -418,6 +418,7 @@ test('cada motivo de «no se trajo» tiene su texto', () => {
   assert.match(textoMotivoNoTraido('codigo_invalido'), /empezar por una letra o un número/)
   assert.match(textoMotivoNoTraido('codigo_invalido'), /guiones bajos \(_\)/)
   assert.match(textoMotivoNoTraido('codigo_invalido'), /hasta 30 caracteres/)
+  assert.match(textoMotivoNoTraido('texto_con_enlaces'), /dirección o la ciudad de este inmueble.*un espacio después del punto en nuby/)
   assert.equal(textoMotivoNoTraido('datos_no_validos'), 'Cofianza no pudo guardar este inmueble con los datos que tiene en nuby.')
   assert.equal(textoMotivoNoTraido('datos_no_validos', '  '), 'Cofianza no pudo guardar este inmueble con los datos que tiene en nuby.')
   // Si la API explica cuál dato, se muestra su explicación.

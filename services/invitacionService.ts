@@ -39,7 +39,14 @@ export async function getInvitacionInfo(token: string): Promise<InvitacionInfo> 
   return res.data
 }
 
-export async function canjearInvitacion(token: string): Promise<CanjearResult> {
-  const res = await apiClient.post<CanjearResult>(`/public/invitacion/${token}/canjear`, {})
+/** Lo escribe la persona al aceptar; la API lo exige (400 CONTACTO_REQUERIDO) solo si su cuenta no tiene celular. */
+export interface ContactoInvitado {
+  nombre: string
+  apellido: string
+  telefono: string
+}
+
+export async function canjearInvitacion(token: string, contacto?: ContactoInvitado): Promise<CanjearResult> {
+  const res = await apiClient.post<CanjearResult>(`/public/invitacion/${token}/canjear`, contacto ? { contacto } : {})
   return res.data
 }
