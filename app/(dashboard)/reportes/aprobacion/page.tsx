@@ -423,7 +423,7 @@ export default function AprobacionExpedientesPage() {
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200">
                 {/* Fija al desplazar la tabla a los lados (a 390 px las columnas no caben): siempre se sabe de qué mes es la fila. */}
-                <th className={`text-left px-3 py-3 font-medium text-gray-700 bg-gray-50 ${COLUMNA_FIJA}`}>Periodo</th>
+                <th className={`text-left align-bottom text-xs px-3 py-3 font-medium text-gray-700 bg-gray-50 ${COLUMNA_FIJA}`}>Periodo</th>
                 <th className="text-right align-bottom text-xs px-3 py-3 font-medium text-gray-700">Aprobados</th>
                 <th className="text-right align-bottom text-xs px-3 py-3 font-medium text-gray-500">Tarifa automática</th>
                 <th className="text-right align-bottom text-xs px-3 py-3 font-medium text-gray-500">Tarifa no automática</th>

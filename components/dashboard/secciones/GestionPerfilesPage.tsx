@@ -105,7 +105,7 @@ function textosRol(esInmobiliaria: boolean) {
 type Textos = ReturnType<typeof textosRol>
 
 const BTN_FILA =
-  'inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-ink-200 bg-white px-2.5 text-xs font-semibold text-ink-700 transition-colors hover:border-primary-400 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary-600/20'
+  'inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-ink-200 bg-white px-2.5 text-xs font-semibold text-ink-700 transition-colors hover:border-primary-400 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary-600/20'
 
 const BTN_PELIGRO = 'hover:border-red-400 hover:text-red-600'
 
@@ -621,34 +621,34 @@ function FilaTabla({ r, esInmobiliaria, t, onVer, onEditar, onToggle, onVerPanel
               r={r}
               onVerPanel={onVerPanel}
               entrandoId={entrandoId}
-              className={`${BTN_FILA} w-8 px-0 @6xl:w-auto @6xl:px-2.5`}
-              conTexto="hidden @6xl:inline"
+              className={`${BTN_FILA} w-8 px-0 @[70rem]:w-auto @[70rem]:px-2.5`}
+              conTexto="hidden @[70rem]:inline"
             />
           )}
           <button type="button" onClick={() => onVer(r)} className={BTN_FILA} aria-label={`Ver detalle de ${r.nombre}`}>
             Ver
           </button>
-          {/* Sin espacio, el botón queda en ícono (con su nombre al pasar el mouse y para lector de pantalla).
+          {/* Con texto necesita 70rem de lista (1366 px no los da); sin espacio, el botón queda en ícono (con su nombre al pasar el mouse y para lector de pantalla).
               Activar y Desactivar con el mismo ancho: los botones de todas las filas quedan en columna. */}
           <button
             type="button"
             onClick={() => onEditar(r)}
-            className={`${BTN_FILA} w-8 px-0 @6xl:w-auto @6xl:px-2.5`}
+            className={`${BTN_FILA} w-8 px-0 @[70rem]:w-auto @[70rem]:px-2.5`}
             title="Editar"
             aria-label={`Editar ${r.nombre}`}
           >
             <IconPencil size={14} />
-            <span className="hidden @6xl:inline">Editar</span>
+            <span className="hidden @[70rem]:inline">Editar</span>
           </button>
           <button
             type="button"
             onClick={() => onToggle(r)}
-            className={`${BTN_FILA} w-8 px-0 @6xl:w-auto @6xl:min-w-[6.5rem] @6xl:px-2.5 ${activo ? BTN_PELIGRO : ''}`}
+            className={`${BTN_FILA} w-8 px-0 @[70rem]:w-auto @[70rem]:min-w-[6.5rem] @[70rem]:px-2.5 ${activo ? BTN_PELIGRO : ''}`}
             title={activo ? 'Desactivar' : 'Activar'}
             aria-label={`${activo ? 'Desactivar' : 'Activar'} ${r.nombre}`}
           >
             <IconPower size={14} />
-            <span className="hidden @6xl:inline">{activo ? 'Desactivar' : 'Activar'}</span>
+            <span className="hidden @[70rem]:inline">{activo ? 'Desactivar' : 'Activar'}</span>
           </button>
         </div>
       </Td>

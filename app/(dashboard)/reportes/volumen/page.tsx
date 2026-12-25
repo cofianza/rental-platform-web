@@ -86,7 +86,7 @@ function BarChart({ data }: { data: VolumenPeriodo[] }) {
                   y={chartHeight - hCreados - 4}
                   textAnchor="middle"
                   fontSize="9"
-                  fill="#059669"
+                  fill="#047857"
                 >
                   {d.creados}
                 </text>
@@ -97,7 +97,7 @@ function BarChart({ data }: { data: VolumenPeriodo[] }) {
                   y={chartHeight - hCerrados - 4}
                   textAnchor="middle"
                   fontSize="9"
-                  fill="#ea580c"
+                  fill="#c2410c"
                 >
                   {d.cerrados}
                 </text>

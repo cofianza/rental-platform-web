@@ -17,7 +17,7 @@ import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/ui'
-import { Skeleton, SkeletonTable } from '@/components/ui/Skeleton'
+import { Skeleton, SkeletonCards, SkeletonTable } from '@/components/ui/Skeleton'
 import { cn } from '@/lib/utils'
 import {
   IconAlertTriangle,
@@ -668,7 +668,7 @@ function ReportarMora() {
             Seguimiento de moras
           </h3>
           <p className="mt-0.5 text-xs text-gray-500">
-            Haga clic en una fila o en el ticket para ver el detalle y el historial del caso.
+            Abra un caso para ver su detalle y su historial.
             {esInterno && ' Ordenadas de más antigua a más reciente.'}
             {!loading && totalMoras > moras.length && ` Mostrando ${moras.length} de ${totalMoras}.`}
           </p>
@@ -696,7 +696,12 @@ function ReportarMora() {
       </div>
 
       {loading && moras.length === 0 ? (
-        <SkeletonTable filas={5} columnas={7} etiqueta="Cargando moras…" className="rounded-none border-0" />
+        <div className="@container">
+          <SkeletonTable filas={5} columnas={7} etiqueta="Cargando moras…" className="hidden rounded-none border-0 @4xl:block" />
+          <div className="p-4 @4xl:hidden">
+            <SkeletonCards cantidad={3} etiqueta="Cargando moras…" />
+          </div>
+        </div>
       ) : falloCarga ? (
         <div className="p-8 text-center bg-amber-50">
           <p className="font-semibold text-amber-900 text-sm">No se pudieron cargar las moras</p>
@@ -722,50 +727,52 @@ function ReportarMora() {
       ) : (
         <div className={cn('@container transition-opacity', loading && 'pointer-events-none opacity-60')} aria-busy={loading}>
           {/* Según el ancho real de la lista: con el menú lateral abierto, 1280 px dan para estas siete columnas. */}
-          <table className="hidden w-full text-sm @4xl:table">
-            <thead className="border-b border-gray-200 bg-gray-50">
-              <tr className="text-xs font-semibold uppercase tracking-wide text-gray-600">
-                <th scope="col" className="py-3 pl-4 pr-3 text-left sm:pl-6">Ticket</th>
-                <th scope="col" className="px-3 py-3 text-left">Inquilino</th>
-                <th scope="col" className="px-3 py-3 text-left">Inmueble</th>
-                <th scope="col" className="px-3 py-3 text-right">Monto</th>
-                <th scope="col" className="px-3 py-3 text-right">Días</th>
-                <th scope="col" className="px-3 py-3 text-left">Escala en</th>
-                <th scope="col" className="px-3 py-3 text-left">Fase</th>
-                <th scope="col" className="py-3 pl-3 pr-4 sm:pr-6">
-                  <span className="sr-only">Estudio</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {moras.map((m) => (
-                <tr key={m.id} onClick={() => setDetalleId(m.id)} className="cursor-pointer align-top hover:bg-gray-50">
-                  <td className="py-3 pl-4 pr-3 sm:pl-6">
-                    <TicketMora mora={m} onAbrir={setDetalleId} />
-                  </td>
-                  <td className="px-3 py-3 text-gray-900">
-                    <InquilinoMora mora={m} />
-                  </td>
-                  <td className="px-3 py-3">
-                    <InmuebleMora mora={m} />
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-3 text-right font-bold tabular-nums text-gray-900">
-                    {formatCurrency(m.monto_mora)}
-                  </td>
-                  <td className="px-3 py-3 text-right tabular-nums text-gray-700">{diasDeMora(m)}</td>
-                  <td className="px-3 py-3">
-                    <EscalaMora mora={m} />
-                  </td>
-                  <td className="px-3 py-3">
-                    <FaseMora mora={m} />
-                  </td>
-                  <td className="py-3 pl-3 pr-4 text-right sm:pr-6" onClick={(e) => e.stopPropagation()}>
-                    <EnlaceEstudio expedienteId={m.expediente_id} />
-                  </td>
+          <div className="hidden overflow-x-auto @4xl:block">
+            <table className="w-full text-sm">
+              <thead className="border-b border-gray-200 bg-gray-50">
+                <tr className="text-xs font-semibold uppercase tracking-wide text-gray-600">
+                  <th scope="col" className="py-3 pl-4 pr-3 text-left sm:pl-6">Ticket</th>
+                  <th scope="col" className="px-3 py-3 text-left">Inquilino</th>
+                  <th scope="col" className="px-3 py-3 text-left">Inmueble</th>
+                  <th scope="col" className="px-3 py-3 text-right">Monto</th>
+                  <th scope="col" className="px-3 py-3 text-right">Días</th>
+                  <th scope="col" className="px-3 py-3 text-left">Escala en</th>
+                  <th scope="col" className="px-3 py-3 text-left">Fase</th>
+                  <th scope="col" className="py-3 pl-3 pr-4 sm:pr-6">
+                    <span className="sr-only">Estudio</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {moras.map((m) => (
+                  <tr key={m.id} onClick={() => setDetalleId(m.id)} className="cursor-pointer align-top hover:bg-gray-50">
+                    <td className="py-3 pl-4 pr-3 sm:pl-6">
+                      <TicketMora mora={m} onAbrir={setDetalleId} />
+                    </td>
+                    <td className="px-3 py-3 text-gray-900">
+                      <InquilinoMora mora={m} esInterno={esInterno} />
+                    </td>
+                    <td className="px-3 py-3">
+                      <InmuebleMora mora={m} />
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right font-bold tabular-nums text-gray-900">
+                      {formatCurrency(m.monto_mora)}
+                    </td>
+                    <td className="px-3 py-3 text-right tabular-nums text-gray-700">{diasDeMora(m)}</td>
+                    <td className="px-3 py-3">
+                      <EscalaMora mora={m} />
+                    </td>
+                    <td className="px-3 py-3">
+                      <FaseMora mora={m} />
+                    </td>
+                    <td className="py-3 pl-3 pr-4 text-right sm:pr-6" onClick={(e) => e.stopPropagation()}>
+                      <EnlaceEstudio expedienteId={m.expediente_id} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           {/* Angosta y celular: una tarjeta por caso, sin correr nada de lado. */}
           <ul className="divide-y divide-gray-100 @4xl:hidden">
@@ -776,7 +783,7 @@ function ReportarMora() {
                   <span className="shrink-0 font-bold tabular-nums text-gray-900">{formatCurrency(m.monto_mora)}</span>
                 </div>
                 <div className="mt-1 text-sm text-gray-900">
-                  <InquilinoMora mora={m} />
+                  <InquilinoMora mora={m} esInterno={esInterno} />
                 </div>
                 <div className="mt-2 text-sm">
                   <InmuebleMora mora={m} />
@@ -786,7 +793,7 @@ function ReportarMora() {
                 </div>
                 <dl className="mt-3 grid grid-cols-2 gap-3 rounded-lg bg-gray-50 p-3 text-sm">
                   <div>
-                    <dt className="text-xs text-gray-600">Días</dt>
+                    <dt className="text-xs text-gray-600">Días desde el reporte</dt>
                     <dd className="tabular-nums text-gray-900">{diasDeMora(m)}</dd>
                   </div>
                   <div>
@@ -813,7 +820,7 @@ function ReportarMora() {
         title={esInterno ? 'Gestión de mora' : 'Reportar mora'}
         subtitle={
           esInterno
-            ? 'Cola de moras reportadas por propietarios e inmobiliarias. Cada caso pasa a Fase 2 a los 4 días del reporte y a Fase 3 a los 10, si el reporte está completo; la columna “Escala en” marca los que ya toca escalar.'
+            ? 'Cola de moras reportadas por propietarios e inmobiliarias. Cada caso pasa a Fase 2 a los 4 días del reporte y a Fase 3 a los 10, si el reporte está completo; el dato “Escala en” marca los que ya toca escalar.'
             : 'Avise a Cofianza cuando un inquilino se atrase. Cofianza gestiona el caso en 3 fases (Recordatorio → Urgencia → Legal).'
         }
       />
@@ -910,11 +917,13 @@ function TicketMora({ mora, onAbrir }: { mora: IMoraTicket; onAbrir: (id: string
   )
 }
 
-function InquilinoMora({ mora }: { mora: IMoraTicket }) {
+function InquilinoMora({ mora, esInterno }: { mora: IMoraTicket; esInterno: boolean }) {
   return (
     <>
       <span className="break-words">{mora.inquilino_nombre}</span>
-      {mora.coarrendatario_nombre && <span className="mt-0.5 block whitespace-nowrap text-xs text-gray-600">Con coarrendatario</span>}
+      {mora.coarrendatario_nombre && (
+        <span className="mt-0.5 block text-xs text-gray-600">{esInterno ? 'Con coarrendatario' : 'Con segundo firmante'}</span>
+      )}
     </>
   )
 }

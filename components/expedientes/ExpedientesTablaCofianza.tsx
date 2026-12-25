@@ -199,8 +199,10 @@ export function ExpedientesTablaCofianza({
         <span className="whitespace-nowrap font-medium text-gray-700">{formatNumeroEstudio(expediente.numero_expediente)}</span>
         {/* Punto 5 del reporte de la Oficina Virtual: solo llega con «Mostrar estudios de prueba». */}
         {expediente.es_prueba && <EtiquetaPrueba className="ml-1.5 px-1.5 py-0 align-middle" />}
-        {/* El separador va pegado al documento: sin documento, o si este baja de línea, no queda un «·» colgando. */}
-        {documento && <span className="whitespace-nowrap"> · {documento}</span>}
+        {/* El separador va con el documento: sin él, o si baja de línea, no queda un «·» colgando. El espacio va afuera:
+            sin él no hay dónde partir y el documento se montaba sobre la columna del inmueble. */}
+        {documento && ' '}
+        {documento && <span className="whitespace-nowrap">· {documento}</span>}
       </p>
     )
   }
