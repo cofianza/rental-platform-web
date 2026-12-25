@@ -35,7 +35,7 @@ export function BitacoraFilters({ filters, onFilterChange, onClearFilters }: Bit
   const { opciones, error, cargar } = useOpcionesBitacora()
 
   return (
-    <div className="mb-6 rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+    <div className="mb-6 rounded-xl border border-gray-200 bg-white p-4">
       {error && <ErrorLectura texto="No pudimos cargar las opciones de los filtros." onReintentar={cargar} className="mb-4" />}
       <div className="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-end">
         <Filtro id="bitacora-usuario" etiqueta="Quién">

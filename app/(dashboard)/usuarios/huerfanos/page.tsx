@@ -19,17 +19,7 @@ import { userService } from '@/services/userService'
 import { useAuth } from '@/hooks/useAuth'
 import type { IOrphanAuthUser } from '@/types/user'
 import { SkeletonPage, SkeletonTable } from '@/components/ui/Skeleton'
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString('es-CO', {
-    timeZone: 'America/Bogota',
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
+import { formatDateTime } from '@/lib/constants'
 
 export default function HuerfanosPage() {
   const router = useRouter()
@@ -105,7 +95,7 @@ export default function HuerfanosPage() {
         <div className="text-sm text-amber-900 space-y-1">
           <p>
             Estas cuentas <strong>existen para iniciar sesión</strong> pero no aparecen en
-            <Link href="/usuarios" className="text-amber-900 underline ml-1">Usuarios</Link>
+            <Link href="/usuarios" className="text-amber-900 underline ml-1">Usuarios</Link>{' '}
             porque su perfil nunca llegó a crearse (un registro que falló a mitad).
           </p>
           <p>
@@ -126,7 +116,7 @@ export default function HuerfanosPage() {
       )}
 
       {orphans && orphans.length === 0 && (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-8 text-center">
+        <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
           <p className="text-sm text-gray-600">
             No hay cuentas huérfanas: todas las cuentas terminaron de registrarse.
           </p>
@@ -134,16 +124,16 @@ export default function HuerfanosPage() {
       )}
 
       {orphans && orphans.length > 0 && (
-        <div className={`bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden transition-opacity ${loading ? 'pointer-events-none opacity-60' : ''}`} aria-busy={loading}>
+        <div className={`bg-white rounded-xl border border-gray-200 overflow-hidden transition-opacity ${loading ? 'pointer-events-none opacity-60' : ''}`} aria-busy={loading}>
           <div className="hidden md:block overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Creado</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Último login</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Metadata</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Email</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Creado</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Último login</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Metadata</th>
+                  <th className="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Acciones</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
@@ -156,12 +146,12 @@ export default function HuerfanosPage() {
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                      {formatDate(orphan.created_at)}
+                      {formatDateTime(orphan.created_at)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                      {orphan.last_sign_in_at ? formatDate(orphan.last_sign_in_at) : <span className="text-gray-500">nunca</span>}
+                      {orphan.last_sign_in_at ? formatDateTime(orphan.last_sign_in_at) : <span className="text-gray-500">nunca</span>}
                     </td>
-                    <td className="px-6 py-4 text-xs text-gray-500 max-w-xs">
+                    <td className="w-full max-w-0 px-6 py-4 text-xs text-gray-500">
                       <span className="truncate block">
                         {Object.keys(orphan.user_metadata).length > 0
                           ? Object.entries(orphan.user_metadata)
@@ -174,7 +164,7 @@ export default function HuerfanosPage() {
                       <button
                         onClick={() => handleDelete(orphan)}
                         disabled={deleting === orphan.id}
-                        className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-white bg-red-600 rounded-md hover:bg-red-700 disabled:opacity-50 transition-colors"
+                        className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors min-h-10 sm:min-h-8"
                       >
                         {deleting === orphan.id ? (
                           <IconLoader size={14} className="animate-spin" />
@@ -202,17 +192,17 @@ export default function HuerfanosPage() {
                   <button
                     onClick={() => handleDelete(orphan)}
                     disabled={deleting === orphan.id}
-                    className="shrink-0 inline-flex items-center gap-1 px-3 py-2 text-xs font-medium text-white bg-red-600 rounded-md hover:bg-red-700 disabled:opacity-50 transition-colors"
+                    className="shrink-0 inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors min-h-10 sm:min-h-8"
                   >
                     {deleting === orphan.id ? <IconLoader size={12} className="animate-spin" /> : <IconTrash size={12} />}
                     Eliminar
                   </button>
                 </div>
                 <div className="text-xs text-gray-500">
-                  Creado: {formatDate(orphan.created_at)}
+                  Creado: {formatDateTime(orphan.created_at)}
                 </div>
                 <div className="text-xs text-gray-500">
-                  Último login: {orphan.last_sign_in_at ? formatDate(orphan.last_sign_in_at) : 'nunca'}
+                  Último login: {orphan.last_sign_in_at ? formatDateTime(orphan.last_sign_in_at) : 'nunca'}
                 </div>
               </div>
             ))}

@@ -27,9 +27,9 @@ export function IndicadorDanos() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-gray-200 bg-white p-4">
+      <div className="rounded-xl border border-gray-200 bg-white p-4">
         <p className="text-sm text-gray-600">Todas las inmobiliarias</p>
-        <p className="mt-1 font-display text-2xl font-semibold text-gray-900 tabular-nums">{g.salidas === 0 ? '—' : porcentaje(g.porcentaje)}</p>
+        <p className="mt-1 text-2xl font-semibold text-gray-900 tabular-nums">{g.salidas === 0 ? '—' : porcentaje(g.porcentaje)}</p>
         <p className="mt-1 text-sm text-gray-700">
           {g.salidas === 0
             ? 'Todavía no hay salidas cerradas.'
@@ -49,7 +49,7 @@ export function IndicadorDanos() {
       {indicador.inmobiliarias.length === 0 ? (
         <Vacio>Ninguna inmobiliaria tiene salidas cerradas todavía.</Vacio>
       ) : (
-        <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white" aria-label="Indicador por inmobiliaria">
+        <ul className="divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white" aria-label="Indicador por inmobiliaria">
           {indicador.inmobiliarias.map((i) => (
             <FilaIndicador key={i.inmobiliaria.id} fila={i} minimo={indicador.minimo_salidas} />
           ))}

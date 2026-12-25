@@ -18,6 +18,7 @@
 
 'use client'
 
+import { formatDateTime } from '@/lib/constants'
 import { AYUDA } from '@/lib/ayudaEstudio'
 import { InfoTip } from '@/components/ui/InfoTip'
 import { toast } from 'sonner'
@@ -257,7 +258,7 @@ export function CoarrendatarioPropietarioCard({
         <button
           type="button"
           onClick={() => void fetchCoa()}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100"
         >
           <IconRefresh size={16} /> Reintentar
         </button>
@@ -333,9 +334,9 @@ export function CoarrendatarioPropietarioCard({
   }
 
   const tipoLabel = TIPO_DOC_LABEL[coa.tipo_documento] ?? coa.tipo_documento.toUpperCase()
-  const fechaInvitacion = formatFecha(coa.created_at)
+  const fechaInvitacion = formatDateTime(coa.created_at)
   // Mientras la aceptación se registra no se da por aceptada: puede reabrirse sin respuesta.
-  const fechaAceptacion = coa.aceptado_at && !coa.aceptacion_en_curso ? formatFecha(coa.aceptado_at) : null
+  const fechaAceptacion = coa.aceptado_at && !coa.aceptacion_en_curso ? formatDateTime(coa.aceptado_at) : null
   // Resultado del estudio: lo mostramos en cuanto el estudio embebido terminó
   // ('completado'), sin depender de que el campo coa.estado haya ganado la
   // carrera contra la transición del expediente.
@@ -441,7 +442,7 @@ export function CoarrendatarioPropietarioCard({
                   </p>
                 )}
                 {estudioTerminado.fecha_completado && (
-                  <p className="text-gray-600">Completado el {formatFecha(estudioTerminado.fecha_completado)}</p>
+                  <p className="text-gray-600">Completado el {formatDateTime(estudioTerminado.fecha_completado)}</p>
                 )}
                 {textoVisible(estudioTerminado.observaciones, { externo }) && (
                   <p className="whitespace-pre-wrap text-gray-600">
@@ -453,7 +454,7 @@ export function CoarrendatarioPropietarioCard({
                 type="button"
                 onClick={handleVerDetalle}
                 disabled={loadingDetail}
-                className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 self-start rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-50"
+                className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 self-start rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-50"
               >
                 {loadingDetail ? <IconLoader size={16} className="animate-spin" /> : <IconEye size={16} />}
                 {loadingDetail ? 'Cargando…' : 'Ver detalle'}
@@ -561,7 +562,7 @@ function estadoInvitacion(
           label: 'Invitación vencida',
           mensaje: reapertura
             ? TEXTO_ENLACE_VENCIDO_REAPERTURA
-            : `Venció el ${formatFecha(coa.token_expiracion)} sin respuesta y el enlace ya no sirve. Reenvíela para que le llegue uno nuevo.`,
+            : `Venció el ${formatDateTime(coa.token_expiracion)} sin respuesta y el enlace ya no sirve. Reenvíela para que le llegue uno nuevo.`,
         }
       : {
           tono: 'neutro',
@@ -629,13 +630,3 @@ function invitacionVencida(coa: ICoarrendatario): boolean {
   return coa.estado === 'pendiente_aceptacion' && new Date(coa.token_expiracion) < new Date()
 }
 
-function formatFecha(iso: string): string {
-  const d = new Date(iso)
-  return d.toLocaleString('es-CO', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}

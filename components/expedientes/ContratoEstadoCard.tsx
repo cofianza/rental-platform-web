@@ -110,7 +110,7 @@ export function ContratoEstadoCard({ expedienteId, onVerContratos, cierreSinActa
         <button
           type="button"
           onClick={() => void fetchContrato()}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100"
         >
           <IconRefresh size={16} /> Reintentar
         </button>

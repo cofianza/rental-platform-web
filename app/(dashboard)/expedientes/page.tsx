@@ -59,7 +59,7 @@ function ExpedientesPageSkeleton() {
       </div>
 
       {/* Barra de filtros + lista, en una sola superficie */}
-      <div className="bg-white rounded-lg border border-gray-200">
+      <div className="bg-white rounded-xl border border-gray-200">
         <div className="flex flex-col gap-2 border-b border-gray-100 p-4 md:flex-row">
           <div className="h-10 flex-1 bg-gray-200 rounded-lg animate-pulse" />
           <div className="h-10 md:w-52 bg-gray-200 rounded-lg animate-pulse" />

@@ -292,7 +292,7 @@ export default function MigracionPage() {
                 <Td>{l.total_aceptadas}</Td>
                 <Td>{l.total_rechazadas}</Td>
                 <Td>{l.total_advertencias}</Td>
-                <Td className="whitespace-nowrap">
+                <Td>
                   {money(Number(l.exposicion_cop))}
                   {l.alerta_exposicion_en && (
                     <span className="ml-1">
@@ -301,8 +301,9 @@ export default function MigracionPage() {
                   )}
                 </Td>
                 <Td className="whitespace-nowrap">{fechaCorta(l.created_at)}</Td>
-                <Td className="whitespace-nowrap">
-                  {l.activado_en ? `Activado ${fechaCorta(l.activado_en)}` : `Vence ${fechaCorta(l.vence_en)}`}
+                <Td>
+                  {l.activado_en ? 'Activado' : 'Vence'}{' '}
+                  <span className="whitespace-nowrap">{fechaCorta(l.activado_en ?? l.vence_en)}</span>
                 </Td>
                 <Td className="text-right">
                   <Link href={`/admin/migracion/lotes/${l.id}`} className={buttonClasses('secondary', 'sm')}>

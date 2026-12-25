@@ -31,6 +31,7 @@ import {
   IconClock,
   IconInfo,
 } from '@/components/icons'
+import { formatDate, formatDateTime } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { DocumentViewer } from '@/components/ui/DocumentViewer'
@@ -129,16 +130,6 @@ const MARCA_ESTADO: Record<EstadoDocumento | 'sin_cargar', { label: string; chip
   },
 }
 
-function formatFechaRevision(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString('es-CO', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
-
 function getAcceptedFormatsText(formatos: string[]): string {
   return formatos
     .map((f) => {
@@ -225,7 +216,7 @@ function VersionHistoryPanel({ documentoId }: { documentoId: string }) {
                   }`}
                 >
                   <div className="flex items-center gap-2">
-                    <span className="font-mono font-medium text-gray-700">v{v.version}</span>
+                    <span className="font-medium tabular-nums text-gray-700">v{v.version}</span>
                     <span className={`px-1.5 py-0.5 rounded-full font-medium ${getEstadoBadgeClass(v.estado)}`}>
                       {getEstadoLabel(v.estado)}
                     </span>
@@ -236,7 +227,7 @@ function VersionHistoryPanel({ documentoId }: { documentoId: string }) {
                   <div className="mt-1 text-gray-500">
                     <span className="truncate">{v.nombre_original}</span>
                     {' · '}
-                    {new Date(v.created_at).toLocaleDateString('es-CO')}
+                    {formatDate(v.created_at)}
                     {v.subidor && (
                       <span> · {v.subidor.nombre} {v.subidor.apellido}</span>
                     )}
@@ -469,7 +460,7 @@ function DocumentoFila({
                 {documento.fecha_revision && documento.validador && documento.estado !== 'pendiente' && (
                   <p className="mt-0.5 text-xs text-gray-500">
                     Revisado por {documento.validador.nombre} {documento.validador.apellido} el{' '}
-                    {formatFechaRevision(documento.fecha_revision)}
+                    {formatDateTime(documento.fecha_revision)}
                   </p>
                 )}
               </>
@@ -1046,7 +1037,7 @@ export function DocumentosSection({ expedienteId, userRole, onPendientesChange }
         <button
           type="button"
           onClick={fetchData}
-          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50"
         >
           <IconRefresh size={16} />
           Reintentar
@@ -1121,7 +1112,7 @@ export function DocumentosSection({ expedienteId, userRole, onPendientesChange }
           <button
             type="button"
             onClick={() => setShowComparison(true)}
-            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
           >
             <IconCompare size={18} />
             Comparar selfie con el documento

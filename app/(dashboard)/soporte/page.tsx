@@ -5,7 +5,7 @@ import { SoporteSection } from '@/components/dashboard/secciones/SoporteSection'
 
 export default function SoportePage() {
   return (
-    <AdminSeccionPage label="Soporte">
+    <AdminSeccionPage>
       <SoporteSection />
     </AdminSeccionPage>
   )

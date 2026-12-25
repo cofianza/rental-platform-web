@@ -30,6 +30,7 @@ import {
 } from '@/components/icons'
 import { SkeletonPage } from '@/components/ui/Skeleton'
 import { CortesiaSection } from '@/components/configuracion/CortesiaSection'
+import { titulosApilables } from '@/lib/tablaApilable'
 
 const formatCOP = (n: number) => `$${n.toLocaleString('es-CO')}`
 
@@ -187,7 +188,7 @@ export default function AdminPaquetesPage() {
           esGerencia ? (
             <button
               onClick={openCreate}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-md hover:bg-primary-800 transition"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition min-h-10"
             >
               <IconPlus size={16} />
               Nuevo paquete
@@ -223,29 +224,29 @@ export default function AdminPaquetesPage() {
           </button>
         </div>
       ) : (
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200">
+      <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto">
+        <table className="tabla-apilable min-w-full divide-y divide-gray-200" style={titulosApilables(['Orden', 'Nombre', 'Cantidad', 'Precio', 'Por estudio', 'Estado', ''])}>
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
+              <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Orden
               </th>
-              <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
+              <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Nombre
               </th>
-              <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">
+              <th className="px-4 py-2 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Cantidad
               </th>
-              <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">
+              <th className="px-4 py-2 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Precio
               </th>
-              <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">
+              <th className="px-4 py-2 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Por estudio
               </th>
-              <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
+              <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Estado
               </th>
-              <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">
+              <th className="px-4 py-2 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Acciones
               </th>
             </tr>
@@ -262,7 +263,7 @@ export default function AdminPaquetesPage() {
                 const porEstudio = Math.round(p.precio_cop / p.cantidad_estudios)
                 return (
                   <tr key={p.id} className={!p.activo ? 'opacity-50' : ''}>
-                    <td className="px-4 py-3 text-sm text-gray-700">{p.orden}</td>
+                    <td data-dato className="px-4 py-3 text-sm text-gray-700">{p.orden}</td>
                     <td className="px-4 py-3 text-sm">
                       <div className="font-medium text-gray-900">{p.nombre}</div>
                       {p.descripcion && (
@@ -354,7 +355,7 @@ export default function AdminPaquetesPage() {
               onChange={(e) => setForm({ ...form, nombre: e.target.value })}
               aria-invalid={!!errores.nombre}
               aria-describedby={errores.nombre ? 'paquete-error-nombre' : undefined}
-              className={`w-full rounded-md border px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 ${errores.nombre ? 'border-red-400' : 'border-gray-300'}`}
+              className={`w-full rounded-lg border px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 ${errores.nombre ? 'border-red-400' : 'border-gray-300'}`}
               placeholder="Paquete 5 estudios"
             />
             {errores.nombre && <p id="paquete-error-nombre" className="mt-1 text-xs text-red-600">{errores.nombre}</p>}
@@ -366,7 +367,7 @@ export default function AdminPaquetesPage() {
               type="text"
               value={form.descripcion}
               onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
               placeholder="Opcional — visible al inmobiliario"
             />
           </div>
@@ -383,7 +384,7 @@ export default function AdminPaquetesPage() {
                 onChange={(e) => setForm({ ...form, cantidad_estudios: e.target.value })}
                 aria-invalid={!!errores.cantidad_estudios}
                 aria-describedby={errores.cantidad_estudios ? 'paquete-error-cantidad' : undefined}
-                className={`w-full rounded-md border px-3 py-2 text-sm ${errores.cantidad_estudios ? 'border-red-400' : 'border-gray-300'}`}
+                className={`w-full rounded-lg border px-3 py-2 text-sm ${errores.cantidad_estudios ? 'border-red-400' : 'border-gray-300'}`}
               />
               {errores.cantidad_estudios && (
                 <p id="paquete-error-cantidad" className="mt-1 text-xs text-red-600">{errores.cantidad_estudios}</p>
@@ -402,7 +403,7 @@ export default function AdminPaquetesPage() {
                 onChange={(e) => setForm({ ...form, precio_cop: e.target.value.replace(/\D/g, '') })}
                 aria-invalid={!!errores.precio_cop}
                 aria-describedby={errores.precio_cop ? 'paquete-error-precio' : form.precio_cop ? 'paquete-precio-vista' : undefined}
-                className={`w-full rounded-md border px-3 py-2 text-sm ${errores.precio_cop ? 'border-red-400' : 'border-gray-300'}`}
+                className={`w-full rounded-lg border px-3 py-2 text-sm ${errores.precio_cop ? 'border-red-400' : 'border-gray-300'}`}
                 placeholder="350.000"
               />
               {errores.precio_cop ? (
@@ -427,7 +428,7 @@ export default function AdminPaquetesPage() {
                 min={0}
                 value={form.orden}
                 onChange={(e) => setForm({ ...form, orden: e.target.value })}
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
               />
             </div>
             <div className="flex items-end">
@@ -447,14 +448,14 @@ export default function AdminPaquetesPage() {
             <button
               onClick={() => setModalOpen(false)}
               disabled={saving}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition"
+              className="px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition min-h-10"
             >
               Cancelar
             </button>
             <button
               onClick={handleSave}
               disabled={saving}
-              className="px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-md hover:bg-primary-800 disabled:opacity-50 transition flex items-center gap-2"
+              className="px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 transition flex items-center gap-2 min-h-10"
             >
               {saving && <IconLoader className="animate-spin" size={14} />}
               {editing ? 'Guardar cambios' : 'Crear paquete'}

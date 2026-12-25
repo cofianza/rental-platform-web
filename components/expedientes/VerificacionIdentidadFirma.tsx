@@ -167,7 +167,7 @@ export function VerificacionIdentidadFirma({
                   {v.regla === 'adenda61'
                     ? ` Le enviamos el enlace del cotejo de identidad a ${v.email}. El contrato sale a firma digital cuando todas las personas arrendatarias lo aprueben.`
                     : ` Le enviamos el enlace a ${v.email}. El contrato sale a firma cuando confirme su identidad.`}
-                  {v.token_expiracion && ` Vence el ${formatDateTime(v.token_expiracion)}.`}
+                  {v.token_expiracion && ` Vence el ${formatDateTime(v.token_expiracion)}`}
                 </p>
               ) : det ? (
                 <p className={`mt-1 rounded-md border px-2 py-1.5 text-xs ${TONO[det.tono]}`}>{det.texto}</p>
@@ -190,13 +190,13 @@ export function VerificacionIdentidadFirma({
                 <div className="mt-2 flex flex-wrap gap-2">
                   <button
                     onClick={() => setRevision({ v, resultado: 'confirmada' })}
-                    className="rounded-md bg-green-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-green-700"
+                    className="inline-flex items-center justify-center rounded-lg min-h-10 bg-primary-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-primary-800"
                   >
                     Identidad confirmada
                   </button>
                   <button
                     onClick={() => setRevision({ v, resultado: 'suplantacion' })}
-                    className="rounded-md border border-red-300 bg-white px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-50"
+                    className="rounded-lg border border-red-300 bg-white px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-50 min-h-10 sm:min-h-8"
                   >
                     Suplantación
                   </button>

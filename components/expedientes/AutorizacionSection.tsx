@@ -25,7 +25,7 @@ import { OtraPersonaModal } from '@/components/expedientes/OtraPersonaModal'
 import { TrazaAutorizacion } from '@/components/expedientes/TrazaAutorizacion'
 import { EVENTO_BLOQUEOS } from '@/components/expedientes/BloqueosPendientesBanner'
 import { useRefrescoExpediente } from '@/components/expedientes/ExpedienteRefresco'
-import { fechaCompleta } from '@/lib/constants'
+import { fechaCompleta, formatDateTime, formatDate as soloFecha } from '@/lib/constants'
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton'
 import { SugerenciaCorreo } from '@/components/ui/SugerenciaCorreo'
 import { VerBiometria } from '@/components/expedientes/VerBiometria'
@@ -59,16 +59,7 @@ interface AutorizacionSectionProps {
   expedienteEstado?: string
 }
 
-function formatDate(dateStr: string | null | undefined): string {
-  if (!dateStr) return '—'
-  return new Date(dateStr).toLocaleDateString('es-CO', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
+const formatDate = (dateStr: string | null | undefined): string => (dateStr ? formatDateTime(dateStr) : '—')
 
 // Ley 1581 art. 8, Decreto 1377 art. 9 y 20: solo el titular revoca, ante Cofianza.
 const CANALES_REVOCACION: { value: IRevocarInput['canal']; label: string }[] = [
@@ -406,7 +397,7 @@ export function AutorizacionSection({
 
   if (loading) {
     return (
-      <div role="status" className="space-y-3 bg-white border border-gray-200 rounded-lg p-4 sm:p-6">
+      <div role="status" className="space-y-3 bg-white border border-gray-200 rounded-xl p-4 sm:p-6">
         <span className="sr-only">Cargando autorización…</span>
         <Skeleton className="h-5 w-48" />
         <SkeletonText lineas={2} />
@@ -416,7 +407,7 @@ export function AutorizacionSection({
 
   if (errorCarga && !autorizacion) {
     return (
-      <div className="bg-white border border-gray-200 rounded-lg p-6">
+      <div className="bg-white border border-gray-200 rounded-xl p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-4">
           <p className="text-sm text-red-700">
             No pudimos consultar la autorización de este estudio. Reintente antes de enviar nada al prospecto.
@@ -427,7 +418,7 @@ export function AutorizacionSection({
               setLoading(true)
               void fetchStatus()
             }}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100"
           >
             <IconRefresh size={16} /> Reintentar
           </button>
@@ -484,8 +475,8 @@ export function AutorizacionSection({
               disabled={sending || sinReenvios}
               className={
                 primario
-                  ? 'inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50'
-                  : 'inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-primary-700 bg-primary-50 border border-primary-200 rounded-lg hover:bg-primary-100 disabled:opacity-50'
+                  ? 'inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 min-h-10'
+                  : 'inline-flex items-center gap-2 px-3 py-2 text-sm font-semibold text-primary-700 bg-primary-50 border border-primary-200 rounded-lg hover:bg-primary-100 disabled:opacity-50 min-h-10'
               }
             >
               {sending ? <IconLoader size={16} className="animate-spin" /> : <IconMail size={16} />}
@@ -496,7 +487,7 @@ export function AutorizacionSection({
             <button
               type="button"
               onClick={() => setShowCorregir(true)}
-              className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+              className="inline-flex items-center gap-2 px-3 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 min-h-10"
             >
               <IconPencil size={14} />
               Corregir datos
@@ -539,7 +530,7 @@ export function AutorizacionSection({
       perfil.presentacion != null)
 
   return (
-    <div className="bg-white border border-gray-200 rounded-lg p-6">
+    <div className="bg-white border border-gray-200 rounded-xl p-6">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-2">
           <IconShield size={20} className="text-primary-600" />
@@ -589,7 +580,7 @@ export function AutorizacionSection({
               .filter(([, n]) => n > 0)
               .map(([t, n]) => `${n} ${t === 'no_soy_yo' ? '«no soy yo»' : 'coincidencia en listas restrictivas'}`)
               .join(' y ')}
-            , el último el {new Date(autorizacion!.historial_cedula![0].created_at).toLocaleDateString('es-CO')}.
+            , el último el {soloFecha(autorizacion!.historial_cedula![0].created_at)}.
           </span>
         </p>
       )}
@@ -612,7 +603,7 @@ export function AutorizacionSection({
               <button
                 type="button"
                 onClick={() => setShowOtraPersona(true)}
-                className="mt-1 inline-flex min-h-10 items-center rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs font-medium text-amber-900 hover:bg-amber-100"
+                className="mt-1 inline-flex min-h-10 items-center rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100"
               >
                 La cédula es de otra persona
               </button>
@@ -681,7 +672,7 @@ export function AutorizacionSection({
             <button
               onClick={handleEnviarEnlace}
               disabled={sending}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 min-h-10"
             >
               {sending ? (
                 <IconLoader size={16} className="animate-spin" />
@@ -845,7 +836,7 @@ export function AutorizacionSection({
           {puedeRegistrarRevocacion && !showRevocar && (
             <button
               onClick={() => setShowRevocar(true)}
-              className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100"
+              className="inline-flex items-center gap-2 px-3 py-2 text-sm font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 min-h-10"
             >
               <IconAlertTriangle size={14} />
               Revocar autorización
@@ -902,7 +893,7 @@ export function AutorizacionSection({
                 <button
                   onClick={handleRevocar}
                   disabled={revocando || !revocacionCompleta}
-                  className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 px-3 py-2 text-sm font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50 min-h-10"
                 >
                   {revocando && <IconLoader size={14} className="animate-spin" />}
                   Registrar revocación

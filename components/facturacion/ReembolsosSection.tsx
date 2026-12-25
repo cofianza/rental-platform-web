@@ -123,7 +123,7 @@ export function ReembolsosSection() {
 
   if (items.length === 0) {
     return (
-      <div className="bg-white rounded-lg border border-gray-200 p-8 text-center">
+      <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
         <IconCheck size={32} className="mx-auto text-green-500 mb-3" />
         <h3 className="text-base font-semibold text-gray-900 mb-1">No hay pagos por devolver</h3>
         <p className="text-sm text-gray-500">
@@ -143,7 +143,7 @@ export function ReembolsosSection() {
   }
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
       <ConfirmDialog
         isOpen={confirmar !== null}
         onClose={() => setConfirmar(null)}
@@ -182,7 +182,7 @@ export function ReembolsosSection() {
         <button
           onClick={cargar}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 shrink-0"
+          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 shrink-0 min-h-10 sm:min-h-8"
         >
           <IconRefresh size={14} className={loading ? 'animate-spin' : ''} />
           Refrescar
@@ -198,7 +198,7 @@ export function ReembolsosSection() {
                   {r.monto === null ? 'Monto desconocido' : formatCurrency(r.monto)}
                 </span>
                 {r.expediente ? (
-                  <Link href={`/expedientes/${r.expediente.id}`} className="font-mono text-xs text-primary-700 hover:underline">
+                  <Link href={`/expedientes/${r.expediente.id}`} className="text-xs tabular-nums text-primary-700 hover:underline">
                     {formatNumeroEstudio(r.expediente.numero)}
                   </Link>
                 ) : null}
@@ -235,7 +235,7 @@ export function ReembolsosSection() {
                 <button
                   onClick={() => setResolviendo(r)}
                   disabled={reembolsando !== null}
-                  className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  className="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors min-h-10"
                 >
                   Marcar resuelto
                 </button>
@@ -243,7 +243,7 @@ export function ReembolsosSection() {
                   <button
                     onClick={() => setConfirmar(r)}
                     disabled={reembolsando !== null}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors min-h-10"
                   >
                     {reembolsando === r.id ? (
                       <>

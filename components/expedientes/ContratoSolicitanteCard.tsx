@@ -27,19 +27,9 @@ import type { IContrato } from '@/types/contrato'
 import type { IVerificacionIdentidad } from '@/types/firma'
 import { useRefrescoExpediente } from '@/components/expedientes/ExpedienteRefresco'
 import { abrirEnPestana } from '@/lib/utils'
+import { formatDate } from '@/lib/constants'
 import { notariaParaArrendatario } from '@/lib/notariaSinMargen'
 import { IconAlertTriangle, IconCheckCircle, IconClock, IconDownload, IconInfo, IconRefresh } from '@/components/icons'
-
-// Fechas date-only (YYYY-MM-DD): construir al mediodia UTC para que toLocaleDateString
-// con cualquier zona horaria America no reste un dia. Sin esto, "2026-06-02" sale
-// como "1 de junio" en Colombia (UTC-5) porque Date('2026-06-02') es UTC midnight.
-function parseDateOnly(s: string): Date {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s)
-  if (m) {
-    return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0))
-  }
-  return new Date(s)
-}
 
 /**
  * En qué paso va el arrendatario (Adenda 2 §9): primero confirma su identidad
@@ -242,7 +232,7 @@ export function ContratoSolicitanteCard({ expedienteId, expedienteEstado, aviso 
         <button
           type="button"
           onClick={() => fetchContrato()}
-          className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 sm:self-auto"
+          className="inline-flex min-h-10 items-center gap-2 self-start rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 sm:self-auto"
         >
           <IconRefresh size={16} /> Reintentar
         </button>
@@ -349,7 +339,7 @@ export function ContratoSolicitanteCard({ expedienteId, expedienteEstado, aviso 
                 : 'Revise el contrato antes de firmar. Primero le llega un correo de Cofianza para confirmar su identidad (el enlace vence en 72 horas). Cuando lo haga, le llega por WhatsApp el enlace seguro para firmar, cuando sea su turno: ábralo y siga las instrucciones.'))}
         </p>
 
-        <div className="bg-white border border-gray-200 rounded-lg p-4 mb-4 space-y-2">
+        <div className="bg-white border border-gray-200 rounded-xl p-4 mb-4 space-y-2">
           {/* "Versión: v1" es numeración interna: al arrendatario no le dice
               nada. Solo aporta cuando hubo una versión anterior. */}
           {contrato.version > 1 && (
@@ -368,7 +358,7 @@ export function ContratoSolicitanteCard({ expedienteId, expedienteEstado, aviso 
             <div className="flex justify-between items-center text-sm">
               <span className="text-gray-500">Inicio:</span>
               <span className="font-medium text-gray-900">
-                {parseDateOnly(contrato.fecha_inicio).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'long', year: 'numeric' })}
+                {formatDate(contrato.fecha_inicio)}
               </span>
             </div>
           )}
@@ -435,14 +425,14 @@ export function ContratoSolicitanteCard({ expedienteId, expedienteEstado, aviso 
                     value={resendEmail}
                     onChange={(e) => setResendEmail(e.target.value)}
                     placeholder="otro@correo.com"
-                    className="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+                    className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
                     disabled={resending}
                     autoFocus
                   />
                   <button
                     onClick={() => handleResend(true)}
                     disabled={resending || !resendEmail.trim()}
-                    className="px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-md hover:bg-primary-800 disabled:opacity-50 transition-colors"
+                    className="px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 transition-colors min-h-10"
                   >
                     {resending ? 'Enviando…' : 'Enviar'}
                   </button>
@@ -452,7 +442,7 @@ export function ContratoSolicitanteCard({ expedienteId, expedienteEstado, aviso 
                       setResendEmail('')
                     }}
                     disabled={resending}
-                    className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+                    className="px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors min-h-10"
                   >
                     Cancelar
                   </button>
@@ -521,7 +511,7 @@ export function ContratoSolicitanteCard({ expedienteId, expedienteEstado, aviso 
             <button
               onClick={() => handleDescargar(true)}
               disabled={downloading}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-green-600 rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors shadow-sm"
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white min-h-10 bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 transition-colors"
             >
               {downloading ? 'Abriendo…' : 'Descargar contrato'}
               <IconDownload size={16} />
@@ -557,7 +547,7 @@ export function ContratoSolicitanteCard({ expedienteId, expedienteEstado, aviso 
         <button
           onClick={() => handleDescargar(true)}
           disabled={downloading}
-          className="mt-3 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 transition-colors"
+          className="mt-3 inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 transition-colors min-h-10"
         >
           {downloading ? 'Abriendo...' : 'Descargar copia'}
         </button>

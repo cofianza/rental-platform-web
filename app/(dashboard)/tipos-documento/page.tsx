@@ -21,12 +21,14 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { toast } from 'sonner'
+import { ChipFiltro } from '@/components/ui/ChipFiltro'
 import { PageHeader, ConfirmDialog, SearchInput } from '@/components/ui'
 import { IconPlus, IconEdit, IconMenu, IconLock, IconChevronLeft, IconChevronRight } from '@/components/icons'
 import { useAuth } from '@/hooks/useAuth'
 import { tipoDocumentoAdminService } from '@/services/tipoDocumentoAdminService'
 import type { ITipoDocumento } from '@/types/documento'
 import { cn } from '@/lib/utils'
+import { titulosApilables } from '@/lib/tablaApilable'
 import { SkeletonPage, SkeletonTable } from '@/components/ui/Skeleton'
 
 type FilterActivo = 'todos' | 'activos' | 'inactivos'
@@ -302,21 +304,16 @@ function TiposDocumentoContent() {
 
       {/* Toolbar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label="Filtrar tipos de documento" className="flex flex-wrap items-center gap-2">
           {/* Filter pills */}
           {(['todos', 'activos', 'inactivos'] as const).map((filter) => (
-            <button
+            <ChipFiltro
               key={filter}
+              activo={filterActivo === filter}
               onClick={() => { setFilterActivo(filter); setPage(1) }}
-              className={cn(
-                'px-3 py-2 sm:py-1.5 text-sm rounded-lg transition-colors',
-                filterActivo === filter
-                  ? 'bg-primary-700 text-white'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200',
-              )}
             >
               {filter.charAt(0).toUpperCase() + filter.slice(1)}
-            </button>
+            </ChipFiltro>
           ))}
 
           {/* Search */}
@@ -332,7 +329,7 @@ function TiposDocumentoContent() {
 
         <Link
           href="/tipos-documento/nuevo"
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors min-h-10"
         >
           <IconPlus size={16} />
           Nuevo tipo
@@ -362,32 +359,32 @@ function TiposDocumentoContent() {
               </div>
             )}
             <div className="overflow-x-auto">
-              <table className="w-full">
+              <table className="tabla-apilable w-full" style={titulosApilables(['', 'Orden', 'Código', 'Nombre', 'Obligatorio', 'Formatos', 'Tamaño máximo', 'Estado', ''])}>
                 <thead>
                   <tr className="bg-gray-50 border-b border-gray-200">
-                    <th className="px-3 py-2.5 w-10" />
-                    <th className="px-3 py-2.5 text-xs font-medium text-gray-500 uppercase text-center w-16">
+                    <th className="px-3 py-2.5 w-10 text-xs font-semibold uppercase tracking-wide text-gray-600" />
+                    <th className="px-3 py-2.5 text-center w-16 text-xs font-semibold uppercase tracking-wide text-gray-600">
                       Orden
                     </th>
-                    <th className="px-3 py-2.5 text-xs font-medium text-gray-500 uppercase text-left">
+                    <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                       Código
                     </th>
-                    <th className="px-3 py-2.5 text-xs font-medium text-gray-500 uppercase text-left">
+                    <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                       Nombre
                     </th>
-                    <th className="px-3 py-2.5 text-xs font-medium text-gray-500 uppercase text-left w-28">
+                    <th className="px-3 py-2.5 text-left w-28 text-xs font-semibold uppercase tracking-wide text-gray-600">
                       Obligatorio
                     </th>
-                    <th className="px-3 py-2.5 text-xs font-medium text-gray-500 uppercase text-left">
+                    <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                       Formatos
                     </th>
-                    <th className="px-3 py-2.5 text-xs font-medium text-gray-500 uppercase text-center w-20">
+                    <th className="px-3 py-2.5 text-center w-20 text-xs font-semibold uppercase tracking-wide text-gray-600">
                       Máx.
                     </th>
-                    <th className="px-3 py-2.5 text-xs font-medium text-gray-500 uppercase text-left w-24">
+                    <th className="px-3 py-2.5 text-left w-24 text-xs font-semibold uppercase tracking-wide text-gray-600">
                       Estado
                     </th>
-                    <th className="px-3 py-2.5 text-xs font-medium text-gray-500 uppercase text-left w-28">
+                    <th className="px-3 py-2.5 text-left w-28 text-xs font-semibold uppercase tracking-wide text-gray-600">
                       Acciones
                     </th>
                   </tr>

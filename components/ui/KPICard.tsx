@@ -1,107 +1,159 @@
 /**
- * KPICard - Tarjeta de métrica/indicador con cambio porcentual
- * Server Component - no requiere interactividad
+ * KPICard — tarjeta de una cifra, una sola para toda la plataforma.
+ *
+ * El color va en la cifra (`tone`) o, para una alerta, en el fondo y el borde
+ * (`accent`); nunca en una franja lateral. Sin el dato, `value={null}` pinta «—»
+ * y `cargando` un esqueleto: un 0 que no se leyó es una cifra falsa y creíble.
  */
 
-import { IconTrendingUp, IconTrendingDown, IconArrowRight } from '@/components/icons'
-import { cn } from '@/lib/utils'
+import { IconTrendingUp, IconTrendingDown } from '@/components/icons'
 import type { IconProps } from '@/components/icons'
+import { InfoTip } from '@/components/ui/InfoTip'
+import { cn } from '@/lib/utils'
 
-/**
- * Mapa estático de variantes de color para que Tailwind detecte todas las clases.
- * Cada entrada mapea la clase bg del acento a sus variantes light (fondo icono) y text (icono).
- */
-const ACCENT_VARIANTS: Record<string, { light: string; text: string }> = {
-  'bg-primary-600': { light: 'bg-primary-100', text: 'text-primary-600' },
-  'bg-blue-600': { light: 'bg-blue-100', text: 'text-blue-600' },
-  'bg-green-600': { light: 'bg-green-100', text: 'text-green-600' },
-  'bg-red-600': { light: 'bg-red-100', text: 'text-red-600' },
-  'bg-amber-600': { light: 'bg-amber-100', text: 'text-amber-600' },
-  'bg-purple-600': { light: 'bg-purple-100', text: 'text-purple-600' },
-  'bg-orange-600': { light: 'bg-orange-100', text: 'text-orange-600' },
-  'bg-indigo-600': { light: 'bg-indigo-100', text: 'text-indigo-600' },
-  'bg-teal-600': { light: 'bg-teal-100', text: 'text-teal-600' },
+export type KPITone = 'green' | 'orange' | 'amber' | 'blue' | 'red' | 'purple' | 'gray'
+
+const TONOS: Record<KPITone, { valor: string; icono: string }> = {
+  green: { valor: 'text-primary-700', icono: 'bg-primary-50 text-primary-700' },
+  orange: { valor: 'text-coral-700', icono: 'bg-coral-50 text-coral-700' },
+  amber: { valor: 'text-amber-700', icono: 'bg-amber-50 text-amber-700' },
+  blue: { valor: 'text-blue-700', icono: 'bg-blue-50 text-blue-700' },
+  red: { valor: 'text-red-700', icono: 'bg-red-50 text-red-700' },
+  purple: { valor: 'text-purple-700', icono: 'bg-purple-50 text-purple-700' },
+  gray: { valor: 'text-gray-900', icono: 'bg-gray-100 text-gray-600' },
 }
 
-const DEFAULT_VARIANT = { light: 'bg-gray-100', text: 'text-gray-600' }
+const ACENTOS = {
+  none: 'border-gray-200 bg-white',
+  danger: 'border-red-200 bg-red-50',
+  warning: 'border-coral-200 bg-coral-50',
+  risk: 'border-purple-200 bg-purple-50',
+} as const
+
+export interface KPIDelta {
+  value: string
+  dir: 'up' | 'down'
+  tone?: 'good' | 'bad' | 'neutral'
+}
 
 export interface KPICardProps {
-  title: string
-  value: string | number
-  change?: number
-  trend?: 'up' | 'down' | 'neutral'
-  icon?: React.ComponentType<IconProps>
-  accentColor?: keyof typeof ACCENT_VARIANTS
+  label: string
+  /** null = no se pudo leer: «—». */
+  value: string | number | null
+  sub?: React.ReactNode
+  tone?: KPITone
+  Icon?: React.ComponentType<IconProps>
+  /** Fondo y borde tenues para resaltar una alerta. */
+  accent?: keyof typeof ACENTOS
+  /** Tendencia junto a la cifra. */
+  delta?: KPIDelta
+  /** Junto a la cifra (p. ej. «(4 cancelados)»). */
+  nota?: React.ReactNode
+  /** Mientras carga, el esqueleto en lugar de la cifra. */
+  cargando?: boolean
+  /** Métrica sin configurar: borde punteado y «sin datos», sin bajar el contraste del texto. */
+  unavailable?: boolean
+  /** Hace la tarjeta clicable. */
+  onClick?: () => void
+  /** Resalta la tarjeta como filtro activo. */
+  active?: boolean
+  /** Definición de una línea (tooltip nativo). */
+  hint?: string
+  /** El detalle al pasar el cursor o tocar (sirve en el celular). */
+  ayuda?: string | null
+  /** En un contenedor angosto, el nombre a la izquierda y la cifra a la derecha: ocupa menos alto en el celular. */
+  enFila?: boolean
   className?: string
-  /** Una línea bajo el valor que dice de dónde sale la cifra (p. ej. el desglose de la tasa). */
-  detalle?: string
 }
 
 export function KPICard({
-  title,
+  label,
   value,
-  change,
-  trend = 'neutral',
-  icon: Icon,
-  accentColor = 'bg-primary-600',
+  sub,
+  tone = 'gray',
+  Icon,
+  accent = 'none',
+  delta,
+  nota,
+  cargando = false,
+  unavailable = false,
+  onClick,
+  active,
+  hint,
+  ayuda,
+  enFila = false,
   className,
-  detalle,
 }: KPICardProps) {
-  const trendColors = {
-    up: 'text-green-600',
-    down: 'text-red-600',
-    neutral: 'text-gray-500',
-  }
+  const t = TONOS[tone]
+  const Flecha = delta?.dir === 'down' ? IconTrendingDown : IconTrendingUp
+  const clase = cn(
+    'relative min-w-0 rounded-xl border p-3.5 text-left sm:p-4',
+    unavailable ? 'border-dashed border-gray-300 bg-gray-50' : ACENTOS[accent],
+    active && 'border-primary-600 ring-2 ring-primary-600/15',
+    onClick && 'w-full cursor-pointer transition-colors hover:border-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
+    enFila && 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 @xl:block',
+    className,
+  )
 
-  const trendIcons = {
-    up: <IconTrendingUp size={14} aria-hidden />,
-    down: <IconTrendingDown size={14} aria-hidden />,
-    neutral: <IconArrowRight size={14} aria-hidden />,
-  }
-  const trendLabels = { up: 'Aumento', down: 'Disminución', neutral: 'Sin cambio' }
-
-  const variant = ACCENT_VARIANTS[accentColor] ?? DEFAULT_VARIANT
-
-  return (
-    <div
-      className={cn(
-        'bg-white rounded-lg shadow-sm border border-gray-200',
-        'p-5 relative overflow-hidden',
-        className
-      )}
-    >
-      {/* Borde de acento izquierdo */}
-      <div className={cn('absolute left-0 top-0 bottom-0 w-1', accentColor)} />
-
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          {/* Título */}
-          <p className="text-sm font-medium text-gray-600 mb-1">{title}</p>
-
-          {/* Valor */}
-          <p className="text-3xl font-bold text-gray-900 mb-2">{value}</p>
-          {detalle && <p className="mb-2 text-xs leading-snug text-gray-600">{detalle}</p>}
-
-          {/* Cambio porcentual */}
-          {change !== undefined && (
-            <div className="flex items-center gap-1">
-              <span className={cn('inline-flex items-center gap-1 text-sm font-medium', trendColors[trend])}>
-                {trendIcons[trend]}
-                <span className="sr-only">{trendLabels[trend]} respecto al período anterior:</span>
-                {Math.abs(change)}%
-              </span>
-              <span className="text-xs text-gray-500">vs. período anterior</span>
-            </div>
-          )}
-        </div>
-
-        {/* Icono opcional */}
+  const contenido = (
+    <>
+      {/* La burbuja de `ayuda` se ancla a esta línea: a 390 px no se sale de la pantalla. */}
+      <div className={cn('relative flex min-w-0 items-center gap-2', enFila && 'col-start-1 row-start-1')}>
         {Icon && (
-          <div className={cn('p-3 rounded-lg', variant.light)}>
-            <Icon size={24} className={variant.text} />
-          </div>
+          <span className={cn('inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg', t.icono)}>
+            <Icon size={15} aria-hidden />
+          </span>
+        )}
+        <span className="min-w-0 text-xs font-semibold text-gray-600">{label}</span>
+        {ayuda && !cargando && <InfoTip texto={ayuda} etiqueta={`Detalle: ${label.toLowerCase()}`} anclada lado="derecha" />}
+        {unavailable && (
+          <span className="ml-auto shrink-0 rounded bg-gray-200 px-1.5 py-0.5 text-[10px] font-semibold text-gray-700">Sin datos</span>
         )}
       </div>
+      <div
+        className={cn(
+          'flex flex-wrap items-baseline gap-x-2',
+          enFila ? 'col-start-2 row-span-2 row-start-1 justify-end @xl:mt-1.5 @xl:justify-start' : 'mt-1.5',
+        )}
+      >
+        {cargando ? (
+          <>
+            <span className="sr-only">Cargando…</span>
+            <span aria-hidden="true" className="inline-block h-7 w-14 animate-pulse rounded bg-gray-200 sm:h-8" />
+          </>
+        ) : (
+          <span className={cn('min-w-0 break-words text-xl font-bold tabular-nums sm:text-2xl', t.valor)}>
+            {typeof value === 'number' ? value.toLocaleString('es-CO') : (value ?? '—')}
+          </span>
+        )}
+        {delta && !cargando && (
+          <span
+            className={cn(
+              'inline-flex items-center gap-0.5 text-xs font-semibold',
+              delta.tone === 'good' ? 'text-primary-700' : delta.tone === 'bad' ? 'text-red-700' : 'text-gray-600',
+            )}
+          >
+            <Flecha size={12} aria-hidden />
+            <span className="sr-only">{delta.dir === 'down' ? 'Bajó' : 'Subió'}</span>
+            {delta.value}
+          </span>
+        )}
+        {nota}
+      </div>
+      {sub && <div className={cn('mt-0.5 text-xs text-gray-600', enFila && 'col-start-1 row-start-2')}>{sub}</div>}
+    </>
+  )
+
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} aria-pressed={active} className={clase} title={hint}>
+        {contenido}
+      </button>
+    )
+  }
+  return (
+    <div className={clase} title={hint} aria-busy={cargando || undefined}>
+      {contenido}
     </div>
   )
 }

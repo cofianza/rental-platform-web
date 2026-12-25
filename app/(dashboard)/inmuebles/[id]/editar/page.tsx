@@ -63,11 +63,11 @@ export default function EditarInmueblePage() {
     return (
       <div className="space-y-6">
         <PageHeader title="Editar inmueble" subtitle="Error al cargar" />
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-8 text-center">
+        <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
           <p className="text-gray-600 mb-4">{error || 'Inmueble no encontrado'}</p>
           <Link
             href="/inmuebles"
-            className="inline-block px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors"
+            className="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors min-h-10"
           >
             Volver al listado
           </Link>

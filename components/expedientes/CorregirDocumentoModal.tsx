@@ -229,7 +229,7 @@ export function CorregirDocumentoModal({
           <section className="space-y-3">
             <dl className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5">
               <dt className="text-sm text-gray-600">Documento registrado</dt>
-              <dd className="font-mono text-sm font-semibold text-gray-900">{documento(tipoActual || '', numeroActual || '—')}</dd>
+              <dd className="text-sm font-semibold tabular-nums text-gray-900">{documento(tipoActual || '', numeroActual || '—')}</dd>
             </dl>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
               <div className="sm:col-span-2">
@@ -266,7 +266,7 @@ export function CorregirDocumentoModal({
                   onChange={(e) => setNumero(documentoAlEscribir(tipo, e.target.value))}
                   disabled={guardando || sinCorreccionesDoc}
                   aria-describedby="corregir-doc-ayuda"
-                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-gray-50"
+                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-gray-50"
                 />
               </div>
             </div>

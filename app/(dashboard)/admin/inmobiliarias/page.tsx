@@ -118,7 +118,7 @@ function ConvenioPanel({ org, onGuardado }: { org: InmobiliariaAdmin; onGuardado
           type="button"
           onClick={guardar}
           disabled={!cambio || guardando}
-          className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary-700 px-4 py-2 text-sm font-medium text-white hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {guardando && <IconLoader size={14} className="animate-spin" />}
           Guardar
@@ -307,8 +307,8 @@ function InventariosPanel({
             disabled={guardando}
             className={
               accion === 'encender'
-                ? 'inline-flex min-h-10 flex-shrink-0 items-center justify-center gap-2 self-start rounded-lg bg-primary-700 px-4 py-2 text-sm font-medium text-white hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50'
-                : 'inline-flex min-h-10 flex-shrink-0 items-center justify-center gap-2 self-start rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50'
+                ? 'inline-flex min-h-10 flex-shrink-0 items-center justify-center gap-2 self-start rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50'
+                : 'inline-flex min-h-10 flex-shrink-0 items-center justify-center gap-2 self-start rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50'
             }
           >
             {guardando && <IconLoader size={14} className="animate-spin" />}
@@ -493,7 +493,7 @@ function MiembrosPanel({ orgId }: { orgId: string }) {
             setLoading(true)
             void cargar()
           }}
-          className="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50"
+          className="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 min-h-10"
         >
           <IconRefresh size={14} /> Reintentar
         </button>
@@ -615,7 +615,7 @@ export default function AdminInmobiliariasPage() {
   }, [])
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="max-w-4xl">
       <PageHeader
         title="Miembros de inmobiliarias"
         subtitle="Gestione el convenio, la autorización de contratos sin matrícula de arrendador, los inventarios, la conexión con nuby, los miembros y los titulares de cada organización aliada."
@@ -632,18 +632,18 @@ export default function AdminInmobiliariasPage() {
           ))}
         </div>
       ) : errorCarga ? (
-        <div className="bg-white rounded-xl shadow-sm border border-red-200 p-8 text-center">
+        <div className="bg-white rounded-xl border border-red-200 p-8 text-center">
           <p className="text-sm text-red-700 mb-3">No se pudieron cargar las inmobiliarias.</p>
           <button
             type="button"
             onClick={() => void cargarOrgs()}
-            className="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
+            className="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 min-h-10"
           >
             <IconRefresh size={16} /> Reintentar
           </button>
         </div>
       ) : orgs.length === 0 ? (
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center">
+        <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
           <IconUsers size={32} className="text-gray-500 mx-auto mb-3" />
           <p className="text-sm text-gray-600">No hay inmobiliarias registradas todavía.</p>
         </div>
@@ -652,7 +652,7 @@ export default function AdminInmobiliariasPage() {
           {orgs.map((o) => {
             const open = abierta === o.id
             return (
-              <div key={o.id} className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+              <div key={o.id} className="bg-white rounded-xl border border-gray-200 overflow-hidden">
                 <button
                   onClick={() => setAbierta(open ? null : o.id)}
                   aria-expanded={open}

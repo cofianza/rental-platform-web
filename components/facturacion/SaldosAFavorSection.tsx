@@ -67,7 +67,7 @@ export function SaldosAFavorSection() {
 
   if (!datos?.habilitado) {
     return (
-      <div className="bg-white rounded-lg border border-gray-200 p-6 text-center">
+      <div className="bg-white rounded-xl border border-gray-200 p-6 text-center">
         <p className="text-sm text-gray-600">El saldo a favor no está activo.</p>
       </div>
     )
@@ -76,7 +76,7 @@ export function SaldosAFavorSection() {
   const saldos = datos.saldos
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
       <div className="px-4 sm:px-6 py-4 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-base font-semibold text-gray-900">Saldos a favor</h3>
@@ -88,7 +88,7 @@ export function SaldosAFavorSection() {
         <button
           onClick={() => void recargar()}
           disabled={isLoading}
-          className="inline-flex min-h-10 items-center gap-1.5 px-3 py-2 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 shrink-0"
+          className="inline-flex min-h-10 items-center gap-1.5 px-3 py-2 text-xs font-semibold text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 shrink-0"
         >
           <IconRefresh size={14} className={isLoading ? 'animate-spin' : ''} aria-hidden="true" />
           Refrescar
@@ -162,7 +162,7 @@ export function SaldosAFavorSection() {
                               {m.expediente && (
                                 <>
                                   {' · '}
-                                  <Link href={`/expedientes/${m.expediente.id}`} className="font-mono text-primary-700 hover:underline">
+                                  <Link href={`/expedientes/${m.expediente.id}`} className="tabular-nums text-primary-700 hover:underline">
                                     {formatNumeroEstudio(m.expediente.numero)}
                                   </Link>
                                 </>

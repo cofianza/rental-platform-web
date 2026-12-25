@@ -7,6 +7,8 @@
 
 'use client'
 
+import { formatDate } from '@/lib/constants'
+import { ChipFiltro } from '@/components/ui/ChipFiltro'
 import { usePuedeEditar } from '@/hooks/usePuedeEditar'
 import Image from 'next/image'
 import { esStorageSupabase } from '@/lib/imagenes'
@@ -76,7 +78,7 @@ function waLink(telefono: string): string {
 function formatFecha(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
-  return d.toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })
+  return formatDate(d)
 }
 
 // Link al wizard de nuevo expediente con el inmueble y los datos del interesado
@@ -202,24 +204,19 @@ export default function InteresadosPage() {
       />
 
       {/* Filtros por estado */}
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+      <div role="group" aria-label="Filtrar por estado" className="-mx-1 flex gap-2 overflow-x-auto p-1">
         {FILTROS.map((f) => (
-          <button
+          <ChipFiltro
             key={f.value}
-            type="button"
+            activo={filtro === f.value}
             onClick={() => setFiltro(f.value)}
             // En espera mientras llega «Ver más»: si se cambiaba de filtro con
             // la petición en vuelo, su respuesta se sumaba a la lista del
             // filtro nuevo (interesados «Contactado» bajo «Nuevos»).
             disabled={cargandoMas}
-            className={`shrink-0 whitespace-nowrap px-3 py-2 rounded-full text-sm font-medium transition-colors disabled:opacity-50 ${
-              filtro === f.value
-                ? 'bg-primary-700 text-white'
-                : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
-            }`}
           >
             {f.label}
-          </button>
+          </ChipFiltro>
         ))}
       </div>
 
@@ -234,7 +231,7 @@ export default function InteresadosPage() {
           <button
             type="button"
             onClick={load}
-            className="mt-4 rounded-md border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-100"
+            className="mt-4 rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100 min-h-10"
           >
             Reintentar
           </button>
@@ -289,7 +286,7 @@ export default function InteresadosPage() {
                   <IconHome size={13} className="shrink-0 text-gray-500" />
                   <span className="truncate">{inmuebleLabel(it)}</span>
                   <span className="text-gray-300">·</span>
-                  <span>{formatFecha(it.created_at)}</span>
+                  <span className="shrink-0 whitespace-nowrap">{formatFecha(it.created_at)}</span>
                 </p>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                   <a
@@ -331,7 +328,7 @@ export default function InteresadosPage() {
                       onClick={() => {
                         if (it.estado === 'nuevo') void interesadosService.updateEstado(it.id, 'contactado').catch(() => undefined)
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-primary-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-800"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-primary-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-800 min-h-10 sm:min-h-8"
                     >
                       <IconFileText size={13} />
                       Crear estudio
@@ -342,7 +339,7 @@ export default function InteresadosPage() {
                       type="button"
                       onClick={() => cambiarEstado(it.id, 'contactado')}
                       disabled={updatingId === it.id || cargandoMas}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-primary-200 bg-primary-50 px-3 py-1.5 text-xs font-semibold text-primary-700 hover:bg-primary-100 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-primary-200 bg-primary-50 px-3 py-1.5 text-xs font-semibold text-primary-700 hover:bg-primary-100 disabled:opacity-50 min-h-10 sm:min-h-8"
                     >
                       {updatingId === it.id ? (
                         <IconLoader size={13} className="animate-spin" />
@@ -357,7 +354,7 @@ export default function InteresadosPage() {
                       type="button"
                       onClick={() => cambiarEstado(it.id, 'descartado')}
                       disabled={updatingId === it.id || cargandoMas}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-500 hover:bg-gray-50 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-500 hover:bg-gray-50 disabled:opacity-50 min-h-10 sm:min-h-8"
                     >
                       <IconX size={13} />
                       Descartar
@@ -367,7 +364,7 @@ export default function InteresadosPage() {
                       type="button"
                       onClick={() => cambiarEstado(it.id, 'nuevo')}
                       disabled={updatingId === it.id || cargandoMas}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-50 min-h-10 sm:min-h-8"
                     >
                       Reabrir
                     </button>
@@ -385,7 +382,7 @@ export default function InteresadosPage() {
                 type="button"
                 onClick={verMas}
                 disabled={cargandoMas || updatingId !== null}
-                className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 min-h-10"
               >
                 {cargandoMas && <IconLoader size={14} className="animate-spin" />}
                 Ver más

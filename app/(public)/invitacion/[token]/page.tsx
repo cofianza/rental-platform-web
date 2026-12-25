@@ -128,7 +128,7 @@ export default function InvitacionPage() {
         </p>
         <Link
           href={isAuthenticated ? '/dashboard' : '/login'}
-          className="inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800"
+          className="inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800"
         >
           {isAuthenticated ? 'Ir a mi cuenta' : 'Ingresar'}
         </Link>
@@ -153,7 +153,7 @@ export default function InvitacionPage() {
           <button
             type="button"
             onClick={cargar}
-            className="inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800"
+            className="inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800"
           >
             <IconRefresh size={16} />
             Reintentar
@@ -161,7 +161,7 @@ export default function InvitacionPage() {
         ) : (
           <Link
             href="/"
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800"
           >
             <IconHome size={16} />
             Volver al inicio
@@ -204,7 +204,7 @@ export default function InvitacionPage() {
           </div>
         </div>
         <p className="text-xs text-gray-500 mt-3 pt-3 border-t border-gray-200">
-          Estudio <span className="font-mono">{formatNumeroEstudio(info.expediente.numero)}</span>
+          Estudio <span className="tabular-nums">{formatNumeroEstudio(info.expediente.numero)}</span>
         </p>
       </div>
 
@@ -227,7 +227,7 @@ export default function InvitacionPage() {
             </button>
             <button
               onClick={() => saveTokenAndGo('/registro/solicitante')}
-              className="flex-1 min-h-11 px-4 py-2.5 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800"
+              className="flex-1 min-h-11 px-4 py-2.5 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800"
             >
               Crear cuenta
             </button>
@@ -253,7 +253,7 @@ export default function InvitacionPage() {
           </p>
           <button
             onClick={handleLogout}
-            className="mt-3 min-h-11 w-full px-4 py-2 text-sm font-medium text-white bg-amber-600 sm:w-auto rounded-lg hover:bg-amber-700"
+            className="mt-3 min-h-11 w-full px-4 py-2 text-sm font-semibold text-white bg-primary-700 sm:w-auto rounded-lg hover:bg-primary-800"
           >
             Cerrar sesión
           </button>
@@ -269,7 +269,7 @@ export default function InvitacionPage() {
           </p>
           <button
             onClick={handleLogout}
-            className="mt-3 min-h-11 w-full px-4 py-2 text-sm font-medium text-white bg-amber-600 sm:w-auto rounded-lg hover:bg-amber-700"
+            className="mt-3 min-h-11 w-full px-4 py-2 text-sm font-semibold text-white bg-primary-700 sm:w-auto rounded-lg hover:bg-primary-800"
           >
             Cerrar sesión
           </button>
@@ -291,7 +291,7 @@ export default function InvitacionPage() {
           <button
             onClick={handleCanjear}
             disabled={canjeando}
-            className="w-full min-h-11 px-4 py-3 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            className="w-full min-h-11 px-4 py-3 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             {canjeando ? (
               <>

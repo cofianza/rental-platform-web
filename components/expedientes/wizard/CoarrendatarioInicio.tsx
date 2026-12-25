@@ -31,7 +31,7 @@ export function CoarrendatarioInicio({ value, errors, onChange, onClearError }: 
   }
 
   return (
-    <section className="mt-6 rounded-lg border border-gray-200 bg-white p-5">
+    <section className="mt-6 rounded-xl border border-gray-200 bg-white p-5">
       <label className="flex cursor-pointer items-start gap-3">
         <input
           type="checkbox"

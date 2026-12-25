@@ -21,7 +21,6 @@ import {
   moneyCompact,
   fechaCorta,
   SeccionEstado,
-  SeccionHeader,
   KpiRow,
   Kpi,
   Chip,
@@ -45,7 +44,7 @@ import {
   IconLayoutDashboard,
 } from '@/components/icons'
 import { UserForm } from '@/components/users'
-import { ConfirmDialog } from '@/components/ui'
+import { ConfirmDialog, PageHeader } from '@/components/ui'
 import { PerfilDetalleModal } from '@/components/dashboard/secciones/PerfilDetalleModal'
 import { dashboardService } from '@/services/dashboardService'
 import { userService } from '@/services/userService'
@@ -294,15 +293,15 @@ export function GestionPerfilesPage({ rol }: Props) {
   const nuevoBtn = (
     <button
       onClick={openCreate}
-      className="inline-flex items-center gap-1.5 rounded-lg bg-coral-500 px-4 py-2 text-sm font-semibold text-ink-900 hover:bg-coral-400 transition-colors"
+      className="inline-flex items-center gap-1.5 rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-800 transition-colors min-h-10"
     >
       <IconPlus size={16} /> {labelNuevo}
     </button>
   )
 
   return (
-    <div className="font-display">
-      <SeccionHeader title={titulo} subtitle={subtitulo} right={nuevoBtn} />
+    <div>
+      <PageHeader title={titulo} subtitle={subtitulo} actions={nuevoBtn} />
 
       <KpiRow loading={loading && rows.length === 0} error={error}>
         <Kpi

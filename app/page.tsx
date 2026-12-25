@@ -91,7 +91,7 @@ export default async function HomePage() {
               <div className="flex flex-wrap gap-3 mb-12 hero-in [animation-delay:350ms]">
                 <Link
                   href="/vitrina"
-                  className="inline-flex items-center gap-2 px-9 py-4 bg-coral-500 hover:bg-coral-400 text-ink-900 text-base font-semibold rounded-2xl shadow-lg shadow-coral-500/30 transition-all hover:-translate-y-px"
+                  className="inline-flex items-center gap-2 px-9 py-4 bg-primary-500 hover:bg-primary-400 text-ink-900 text-base font-semibold rounded-2xl shadow-lg shadow-primary-500/20 transition-all hover:-translate-y-px"
                 >
                   Encuentre su inmueble <IconArrowRight size={18} />
                 </Link>
@@ -633,7 +633,7 @@ export default async function HomePage() {
           <div className="flex flex-wrap gap-3 justify-center reveal">
             <Link
               href="/vitrina"
-              className="inline-flex items-center gap-2 px-9 py-4 bg-coral-500 hover:bg-coral-400 text-ink-900 text-base font-semibold rounded-2xl shadow-lg shadow-coral-500/30 transition-all hover:-translate-y-px"
+              className="inline-flex items-center gap-2 px-9 py-4 bg-primary-500 hover:bg-primary-400 text-ink-900 text-base font-semibold rounded-2xl shadow-lg shadow-primary-500/20 transition-all hover:-translate-y-px"
             >
               Encuentre su inmueble <IconArrowRight size={18} />
             </Link>

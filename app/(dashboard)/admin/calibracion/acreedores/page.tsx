@@ -16,6 +16,7 @@
 import { useEffect, useId, useState } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
+import { ChipFiltro } from '@/components/ui/ChipFiltro'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Modal, ModalAcciones, botonModal } from '@/components/ui/Modal'
 import { SkeletonTable } from '@/components/ui/Skeleton'
@@ -292,23 +293,18 @@ export default function AcreedoresPage() {
       {!puedeEditar && <p className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm text-gray-700">Vista de consulta: solo un administrador puede clasificar acreedores.</p>}
 
       <div className="flex flex-col gap-3 md:flex-row md:items-end">
-        <div role="group" aria-label="Estado" className="inline-flex rounded-lg border border-gray-200 bg-white p-1">
+        <div role="group" aria-label="Estado" className="flex flex-wrap gap-2">
           {(['pendiente', 'activo'] as const).map((e) => (
-            <button
+            <ChipFiltro
               key={e}
-              type="button"
-              aria-pressed={estado === e}
+              activo={estado === e}
               onClick={() => {
                 setEstado(e)
                 setPage(1)
               }}
-              className={cn(
-                'min-h-10 flex-1 rounded-md px-4 text-sm font-medium',
-                estado === e ? 'bg-primary-50 text-primary-800' : 'text-gray-700 hover:bg-gray-100',
-              )}
             >
               {e === 'pendiente' ? 'Pendientes' : 'Clasificados'}
-            </button>
+            </ChipFiltro>
           ))}
         </div>
         <div className="md:w-48">
@@ -356,7 +352,7 @@ export default function AcreedoresPage() {
             onClick={() => void recargar()}
             disabled={cargando}
             aria-busy={cargando || undefined}
-            className="mt-4 disabled:opacity-60 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+            className="mt-4 disabled:opacity-60 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100"
           >
             <IconRefresh size={14} />
             Reintentar

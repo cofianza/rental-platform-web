@@ -22,6 +22,7 @@ import {
   IconBarChart3,
   IconAlertTriangle,
 } from '@/components/icons'
+import { PageHeader } from '@/components/ui'
 import {
   money,
   moneyCompact,
@@ -65,11 +66,11 @@ export function IngresosSection() {
   const proyeccionAnual = (data?.totalAfianzamiento ?? 0) * 12
 
   return (
-    <div className="font-display">
-      <SeccionHeader
+    <div>
+      <PageHeader
         title={`Ingresos · ${periodoActual()}`}
         subtitle="La tarifa mensual de cada contrato activo (el % de su estudio sobre su canon), más IVA. Es lo causado del mes, no lo recaudado."
-        right={
+        actions={
           <Link
             href="/facturacion"
             className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink-700 transition hover:border-ink-300 hover:bg-ink-50"

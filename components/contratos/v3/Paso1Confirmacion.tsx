@@ -116,7 +116,7 @@ export function ResumenContrato({ resumen, expedienteId, esTitular, inmuebleAcce
           ancho
           valor={
             a.cuenta.numero &&
-            [a.cuenta.banco, a.cuenta.tipo && (TIPO_CUENTA[a.cuenta.tipo] ?? a.cuenta.tipo), `N° ${a.cuenta.numero}`]
+            [a.cuenta.banco, a.cuenta.tipo && (TIPO_CUENTA[a.cuenta.tipo] ?? a.cuenta.tipo), `N.º ${a.cuenta.numero}`]
               .filter(Boolean)
               .join(' · ')
           }

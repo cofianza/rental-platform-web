@@ -39,7 +39,7 @@ function AccionesPendientes() {
 
   if (isLoading) {
     return (
-      <div role="status" aria-live="polite" className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6 space-y-3">
+      <div role="status" aria-live="polite" className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6 space-y-3">
         <span className="sr-only">Cargando acciones pendientes…</span>
         <Skeleton className="h-5 w-40 max-w-full" />
         {Array.from({ length: 3 }, (_, i) => (
@@ -56,7 +56,7 @@ function AccionesPendientes() {
         <button
           type="button"
           onClick={() => refetch()}
-          className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100"
+          className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 min-h-10 sm:min-h-8"
         >
           Reintentar
         </button>
@@ -67,7 +67,7 @@ function AccionesPendientes() {
   // «Todo al día» solo si tampoco hay filas en «Requieren mi acción».
   if (data.total === 0 && data.requierenAccion === 0) {
     return (
-      <div className="bg-white rounded-lg border border-gray-200">
+      <div className="bg-white rounded-xl border border-gray-200">
         <EmptyState
           icon={IconCalendar}
           title="Todo al día"
@@ -78,7 +78,7 @@ function AccionesPendientes() {
   }
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6 space-y-5">
+    <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6 space-y-5">
       {/* A 390 px el título y el enlace no caben en una línea: el enlace baja entero (no los dos partidos en dos). */}
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <h2 className="text-lg font-semibold text-gray-900">Sus próximas acciones</h2>
@@ -269,7 +269,7 @@ export function CitaItemRow({
         <div className="flex-1 min-w-0">
           {/* El número no se parte; a 390 px la dirección baja a su propia línea y se trunca ahí. */}
           <div className="flex flex-wrap items-center gap-x-2 text-xs">
-            <span className="whitespace-nowrap font-mono text-primary-700">{expediente?.numero ? `Estudio ${formatNumeroEstudio(expediente.numero)}` : '—'}</span>
+            <span className="whitespace-nowrap tabular-nums text-primary-700">{expediente?.numero ? `Estudio ${formatNumeroEstudio(expediente.numero)}` : '—'}</span>
             {inmueble?.direccion && (
               <span className="min-w-0 max-w-full truncate text-gray-600" title={inmueble.direccion}>
                 · {inmueble.direccion}
@@ -344,7 +344,7 @@ export function ExpedienteItemRow({ expediente, ctaLabel }: { expediente: IExped
         <div className="flex-1 min-w-0">
           {/* El número no se parte; a 390 px la dirección baja a su propia línea y se trunca ahí. */}
           <div className="flex flex-wrap items-center gap-x-2 text-xs">
-            <span className="whitespace-nowrap font-mono text-primary-700">{expediente.numero_expediente ? `Estudio ${formatNumeroEstudio(expediente.numero_expediente)}` : '—'}</span>
+            <span className="whitespace-nowrap tabular-nums text-primary-700">{expediente.numero_expediente ? `Estudio ${formatNumeroEstudio(expediente.numero_expediente)}` : '—'}</span>
             {inmueble?.direccion && (
               <span className="min-w-0 max-w-full truncate text-gray-600" title={inmueble.direccion}>
                 · {inmueble.direccion}

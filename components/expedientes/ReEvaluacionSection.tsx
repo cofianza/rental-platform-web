@@ -25,7 +25,7 @@ import { estudioService } from '@/services/estudioService'
 import { usePermissions } from '@/hooks/usePermissions'
 import { hoyBogota } from '@/hooks/useContratoV3'
 import type { IEstudio, IDocumentoSoporte, PropositoSoporte, IEstudioHistorial } from '@/types/estudio'
-import { fechaCompleta } from '@/lib/constants'
+import { fechaCompleta, formatDate } from '@/lib/constants'
 import { vigenciaDesdeLaConsulta } from '@/lib/vigenciaReporte'
 
 // ============================================
@@ -55,14 +55,6 @@ function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
-
-function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString('es-CO', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
 }
 
 /**
@@ -188,8 +180,6 @@ export function ReEvaluacionSection({
   // pasado el día 15. Política §8: la reevaluación se registra contra el
   // reporte de la central de la evaluación original, que sirve los días que
   // manda la API (dias_vigencia_reporte); el plazo que corre es el menor.
-  // Fechas 'AAAA-MM-DD': al mediodía local para que no se corran un día.
-  const dia = (d: string) => formatDate(`${d}T12:00:00`)
   const apelarHasta = historial?.apelar_hasta
   const responderHasta = historial?.responder_hasta
   const reporteVence = historial ? reporteQueLimita(historial) : null
@@ -203,7 +193,7 @@ export function ReEvaluacionSection({
   const hasta = historial ? plazoEfectivoApelacion(historial) : null
   const porReporte = !!hasta && hasta === reporteVence && hasta !== (responderHasta ?? apelarHasta)
   const sinReporte = reporteVence
-    ? `el reporte de la central venció el ${dia(reporteVence)}${vigenciaDesdeLaConsulta(historial?.dias_vigencia_reporte)}.`
+    ? `el reporte de la central venció el ${formatDate(reporteVence)}${vigenciaDesdeLaConsulta(historial?.dias_vigencia_reporte)}.`
     : ''
   // Sin plazo calculado el resultado no se apela (la API solo lo calcula si se
   // puede; con listas confirmadas, no): eso va antes que el reporte vencido.
@@ -219,10 +209,10 @@ export function ReEvaluacionSection({
         : hija.resultado !== 'pendiente'
           ? 'La reevaluación de esta evaluación ya se decidió: su resultado está en la lista de evaluaciones.'
           : pideConsulta
-            ? `El reporte de la central venció el ${dia(reporteOriginal!)}. ${esAnalista ? 'Vuelva a consultarla con el botón de abajo y después registre la reevaluación: la consulta la asume Cofianza, sin cobro ni cupo.' : 'Cofianza vuelve a consultar la central para decidir, sin costo para usted.'}`
+            ? `El reporte de la central venció el ${formatDate(reporteOriginal!)}. ${esAnalista ? 'Vuelva a consultarla con el botón de abajo y después registre la reevaluación: la consulta la asume Cofianza, sin cobro ni cupo.' : 'Cofianza vuelve a consultar la central para decidir, sin costo para usted.'}`
             : reporteVencido
             ? `La reevaluación ya no se puede registrar: ${sinReporte} Cancélela con «Cancelar evaluación» en la lista de evaluaciones para cerrar la apelación. ${ESTUDIO_NUEVO}`
-            : `La reevaluación está por decidir: regístrela con «Registrar resultado» en la lista de evaluaciones${reporteVence ? ` a más tardar el ${dia(reporteVence)}, cuando vence el reporte de la central` : ''}.`
+            : `La reevaluación está por decidir: regístrela con «Registrar resultado» en la lista de evaluaciones${reporteVence ? ` a más tardar el ${formatDate(reporteVence)}, cuando vence el reporte de la central` : ''}.`
       : agotadas
         ? `Ya se usaron las ${MAX_REEVALUACIONES} reevaluaciones que admite esta evaluación. ${ESTUDIO_NUEVO}`
         : noAdmite
@@ -230,13 +220,13 @@ export function ReEvaluacionSection({
           : reporteVencido
             ? `La apelación ya no se puede decidir: ${sinReporte} ${ESTUDIO_NUEVO}`
             : plazoVencido
-              ? `Venció el plazo para apelar${apelarHasta ? ` (${dia(apelarHasta)})` : ''}: son 15 días hábiles desde que se notificó el resultado no aprobado y no se radicó a tiempo. ${ESTUDIO_NUEVO}${esAnalista ? ' Si apeló a tiempo por correo u otro canal, registre abajo la fecha en que lo hizo.' : ''}`
+              ? `Venció el plazo para apelar${apelarHasta ? ` (${formatDate(apelarHasta)})` : ''}: son 15 días hábiles desde que se notificó el resultado no aprobado y no se radicó a tiempo. ${ESTUDIO_NUEVO}${esAnalista ? ' Si apeló a tiempo por correo u otro canal, registre abajo la fecha en que lo hizo.' : ''}`
               : !puedeReevaluar
                 ? 'Esta evaluación no admite apelación.'
                 : responderHasta && hasta
-                  ? `Apelación radicada a tiempo. Cofianza responde a más tardar el ${dia(hasta)}${porReporte ? ', cuando vence el reporte de la central' : ''}; la reevaluación se puede registrar aunque ya haya pasado el día 15.`
+                  ? `Apelación radicada a tiempo. Cofianza responde a más tardar el ${formatDate(hasta)}${porReporte ? ', cuando vence el reporte de la central' : ''}; la reevaluación se puede registrar aunque ya haya pasado el día 15.`
                   : hasta
-                    ? `El solicitante puede apelar hasta el ${dia(hasta)} (${porReporte ? 'ese día vence el reporte de la central con que se decide' : '15 días hábiles desde que se notificó el resultado no aprobado'}). Suba los documentos soporte para radicar la apelación.`
+                    ? `El solicitante puede apelar hasta el ${formatDate(hasta)} (${porReporte ? 'ese día vence el reporte de la central con que se decide' : '15 días hábiles desde que se notificó el resultado no aprobado'}). Suba los documentos soporte para radicar la apelación.`
                     : 'Suba los documentos soporte para solicitar la reevaluación.'
   // La fecha de radicación solo cambia algo si la apelación sigue abierta o
   // la cerró el plazo: con listas, sin reevaluaciones o sin reporte, no.
@@ -332,7 +322,7 @@ export function ReEvaluacionSection({
         <button
           onClick={handleConsultar}
           disabled={consultando}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 min-h-10"
         >
           <IconSearch size={16} />
           {consultando ? 'Consultando…' : 'Consultar la central de nuevo'}
@@ -364,7 +354,7 @@ export function ReEvaluacionSection({
             <button
               onClick={handleGuardarFecha}
               disabled={guardandoFecha || fechaRadicacion === fechaGuardada || (!!fechaRadicacion && !fechaCompleta(fechaRadicacion))}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 min-h-10"
             >
               <IconCheck size={16} />
               {guardandoFecha ? 'Guardando…' : 'Guardar fecha'}
@@ -441,7 +431,7 @@ export function ReEvaluacionSection({
             <button
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 min-h-10"
             >
               <IconUpload size={16} />
               Seleccionar archivo
@@ -487,7 +477,7 @@ export function ReEvaluacionSection({
           {selectedFile && !uploading && (
             <button
               onClick={handleUpload}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 min-h-10"
             >
               <IconUpload size={16} />
               Subir documento

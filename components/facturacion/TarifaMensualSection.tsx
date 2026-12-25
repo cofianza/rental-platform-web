@@ -17,6 +17,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
+import { ChipFiltro } from '@/components/ui/ChipFiltro'
 import { Modal } from '@/components/ui/Modal'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { MotivoDialog } from '@/components/ui/MotivoDialog'
@@ -131,21 +132,13 @@ export function TarifaMensualSection() {
   }
 
   const chip = (id: Filtro, label: string, n: number) => (
-    <button
-      key={id ?? 'todas'}
-      type="button"
-      onClick={() => setFiltro(id)}
-      aria-pressed={filtro === id}
-      className={`shrink-0 whitespace-nowrap px-3 py-2 sm:py-1.5 text-xs font-medium rounded-full border transition-colors ${
-        filtro === id ? 'bg-primary-700 text-white border-primary-700' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
-      }`}
-    >
-      {label} ({n})
-    </button>
+    <ChipFiltro key={id ?? 'todas'} activo={filtro === id} conteo={n} onClick={() => setFiltro(id)}>
+      {label}
+    </ChipFiltro>
   )
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
       <div className="px-4 sm:px-6 py-4 border-b border-gray-200 space-y-3">
         <div className="flex items-start justify-between gap-3 flex-col sm:flex-row">
           <div className="min-w-0">
@@ -182,7 +175,7 @@ export function TarifaMensualSection() {
               onClick={descargarExcel}
               disabled={!periodo || descargando}
               title={periodo ? 'Descargar las líneas del mes en Excel' : 'Elija un mes para descargar el Excel'}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed min-h-10 sm:min-h-8"
             >
               {descargando ? <IconLoader size={14} className="animate-spin" /> : <IconDownload size={14} />}
               Excel
@@ -192,7 +185,7 @@ export function TarifaMensualSection() {
               type="button"
               onClick={recargar}
               disabled={cargando}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed min-h-10 sm:min-h-8"
             >
               <IconRefresh size={14} className={cargando ? 'animate-spin' : ''} />
               Refrescar
@@ -214,7 +207,7 @@ export function TarifaMensualSection() {
         {titular && todas.length > 0 && <ProximaCuenta />}
         {/* El titular solo ve los filtros que tienen cuentas, y ninguno con una sola cuenta (salvo uno ya elegido). */}
         {(!titular || cuentas.length > 1 || filtro !== null) && (
-          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+          <div role="group" aria-label="Filtrar cuentas de cobro" className="-mx-1 -mt-1 flex gap-2 overflow-x-auto px-1 py-1 sm:mt-0 sm:flex-wrap sm:overflow-visible sm:py-0">
             {chip(null, 'Todas', cuentas.length)}
             {situaciones
               .filter((s) => !titular || porSituacion[s] > 0 || filtro === s)
@@ -544,7 +537,7 @@ function DetalleCuenta({ id, rol, onCambio }: { id: string; rol: string | undefi
           <button
             type="button"
             onClick={() => setConfirmar('emitir')}
-            className="px-3 py-1.5 text-xs font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800"
+            className="px-3 py-1.5 text-xs font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 min-h-10 sm:min-h-8"
           >
             Emitir
           </button>
@@ -553,7 +546,7 @@ function DetalleCuenta({ id, rol, onCambio }: { id: string; rol: string | undefi
           <button
             type="button"
             onClick={() => setConfirmar('reintentar')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 min-h-10 sm:min-h-8"
           >
             <IconRefresh size={14} />
             Reintentar factura
@@ -563,7 +556,7 @@ function DetalleCuenta({ id, rol, onCambio }: { id: string; rol: string | undefi
           <button
             type="button"
             onClick={() => setPagando({ tipo: 'cuenta', id: cuenta.id, total: cuenta.saldo_cop })}
-            className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+            className="px-3 py-1.5 text-xs font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 min-h-10 sm:min-h-8"
           >
             Marcar cuenta pagada
           </button>
@@ -592,21 +585,21 @@ function DetalleCuenta({ id, rol, onCambio }: { id: string; rol: string | undefi
             />
           ))}
         </ul>
-        <div className="hidden @4xl:block overflow-x-auto border border-gray-200 rounded-lg bg-white">
+        <div className="hidden @4xl:block overflow-x-auto border border-gray-200 rounded-xl bg-white">
           <table className="min-w-full text-xs">
             <thead className="bg-gray-50 text-gray-600">
               <tr>
-                <th className="px-3 py-2 text-left font-medium">Contrato</th>
-                <th className="px-3 py-2 text-left font-medium">Mes</th>
-                <th className="px-3 py-2 text-left font-medium">Modalidad</th>
-                <th className="px-3 py-2 text-right font-medium">Canon sin IVA</th>
-                <th className="px-3 py-2 text-right font-medium">Tarifa</th>
-                <th className="px-3 py-2 text-right font-medium">Días</th>
-                <th className="px-3 py-2 text-right font-medium">Base</th>
-                <th className="px-3 py-2 text-right font-medium">IVA</th>
-                <th className="px-3 py-2 text-right font-medium">Total</th>
-                <th className="px-3 py-2 text-left font-medium">Estado</th>
-                <th className="px-3 py-2" />
+                <th className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Contrato</th>
+                <th className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Mes</th>
+                <th className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Modalidad</th>
+                <th className="px-3 py-2 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Canon sin IVA</th>
+                <th className="px-3 py-2 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Tarifa</th>
+                <th className="px-3 py-2 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Días</th>
+                <th className="px-3 py-2 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Base</th>
+                <th className="px-3 py-2 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">IVA</th>
+                <th className="px-3 py-2 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Total</th>
+                <th className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Estado</th>
+                <th className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-600" />
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -720,7 +713,7 @@ function LineaMovil(props: PropsLinea) {
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className={`${anulada ? 'text-gray-500' : 'text-gray-900'} ${l.contrato?.numero ? 'font-mono' : ''}`}>
+          <p className={`tabular-nums ${anulada ? 'text-gray-500' : 'text-gray-900'}`}>
             {l.contrato?.numero ?? 'Sin número'}
           </p>
           <p className="text-gray-500">
@@ -752,7 +745,7 @@ function FilaLinea({ linea: l, cuenta, rol, onPagar, onAnular, onNoRecaudada }: 
   const numero = l.contrato?.numero ?? 'Sin número'
   return (
     <tr className={l.estado === 'anulada' ? 'text-gray-400' : 'text-gray-700'}>
-      <td className={`px-3 py-2 ${l.contrato?.numero ? 'font-mono' : ''}`}>{numero}</td>
+      <td className="px-3 py-2 tabular-nums">{numero}</td>
       <td className="px-3 py-2 first-letter:uppercase">{mesTexto(l.periodo)}</td>
       <td className="px-3 py-2 capitalize">
         {l.modalidad}
@@ -868,14 +861,14 @@ function PagoTarifaModal({
             type="button"
             onClick={cerrar}
             disabled={enviando}
-            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+            className="px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 min-h-10"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={enviando}
-            className="px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            className="px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 min-h-10"
           >
             {enviando && <IconLoader size={16} className="animate-spin" />}
             {enviando ? 'Registrando…' : 'Registrar pago'}
@@ -985,7 +978,7 @@ function PorPagar({
     </span>
   )
   return (
-    <section aria-labelledby="por-pagar-titulo" className="rounded-lg border border-gray-200 bg-white">
+    <section aria-labelledby="por-pagar-titulo" className="rounded-xl border border-gray-200 bg-white">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-3 sm:px-4 py-3 border-b border-gray-100">
         <div>
           <h4 id="por-pagar-titulo" className="text-sm font-semibold text-gray-900">
@@ -1008,7 +1001,7 @@ function PorPagar({
               <p className="mt-0.5">
                 {datos.banco} · {datos.tipo_cuenta === 'ahorros' ? 'cuenta de ahorros' : 'cuenta corriente'}{' '}
                 <span className="whitespace-nowrap">
-                  N.° <span className="font-medium tabular-nums text-gray-900">{datos.numero_cuenta}</span>
+                  N.º <span className="font-medium tabular-nums text-gray-900">{datos.numero_cuenta}</span>
                 </span>
               </p>
               <p className="text-gray-600">

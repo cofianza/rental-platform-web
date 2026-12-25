@@ -27,12 +27,12 @@ import {
   IconMail,
   IconSearch,
 } from '@/components/icons'
+import { PageHeader } from '@/components/ui'
 import {
   money,
   fechaCorta,
   useSeccion,
   SeccionEstado,
-  SeccionHeader,
   KpiRow,
   Kpi,
   Chip,
@@ -183,7 +183,7 @@ export function InquilinosSection() {
 
   return (
     <div>
-      <SeccionHeader title="Inquilinos" subtitle={subtitulo} />
+      <PageHeader title="Inquilinos" subtitle={subtitulo} />
 
       <KpiRow loading={loading && !data} error={error}>
         <Kpi

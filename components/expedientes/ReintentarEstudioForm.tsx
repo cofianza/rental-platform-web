@@ -216,7 +216,7 @@ export function ReintentarEstudioForm({
         <div className="flex-1 min-w-0 sm:min-w-[10rem]">
           <p className="mb-1 block text-xs font-medium text-gray-600">Documento</p>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex min-h-10 items-center px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 text-sm font-mono text-gray-900">
+            <span className="inline-flex min-h-10 items-center px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 text-sm tabular-nums text-gray-900">
               {documento(tipoDoc, numeroDoc || '—')}
             </span>
             {puedeCorregir && !sinCorrecciones && (

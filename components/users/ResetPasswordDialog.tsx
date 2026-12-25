@@ -187,14 +187,14 @@ export function ResetPasswordDialog({ isOpen, user, onClose }: ResetPasswordDial
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-40"
+            className="px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-40 min-h-10"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={!canSubmit || loading}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-amber-600 rounded-md hover:bg-amber-700 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white min-h-10 bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {loading ? <IconLoader size={14} className="animate-spin" /> : <IconLock size={14} />}
             {loading ? 'Guardando…' : 'Restablecer contraseña'}

@@ -745,18 +745,6 @@ export function formatMontoCompacto(value: number): string {
 }
 
 /**
- * Formatea fechas al formato colombiano
- * @param date - Fecha a formatear (ISO con hora o "YYYY-MM-DD" date-only)
- * @returns String con formato dd/mm/yyyy
- *
- * Cuidado: las strings "YYYY-MM-DD" (date-only, ej. fecha_inicio del contrato)
- * `new Date()` las parsea como UTC midnight. Al formatear con timeZone
- * America/Bogota (UTC-5) se restan 5h y termina mostrando el dia ANTERIOR
- * (ej. "2026-06-02" sale como "01/06/2026"). Para esas, detectamos el patron
- * y construimos la fecha al mediodia UTC, que en cualquier zona horaria de
- * America cae el mismo dia calendario.
- */
-/**
  * 'AAAA-MM-DD' completa, de calendario y con un año razonable (2000-2100): una
  * fecha a medio escribir (el año «0020» mientras se teclea 2025) no pasa.
  */
@@ -767,6 +755,29 @@ export function fechaCompleta(v: string | null | undefined): boolean {
   return y >= 2000 && y <= 2100 && t.getUTCMonth() === m - 1 && t.getUTCDate() === d
 }
 
+/**
+ * El único formato de fecha corta de la plataforma: «28 dic 2026», hora de Colombia.
+ * Se arma por partes porque Intl es-CO escribe «28 de dic de 2026».
+ */
+const PARTES_FECHA = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', year: 'numeric' })
+const HORA_CORTA = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', hour: 'numeric', minute: '2-digit' })
+
+function fechaPorPartes(d: Date): string {
+  const partes = PARTES_FECHA.formatToParts(d)
+  const de = (tipo: string) => partes.find((p) => p.type === tipo)?.value ?? ''
+  return `${de('day')} ${de('month').replace('.', '')} ${de('year')}`
+}
+
+/**
+ * Formatea una fecha (ISO con hora o "YYYY-MM-DD") como «28 dic 2026».
+ *
+ * Cuidado: las strings "YYYY-MM-DD" (date-only, ej. fecha_inicio del contrato)
+ * `new Date()` las parsea como UTC midnight. Al formatear con timeZone
+ * America/Bogota (UTC-5) se restan 5h y termina mostrando el dia ANTERIOR
+ * (ej. "2026-06-02" sale como "1 jun 2026"). Para esas, detectamos el patron
+ * y construimos la fecha al mediodia UTC, que en cualquier zona horaria de
+ * America cae el mismo dia calendario.
+ */
 export function formatDate(date: Date | string): string {
   let d: Date
   if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
@@ -778,16 +789,11 @@ export function formatDate(date: Date | string): string {
   // Una fecha a medio escribir (el año «0020» mientras se teclea 2025) es
   // inválida, e Intl lanza RangeError y tumbaba la pantalla entera.
   if (Number.isNaN(d.getTime())) return '—'
-  return new Intl.DateTimeFormat('es-CO', {
-    timeZone: 'America/Bogota',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  }).format(d)
+  return fechaPorPartes(d)
 }
 
 /**
- * Formatea fechas con hora al formato colombiano.
+ * Formatea una fecha con su hora: «28 dic 2026, 7:00 p. m.».
  *
  * Forzamos `timeZone: 'America/Bogota'` (UTC-5) porque sin él Intl usa la
  * timezone del browser y los propietarios fuera de Colombia (p. ej. en
@@ -798,14 +804,7 @@ export function formatDate(date: Date | string): string {
 export function formatDateTime(date: Date | string): string {
   const d = typeof date === 'string' ? new Date(date) : date
   if (Number.isNaN(d.getTime())) return '—'
-  return new Intl.DateTimeFormat('es-CO', {
-    timeZone: 'America/Bogota',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(d)
+  return `${fechaPorPartes(d)}, ${HORA_CORTA.format(d)}`
 }
 
 // ============================================

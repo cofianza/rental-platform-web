@@ -9,15 +9,13 @@
 
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { formatDateTime } from '@/lib/constants'
 import { Button } from '@/components/ui'
 import { IconAlertTriangle, IconRefresh, IconShieldCheck } from '@/components/icons'
 import { Chip, SeccionEstado, SeccionHeader, Tabla, Td, fechaCorta, useSeccion } from '@/components/dashboard/secciones/_shared'
 import { useAuth } from '@/hooks/useAuth'
 import { migracionService } from '@/services/migracionService'
 import type { ListaRestrictiva } from '@/types/migracion'
-
-const fechaHora = (iso: string) =>
-  new Date(iso).toLocaleString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'medium', timeStyle: 'short' })
 
 /** La copia más vieja de las tres: la que manda en la vigencia. */
 export const masAntigua = (listas: ListaRestrictiva[]) =>
@@ -89,7 +87,7 @@ export function EstadoListas({ compacto = false }: { compacto?: boolean }) {
             <tr key={l.lista}>
               <Td className="font-semibold">{l.nombre}</Td>
               <Td>{fechaCorta(l.publicada_en)}</Td>
-              <Td>{l.sincronizada_en ? fechaHora(l.sincronizada_en) : '—'}</Td>
+              <Td>{l.sincronizada_en ? formatDateTime(l.sincronizada_en) : '—'}</Td>
               <Td>{l.total_registros ? l.total_registros.toLocaleString('es-CO') : '—'}</Td>
               <Td>
                 {!l.sincronizada_en ? (

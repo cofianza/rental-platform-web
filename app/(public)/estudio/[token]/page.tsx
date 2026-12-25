@@ -173,7 +173,7 @@ export default function EstudioFormularioPage() {
           <button
             type="button"
             onClick={load}
-            className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-primary-800"
+            className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-800"
           >
             <IconRefresh size={16} /> Reintentar
           </button>
@@ -512,7 +512,7 @@ export default function EstudioFormularioPage() {
           <button
             type="submit"
             disabled={submitting || sinDocumento}
-            className="w-full py-3 px-4 bg-primary-700 text-white font-medium rounded-lg hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="w-full py-3 px-4 bg-primary-700 text-white font-semibold rounded-lg hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             {submitting ? 'Enviando...' : 'Enviar formulario'}
           </button>

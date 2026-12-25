@@ -158,7 +158,7 @@ export function Step4Confirmation({
     <div className="space-y-6">
       {/* Header del paso */}
       <div>
-        <h2 className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-gray-900">
+        <h2 className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-gray-900">
           <span className="inline-block h-2 w-2 rounded-full bg-primary-600" />
           {WIZARD_MESSAGES.STEP4_TITLE}
         </h2>
@@ -178,7 +178,7 @@ export function Step4Confirmation({
             {existingExpediente && (
               <Link
                 href={`/expedientes/${existingExpediente.id}`}
-                className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-red-700"
+                className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-red-700 min-h-10 sm:min-h-8"
               >
                 Ver estudio{existingExpediente.numero ? ` ${formatNumeroEstudio(existingExpediente.numero)}` : ' existente'}
                 <IconArrowRight size={14} />
@@ -439,10 +439,10 @@ export function Step4Confirmation({
           onClick={onSubmit}
           disabled={isSubmitting}
           className={cn(
-            'flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold transition-colors',
+            'flex w-full items-center justify-center gap-2 rounded-lg px-6 py-3 text-sm font-semibold transition-colors',
             isSubmitting
               ? 'cursor-not-allowed bg-gray-300 text-gray-500'
-              : 'bg-coral-500 text-ink-900 shadow-sm hover:bg-coral-400'
+              : 'bg-primary-700 text-white hover:bg-primary-800'
           )}
         >
           {isSubmitting ? (

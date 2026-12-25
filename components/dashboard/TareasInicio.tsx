@@ -88,7 +88,7 @@ export function TareasInicio() {
 
   if (isLoading) {
     return (
-      <section aria-labelledby="inicio-pendientes" className="rounded-lg border border-gray-200 bg-white">
+      <section aria-labelledby="inicio-pendientes" className="rounded-xl border border-gray-200 bg-white">
         {encabezado}
         <div role="status" className="space-y-3 p-4 sm:px-6">
           <span className="sr-only">Cargando sus pendientes…</span>
@@ -103,14 +103,14 @@ export function TareasInicio() {
   // Sin los totales no se dice nada que no se sabe: ni las líneas recortadas ni «No tiene pendientes».
   if (error || data.fuente === 'fallo') {
     return (
-      <section aria-labelledby="inicio-pendientes" className="rounded-lg border border-gray-200 bg-white">
+      <section aria-labelledby="inicio-pendientes" className="rounded-xl border border-gray-200 bg-white">
         {encabezado}
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm text-gray-800 sm:px-6">
           <span>No se pudieron cargar sus pendientes. Intente de nuevo en un momento.</span>
           <button
             type="button"
             onClick={() => refetch()}
-            className="inline-flex min-h-10 items-center rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            className="inline-flex min-h-10 items-center rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50"
           >
             Reintentar
           </button>
@@ -124,7 +124,7 @@ export function TareasInicio() {
 
   if (lineas.length === 0) {
     return (
-      <section aria-labelledby="inicio-pendientes" className="rounded-lg border border-gray-200 bg-white">
+      <section aria-labelledby="inicio-pendientes" className="rounded-xl border border-gray-200 bg-white">
         {encabezado}
         <div className="flex items-start gap-3 p-4 sm:px-6">
           <span className="shrink-0 rounded-lg bg-primary-50 p-2 text-primary-700" aria-hidden="true">
@@ -151,7 +151,7 @@ export function TareasInicio() {
     })
 
   return (
-    <section aria-labelledby="inicio-pendientes" className="rounded-lg border border-gray-200 bg-white">
+    <section aria-labelledby="inicio-pendientes" className="rounded-xl border border-gray-200 bg-white">
       {encabezado}
       <ul className="divide-y divide-gray-100">
         {lineas.map((l) => (
@@ -273,7 +273,7 @@ function EstudioPendienteRow({ estudio }: { estudio: IEstudioPendiente }) {
       <Link href={`/expedientes/${estudio.id}`} className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-gray-50">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 text-xs">
-            <span className="whitespace-nowrap font-mono text-primary-700">Estudio {formatNumeroEstudio(estudio.numero)}</span>
+            <span className="whitespace-nowrap tabular-nums text-primary-700">Estudio {formatNumeroEstudio(estudio.numero)}</span>
             {estudio.direccion && (
               <span className="min-w-0 max-w-full truncate text-gray-600" title={estudio.direccion}>
                 · {estudio.direccion}

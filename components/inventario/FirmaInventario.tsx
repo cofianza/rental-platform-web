@@ -288,7 +288,7 @@ export function FirmaInventario({ vista, firma, puedeReenviar, enLinea, onReenvi
   )
 
   return (
-    <section aria-labelledby="titulo-firma" className="space-y-3 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800">
+    <section aria-labelledby="titulo-firma" className="space-y-3 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800">
       <h2 id="titulo-firma" className="flex items-center gap-2 font-semibold text-gray-900">
         <IconFileText className="h-4 w-4 shrink-0 text-gray-500" aria-hidden />
         Firma

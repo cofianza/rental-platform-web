@@ -33,8 +33,8 @@
   --color-primary-900: #064e3b;
   --color-primary-950: #022c22;
 
-  /* Paleta coral — accent para CTAs (botones principales tipo
-     "Iniciar sesión", "Comenzar"). Mismo set de shades que orange. */
+  /* Paleta coral — avisos y contadores de algo pendiente; los botones van en
+     primary (.claude/rules/apariencia.md). Mismo set de shades que orange. */
   --color-coral-50: #fff7ed;
   --color-coral-100: #ffedd5;
   --color-coral-200: #fed7aa;
@@ -286,4 +286,97 @@ html:has(header nav a[href^="#"]:is(:hover, :focus)) {
 .campana-llega {
   transform-origin: 50% 12%;
   animation: campana-llega 0.7s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+/* ============================================================
+   Tablas en el celular — cada fila pasa a ser una ficha: el primer
+   dato es el título y los demás llevan delante el nombre de su
+   columna, que pone lib/tablaApilable.ts en --c1…--c16. Solo queda a la
+   vista el encabezado con data-orden (el que ordena la lista). Si la primera
+   columna no sirve de título, su celda lleva data-dato.
+   ============================================================ */
+@media (width < 48rem) {
+  .tabla-apilable,
+  .tabla-apilable > :is(thead, tbody, tfoot),
+  .tabla-apilable > :is(tbody, tfoot) > tr {
+    display: block;
+    min-width: 0;
+  }
+  .tabla-apilable > thead {
+    position: relative;
+  }
+  .tabla-apilable > thead > tr {
+    display: flex;
+    flex-wrap: wrap;
+    border: 0;
+  }
+  .tabla-apilable > thead > tr > th:not([data-orden]) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .tabla-apilable > :is(tbody, tfoot) > tr {
+    padding: 0.75rem 1rem;
+  }
+  .tabla-apilable > tbody > tr:not(:last-child) {
+    border-bottom: 1px solid var(--color-gray-200);
+  }
+  .tabla-apilable > :is(tbody, tfoot) > tr > td {
+    position: relative;
+    display: block;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    min-height: 1.75rem;
+    padding: 0.25rem 0 0.25rem 42%;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .tabla-apilable > :is(tbody, tfoot) > tr > td:empty {
+    display: none;
+  }
+  .tabla-apilable > :is(tbody, tfoot) > tr > td:first-child:not([data-dato], [colspan]) {
+    padding-left: 0;
+    font-weight: 600;
+  }
+  .tabla-apilable > :is(tbody, tfoot) > tr > td[colspan] {
+    padding-left: 0;
+    font-weight: inherit;
+  }
+  .tabla-apilable > :is(tbody, tfoot) > tr > td::before {
+    position: absolute;
+    left: 0;
+    top: 0.25rem;
+    width: 38%;
+    color: var(--color-gray-600);
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.25rem;
+  }
+  .tabla-apilable > :is(tbody, tfoot) > tr > td > .flex {
+    justify-content: flex-start;
+  }
+  .tabla-apilable > :is(tbody, tfoot) > tr > td[data-dato]::before { content: var(--c1); }
+  .tabla-apilable > :is(tbody, tfoot) > tr > td:nth-child(2)::before { content: var(--c2); }
+  .tabla-apilable > :is(tbody, tfoot) > tr > td:nth-child(3)::before { content: var(--c3); }
+  .tabla-apilable > :is(tbody, tfoot) > tr > td:nth-child(4)::before { content: var(--c4); }
+  .tabla-apilable > :is(tbody, tfoot) > tr > td:nth-child(5)::before { content: var(--c5); }
+  .tabla-apilable > :is(tbody, tfoot) > tr > td:nth-child(6)::before { content: var(--c6); }
+  .tabla-apilable > :is(tbody, tfoot) > tr > td:nth-child(7)::before { content: var(--c7); }
+  .tabla-apilable > :is(tbody, tfoot) > tr > td:nth-child(8)::before { content: var(--c8); }
+  .tabla-apilable > :is(tbody, tfoot) > tr > td:nth-child(9)::before { content: var(--c9); }
+  .tabla-apilable > :is(tbody, tfoot) > tr > td:nth-child(10)::before { content: var(--c10); }
+  .tabla-apilable > :is(tbody, tfoot) > tr > td:nth-child(11)::before { content: var(--c11); }
+  .tabla-apilable > :is(tbody, tfoot) > tr > td:nth-child(12)::before { content: var(--c12); }
+  .tabla-apilable > :is(tbody, tfoot) > tr > td:nth-child(13)::before { content: var(--c13); }
+  .tabla-apilable > :is(tbody, tfoot) > tr > td:nth-child(14)::before { content: var(--c14); }
+  .tabla-apilable > :is(tbody, tfoot) > tr > td:nth-child(15)::before { content: var(--c15); }
+  .tabla-apilable > :is(tbody, tfoot) > tr > td:nth-child(16)::before { content: var(--c16); }
+  .tabla-apilable > :is(tbody, tfoot) > tr > td[colspan]::before { content: none; }
 }

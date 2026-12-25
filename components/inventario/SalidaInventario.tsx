@@ -46,7 +46,7 @@ export function ResumenComparativo({ vista, enLinea }: { vista: VistaInventario;
   const entrada = comp.entrada
   const salida = vista.tipo === 'salida'
   return (
-    <section aria-labelledby="titulo-comparativo" className="space-y-1 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800">
+    <section aria-labelledby="titulo-comparativo" className="space-y-1 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800">
       <h2 id="titulo-comparativo" className="flex items-center gap-2 font-semibold text-gray-900">
         <IconCompare className="h-4 w-4 shrink-0 text-gray-500" aria-hidden />
         Se compara con {entrada?.tipo === 'ingreso_total' ? 'el ingreso Cofianza Total' : 'la entrada'}
@@ -122,7 +122,7 @@ export function ObservacionesEntrada({
 /** 7.4 y 7.8: las diferencias de la salida (daño, faltante, suciedad y llaves que faltan). */
 export function DiferenciasSalida({ diferencias, cerrada }: { diferencias: IDiferenciaSalida[]; cerrada: boolean }) {
   return (
-    <section aria-labelledby="titulo-diferencias" className="rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800">
+    <section aria-labelledby="titulo-diferencias" className="rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800">
       <h2 id="titulo-diferencias" className="font-semibold text-gray-900">
         Diferencias con la entrada ({diferencias.length})
       </h2>
@@ -243,7 +243,7 @@ export function FirmaSalida({
   const conocimiento = intento?.conocimiento ?? null
   const Icono = s.tono === 'ok' ? IconCheckCircle : s.tono === 'info' ? IconClock : IconAlertTriangle
   return (
-    <section aria-labelledby="titulo-firma" className="space-y-3 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800">
+    <section aria-labelledby="titulo-firma" className="space-y-3 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800">
       <h2 id="titulo-firma" className="flex items-center gap-2 font-semibold text-gray-900">
         <IconFileText className="h-4 w-4 shrink-0 text-gray-500" aria-hidden />
         Firma de la salida

@@ -64,7 +64,7 @@ export function PagosCofianzaAviso() {
       </div>
       <Link
         href={RUTA_PAGOS_COFIANZA}
-        className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1 rounded-lg bg-primary-700 px-4 text-sm font-medium text-white hover:bg-primary-800"
+        className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1 rounded-lg bg-primary-700 px-4 text-sm font-semibold text-white hover:bg-primary-800"
       >
         {conDatosDePago ? 'Ver cómo pagar' : 'Ver sus cuentas de cobro'}
         <IconChevronRight size={16} />

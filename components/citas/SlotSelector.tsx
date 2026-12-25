@@ -111,7 +111,7 @@ export default function SlotSelector({
     !isLoading && !error && diasData.length > 0 && diasData.every((d) => d.slots.length === 0)
 
   return (
-    <div className={cn('border border-gray-200 rounded-lg bg-white', className)}>
+    <div className={cn('border border-gray-200 rounded-xl bg-white', className)}>
       {/* Header con navegación */}
       <div className="flex items-center justify-between px-3 py-2 border-b border-gray-100">
         <button

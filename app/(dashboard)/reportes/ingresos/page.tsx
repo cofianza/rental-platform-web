@@ -7,6 +7,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
+import { KPICard } from '@/components/ui/KPICard'
 import { PageHeader, ExportButton } from '@/components/ui'
 import { IconArrowLeft } from '@/components/icons'
 import { formatCurrency } from '@/lib/constants'
@@ -15,6 +16,7 @@ import {
   type IngresosData,
   type IngresosPeriodo,
 } from '@/services/reporteService'
+import { titulosApilables } from '@/lib/tablaApilable'
 
 // ============================================
 // CONCEPTO LABELS
@@ -163,7 +165,7 @@ function TableSkeleton() {
 
 function CardSkeleton() {
   return (
-    <div className="animate-pulse bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
+    <div className="animate-pulse bg-white rounded-xl border border-gray-200 p-4 sm:p-6">
       <div className="h-4 bg-gray-200 rounded w-24 mb-3" />
       <div className="h-8 bg-gray-200 rounded w-32" />
     </div>
@@ -305,7 +307,7 @@ export default function IngresosReportePage() {
           <button
             type="button"
             onClick={reintentar}
-            className="rounded-md border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-100"
+            className="rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100 min-h-10"
           >
             Reintentar
           </button>
@@ -322,36 +324,15 @@ export default function IngresosReportePage() {
           </>
         ) : (
           <>
-            <div className="bg-white rounded-lg border border-green-200 p-6">
-              <p className="text-xs font-medium text-green-600 uppercase tracking-wide mb-1">
-                Total Ingresos
-              </p>
-              <p className="text-2xl font-bold text-green-700">
-                {data ? formatCurrency(data.resumen.total_ingresos) : '—'}
-              </p>
-            </div>
-            <div className="bg-white rounded-lg border border-amber-200 p-6">
-              <p className="text-xs font-medium text-amber-600 uppercase tracking-wide mb-1">
-                Total Pendiente
-              </p>
-              <p className="text-2xl font-bold text-amber-700">
-                {data ? formatCurrency(data.resumen.total_pendiente) : '—'}
-              </p>
-            </div>
-            <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
-              <p className="text-xs font-medium text-gray-600 uppercase tracking-wide mb-1">
-                Cantidad de Pagos
-              </p>
-              <p className="text-2xl font-bold text-gray-900">
-                {data ? data.resumen.cantidad_pagos : '—'}
-              </p>
-            </div>
+            <KPICard label="Total de ingresos" value={data ? formatCurrency(data.resumen.total_ingresos) : null} tone="green" />
+            <KPICard label="Total pendiente" value={data ? formatCurrency(data.resumen.total_pendiente) : null} tone="amber" />
+            <KPICard label="Cantidad de pagos" value={data ? data.resumen.cantidad_pagos : null} />
           </>
         )}
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-lg border border-gray-200 p-4 flex flex-wrap gap-3 items-end">
+      <div className="bg-white rounded-xl border border-gray-200 p-4 flex flex-wrap gap-3 items-end">
         <div className="flex flex-col gap-1">
           <label htmlFor="ingresos-desde" className="text-xs font-medium text-gray-600">Desde</label>
           <input id="ingresos-desde"
@@ -387,14 +368,14 @@ export default function IngresosReportePage() {
         <button
           onClick={handleApply}
           disabled={loading}
-          className="px-4 py-2 bg-primary-700 text-white text-sm font-medium rounded-lg hover:bg-primary-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-4 py-2 bg-primary-700 text-white text-sm font-semibold rounded-lg hover:bg-primary-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-10"
         >
           Aplicar
         </button>
       </div>
 
       {/* Chart */}
-      <div className={`bg-white rounded-lg border border-gray-200 p-4 sm:p-6 transition-opacity ${recargando ? 'opacity-60' : ''}`}>
+      <div className={`bg-white rounded-xl border border-gray-200 p-4 sm:p-6 transition-opacity ${recargando ? 'opacity-60' : ''}`}>
         {loading && !data ? (
           <ChartSkeleton />
         ) : hasMeses ? (
@@ -405,19 +386,19 @@ export default function IngresosReportePage() {
       </div>
 
       {/* Detail Table */}
-      <div className={`bg-white rounded-lg border border-gray-200 overflow-x-auto transition-opacity ${recargando ? 'opacity-60' : ''}`} aria-busy={recargando}>
+      <div className={`bg-white rounded-xl border border-gray-200 overflow-x-auto transition-opacity ${recargando ? 'opacity-60' : ''}`} aria-busy={recargando}>
         {loading && !data ? (
           <div className="p-4">
             <TableSkeleton />
           </div>
         ) : hasMeses ? (
-          <table className="w-full text-sm">
+          <table className="tabla-apilable w-full text-sm" style={titulosApilables(['Periodo', 'Concepto', 'Pagos', 'Monto total'])}>
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200">
-                <th className="text-left px-4 py-3 font-medium text-gray-700">Periodo</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-700">Concepto</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-700"># Pagos</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-700">Monto Total</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Periodo</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Concepto</th>
+                <th className="text-right px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Pagos</th>
+                <th className="text-right px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Monto total</th>
               </tr>
             </thead>
             <tbody>

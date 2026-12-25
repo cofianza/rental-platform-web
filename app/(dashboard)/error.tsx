@@ -32,13 +32,13 @@ export default function DashboardError({ reset }: { error: Error & { digest?: st
               reset()
             })
           }
-          className="px-6 py-2.5 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors font-medium disabled:opacity-60"
+          className="px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors font-semibold disabled:opacity-60 text-sm min-h-10"
         >
           {reintentando ? 'Reintentando…' : 'Reintentar'}
         </button>
         <Link
           href="/dashboard"
-          className="px-6 py-2.5 rounded-lg border border-gray-300 bg-white text-gray-700 font-medium hover:bg-gray-50"
+          className="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 font-semibold hover:bg-gray-50 text-sm min-h-10"
         >
           Volver al inicio
         </Link>

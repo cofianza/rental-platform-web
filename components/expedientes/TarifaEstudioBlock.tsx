@@ -140,7 +140,7 @@ export function TarifaEstudioBlock({ estudio }: { estudio: IEstudio }) {
           <button
             type="button"
             onClick={() => setEditando(true)}
-            className="rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
+            className="rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50 min-h-10 sm:min-h-8"
           >
             {o ? 'Editar condiciones especiales' : 'Condiciones especiales'}
           </button>
@@ -148,7 +148,7 @@ export function TarifaEstudioBlock({ estudio }: { estudio: IEstudio }) {
             <button
               type="button"
               onClick={() => setConfirmarQuitar(true)}
-              className="rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
+              className="rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50 min-h-10 sm:min-h-8"
             >
               Volver a la tabla estándar
             </button>

@@ -7,6 +7,7 @@
 
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import { formatDate } from '@/lib/constants'
 import { PageHeader } from '@/components/ui'
 import { RoleBadge, StatusBadge } from '@/components/users'
 import { SkeletonDetail } from '@/components/ui/Skeleton'
@@ -45,17 +46,6 @@ function InfoItem({
       </div>
     </div>
   )
-}
-
-/**
- * Formato de fecha
- */
-function formatDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('es-CO', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
 }
 
 export default function UsuarioDetailPage() {
@@ -106,14 +96,14 @@ export default function UsuarioDetailPage() {
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               onClick={() => router.back()}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors min-h-10"
             >
               <IconArrowLeft size={16} />
               Volver
             </button>
             <button
               onClick={() => window.location.reload()}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors min-h-10"
             >
               Reintentar
             </button>
@@ -139,7 +129,7 @@ export default function UsuarioDetailPage() {
         />
         <button
           onClick={() => router.back()}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors min-h-10"
         >
           <IconArrowLeft size={16} />
           Volver
@@ -147,7 +137,7 @@ export default function UsuarioDetailPage() {
       </div>
 
       {/* Contenido principal */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
         {/* Avatar y badges */}
         <div className="bg-linear-to-r from-primary-600 to-primary-700 px-4 sm:px-6 py-6 sm:py-8">
           <div className="flex items-center gap-4">

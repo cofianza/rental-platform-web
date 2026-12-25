@@ -121,7 +121,7 @@ export default function ReportesPage() {
             <Link
               key={reporte.id}
               href={reporte.href}
-              className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow block"
+              className="block rounded-xl border border-gray-200 bg-white p-6 transition-colors hover:border-primary-400"
             >
               <div className="flex items-start gap-4">
                 <div className={`p-3 rounded-lg ${reporte.color}`}>

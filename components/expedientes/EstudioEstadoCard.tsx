@@ -23,7 +23,7 @@ import { CONTACTO_COFIANZA_TEXTO } from './ContactoCofianzaInline'
 import { estudioService } from '@/services/estudioService'
 import { contratoService } from '@/services/contratoService'
 import { coarrendatarioService, type ICoarrendatario } from '@/services/coarrendatarioService'
-import { formatDate } from '@/lib/constants'
+import { formatDate, formatDateTime } from '@/lib/constants'
 import {
   ReintentarEstudioForm,
   puedeRelanzarEstudio,
@@ -399,12 +399,12 @@ function getSiguientePaso(
       return 'Ya se consultaron las centrales. Un analista de Cofianza está terminando una verificación; el estudio se decide en cuanto termine.'
     }
     if (estudio.espera_listas) {
-      const hasta = new Date(estudio.espera_listas.hasta).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Bogota' })
+      const hasta = formatDateTime(estudio.espera_listas.hasta)
       return `Ya se consultaron las centrales. La decisión espera una verificación de Cofianza, a más tardar hasta el ${hasta}: si termina antes, se decide sola; si no, la decide un analista.`
     }
     // Adenda 4 V3 §12: ya consultado, no se decide al titular solo mientras un coarrendatario no autorice.
     if (estudio.espera_autorizacion) {
-      const hasta = new Date(estudio.espera_autorizacion.hasta).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Bogota' })
+      const hasta = formatDateTime(estudio.espera_autorizacion.hasta)
       const pendientes = estudio.espera_autorizacion.pendientes
       const varios = pendientes.length > 1
       const base = `Ya se consultaron las centrales. La decisión espera a que ${pendientes.join(' y ')} ${varios ? 'autoricen' : 'autorice'}, hasta el ${hasta}; después se decide con quienes hayan autorizado.`
@@ -590,7 +590,7 @@ export function EstudioEstadoCard({
             setLoading(true)
             void fetchEstudios()
           }}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100"
         >
           <IconRefresh size={16} /> Reintentar
         </button>
@@ -1050,7 +1050,7 @@ function EstudioPanel({
                   setReleyendoVerificacion(false)
                 }
               }}
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-300 bg-white px-3 text-sm font-medium text-red-700 hover:bg-red-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:opacity-60"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-300 bg-white px-3 text-sm font-semibold text-red-700 hover:bg-red-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:opacity-60"
             >
               <IconRefresh size={16} className={releyendoVerificacion ? 'animate-spin' : undefined} />
               Reintentar
@@ -1095,7 +1095,7 @@ function EstudioPanel({
         <p role="status" className="mx-4 mb-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 sm:mx-5">
           <IconAlertTriangle size={16} className="mt-0.5 shrink-0" />
           <span className="min-w-0 break-words">
-            Marca de restitución registrada el {new Date(restitucion.marca.marcada_en).toLocaleDateString('es-CO', { timeZone: 'America/Bogota' })} sobre{' '}
+            Marca de restitución registrada el {formatDate(restitucion.marca.marcada_en)} sobre{' '}
             {restitucion.marca.persona === 'solicitante' ? 'el titular' : 'el segundo firmante'}. Soporte: {restitucion.marca.soporte}. Motivo:{' '}
             {restitucion.marca.motivo}
           </span>
@@ -1108,7 +1108,7 @@ function EstudioPanel({
             <button
               type="button"
               onClick={onVerEstudios}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
             >
               Ver detalle de la evaluación
               <IconArrowRight size={16} />

@@ -257,7 +257,7 @@ export function OpcionTarjeta({
 export function EncabezadoPaso({ titulo, subtitulo }: { titulo: string; subtitulo?: string }) {
   return (
     <div>
-      <h2 className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-gray-900">
+      <h2 className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-gray-900">
         <span className="inline-block h-2 w-2 rounded-full bg-primary-600" />
         {titulo}
       </h2>

@@ -21,6 +21,7 @@ import {
   refrescarRecientes,
   useNotificaciones,
 } from '@/hooks/useNotificaciones'
+import { formatDateTime } from '@/lib/constants'
 import { Tabs } from '@/components/ui/Tabs'
 import { IconBell, IconCheckCircle } from '@/components/icons'
 import { BotonMarcarLeida, NotificacionIcono, NotificacionesCargando } from '@/components/notificaciones/NotificacionPiezas'
@@ -39,9 +40,6 @@ type Pestana = 'sin-leer' | 'todas'
 // Los ids de las pestañas llevan prefijo: en /notificaciones conviven con las de la página.
 const ID_PESTANA: Record<Pestana, string> = { 'sin-leer': 'campana-sin-leer', todas: 'campana-todas' }
 const pestanaDeId = (id: string): Pestana => (id === ID_PESTANA.todas ? 'todas' : 'sin-leer')
-
-const fechaCompleta = (iso: string) =>
-  new Date(iso).toLocaleString('es-CO', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })
 
 function FilaHilo({ hilo, ahora, filaSeVa, onAbrir }: {
   hilo: HiloNotificaciones
@@ -75,7 +73,7 @@ function FilaHilo({ hilo, ahora, filaSeVa, onAbrir }: {
           </span>
         )}
         <span className={cn('mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs', hilo.prioritaria ? 'text-red-900/80' : 'text-gray-500')}>
-          <time dateTime={n.created_at} title={fechaCompleta(n.created_at)}>
+          <time dateTime={n.created_at} title={formatDateTime(n.created_at)}>
             {tiempoRelativo(n.created_at, ahora)}
           </time>
           {conteo && (
@@ -302,7 +300,7 @@ export function NotificationBell() {
                     type="button"
                     onClick={reintentar}
                     disabled={reintentando}
-                    className="mt-4 inline-flex items-center rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60"
+                    className="mt-4 inline-flex items-center rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60 min-h-10"
                   >
                     {reintentando ? 'Reintentando…' : 'Reintentar'}
                   </button>
@@ -315,7 +313,7 @@ export function NotificationBell() {
                   <Link
                     href="/notificaciones?filtro=sin-leer"
                     onClick={() => setOpen(false)}
-                    className="mt-4 inline-flex min-h-10 items-center rounded-lg border border-gray-300 px-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                    className="mt-4 inline-flex min-h-10 items-center rounded-lg border border-gray-300 px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50"
                   >
                     Verlas
                   </Link>

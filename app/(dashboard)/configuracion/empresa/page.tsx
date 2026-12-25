@@ -205,7 +205,7 @@ export default function EmpresaPage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto">
+    <div className="max-w-2xl">
       <PageHeader
         title="Datos de la empresa (Cofianza)"
         subtitle="Identidad institucional de COFIANZA, no sus datos personales. Cofianza firma como tercero en cada contrato: a este WhatsApp/email le llega su enlace de firma, y estos datos salen en los certificados de estudio."
@@ -215,11 +215,11 @@ export default function EmpresaPage() {
         <SkeletonDetail bloques={2} etiqueta="Cargando los datos de la empresa…" />
       ) : !form ? (
         !esAdmin ? (
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center text-sm text-gray-600">
+          <div className="bg-white rounded-xl border border-gray-200 p-8 text-center text-sm text-gray-600">
             Solo el administrador puede ver y editar esta sección.
           </div>
         ) : (
-          <div className="bg-white rounded-xl shadow-sm border border-red-200 p-8 text-center">
+          <div className="bg-white rounded-xl border border-red-200 p-8 text-center">
             <p className="text-sm text-red-700">{errorCarga ?? 'No se pudieron cargar los datos de la empresa.'}</p>
             <button
               type="button"
@@ -235,7 +235,7 @@ export default function EmpresaPage() {
           </div>
         )
       ) : (
-        <form onSubmit={handleGuardar} className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-4">
+        <form onSubmit={handleGuardar} className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
           <div className="flex items-center gap-2 text-primary-700 mb-2">
             <IconBuilding2 size={18} />
             <h2 className="text-sm font-semibold">Información de la empresa</h2>
@@ -493,7 +493,7 @@ export default function EmpresaPage() {
                   ref={agregarRef}
                   type="button"
                   onClick={agregarAviso}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-primary-200 px-3 text-sm font-medium text-primary-700 hover:bg-primary-50"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-primary-200 px-3 text-sm font-semibold text-primary-700 hover:bg-primary-50"
                 >
                   <IconPlus size={16} />
                   Agregar persona
@@ -508,7 +508,7 @@ export default function EmpresaPage() {
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2.5 text-sm font-medium text-ink-900 bg-coral-500 rounded-lg hover:bg-coral-400 disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center gap-2 min-h-10"
             >
               {saving && <IconLoader size={16} className="animate-spin" />}
               Guardar cambios

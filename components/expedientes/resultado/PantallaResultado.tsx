@@ -160,7 +160,7 @@ export function PantallaResultado({ expedienteId, resultado: r, recargar, recarg
       {/* Cerrado o no aprobado: nadie va a firmar (la tarjeta ya dice quién no puede). */}
       {r.firman.filas.length > 0 && r.estado !== 'cerrado' && r.estado !== 'no_aprobado' && (
         <section className={TARJETA} aria-labelledby="quien-firma">
-          <h2 id="quien-firma" className="font-display text-lg font-semibold text-gray-900">
+          <h2 id="quien-firma" className="text-lg font-semibold text-gray-900">
             Quién firma
           </h2>
           <ul className="mt-4 space-y-2.5">
@@ -180,7 +180,7 @@ export function PantallaResultado({ expedienteId, resultado: r, recargar, recarg
 
       {r.pagos && (
         <section className={TARJETA} aria-labelledby="lo-que-paga">
-          <h2 id="lo-que-paga" className="font-display text-lg font-semibold text-gray-900">
+          <h2 id="lo-que-paga" className="text-lg font-semibold text-gray-900">
             {r.pagos.titulo}
           </h2>
           <dl className="mt-4 grid gap-4 sm:grid-cols-3">
@@ -189,7 +189,7 @@ export function PantallaResultado({ expedienteId, resultado: r, recargar, recarg
                 <dt className="text-xs text-gray-600">
                   {f.etiqueta} ({f.detalle})
                 </dt>
-                <dd className="mt-0.5 font-display text-xl font-semibold tabular-nums text-gray-900">{f.valor}</dd>
+                <dd className="mt-0.5 text-xl font-semibold tabular-nums text-gray-900">{f.valor}</dd>
               </div>
             ))}
           </dl>
@@ -256,7 +256,7 @@ function TarjetaPrincipal({
         <EvaluarEnEstudioNuevo expedienteId={expedienteId} conBorrador={!!r.contrato} sinInmueble={r.sin_inmueble} principal />
       ) : null
     }
-    const clase = buttonClasses('accent', 'md', 'min-h-11 font-semibold')
+    const clase = buttonClasses('primary', 'md', 'min-h-11')
     switch (a.tipo) {
       case 'continuar_contrato':
       case 'ver_contrato':
@@ -308,7 +308,7 @@ function TarjetaPrincipal({
   return (
     <section className={TARJETA} aria-labelledby="resultado-titulo">
       <span className={cn('inline-flex rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset', PASTILLA_TONO[r.tono])}>{r.etiqueta}</span>
-      <h1 id="resultado-titulo" className="mt-3 font-display text-2xl font-bold leading-tight text-gray-900 sm:text-4xl">
+      <h1 id="resultado-titulo" className="mt-3 text-2xl font-bold leading-tight text-gray-900 sm:text-4xl">
         {r.titulo}
       </h1>
 
@@ -320,7 +320,7 @@ function TarjetaPrincipal({
               <dd
                 className={cn(
                   'mt-0.5 tabular-nums',
-                  c.texto ? 'text-sm font-semibold text-gray-900 sm:pt-1.5' : 'font-display text-xl font-bold sm:text-2xl',
+                  c.texto ? 'text-sm font-semibold text-gray-900 sm:pt-1.5' : 'text-xl font-bold sm:text-2xl',
                   c.falta ? 'text-coral-700' : !c.texto && 'text-gray-900',
                 )}
               >
@@ -344,7 +344,7 @@ function TarjetaPrincipal({
           <button
             type="button"
             onClick={() => setDeshacer(true)}
-            className="mt-1 min-h-10 text-sm font-semibold text-coral-800 underline underline-offset-2 hover:text-coral-900"
+            className="mt-1 min-h-10 text-sm font-semibold text-primary-700 underline underline-offset-2 hover:text-primary-800"
           >
             Deshacer la tarifa alta
           </button>
@@ -407,7 +407,7 @@ function DetallesDelEstudio({
 
   return (
     <details className={cn(TARJETA, 'group p-0 sm:p-0')}>
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 rounded-2xl px-5 font-display text-base font-semibold text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 sm:px-7 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 rounded-2xl px-5 text-base font-semibold text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 sm:px-7 [&::-webkit-details-marker]:hidden">
         <IconChevronRight size={16} aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90" />
         Detalles del estudio
       </summary>

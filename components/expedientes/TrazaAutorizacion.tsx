@@ -7,6 +7,7 @@
 'use client'
 
 import { useState } from 'react'
+import { formatDateTime } from '@/lib/constants'
 import { IconShield } from '@/components/icons'
 import { autorizacionService } from '@/services/autorizacionService'
 import type { ITrazaAutorizacion } from '@/types/autorizacion'
@@ -28,7 +29,7 @@ const FUENTE: Record<string, string> = {
 }
 
 const fecha = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString('es-CO', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'
+  iso ? formatDateTime(iso) : '—'
 
 export function TrazaAutorizacion({ expedienteId }: { expedienteId: string }) {
   const [abierta, setAbierta] = useState(false)

@@ -11,7 +11,7 @@ import { IngresosSection } from '@/components/dashboard/secciones/IngresosSectio
 
 export default function IngresosPage() {
   return (
-    <AdminSeccionPage label="Ingresos">
+    <AdminSeccionPage>
       <IngresosSection />
     </AdminSeccionPage>
   )

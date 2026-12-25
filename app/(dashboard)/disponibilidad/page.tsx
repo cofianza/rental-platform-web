@@ -400,7 +400,7 @@ export default function DisponibilidadPage() {
         subtitle="Configure cuándo puede recibir visitas de arrendatarios interesados"
       />
 
-      <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6 max-w-3xl">
+      <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6 max-w-3xl">
         {!puedeEditar && (
           <div className="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
             Esta es la agenda de visitas de su inmobiliaria: una sola para todos sus inmuebles. Solo
@@ -496,7 +496,7 @@ export default function DisponibilidadPage() {
                 setMaxCitas(Math.max(1, Math.min(50, Math.floor(Number(e.target.value) || 1))))
               }
               placeholder={sinLimite ? 'Sin límite' : ''}
-              className="w-24 px-3 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-gray-100 disabled:text-gray-400"
+              className="w-24 px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:bg-gray-100 disabled:text-gray-400"
             />
             <label className="flex items-center gap-2 cursor-pointer text-sm text-gray-700">
               <input
@@ -525,14 +525,14 @@ export default function DisponibilidadPage() {
               <button
                 type="button"
                 onClick={copiarATodos}
-                className="px-2.5 py-1 rounded-md border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                className="px-2.5 py-1 rounded-lg border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-50 min-h-10 sm:min-h-8"
               >
                 Copiar a todos los días
               </button>
               <button
                 type="button"
                 onClick={aplicarLaborables}
-                className="px-2.5 py-1 rounded-md border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                className="px-2.5 py-1 rounded-lg border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-50 min-h-10 sm:min-h-8"
               >
                 Aplicar a Lun–Vie
               </button>
@@ -638,7 +638,7 @@ export default function DisponibilidadPage() {
               value={nuevaFecha}
               min={hoyBogotaISO()}
               onChange={(e) => setNuevaFecha(e.target.value)}
-              className="px-3 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+              className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
             />
             <input
               type="text"
@@ -647,14 +647,14 @@ export default function DisponibilidadPage() {
               onChange={(e) => setNuevoMotivo(e.target.value)}
               placeholder="Motivo (opcional)"
               maxLength={200}
-              className="flex-1 px-3 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+              className="flex-1 px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
             />
             <button
               type="button"
               onClick={agregarFechaBloqueada}
               disabled={!nuevaFecha}
               title={!nuevaFecha ? 'Seleccione una fecha primero' : undefined}
-              className="px-4 py-1.5 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
+              className="px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 min-h-10"
             >
               <IconPlus size={16} />
               Agregar
@@ -695,7 +695,7 @@ export default function DisponibilidadPage() {
             <button
               type="button"
               disabled
-              className="px-5 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg opacity-50 cursor-not-allowed flex items-center gap-2"
+              className="px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg opacity-50 cursor-not-allowed flex items-center gap-2 min-h-10"
             >
               Guardar cambios
             </button>
@@ -755,7 +755,7 @@ export default function DisponibilidadPage() {
                 type="button"
                 onClick={discardChanges}
                 disabled={isSaving}
-                className="rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-medium text-amber-800 transition-colors hover:bg-amber-100 disabled:opacity-50"
+                className="rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-semibold text-amber-800 transition-colors hover:bg-amber-100 disabled:opacity-50 min-h-10"
               >
                 Descartar
               </button>
@@ -763,7 +763,7 @@ export default function DisponibilidadPage() {
                 type="button"
                 onClick={handleSave}
                 disabled={isSaving || hayErrores}
-                className="inline-flex items-center gap-2 rounded-lg bg-amber-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-2 rounded-lg min-h-10 bg-primary-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isSaving && <IconLoader size={14} className="animate-spin" />}
                 {isSaving ? 'Guardando…' : 'Guardar cambios'}

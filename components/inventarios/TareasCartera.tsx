@@ -7,6 +7,7 @@
 
 import Link from 'next/link'
 import { useId } from 'react'
+import { ChipFiltro } from '@/components/ui/ChipFiltro'
 import { IconCalendar, IconChevronRight, IconUser } from '@/components/icons'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useTareasCartera } from '@/hooks/useTareasInventario'
@@ -71,18 +72,9 @@ export function TareasCartera({
     <div className="space-y-4">
       <div role="group" aria-label="Estado de las tareas" className="flex flex-wrap gap-2">
         {FILTROS_TAREAS.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            aria-pressed={filtros.filtro === f.id}
-            onClick={() => cambiar({ filtro: f.id })}
-            className={cn(
-              'inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
-              filtros.filtro === f.id ? 'border-primary-600 bg-primary-50 text-primary-800' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50',
-            )}
-          >
+          <ChipFiltro key={f.id} activo={filtros.filtro === f.id} onClick={() => cambiar({ filtro: f.id })}>
             {f.nombre}
-          </button>
+          </ChipFiltro>
         ))}
       </div>
 
@@ -142,7 +134,7 @@ export function TareasCartera({
       ) : (
         <div className={cn('space-y-3', cargando && 'opacity-60')} aria-busy={cargando || undefined}>
           {error && <ErrorConReintento mensaje={error} onReintentar={() => void cargar()} />}
-          <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white">
+          <ul className="divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white">
             {pagina.filas.map((t) => (
               <FilaTareaCartera key={t.id} tarea={t} esCofianza={esCofianza} />
             ))}

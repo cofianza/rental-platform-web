@@ -76,7 +76,7 @@ export function InmueblesSkeleton({ rows = 10 }: InmueblesSkeletonProps) {
     <div
       role="status"
       aria-live="polite"
-      className="@container overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm"
+      className="@container overflow-hidden rounded-xl border border-gray-200 bg-white"
     >
       <span className="sr-only">Cargando propiedades…</span>
       {/* Tabla */}
@@ -84,22 +84,22 @@ export function InmueblesSkeleton({ rows = 10 }: InmueblesSkeletonProps) {
         <table className="w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Código
               </th>
-              <th className="w-full max-w-0 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="w-full max-w-0 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Dirección
               </th>
-              <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Estrato
               </th>
-              <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Arriendo
               </th>
-              <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Estado
               </th>
-              <th className="px-4 py-3">
+              <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">
                 <span className="sr-only">Acciones</span>
               </th>
             </tr>

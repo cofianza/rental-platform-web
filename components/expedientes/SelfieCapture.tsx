@@ -99,7 +99,7 @@ function InstructionsScreen({ onContinue, onCancel }: InstructionsScreenProps) {
         <div className="space-y-3">
           <button
             onClick={onContinue}
-            className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors font-medium"
+            className="w-full flex min-h-11 items-center justify-center gap-2 px-6 py-3 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors font-semibold"
           >
             Continuar
             <IconArrowRight size={20} />
@@ -333,7 +333,7 @@ export function SelfieCapture({ onCapture, onCancel, isUploading = false }: Self
               <p className="mb-4">{error}</p>
               <button
                 onClick={initializeCamera}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors font-semibold text-sm min-h-10"
               >
                 <IconRefresh size={18} />
                 Reintentar
@@ -478,7 +478,7 @@ export function SelfieCapture({ onCapture, onCancel, isUploading = false }: Self
               <button
                 onClick={confirmCapture}
                 disabled={isUploading}
-                className="flex items-center gap-2 px-6 py-3 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors disabled:opacity-50"
+                className="flex min-h-11 items-center gap-2 px-6 py-3 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors disabled:opacity-50 font-semibold"
               >
                 {isUploading ? (
                   <>

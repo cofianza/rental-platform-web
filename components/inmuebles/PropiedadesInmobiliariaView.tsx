@@ -17,6 +17,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { KPICard } from '@/components/ui/KPICard'
+import { ChipFiltro } from '@/components/ui/ChipFiltro'
 import { Button } from '@/components/ui/Button'
 import { usePuedeEditar } from '@/hooks/usePuedeEditar'
 import Image from 'next/image'
@@ -265,7 +267,7 @@ export function PropiedadesInmobiliariaView() {
             Ver mis visitas
           </Link>
           {puedeEditar && (
-            <Button variante="accent" onClick={handleCreateClick}>
+            <Button onClick={handleCreateClick}>
               <IconPlus size={16} />
               Agregar propiedad
             </Button>
@@ -275,35 +277,31 @@ export function PropiedadesInmobiliariaView() {
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard
+        <KPICard
           label="Total"
           value={cifra(conteos?.total)}
           sub={conteos ? notaTotalVitrina(conteos) : 'Propiedades registradas'}
-          icon={IconBuilding2}
-          iconClass="bg-slate-100 text-slate-500"
+          Icon={IconBuilding2}
         />
-        <StatCard
+        <KPICard
           label="En vitrina"
           value={cifra(conteos?.enVitrina)}
-          color="text-primary-600"
+          tone="green"
           sub="Publicadas en cofianza.co"
-          icon={IconGlobe}
-          iconClass="bg-primary-50 text-primary-600"
+          Icon={IconGlobe}
         />
-        <StatCard
+        <KPICard
           label="Pausadas"
           value={cifra(conteos?.pausadas)}
           sub="Sin inquilino, fuera de la vitrina"
-          icon={IconEyeOff}
-          iconClass="bg-gray-100 text-gray-500"
+          Icon={IconEyeOff}
         />
-        <StatCard
+        <KPICard
           label="Arrendadas"
           value={cifra(conteos?.arrendadas)}
-          color="text-amber-700"
+          tone="amber"
           sub="Con contrato vigente o en firma"
-          icon={IconHome}
-          iconClass="bg-amber-50 text-amber-700"
+          Icon={IconHome}
         />
       </div>
 
@@ -317,20 +315,9 @@ export function PropiedadesInmobiliariaView() {
           {/* Se acomodan en dos filas si no caben (antes se corrían de lado con barra de scroll). */}
           <div className="flex max-w-full flex-wrap items-center gap-2" role="group" aria-label="Ver propiedades">
             {CHIPS.map((c) => (
-              <button
-                key={c.key}
-                type="button"
-                aria-pressed={activeChip === c.key}
-                onClick={() => setFilters({ ...c.patch, page: 1 })}
-                className={cn(
-                  'inline-flex min-h-10 items-center whitespace-nowrap rounded-full border-[1.5px] px-3.5 text-xs font-bold transition-colors',
-                  activeChip === c.key
-                    ? 'border-primary-600 bg-primary-50 text-primary-700'
-                    : 'border-gray-200 bg-white text-gray-600 hover:border-primary-600',
-                )}
-              >
+              <ChipFiltro key={c.key} activo={activeChip === c.key} onClick={() => setFilters({ ...c.patch, page: 1 })}>
                 {c.label}
-              </button>
+              </ChipFiltro>
             ))}
           </div>
         </div>
@@ -374,7 +361,7 @@ export function PropiedadesInmobiliariaView() {
               {puedeEditar ? (
                 <>
                   <p className="mt-1 text-sm text-gray-500">Agregue la primera y publíquela en la vitrina.</p>
-                  <Button variante="accent" className="mt-4" onClick={handleCreateClick}>
+                  <Button className="mt-4" onClick={handleCreateClick}>
                     <IconPlus size={16} />
                     Agregar propiedad
                   </Button>
@@ -406,7 +393,7 @@ export function PropiedadesInmobiliariaView() {
                 return (
                   <div
                     key={i.id}
-                    className="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm transition-all hover:border-primary-300 hover:shadow-md sm:flex-row sm:items-center"
+                    className="flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-3 transition-all hover:border-primary-300 hover:shadow-md sm:flex-row sm:items-center"
                   >
                     {/* Foto de la fachada */}
                     <Link
@@ -506,7 +493,7 @@ export function PropiedadesInmobiliariaView() {
                         href={estaPublicado(i) ? `/inmueble/${i.id}` : `/inmuebles/${i.id}`}
                         target={estaPublicado(i) ? '_blank' : undefined}
                         rel={estaPublicado(i) ? 'noopener noreferrer' : undefined}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-gray-200 px-3 py-1.5 text-xs font-bold text-gray-600 transition-colors hover:border-coral-500 hover:text-coral-700"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-gray-200 px-3 py-1.5 text-xs font-bold text-gray-600 transition-colors hover:border-primary-600 hover:text-primary-700"
                       >
                         <IconGlobe size={13} />
                         {estaPublicado(i) ? 'Ver en web' : 'Ver ficha'}
@@ -515,7 +502,7 @@ export function PropiedadesInmobiliariaView() {
                         <button
                           type="button"
                           onClick={() => handleToggleVitrina(i, !flagVitrina)}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-gray-200 px-3 py-1.5 text-xs font-bold text-gray-600 transition-colors hover:border-coral-500 hover:text-coral-700"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-gray-200 px-3 py-1.5 text-xs font-bold text-gray-600 transition-colors hover:border-primary-600 hover:text-primary-700"
                         >
                           {flagVitrina ? <IconEyeOff size={13} /> : <IconEye size={13} />}
                           {flagVitrina ? 'Pausar' : 'Publicar'}
@@ -524,7 +511,7 @@ export function PropiedadesInmobiliariaView() {
                       {puedeEditar && (
                         <Link
                           href={`/inmuebles/${i.id}/editar`}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-gray-200 px-3 py-1.5 text-xs font-bold text-gray-600 transition-colors hover:border-coral-500 hover:text-coral-700"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-gray-200 px-3 py-1.5 text-xs font-bold text-gray-600 transition-colors hover:border-primary-600 hover:text-primary-700"
                         >
                           <IconPencil size={13} />
                           Editar
@@ -548,14 +535,14 @@ export function PropiedadesInmobiliariaView() {
               <button
                 onClick={() => setFilters({ page: meta.page - 1 })}
                 disabled={meta.page <= 1}
-                className="rounded-md border border-gray-200 px-3 py-1 font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+                className="rounded-lg border border-gray-200 px-3 py-1 font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-40 text-sm min-h-10"
               >
                 Anterior
               </button>
               <button
                 onClick={() => setFilters({ page: meta.page + 1 })}
                 disabled={meta.page >= meta.totalPages}
-                className="rounded-md border border-gray-200 px-3 py-1 font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+                className="rounded-lg border border-gray-200 px-3 py-1 font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-40 text-sm min-h-10"
               >
                 Siguiente
               </button>
@@ -571,33 +558,3 @@ export function PropiedadesInmobiliariaView() {
   )
 }
 
-function StatCard({
-  label,
-  value,
-  sub,
-  color = 'text-gray-900',
-  icon: Icon,
-  iconClass = 'bg-gray-100 text-gray-500',
-}: {
-  label: string
-  value: number | string
-  sub: string
-  color?: string
-  icon?: typeof IconBuilding2
-  iconClass?: string
-}) {
-  return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4 transition-shadow hover:shadow-sm">
-      <div className="flex items-center justify-between">
-        <div className="text-[11px] font-bold uppercase tracking-wide text-gray-500">{label}</div>
-        {Icon && (
-          <span className={cn('flex h-7 w-7 items-center justify-center rounded-lg', iconClass)}>
-            <Icon size={15} />
-          </span>
-        )}
-      </div>
-      <div className={cn('mt-2 text-3xl font-black leading-none tracking-tight', color)}>{value}</div>
-      <div className="mt-1 text-xs text-gray-500">{sub}</div>
-    </div>
-  )
-}

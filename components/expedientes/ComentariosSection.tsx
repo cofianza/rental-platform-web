@@ -14,7 +14,7 @@ import { toast } from 'sonner'
 import { Avatar } from '@/components/ui/Avatar'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { IconLoader, IconRefresh, IconEdit, IconTrash, IconX, IconCheck, IconAlertTriangle, IconLock } from '@/components/icons'
-import { formatDateTime } from '@/lib/constants'
+import { formatDate, formatDateTime } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 import { expedienteService } from '@/services/expedienteService'
 import { useUsuarioVista } from '@/components/expedientes/VerComo'
@@ -44,10 +44,7 @@ function timeAgo(dateStr: string): string {
   if (days === 1) return 'ayer'
   if (days < 7) return `hace ${days} días`
 
-  return new Intl.DateTimeFormat('es-CO', {
-    day: 'numeric',
-    month: 'short',
-  }).format(date)
+  return formatDate(date)
 }
 
 function wasEdited(createdAt: string, updatedAt: string): boolean {

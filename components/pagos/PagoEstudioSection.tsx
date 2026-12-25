@@ -459,7 +459,7 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
 
   if (isLoading) {
     return (
-      <div role="status" aria-live="polite" className="rounded-lg border border-gray-200 bg-white p-4 space-y-3">
+      <div role="status" aria-live="polite" className="rounded-xl border border-gray-200 bg-white p-4 space-y-3">
         <span className="sr-only">Cargando el estado del pago…</span>
         <Skeleton className="h-5 w-48 max-w-full" />
         <SkeletonText lineas={2} />
@@ -478,7 +478,7 @@ export function PagoEstudioSection({ expedienteId, onPagoCompletado, userRole, h
             setIsLoading(true)
             void fetchEstado()
           }}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100"
         >
           <IconRefresh size={16} /> Reintentar
         </button>
@@ -1360,7 +1360,7 @@ function PagoEstudioSolicitanteView({ estado }: { estado: IPagoEstudioEstado }) 
                 <button
                   onClick={handleFacturarClick}
                   disabled={facturando}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-green-600 rounded-md hover:bg-green-700 disabled:opacity-50 transition"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white min-h-10 bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 transition"
                 >
                   {facturando && (
                     <IconLoader size={14} className="animate-spin" />
@@ -1493,7 +1493,7 @@ function PagoEstudioSolicitanteView({ estado }: { estado: IPagoEstudioEstado }) 
               href={linkPago}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors shadow-sm"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors shadow-sm min-h-10"
             >
               Pagar ahora
               <IconArrowRight size={16} />
@@ -1529,7 +1529,7 @@ function PagoEstudioSolicitanteView({ estado }: { estado: IPagoEstudioEstado }) 
             href={linkPago}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors min-h-10"
           >
             Reintentar pago
           </a>

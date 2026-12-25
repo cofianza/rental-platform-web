@@ -23,10 +23,10 @@ import { migracionService } from '@/services/migracionService'
 import type { IExpedientesStats } from '@/types/expediente'
 import { desgloseDeCifras, fraseDesgloseAprobacion, tasaLegible } from '@/lib/conteosEstudios'
 import { enPalabras } from '@/lib/bitacora'
+import { buttonClasses, PageHeader } from '@/components/ui'
 import {
   Kpi,
   KpiRow,
-  SeccionHeader,
   money,
   pct,
   fechaCorta,
@@ -281,7 +281,7 @@ export function ResumenSection() {
         <p className="mt-1 text-xs text-red-600">{error}</p>
         <button
           onClick={() => fetchOverview()}
-          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 min-h-10"
         >
           <IconRefresh size={14} /> Reintentar
         </button>
@@ -430,17 +430,17 @@ export function ResumenSection() {
   const desgloseTasa = desgloseDeCifras(resumen?.desglose_aprobacion)
 
   return (
-    <div className="space-y-6 font-display">
-      <SeccionHeader
+    <div className="space-y-6">
+      <PageHeader
         title="Inicio"
         subtitle={`Cofianza · ${fechaActual}${meta.generadoEn ? ` · cifras de ${fechaRelativa(meta.generadoEn)}` : ''}`}
-        right={
+        actions={
           <button
             onClick={() => fetchOverview(true)}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-full bg-ink-100 px-3 py-1.5 text-xs font-medium text-ink-700 hover:bg-ink-200 disabled:opacity-50"
+            className={buttonClasses('secondary')}
           >
-            {loading ? <IconLoader size={12} className="animate-spin" /> : <IconRefresh size={12} />}
+            {loading ? <IconLoader size={14} className="animate-spin" /> : <IconRefresh size={14} />}
             Actualizar
           </button>
         }

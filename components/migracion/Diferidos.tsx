@@ -215,7 +215,7 @@ export function PanelDiferidos({ det, ocupado, onAccion }: { det: DetalleFilaMig
             <span className="min-w-56 font-semibold text-ink-700">{item(doc)?.etiqueta}</span>
             <label
               htmlFor={`diferido-${doc}`}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 min-h-10 sm:min-h-8"
             >
               <IconUpload size={14} /> {ocupado === `dif-${doc}` ? 'Cargando…' : 'Cargar PDF'}
             </label>

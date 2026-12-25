@@ -126,7 +126,7 @@ function Facturacion() {
             {isSolicitante ? (
               <DatosFiscalesSolicitanteSection />
             ) : isAdmin ? (
-              <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <div className="bg-white rounded-xl border border-gray-200 p-6">
                 <h3 className="text-base font-semibold text-gray-900">Datos de Cofianza como emisor</h3>
                 <p className="mt-1 text-sm text-gray-600">
                   La razón social, el NIT y la dirección de Cofianza se gestionan en Configuración › Datos de la empresa.

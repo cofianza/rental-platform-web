@@ -59,26 +59,26 @@ function SkeletonCard() {
 
 export function UsersSkeleton({ rows = 5 }: UsersSkeletonProps) {
   return (
-    <div role="status" aria-live="polite" className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+    <div role="status" aria-live="polite" className="bg-white rounded-xl border border-gray-200 overflow-hidden">
       <span className="sr-only">Cargando usuarios…</span>
       {/* Vista Desktop - Tabla */}
       <div className="hidden md:block overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Usuario
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Rol
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Estado
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Fecha Registro
               </th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Acciones
               </th>
             </tr>

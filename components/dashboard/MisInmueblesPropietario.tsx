@@ -30,6 +30,7 @@ import {
 import { Skeleton } from '@/components/ui/Skeleton'
 import { formatDateTime } from '@/lib/constants'
 import { notaContratosCerrados } from '@/lib/contratosCancelados'
+import { buttonClasses, PageHeader } from '@/components/ui'
 import {
   money,
   moneyCompact,
@@ -40,7 +41,6 @@ import {
   Tabla,
   Td,
   SeccionEstado,
-  SeccionHeader,
   useSeccion,
   type ChipTone,
 } from '@/components/dashboard/secciones/_shared'
@@ -420,7 +420,7 @@ export function MisInmueblesPropietario() {
     : null
 
   const agregarBtn = (
-    <Link href="/inmuebles/nuevo" className={`${btnP} px-4 py-2 text-sm`}>
+    <Link href="/inmuebles/nuevo" className={buttonClasses()}>
       <IconPlus size={16} /> Agregar inmueble
     </Link>
   )
@@ -428,7 +428,7 @@ export function MisInmueblesPropietario() {
   return (
     <div>
       <PrimerosPasosWidget />
-      <SeccionHeader
+      <PageHeader
         title="Mis inmuebles"
         subtitle="Gestione sus propiedades, agréguelas a la vitrina comercial de Cofianza y administre inquilinos."
       />

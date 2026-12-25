@@ -58,7 +58,7 @@ export function SortableHeader({
       type="button"
       onClick={() => onSort(column)}
       // U7: el botón no hereda el uppercase del encabezado.
-      className="-my-1 flex min-h-6 items-center gap-1 group rounded text-left uppercase tracking-wider focus-visible:outline-2 focus-visible:outline-primary-600"
+      className="-my-1 flex min-h-6 items-center gap-1 group rounded text-left uppercase tracking-wide focus-visible:outline-2 focus-visible:outline-primary-600"
     >
       <span>{label}</span>
       <span className={cn('transition-opacity', isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-50')}>
@@ -94,7 +94,7 @@ export function ActividadHeader({
       type="button"
       onClick={() => onOrdenar(siguiente.sortBy, siguiente.sortOrder)}
       title="Clic para ordenar por la última actividad o por la fecha de creación"
-      className="-my-1 flex min-h-6 items-center gap-1 group rounded text-left uppercase tracking-wider focus-visible:outline-2 focus-visible:outline-primary-600"
+      className="-my-1 flex min-h-6 items-center gap-1 group rounded text-left uppercase tracking-wide focus-visible:outline-2 focus-visible:outline-primary-600"
     >
       <span>{porCreacion ? 'Creado' : 'Actividad'}</span>
       <span className={cn('transition-opacity', activo ? 'opacity-100' : 'opacity-0 group-hover:opacity-50')}>
@@ -431,7 +431,7 @@ export function ExpedientesTable({
     )
   }
 
-  const th = 'px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500'
+  const th = 'px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-600'
   const fondo = (f: Fila) => (f.propio ? 'bg-coral-50/60 hover:bg-coral-50' : 'hover:bg-gray-50')
 
   return (
@@ -449,7 +449,7 @@ export function ExpedientesTable({
               <col className="w-[7.5rem]" />
             </colgroup>
             <thead>
-              <tr className="border-b border-gray-200">
+              <tr className="border-b border-gray-200 bg-gray-50">
                 <th
                   scope="col"
                   className={th}
@@ -615,7 +615,7 @@ export function EstadoVacio({
       )}
       {vacio === 'nada' && puedeCrear && (
         // El mismo botón que el del encabezado (antes uno era naranja y el otro verde).
-        <Link href="/expedientes/nuevo" className={buttonClasses('accent')}>
+        <Link href="/expedientes/nuevo" className={buttonClasses()}>
           <IconPlus size={16} />
           {M.NEW_EXPEDIENTE}
         </Link>

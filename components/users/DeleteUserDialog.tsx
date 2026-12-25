@@ -113,7 +113,7 @@ export function DeleteUserDialog({ isOpen, user, onDelete, onClose }: DeleteUser
             type="button"
             onClick={handleClose}
             disabled={loading}
-            className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 disabled:opacity-50 transition-colors"
+            className="flex-1 px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 disabled:opacity-50 transition-colors min-h-10"
           >
             Cancelar
           </button>
@@ -121,7 +121,7 @@ export function DeleteUserDialog({ isOpen, user, onDelete, onClose }: DeleteUser
             type="button"
             onClick={() => handleDelete(tieneBlockers ? true : false)}
             disabled={loading}
-            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 transition-colors"
+            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 transition-colors min-h-10"
           >
             {loading ? <IconLoader size={16} className="animate-spin" /> : <IconTrash size={16} />}
             {tieneBlockers ? 'Eliminar de todos modos' : 'Eliminar'}

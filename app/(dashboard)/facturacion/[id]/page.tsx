@@ -12,7 +12,7 @@ import Link from 'next/link'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth.store'
 import { facturacionService } from '@/services/facturacionService'
-import { formatCurrency } from '@/lib/constants'
+import { formatCurrency, formatDate, formatDateTime } from '@/lib/constants'
 import { SkeletonDetail } from '@/components/ui/Skeleton'
 import { ESTADO_FACTURA_CONFIG, nombreConceptoFactura } from '@/types/facturacion'
 import type { IFactura } from '@/types/facturacion'
@@ -28,28 +28,6 @@ import {
 // ============================================
 
 type PageState = 'loading' | 'ready' | 'error' | 'not_found'
-
-// ============================================
-// Helper: Formatear fecha
-// ============================================
-
-function formatDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('es-CO', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  })
-}
-
-function formatDateTime(dateString: string): string {
-  return new Date(dateString).toLocaleString('es-CO', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
 
 // ============================================
 // Component
@@ -118,13 +96,13 @@ export default function FacturaDetallePage() {
         <div className="flex items-center justify-center gap-3">
           <Link
             href="/facturacion"
-            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+            className="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors min-h-10"
           >
             Volver
           </Link>
           <button
             onClick={fetchFactura}
-            className="px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors"
+            className="px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors min-h-10"
           >
             Reintentar
           </button>
@@ -138,7 +116,7 @@ export default function FacturaDetallePage() {
   // ============================================
   if (pageState === 'not_found') {
     return (
-      <div className="bg-white rounded-lg border border-gray-200 p-8 text-center">
+      <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
         <IconFileText size={48} className="mx-auto text-gray-300 mb-4" />
         <h3 className="text-lg font-medium text-gray-900 mb-2">Factura no encontrada</h3>
         <p className="text-sm text-gray-500 mb-4">
@@ -146,7 +124,7 @@ export default function FacturaDetallePage() {
         </p>
         <Link
           href="/facturacion"
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors min-h-10"
         >
           <IconArrowLeft size={18} />
           Volver a Facturas
@@ -221,7 +199,7 @@ export default function FacturaDetallePage() {
           {/* Emisor y Receptor */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Emisor */}
-            <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
+            <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6">
               <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-4">
                 Emisor
               </h3>
@@ -231,7 +209,7 @@ export default function FacturaDetallePage() {
             </div>
 
             {/* Receptor */}
-            <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
+            <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6">
               <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-4">
                 Receptor
               </h3>
@@ -243,7 +221,7 @@ export default function FacturaDetallePage() {
           </div>
 
           {/* Concepto */}
-          <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
+          <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6">
             <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-4">
               Concepto
             </h3>
@@ -251,7 +229,7 @@ export default function FacturaDetallePage() {
           </div>
 
           {/* Desglose de montos */}
-          <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
+          <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6">
             <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-4">
               Desglose de Montos
             </h3>
@@ -279,7 +257,7 @@ export default function FacturaDetallePage() {
         {/* Sidebar */}
         <div className="space-y-6">
           {/* Info */}
-          <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
+          <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6">
             <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-4">
               Informacion
             </h3>
@@ -296,7 +274,7 @@ export default function FacturaDetallePage() {
           </div>
 
           {/* Documents (HP-356) */}
-          <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
+          <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6">
             <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-4">
               Documentos Fiscales
             </h3>

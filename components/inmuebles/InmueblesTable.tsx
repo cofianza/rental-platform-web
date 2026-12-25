@@ -159,7 +159,7 @@ function SortableHeader({
     <button
       type="button"
       onClick={() => onSort(column)}
-      className="group inline-flex items-center gap-1 whitespace-nowrap text-left text-xs font-medium text-gray-500 uppercase tracking-wider hover:text-gray-700"
+      className="group inline-flex items-center gap-1 whitespace-nowrap text-left text-xs font-semibold uppercase tracking-wide text-gray-600 hover:text-gray-900"
     >
       {label}
       <Icon
@@ -201,13 +201,13 @@ export function InmueblesTable({
   // Estado de error
   if (error && !isLoading) {
     return (
-      <div className="bg-white rounded-lg shadow-sm border border-red-200 p-8 text-center" role="alert">
+      <div className="bg-white rounded-xl border border-red-200 p-8 text-center" role="alert">
         <p className="text-red-600 mb-4">{error}</p>
         {onRetry && (
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex min-h-10 items-center gap-2 px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors"
+            className="inline-flex min-h-10 items-center gap-2 px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors font-semibold text-sm"
           >
             <IconRefresh size={18} />
             Reintentar
@@ -230,12 +230,12 @@ export function InmueblesTable({
   if (!isLoading && inmuebles.length === 0 && meta && meta.total > 0 && meta.page > 1) {
     // P. ej. se desactivó la única fila de la última página: hay propiedades, solo que no en esta.
     return (
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-8 text-center">
+      <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
         <p className="text-gray-500 mb-4">No hay propiedades en esta página.</p>
         <button
           type="button"
           onClick={() => handlePageChange(1)}
-          className="inline-flex min-h-10 items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+          className="inline-flex min-h-10 items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
         >
           <IconChevronLeft size={18} />
           Ir a la primera página
@@ -245,7 +245,7 @@ export function InmueblesTable({
   }
   if (!isLoading && inmuebles.length === 0) {
     return (
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-8 text-center">
+      <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
         <p className="text-gray-500 mb-4">
           {hayFiltros ? INMUEBLE_MESSAGES.NO_RESULTS : INMUEBLE_MESSAGES.EMPTY_STATE}
         </p>
@@ -253,7 +253,7 @@ export function InmueblesTable({
           <button
             type="button"
             onClick={onCreateNew}
-            className="inline-flex min-h-10 items-center gap-2 px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors"
+            className="inline-flex min-h-10 items-center gap-2 px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors font-semibold text-sm"
           >
             <IconPlus size={18} />
             Nuevo inmueble
@@ -269,7 +269,7 @@ export function InmueblesTable({
     filters.sortBy === column ? (filters.sortOrder === 'asc' ? 'ascending' : 'descending') : undefined
 
   return (
-    <div className="@container relative overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+    <div className="@container relative overflow-hidden rounded-xl border border-gray-200 bg-white">
       {/* Loading overlay */}
       {isLoading && inmuebles.length > 0 && (
         <div className="absolute inset-0 z-10 flex items-start justify-end bg-white/40 p-3" role="status" aria-label="Actualizando">
@@ -283,34 +283,34 @@ export function InmueblesTable({
         <table className="w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-4 py-3 text-left" aria-sort={orden('codigo')}>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600" aria-sort={orden('codigo')}>
                 <SortableHeader label="Código" column="codigo" {...sortProps} />
               </th>
-              <th className="hidden px-4 py-3 text-left @[88rem]:table-cell" aria-sort={orden('tipo')}>
+              <th className="hidden px-4 py-3 text-left @[88rem]:table-cell text-xs font-semibold uppercase tracking-wide text-gray-600" aria-sort={orden('tipo')}>
                 <SortableHeader label="Tipo" column="tipo" {...sortProps} />
               </th>
               {/* w-full + max-w-0: la dirección toma el ancho que sobra y se corta con «…». */}
-              <th className="w-full max-w-0 px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="w-full max-w-0 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Dirección
               </th>
-              <th className="hidden px-4 py-3 text-left @[88rem]:table-cell" aria-sort={orden('ciudad')}>
+              <th className="hidden px-4 py-3 text-left @[88rem]:table-cell text-xs font-semibold uppercase tracking-wide text-gray-600" aria-sort={orden('ciudad')}>
                 <SortableHeader label="Ciudad" column="ciudad" {...sortProps} />
               </th>
-              <th className="px-4 py-3 text-center" aria-sort={orden('estrato')}>
+              <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-600" aria-sort={orden('estrato')}>
                 <SortableHeader label="Estrato" column="estrato" {...sortProps} />
               </th>
-              <th className="px-4 py-3 text-right" aria-sort={orden('valor_arriendo')}>
+              <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600" aria-sort={orden('valor_arriendo')}>
                 <SortableHeader label="Arriendo" column="valor_arriendo" {...sortProps} />
               </th>
-              <th className="px-4 py-3 text-center" aria-sort={orden('estado')}>
+              <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-600" aria-sort={orden('estado')}>
                 <SortableHeader label="Estado" column="estado" {...sortProps} />
               </th>
               {onToggleVitrina && (
-                <th className="hidden px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider @[88rem]:table-cell">
+                <th className="hidden px-4 py-3 text-center @[88rem]:table-cell text-xs font-semibold uppercase tracking-wide text-gray-600">
                   Vitrina
                 </th>
               )}
-              <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
                 <span className="sr-only">Acciones</span>
               </th>
             </tr>
@@ -469,7 +469,7 @@ export function InmueblesTable({
                   id="inmuebles-por-pagina"
                   value={filters.limit}
                   onChange={(e) => handleLimitChange(Number(e.target.value))}
-                  className="min-h-10 px-2 py-1 text-sm border border-gray-300 rounded bg-white focus:outline-hidden focus:ring-2 focus:ring-primary-500"
+                  className="min-h-10 px-2 py-1 text-sm border border-gray-300 rounded-lg bg-white focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                 >
                   {ITEMS_PER_PAGE_OPTIONS.map((option) => (
                     <option key={option} value={option}>

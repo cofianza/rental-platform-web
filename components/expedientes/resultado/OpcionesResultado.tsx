@@ -146,7 +146,7 @@ export function OpcionesResultado({ expedienteId, resultado, puedeEditar, arrend
 
   return (
     <section aria-labelledby="elija-como-seguir" className="space-y-3">
-      <h2 id="elija-como-seguir" className="font-display text-lg font-semibold text-gray-900">
+      <h2 id="elija-como-seguir" className="text-lg font-semibold text-gray-900">
         {r.estado === 'no_aprobado' ? 'Qué puede hacer' : 'Elija cómo seguir'}
       </h2>
       <ul className={cn('grid gap-4', columnas)}>
@@ -155,7 +155,7 @@ export function OpcionesResultado({ expedienteId, resultado, puedeEditar, arrend
             {o.recomendada && (
               <span className="self-start rounded-full bg-primary-50 px-2.5 py-0.5 text-xs font-semibold text-primary-800">Recomendado</span>
             )}
-            <h3 className="font-display text-base font-semibold text-gray-900 sm:text-lg">{o.titulo}</h3>
+            <h3 className="text-base font-semibold text-gray-900 sm:text-lg">{o.titulo}</h3>
             <p className="text-sm leading-relaxed text-gray-700">{o.texto}</p>
             {o.detalle && <p className="text-xs leading-relaxed text-gray-600">{o.detalle}</p>}
             {puedeEditar && <div className="mt-auto flex flex-col gap-2 pt-2">{botones(o)}</div>}

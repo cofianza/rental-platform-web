@@ -310,7 +310,7 @@ export function CitasSection({ expedienteId, expedienteEstado, citaOmitida, inmu
             <button
               onClick={() => setShowCrearModal(true)}
               type="button"
-              className="w-full sm:w-auto flex min-h-11 items-center justify-center gap-2 px-5 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 shadow-sm transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1"
+              className="w-full sm:w-auto flex min-h-10 items-center justify-center gap-2 px-4 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 shadow-sm transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1"
             >
               <IconCalendar size={16} aria-hidden="true" />
               {canManageCitas ? 'Agendar visita' : 'Solicitar visita'}
@@ -527,14 +527,14 @@ function CitaCard({
                 <button
                   onClick={onAcusarReprogramacion}
                   disabled={isLoading}
-                  className="px-3 py-1.5 text-xs font-medium text-white bg-primary-700 rounded-md hover:bg-primary-800 disabled:opacity-50 transition-colors"
+                  className="px-3 py-1.5 text-xs font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 transition-colors min-h-10 sm:min-h-8"
                 >
                   Aceptar nuevo horario
                 </button>
                 <button
                   onClick={onRechazarReprogramacion}
                   disabled={isLoading}
-                  className="px-3 py-1.5 text-xs font-medium text-red-700 bg-white border border-red-300 rounded-md hover:bg-red-50 disabled:opacity-50 transition-colors"
+                  className="px-3 py-1.5 text-xs font-semibold text-red-700 bg-white border border-red-300 rounded-lg hover:bg-red-50 disabled:opacity-50 transition-colors min-h-10 sm:min-h-8"
                 >
                   Rechazar
                 </button>
@@ -549,7 +549,7 @@ function CitaCard({
             {cita.estado === 'solicitada' && onConfirmar && (
               <button
                 onClick={onConfirmar}
-                className="px-2.5 py-1.5 text-xs font-medium text-white bg-primary-700 rounded-md hover:bg-primary-800 transition-colors"
+                className="px-2.5 py-1.5 text-xs font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors min-h-10 sm:min-h-8"
               >
                 Confirmar
               </button>
@@ -565,7 +565,7 @@ function CitaCard({
             {cita.estado === 'confirmada' && onRealizar && (
               <button
                 onClick={onRealizar}
-                className="px-2.5 py-1.5 text-xs font-medium text-white bg-green-600 rounded-md hover:bg-green-700 transition-colors"
+                className="inline-flex items-center justify-center px-2.5 py-1.5 text-xs font-semibold text-white min-h-10 bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors"
               >
                 Realizada
               </button>

@@ -170,7 +170,7 @@ function TableSkeleton() {
 
 function IndicatorSkeleton() {
   return (
-    <div className="animate-pulse bg-white rounded-lg border border-gray-200 p-6 text-center">
+    <div className="animate-pulse bg-white rounded-xl border border-gray-200 p-6 text-center">
       <div className="h-10 bg-gray-200 rounded w-24 mx-auto mb-2" />
       <div className="h-4 bg-gray-200 rounded w-48 mx-auto" />
     </div>
@@ -314,7 +314,7 @@ export default function AprobacionExpedientesPage() {
           <button
             type="button"
             onClick={reintentar}
-            className="rounded-md border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-100"
+            className="rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100 min-h-10"
           >
             Reintentar
           </button>
@@ -343,7 +343,7 @@ export default function AprobacionExpedientesPage() {
       )}
 
       {/* Filters */}
-      <div className="bg-white rounded-lg border border-gray-200 p-4 flex flex-wrap gap-3 items-end">
+      <div className="bg-white rounded-xl border border-gray-200 p-4 flex flex-wrap gap-3 items-end">
         <div className="flex flex-col gap-1">
           <label htmlFor="aprobacion-desde" className="text-xs font-medium text-gray-600">Desde</label>
           <input id="aprobacion-desde"
@@ -365,7 +365,7 @@ export default function AprobacionExpedientesPage() {
         <button
           onClick={handleApply}
           disabled={loading}
-          className="px-4 py-2 bg-primary-700 text-white text-sm font-medium rounded-lg hover:bg-primary-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-4 py-2 bg-primary-700 text-white text-sm font-semibold rounded-lg hover:bg-primary-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-10"
         >
           Aplicar
         </button>
@@ -400,7 +400,7 @@ export default function AprobacionExpedientesPage() {
       </div>
 
       {/* Chart */}
-      <div className={`bg-white rounded-lg border border-gray-200 p-4 sm:p-6 transition-opacity ${recargando ? 'opacity-60' : ''}`}>
+      <div className={`bg-white rounded-xl border border-gray-200 p-4 sm:p-6 transition-opacity ${recargando ? 'opacity-60' : ''}`}>
         {loading && !data ? (
           <ChartSkeleton />
         ) : hasMeses ? (
@@ -413,7 +413,7 @@ export default function AprobacionExpedientesPage() {
       </div>
 
       {/* Summary Table */}
-      <div className={`bg-white rounded-lg border border-gray-200 overflow-x-auto transition-opacity ${recargando ? 'opacity-60' : ''}`} aria-busy={recargando}>
+      <div className={`bg-white rounded-xl border border-gray-200 overflow-x-auto transition-opacity ${recargando ? 'opacity-60' : ''}`} aria-busy={recargando}>
         {loading && !data ? (
           <div className="p-4">
             <TableSkeleton />
@@ -423,16 +423,16 @@ export default function AprobacionExpedientesPage() {
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200">
                 {/* Fija al desplazar la tabla a los lados (a 390 px las columnas no caben): siempre se sabe de qué mes es la fila. */}
-                <th className={`text-left align-bottom text-xs px-3 py-3 font-medium text-gray-700 bg-gray-50 ${COLUMNA_FIJA}`}>Periodo</th>
-                <th className="text-right align-bottom text-xs px-3 py-3 font-medium text-gray-700">Aprobados</th>
-                <th className="text-right align-bottom text-xs px-3 py-3 font-medium text-gray-500">Tarifa automática</th>
-                <th className="text-right align-bottom text-xs px-3 py-3 font-medium text-gray-500">Tarifa no automática</th>
-                {conDesglose && <th className="text-right align-bottom text-xs px-3 py-3 font-medium text-gray-700">Con segundo firmante</th>}
-                <th className="text-right align-bottom text-xs px-3 py-3 font-medium text-gray-700">No aprobados</th>
-                {conDesglose && <th className="text-right align-bottom text-xs px-3 py-3 font-medium text-gray-700">Bloqueados por listas</th>}
-                <th className="text-right align-bottom text-xs px-3 py-3 font-medium text-gray-700">En revisión de Cofianza</th>
-                <th className="text-right align-bottom text-xs px-3 py-3 font-medium text-gray-700">Decididos</th>
-                <th className="text-right align-bottom text-xs px-3 py-3 font-medium text-gray-700">Tasa</th>
+                <th className={`bg-gray-50 px-3 py-3 text-left align-bottom text-xs font-semibold uppercase tracking-wide text-gray-600 ${COLUMNA_FIJA}`}>Periodo</th>
+                <th className="text-right align-bottom px-3 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Aprobados</th>
+                <th className="text-right align-bottom px-3 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Tarifa automática</th>
+                <th className="text-right align-bottom px-3 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Tarifa no automática</th>
+                {conDesglose && <th className="text-right align-bottom px-3 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Con segundo firmante</th>}
+                <th className="text-right align-bottom px-3 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">No aprobados</th>
+                {conDesglose && <th className="text-right align-bottom px-3 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Bloqueados por listas</th>}
+                <th className="text-right align-bottom px-3 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">En revisión de Cofianza</th>
+                <th className="text-right align-bottom px-3 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Decididos</th>
+                <th className="text-right align-bottom px-3 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Tasa</th>
               </tr>
             </thead>
             <tbody>

@@ -124,7 +124,7 @@ export function PendientesFacturarSection({
 
   if (items.length === 0) {
     return (
-      <div className="bg-white rounded-lg border border-gray-200 p-8 text-center">
+      <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
         <IconCheck size={32} className="mx-auto text-green-500 mb-3" />
         <h3 className="text-base font-semibold text-gray-900 mb-1">No hay pagos pendientes de facturar</h3>
         <p className="text-sm text-gray-500">
@@ -142,7 +142,7 @@ export function PendientesFacturarSection({
   }
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
       <div className="px-4 sm:px-6 py-4 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-base font-semibold text-gray-900">Pagos pendientes de facturación</h3>
@@ -152,7 +152,7 @@ export function PendientesFacturarSection({
         </div>
         <button
           onClick={fetchPendientes}
-          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100"
+          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 min-h-10 sm:min-h-8"
           disabled={loading}
         >
           <IconRefresh size={14} className={loading ? 'animate-spin' : ''} />
@@ -173,7 +173,7 @@ export function PendientesFacturarSection({
                   {pago.compra_id ? (
                     <span className="text-xs text-gray-600">{pago.cliente_nombre || '—'}</span>
                   ) : (
-                    <span className="font-mono text-xs text-primary-700">
+                    <span className="text-xs tabular-nums text-primary-700">
                       {formatNumeroEstudio(pago.expediente_numero) || '—'}
                     </span>
                   )}
@@ -209,7 +209,7 @@ export function PendientesFacturarSection({
                 onClick={() => handleFacturar(pago)}
                 hidden={!puedeEditar}
                 disabled={isEmitiendo || emitiendo !== null}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0 w-full sm:w-auto"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0 w-full sm:w-auto min-h-10"
               >
                 {isEmitiendo ? (
                   <>

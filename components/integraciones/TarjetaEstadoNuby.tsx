@@ -126,7 +126,7 @@ export const TarjetaEstadoNuby = forwardRef<HTMLHeadingElement, Props>(function 
   const intentoFallido = !sincronizando && integracion.ultimo_intento_en ? formatDateTime(integracion.ultimo_intento_en) : null
 
   return (
-    <section aria-labelledby={`${id}-titulo`} className="rounded-xl border border-gray-200 bg-white shadow-sm">
+    <section aria-labelledby={`${id}-titulo`} className="rounded-xl border border-gray-200 bg-white">
       <div className="space-y-4 p-4 sm:p-6">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <h2

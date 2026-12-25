@@ -103,7 +103,7 @@ function VerifyEmailContent() {
           <Link
             href={destino ? `${AUTH_ROUTES.LOGIN}?redirect=${encodeURIComponent(destino)}` : AUTH_ROUTES.LOGIN}
             onClick={olvidarDestinoTrasVerificar}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 px-6 py-2.5 bg-primary-700 text-white text-sm font-bold rounded-lg hover:bg-primary-800 transition-colors"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 px-6 py-2.5 bg-primary-700 text-white text-sm font-semibold rounded-lg hover:bg-primary-800 transition-colors"
           >
             Iniciar sesión y continuar
           </Link>
@@ -188,7 +188,7 @@ function VerifyEmailContent() {
           <div className="space-y-2">
             <Link
               href={AUTH_ROUTES.LOGIN}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 px-6 py-2.5 bg-primary-700 text-white text-sm font-bold rounded-lg hover:bg-primary-800 transition-colors"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 px-6 py-2.5 bg-primary-700 text-white text-sm font-semibold rounded-lg hover:bg-primary-800 transition-colors"
             >
               Iniciar sesión y empezar
             </Link>
@@ -214,7 +214,7 @@ function VerifyEmailContent() {
           <button
             type="button"
             onClick={verify}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 px-6 py-2.5 bg-primary-700 text-white text-sm font-bold rounded-lg hover:bg-primary-800 transition-colors"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 px-6 py-2.5 bg-primary-700 text-white text-sm font-semibold rounded-lg hover:bg-primary-800 transition-colors"
           >
             <IconRefresh size={16} /> Reintentar
           </button>
@@ -248,7 +248,7 @@ function VerifyEmailContent() {
               <button
                 onClick={handleResend}
                 disabled={resending || !resendEmail.trim()}
-                className="min-h-11 shrink-0 px-4 py-2.5 bg-primary-700 text-white text-sm font-medium rounded-lg hover:bg-primary-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+                className="min-h-11 shrink-0 px-4 py-2.5 bg-primary-700 text-white text-sm font-semibold rounded-lg hover:bg-primary-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
               >
                 {resending ? <IconLoader size={16} className="animate-spin" /> : 'Enviar'}
               </button>

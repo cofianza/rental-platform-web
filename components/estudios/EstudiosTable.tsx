@@ -72,7 +72,7 @@ function SortableHeader({ column, label, currentSortBy, currentSortOrder, onSort
 
   return (
     // U7: el botón no hereda el uppercase del encabezado.
-    <button type="button" onClick={() => onSort(column)} className="flex items-center gap-1 group text-left uppercase tracking-wider">
+    <button type="button" onClick={() => onSort(column)} className="flex items-center gap-1 group text-left uppercase tracking-wide">
       <span>{label}</span>
       <span className={cn('transition-opacity', isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-50')}>
         {isActive && currentSortOrder === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />}
@@ -123,7 +123,7 @@ function Resultado({ estudio }: { estudio: IEstudioListItem }) {
   return <Badge estado={estudio.resultado} label={estudio.resultado === 'condicionado' ? etiquetaCondicionado(estudio) : undefined} />
 }
 
-const TH = 'px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider'
+const TH = 'px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600'
 const BTN_TARJETA =
   'inline-flex min-h-10 grow basis-36 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-sm font-medium transition-colors'
 
@@ -227,7 +227,7 @@ export function EstudiosTable({
         {onClearFilters && (
           <button
             onClick={onClearFilters}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-primary-700 bg-primary-50 border border-primary-200 rounded-lg hover:bg-primary-100"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-primary-700 bg-primary-50 border border-primary-200 rounded-lg hover:bg-primary-100 min-h-10"
           >
             {ESTUDIO_UI_MESSAGES.CLEAR_FILTERS}
           </button>
@@ -323,7 +323,7 @@ export function EstudiosTable({
                       </p>
                     )}
                     <p className="text-xs text-gray-500">
-                      <span className="whitespace-nowrap font-mono">{getExpedienteNumero(estudio)}</span>
+                      <span className="whitespace-nowrap tabular-nums">{getExpedienteNumero(estudio)}</span>
                       <span className="whitespace-nowrap"> · {tipoTexto(estudio)}</span>
                     </p>
                   </div>
@@ -361,7 +361,7 @@ export function EstudiosTable({
             key={estudio.id}
             onClick={() => handleRowClick(estudio.id)}
             className={cn(
-              'flex cursor-pointer flex-col rounded-lg border border-gray-200 bg-white p-4 transition-all hover:border-primary-300 hover:shadow-sm',
+              'flex cursor-pointer flex-col rounded-xl border border-gray-200 bg-white p-4 transition-all hover:border-primary-300 ',
               loadingDetail && 'pointer-events-none opacity-60'
             )}
           >
@@ -378,7 +378,7 @@ export function EstudiosTable({
 
             {/* Info row */}
             <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
-              <span className="font-mono">{getExpedienteNumero(estudio)}</span>
+              <span className="tabular-nums">{getExpedienteNumero(estudio)}</span>
               <span>{proveedorTexto(estudio)}</span>
               <span>{tipoTexto(estudio)}</span>
             </div>
@@ -439,7 +439,7 @@ export function EstudiosTable({
               value={filters.limit}
               onChange={(e) => onLimitChange(Number(e.target.value))}
               aria-label="Evaluaciones por página"
-              className="min-h-10 px-2 py-1 border border-gray-200 rounded text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+              className="min-h-10 px-2 py-1 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
             >
               {ITEMS_PER_PAGE_OPTIONS.map((option) => (
                 <option key={option} value={option}>

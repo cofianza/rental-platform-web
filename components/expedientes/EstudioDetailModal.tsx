@@ -545,7 +545,7 @@ export function EstudioDetailModal({ isOpen, onClose, estudio: initialEstudio, r
                 DataCrédito o `respuesta_proveedor` no persistida) quedan los
                 datos del formulario: es el único insumo que queda. */}
             {(isBuroCompleted || (hayDatosFormulario && !hayReporteFinanciero)) && (
-              <details className="group rounded-lg border border-gray-200 bg-white">
+              <details className="group rounded-xl border border-gray-200 bg-white">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-4 py-3 text-sm hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 [&::-webkit-details-marker]:hidden">
                   <span className="font-medium text-gray-800">
                     {sinReporte ? 'Datos de la persona evaluada' : externo || !isBuroCompleted ? 'Reporte de la central de riesgo' : isTransUnion ? 'Reporte TransUnion' : 'Reporte DataCrédito'}
@@ -589,7 +589,7 @@ export function EstudioDetailModal({ isOpen, onClose, estudio: initialEstudio, r
             )}
 
             {/* f. Datos del trámite, plegado. */}
-            <details className="group rounded-lg border border-gray-200 bg-white">
+            <details className="group rounded-xl border border-gray-200 bg-white">
               <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-4 py-3 text-sm hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 [&::-webkit-details-marker]:hidden">
                 <span className="font-medium text-gray-800">Datos del trámite</span>
                 <IconChevronDown size={16} className="shrink-0 text-gray-500 transition-transform group-open:rotate-180" />

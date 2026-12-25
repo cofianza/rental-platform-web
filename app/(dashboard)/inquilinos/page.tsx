@@ -10,7 +10,7 @@ import { InquilinosSection } from '@/components/dashboard/secciones/InquilinosSe
 
 export default function InquilinosPage() {
   return (
-    <AdminSeccionPage label="Inquilinos">
+    <AdminSeccionPage>
       <InquilinosSection />
     </AdminSeccionPage>
   )

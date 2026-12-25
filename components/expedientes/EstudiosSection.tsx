@@ -5,6 +5,7 @@
 
 'use client'
 
+import { formatDate, formatDateTime } from '@/lib/constants'
 import { AYUDA } from '@/lib/ayudaEstudio'
 import { InfoTip } from '@/components/ui/InfoTip'
 import { useState, useEffect, useCallback, useRef } from 'react'
@@ -47,14 +48,6 @@ const PROVEEDOR_LABELS: Record<string, string> = {
 
 const ESTADOS_FINALIZADOS = ['completado', 'fallido', 'cancelado']
 const ESTADOS_PERMITIDOS_RESULTADO = ['solicitado', 'en_proceso']
-
-function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString('es-CO', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
-}
 
 /**
  * Persona evaluada por el estudio. Para tipo='individual' es el titular del
@@ -358,7 +351,7 @@ export function EstudiosSection({
         <button
           type="button"
           onClick={fetchEstudios}
-          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50"
         >
           <IconRefresh size={16} />
           Reintentar
@@ -387,7 +380,7 @@ export function EstudiosSection({
             type="button"
             onClick={() => setShowSolicitar(true)}
             disabled={hasActiveEstudio || actionLoading}
-            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <IconPlus size={16} />
             Solicitar evaluación
@@ -543,7 +536,7 @@ export function EstudiosSection({
                   {gestionable && estudio.espera_autorizacion && (
                     <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
                       La decisión espera al coarrendatario hasta el{' '}
-                      {new Date(estudio.espera_autorizacion.hasta).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Bogota' })}.
+                      {formatDateTime(estudio.espera_autorizacion.hasta)}
                     </p>
                   )}
                 </div>
@@ -587,7 +580,7 @@ export function EstudiosSection({
                       <button
                         type="button"
                         onClick={() => setShowDetail(estudio)}
-                        className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                       >
                         <IconEye size={16} />
                         Ver detalle
@@ -729,7 +722,7 @@ export function EstudiosSection({
               type="button"
               onClick={handleSendLink}
               disabled={actionLoading || !sendLinkEmail.trim()}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:opacity-50 min-h-10"
             >
               {actionLoading && <IconLoader size={14} className="animate-spin" />}
               Enviar enlace

@@ -202,7 +202,7 @@ export default function InvitacionMiembroPage() {
         <p className="text-sm text-gray-600 mb-6">{errorMsg}</p>
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800"
+          className="inline-flex min-h-11 items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800"
         >
           <IconHome size={16} />
           Volver al inicio
@@ -224,7 +224,7 @@ export default function InvitacionMiembroPage() {
         </p>
         <Link
           href="/login"
-          className="inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800"
+          className="inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800"
         >
           Iniciar sesión
         </Link>
@@ -275,7 +275,7 @@ export default function InvitacionMiembroPage() {
           </p>
           <button
             onClick={() => saveTokenAndGo('/login')}
-            className="w-full min-h-11 px-4 py-2.5 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800"
+            className="w-full min-h-11 px-4 py-2.5 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800"
           >
             Iniciar sesión
           </button>
@@ -335,7 +335,7 @@ export default function InvitacionMiembroPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full min-h-11 px-4 py-3 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            className="w-full min-h-11 px-4 py-3 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             {submitting ? <IconLoader size={16} className="animate-spin" /> : null}
             Crear cuenta y unirme
@@ -355,7 +355,7 @@ export default function InvitacionMiembroPage() {
           </p>
           <button
             onClick={handleLogout}
-            className="mt-3 min-h-11 w-full px-4 py-2 text-sm font-medium text-white bg-amber-600 sm:w-auto rounded-lg hover:bg-amber-700"
+            className="mt-3 min-h-11 w-full px-4 py-2 text-sm font-semibold text-white bg-primary-700 sm:w-auto rounded-lg hover:bg-primary-800"
           >
             Cerrar sesión
           </button>
@@ -371,7 +371,7 @@ export default function InvitacionMiembroPage() {
           </p>
           <button
             onClick={handleLogout}
-            className="mt-3 min-h-11 w-full px-4 py-2 text-sm font-medium text-white bg-amber-600 sm:w-auto rounded-lg hover:bg-amber-700"
+            className="mt-3 min-h-11 w-full px-4 py-2 text-sm font-semibold text-white bg-primary-700 sm:w-auto rounded-lg hover:bg-primary-800"
           >
             Cerrar sesión
           </button>
@@ -384,7 +384,7 @@ export default function InvitacionMiembroPage() {
           <p className="text-sm text-amber-900">{cierre.mensaje}</p>
           <button
             onClick={() => setConfirmarCierre(true)}
-            className="mt-3 min-h-11 w-full px-4 py-2 text-sm font-medium text-white bg-amber-600 sm:w-auto rounded-lg hover:bg-amber-700"
+            className="mt-3 min-h-11 w-full px-4 py-2 text-sm font-semibold text-white bg-primary-700 sm:w-auto rounded-lg hover:bg-primary-800"
           >
             Cerrar mi inmobiliaria y aceptar
           </button>
@@ -406,7 +406,7 @@ export default function InvitacionMiembroPage() {
           <button
             onClick={handleAceptar}
             disabled={submitting}
-            className="w-full min-h-11 px-4 py-3 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            className="w-full min-h-11 px-4 py-3 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             {submitting ? <IconLoader size={16} className="animate-spin" /> : null}
             Aceptar invitación

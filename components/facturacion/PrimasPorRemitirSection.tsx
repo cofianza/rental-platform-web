@@ -84,7 +84,7 @@ export function PrimasPorRemitirSection() {
   const pendientes = items.filter((p) => p.estado === 'pendiente')
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
       <MotivoDialog
         isOpen={marcando !== null}
         onClose={() => setMarcando(null)}
@@ -113,7 +113,7 @@ export function PrimasPorRemitirSection() {
         <button
           onClick={cargar}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 shrink-0"
+          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 shrink-0 min-h-10 sm:min-h-8"
         >
           <IconRefresh size={14} className={loading ? 'animate-spin' : ''} />
           Refrescar
@@ -145,7 +145,7 @@ export function PrimasPorRemitirSection() {
                     {p.contratos ? (
                       <Link
                         href={`/expedientes/${p.contratos.expediente_id}/contrato`}
-                        className="font-mono text-primary-700 hover:underline"
+                        className="tabular-nums text-primary-700 hover:underline"
                       >
                         {p.contratos.numero}
                       </Link>
@@ -169,7 +169,7 @@ export function PrimasPorRemitirSection() {
                   <button
                     onClick={() => setMarcando(p)}
                     disabled={guardando}
-                    className="inline-flex items-center justify-center min-h-10 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0 w-full sm:w-auto"
+                    className="inline-flex items-center justify-center min-h-10 px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0 w-full sm:w-auto"
                   >
                     {esTradicional(p) ? 'Marcar pagada' : 'Marcar remitida'}
                   </button>

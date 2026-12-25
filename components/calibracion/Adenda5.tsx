@@ -98,7 +98,7 @@ export function TablaAnclajes({
           type="button"
           onClick={() => onAbrir(clave)}
           aria-label={`${verbo(p)}: ${metaDe(clave).nombre} (${texto})`}
-          className="inline-flex min-h-10 min-w-12 items-center justify-center rounded-md border border-gray-300 bg-white px-2.5 font-bold tabular-nums text-gray-900 hover:border-primary-500 hover:bg-primary-50 hover:text-primary-800"
+          className="inline-flex min-h-10 min-w-12 items-center justify-center rounded-lg border border-gray-300 bg-white px-2.5 font-semibold tabular-nums text-gray-900 hover:border-primary-500 hover:bg-primary-50 hover:text-primary-800"
         >
           {texto}
         </button>

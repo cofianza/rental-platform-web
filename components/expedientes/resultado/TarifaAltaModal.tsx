@@ -68,7 +68,7 @@ export function TarifaAltaModal({ isOpen, onClose, opcion, numero, arrendatario,
             }}
             disabled={!acepta || ocupado}
             aria-busy={ocupado || undefined}
-            className={buttonClasses('accent', 'md', 'min-h-10 disabled:cursor-not-allowed disabled:opacity-50')}
+            className={buttonClasses()}
           >
             {ocupado && <IconLoader size={16} className="animate-spin" aria-hidden="true" />}
             Aprobar con tarifa del {alta}

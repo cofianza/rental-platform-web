@@ -5,20 +5,13 @@
 
 'use client'
 
+import { formatDate } from '@/lib/constants'
 import { Badge } from '@/components/ui/Badge'
 import { cn } from '@/lib/utils'
 import type { IEstudioHistorial } from '@/types/estudio'
 import { useUsuarioVista } from '@/components/expedientes/VerComo'
 import { textoVisible, esRolInterno } from './textoVisible'
 import { Skeleton } from '@/components/ui/Skeleton'
-
-function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString('es-CO', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
-}
 
 interface EstudioHistorialSectionProps {
   estudioId: string

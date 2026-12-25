@@ -23,10 +23,10 @@ import {
 } from './matriculaArrendador'
 
 test('el resumen del contrato: con matrícula, la matrícula; sin ella y autorizada, «Pendiente»; si no, sin registrar', () => {
-  assert.equal(matriculaEnResumen({ matricula: 'M-77', matriculaExpedidaPor: 'Alcaldía' }), 'N° M-77, expedida por Alcaldía')
+  assert.equal(matriculaEnResumen({ matricula: 'M-77', matriculaExpedidaPor: 'Alcaldía' }), 'N.º M-77, expedida por Alcaldía')
   // Con la autorización y un valor que no es número («000»), la API marca matriculaPendiente: manda eso.
   assert.equal(matriculaEnResumen({ matricula: '000', matriculaExpedidaPor: null, matriculaPendiente: true }), 'Pendiente (así saldrá en el contrato)')
-  assert.equal(matriculaEnResumen({ matricula: '000', matriculaExpedidaPor: 'Alcaldía' }), 'N° 000, expedida por Alcaldía')
+  assert.equal(matriculaEnResumen({ matricula: '000', matriculaExpedidaPor: 'Alcaldía' }), 'N.º 000, expedida por Alcaldía')
   assert.equal(
     matriculaEnResumen({ matricula: null, matriculaExpedidaPor: null, matriculaPendiente: true }),
     'Pendiente (así saldrá en el contrato)',

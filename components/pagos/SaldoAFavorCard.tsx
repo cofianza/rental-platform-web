@@ -30,7 +30,7 @@ export function SaldoAFavorCard({ className }: { className?: string }) {
   const whatsapp = `https://wa.me/${CONTACTO_COFIANZA.whatsapp}`
 
   return (
-    <section aria-labelledby="saldo-a-favor-titulo" className={cn('rounded-lg border border-gray-200 bg-white p-4 sm:p-5', className)}>
+    <section aria-labelledby="saldo-a-favor-titulo" className={cn('rounded-xl border border-gray-200 bg-white p-4 sm:p-5', className)}>
       <div className="flex flex-wrap items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-700" aria-hidden="true">
           <IconWallet size={20} />
@@ -82,7 +82,7 @@ export function SaldoAFavorCard({ className }: { className?: string }) {
                       {m.expediente && (
                         <>
                           {' · '}
-                          <Link href={`/expedientes/${m.expediente.id}`} className="font-mono text-primary-700 hover:underline">
+                          <Link href={`/expedientes/${m.expediente.id}`} className="tabular-nums text-primary-700 hover:underline">
                             {formatNumeroEstudio(m.expediente.numero)}
                           </Link>
                         </>

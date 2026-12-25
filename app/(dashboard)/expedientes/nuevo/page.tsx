@@ -36,7 +36,7 @@ export default function NuevoExpedientePage() {
         <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
           <Skeleton className="h-8 w-56 max-w-full" />
           <Skeleton className="h-12 w-full rounded-lg" />
-          <div className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-7">
+          <div className="rounded-xl border border-gray-200 bg-white p-5 sm:p-7">
             <SkeletonText lineas={5} />
           </div>
         </div>
@@ -273,7 +273,7 @@ function NuevoExpedienteContent() {
       <div className="mx-auto max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-8 sm:pb-8">
         {/* Header */}
         <div className="mb-6 sm:mb-8">
-          <h1 className="font-display text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
+          <h1 className="text-2xl font-bold text-gray-900 md:text-3xl">
             Nuevo estudio
           </h1>
           <p className="mt-1 text-sm text-gray-500">
@@ -301,7 +301,7 @@ function NuevoExpedienteContent() {
                   if (!restoreDraft()) toast.error('No pudimos recuperar el borrador')
                   setOfrecerBorrador(false)
                 }}
-                className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-amber-700"
+                className="inline-flex items-center justify-center rounded-lg min-h-10 bg-primary-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-800"
               >
                 Continuar
               </button>
@@ -311,7 +311,7 @@ function NuevoExpedienteContent() {
                   clearDraft()
                   setOfrecerBorrador(false)
                 }}
-                className="rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-medium text-amber-800 transition-colors hover:bg-amber-100"
+                className="rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-semibold text-amber-800 transition-colors hover:bg-amber-100 min-h-10"
               >
                 Empezar de cero
               </button>
@@ -328,7 +328,7 @@ function NuevoExpedienteContent() {
         </div>
 
         {/* Contenido del paso */}
-        <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7">
+        <div className="mb-6 rounded-xl border border-gray-200 bg-white p-5 sm:p-7">
           {prefillLoading ? (
             <div role="status" className="space-y-4">
               <span className="sr-only">Cargando inmueble seleccionado…</span>

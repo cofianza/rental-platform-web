@@ -4,6 +4,7 @@
  * centrales: también los lee la inmobiliaria.
  */
 
+import { formatDateTime } from '@/lib/constants'
 import { esEtapaDeTraba, type EtapaEstudio, type VistaTurno } from './etapaEstudio'
 import { TEXTO_REAPERTURA } from './personaEstudio'
 
@@ -345,7 +346,7 @@ function queSigueBase(etapa: EtapaEstudio, o: Parameters<typeof queSigue>[1]): s
     return 'El estudio está aprobado: falta vincular el inmueble que eligió la persona; después se crea el contrato.'
   }
   if (etapa === 'espera_coarrendatario' && o.esperaHasta) {
-    const hasta = new Date(o.esperaHasta).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Bogota' })
+    const hasta = formatDateTime(o.esperaHasta)
     return textoEspera(`hasta el ${hasta}`, gestor)
   }
   if (etapa === 'decision' && o.fechaCondicion) {

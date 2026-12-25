@@ -269,7 +269,7 @@ export default function EquipoPage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto">
+    <div className="max-w-3xl">
       <PageHeader
         title="Equipo"
         subtitle="Invite a su equipo a gestionar la cartera de la inmobiliaria en conjunto."
@@ -278,7 +278,7 @@ export default function EquipoPage() {
       {loading ? (
         <SkeletonTable filas={4} columnas={4} etiqueta="Cargando el equipo…" />
       ) : errorCarga && !data ? (
-        <div className="bg-white rounded-xl shadow-sm border border-red-200 p-8 text-center">
+        <div className="bg-white rounded-xl border border-red-200 p-8 text-center">
           <p className="text-sm text-red-700 mb-3">No pudimos cargar el equipo. Puede ser un problema de conexión.</p>
           <button
             type="button"
@@ -286,13 +286,13 @@ export default function EquipoPage() {
               setLoading(true)
               void cargar()
             }}
-            className="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
+            className="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 min-h-10"
           >
             <IconRefresh size={16} /> Reintentar
           </button>
         </div>
       ) : !data || !data.organizacion.id ? (
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center">
+        <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
           <IconUsers size={32} className="text-gray-500 mx-auto mb-3" />
           <p className="text-sm text-gray-600">
             Aún no tiene una organización configurada. Si cree que es un error, contacte a soporte.
@@ -302,7 +302,7 @@ export default function EquipoPage() {
         <div className="space-y-6">
           {/* Formulario de invitación (solo owner) */}
           {data.soy_owner && (
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
+            <div className="bg-white rounded-xl border border-gray-200 p-5">
               <h2 className="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
                 <IconPlus size={16} className="text-primary-600" />
                 Invitar a un miembro
@@ -336,7 +336,7 @@ export default function EquipoPage() {
                 <button
                   type="submit"
                   disabled={inviting}
-                  className="px-5 py-2.5 text-sm font-medium text-ink-900 bg-coral-500 rounded-lg hover:bg-coral-400 disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  className="px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center gap-2 min-h-10"
                 >
                   {inviting ? <IconLoader size={16} className="animate-spin" /> : <IconMail size={16} />}
                   Enviar invitación
@@ -352,7 +352,7 @@ export default function EquipoPage() {
 
           {/* Acceso de los miembros (owner-only) */}
           {data.soy_owner && (
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
+            <div className="bg-white rounded-xl border border-gray-200 p-5">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <h2 className="text-sm font-semibold text-gray-900">
@@ -383,7 +383,7 @@ export default function EquipoPage() {
           )}
 
           {/* Roster */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
             <div className="px-5 py-3 border-b border-gray-200 flex items-center gap-2">
               <IconUsers size={16} className="text-gray-500" />
               <h2 className="text-sm font-semibold text-gray-900">

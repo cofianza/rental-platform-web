@@ -172,7 +172,7 @@ export function CotejoFirmaPublico({ token, data, recargar, onError }: Props) {
             type="button"
             onClick={autorizar}
             disabled={!marcada || enviando}
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary-700 px-6 py-3 text-base font-bold text-white transition-colors hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary-700 px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {enviando ? <IconLoader size={20} className="animate-spin" /> : <IconArrowRight size={18} />}
             Continuar al cotejo
@@ -232,7 +232,7 @@ export function CotejoFirmaPublico({ token, data, recargar, onError }: Props) {
             type="button"
             onClick={cotejar}
             disabled={!documento || !selfie || enviando || cotejo?.disponible === false}
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary-700 px-6 py-3 text-base font-bold text-white transition-colors hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary-700 px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {enviando && <IconLoader size={20} className="animate-spin" />}
             {enviando ? 'Haciendo el cotejo…' : 'Hacer el cotejo'}

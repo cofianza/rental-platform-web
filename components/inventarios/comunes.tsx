@@ -90,7 +90,7 @@ export function Paginador({
 }) {
   if (totalPages <= 1) return null
   const boton =
-    'inline-flex min-h-10 items-center rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-40'
+    'inline-flex min-h-10 items-center rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-40'
   return (
     <nav aria-label="Páginas" className="flex flex-wrap items-center justify-between gap-2 text-sm text-gray-600">
       <span>

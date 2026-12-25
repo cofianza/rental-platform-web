@@ -196,7 +196,7 @@ export default function CitasPage() {
             type="button"
             onClick={actualizar}
             disabled={isLoading}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60"
           >
             <IconRefresh size={16} className={isLoading ? 'animate-spin' : undefined} />
             Actualizar
@@ -205,7 +205,7 @@ export default function CitasPage() {
       />
 
       {/* Filtros: angosta, el inmueble a todo el ancho y las fechas juntas; con ancho, en una fila. */}
-      <div className="bg-white rounded-lg border border-gray-200 p-4">
+      <div className="bg-white rounded-xl border border-gray-200 p-4">
         <div className="grid grid-cols-2 items-end gap-3 @3xl:flex @3xl:flex-wrap">
           <div className="col-span-2 min-w-0 @3xl:min-w-[16rem] @3xl:flex-1">
             <label htmlFor="citas-inmueble" className="block text-xs font-medium text-gray-700 mb-1">Inmueble</label>
@@ -261,7 +261,7 @@ export default function CitasPage() {
           <button
             type="button"
             onClick={() => refetch()}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100"
           >
             <IconRefresh size={16} /> Reintentar
           </button>
@@ -383,7 +383,7 @@ function TableroSkeleton() {
           <Skeleton className="mb-3 h-9 w-full rounded-lg" />
           <div className="grid grid-cols-1 items-start gap-3 @xl:grid-cols-2 @4xl:grid-cols-3 @[100rem]:grid-cols-1 @[100rem]:gap-2">
             {[0, 1].map((card) => (
-              <div key={card} className="space-y-2 rounded-lg border border-gray-200 bg-white p-4">
+              <div key={card} className="space-y-2 rounded-xl border border-gray-200 bg-white p-4">
                 <Skeleton className="h-3 w-1/3" />
                 <Skeleton className="h-4 w-3/4" />
                 <Skeleton className="h-3 w-1/4" />

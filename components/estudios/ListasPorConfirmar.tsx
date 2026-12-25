@@ -93,14 +93,14 @@ export function ListasPorConfirmar({
         <button
           type="button"
           onClick={() => setAccion('confirmar')}
-          className="inline-flex min-h-10 items-center rounded-lg bg-red-700 px-3 py-2 text-sm font-medium text-white hover:bg-red-800"
+          className="inline-flex min-h-10 items-center rounded-lg bg-red-700 px-3 py-2 text-sm font-semibold text-white hover:bg-red-800"
         >
           Confirmar coincidencia
         </button>
         <button
           type="button"
           onClick={() => setAccion('descartar')}
-          className="inline-flex min-h-10 items-center rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          className="inline-flex min-h-10 items-center rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
         >
           Descartar (homónimo)
         </button>

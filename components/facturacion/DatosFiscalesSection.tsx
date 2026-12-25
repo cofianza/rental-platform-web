@@ -58,7 +58,7 @@ export function DatosFiscalesSection() {
 
   if (loading) {
     return (
-      <div role="status" aria-live="polite" className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6 space-y-4">
+      <div role="status" aria-live="polite" className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6 space-y-4">
         <span className="sr-only">Cargando sus datos de facturación…</span>
         <Skeleton className="h-5 w-48 max-w-full" />
         <SkeletonText lineas={5} />
@@ -89,7 +89,7 @@ export function DatosFiscalesSection() {
   const nombre = [perfil?.nombre, perfil?.apellido].filter(Boolean).join(' ').trim()
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4 sm:p-6">
+    <div className="rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
       <h3 className="text-lg font-semibold text-gray-900">Con estos datos le factura Cofianza</h3>
       <p className="mt-1 text-xs text-gray-500">
         Los tomamos de su perfil; no hace falta que los escriba otra vez.

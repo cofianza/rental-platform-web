@@ -10,7 +10,7 @@ import Link from 'next/link'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth.store'
 import { facturacionService } from '@/services/facturacionService'
-import { formatCurrency } from '@/lib/constants'
+import { formatCurrency, formatDate } from '@/lib/constants'
 import { ESTADO_FACTURA_CONFIG, nombreConceptoFactura } from '@/types/facturacion'
 import type { IFactura, EstadoFactura } from '@/types/facturacion'
 import {
@@ -23,6 +23,7 @@ import {
   IconFileText,
 } from '@/components/icons'
 import { abrirEnPestana, cn } from '@/lib/utils'
+import { titulosApilables } from '@/lib/tablaApilable'
 import { SkeletonTable } from '@/components/ui/Skeleton'
 
 // ============================================
@@ -30,19 +31,6 @@ import { SkeletonTable } from '@/components/ui/Skeleton'
 // ============================================
 
 type PageState = 'loading' | 'ready' | 'error' | 'empty'
-
-// ============================================
-// Helper: Formatear fecha
-// ============================================
-
-function formatDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('es-CO', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    timeZone: 'America/Bogota',
-  })
-}
 
 // ============================================
 // Component
@@ -156,7 +144,7 @@ export function FacturasSection({ onFacturarPendiente }: FacturasSectionProps = 
       <p className="text-sm text-gray-500 mb-4">{errorMessage}</p>
       <button
         onClick={fetchFacturas}
-        className="inline-flex items-center gap-2 px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors"
+        className="inline-flex items-center gap-2 px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors font-semibold text-sm min-h-10"
       >
         <IconRefresh size={18} />
         Reintentar
@@ -171,7 +159,7 @@ export function FacturasSection({ onFacturarPendiente }: FacturasSectionProps = 
   // ============================================
   if (pageState === 'empty') {
     return (
-      <div className="bg-white rounded-lg border border-gray-200 p-8 text-center">
+      <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
         <IconFileText size={48} className="mx-auto text-gray-300 mb-4" />
         <h3 className="text-lg font-medium text-gray-900 mb-2">Sin facturas</h3>
         <p className="text-sm text-gray-500 mb-6">
@@ -180,7 +168,7 @@ export function FacturasSection({ onFacturarPendiente }: FacturasSectionProps = 
         {isAdmin && onFacturarPendiente && (
           <button
             onClick={onFacturarPendiente}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors font-semibold text-sm min-h-10"
           >
             <IconPlus size={18} />
             Facturar un pago pendiente
@@ -196,7 +184,7 @@ export function FacturasSection({ onFacturarPendiente }: FacturasSectionProps = 
   return (
     <div className="space-y-4">
       {/* Filters */}
-      <div className="bg-white rounded-lg border border-gray-200 p-4">
+      <div className="bg-white rounded-xl border border-gray-200 p-4">
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
           {/* Search */}
           <div className="relative flex-1">
@@ -274,7 +262,7 @@ export function FacturasSection({ onFacturarPendiente }: FacturasSectionProps = 
           {isAdmin && onFacturarPendiente && (
             <button
               onClick={onFacturarPendiente}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-primary-700 text-white text-sm rounded-lg hover:bg-primary-800 transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-primary-700 text-white text-sm rounded-lg hover:bg-primary-800 transition-colors font-semibold min-h-10"
             >
               <IconPlus size={18} />
               Facturar un pago pendiente
@@ -298,38 +286,38 @@ export function FacturasSection({ onFacturarPendiente }: FacturasSectionProps = 
       {/* Table */}
       <div
         className={cn(
-          'bg-white rounded-lg border border-gray-200 overflow-hidden transition-opacity',
+          'bg-white rounded-xl border border-gray-200 overflow-hidden transition-opacity',
           pageState === 'loading' && 'pointer-events-none opacity-60',
           pageState === 'error' && 'hidden',
         )}
         aria-busy={pageState === 'loading'}
       >
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
+          <table className="tabla-apilable min-w-full divide-y divide-gray-200" style={titulosApilables(['Factura', 'Fecha', 'Concepto', 'Subtotal', 'IVA', 'Total', 'Estado', ''])}>
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  # Factura
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                  Factura
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                   Fecha
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                   Concepto
                 </th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
                   Subtotal
                 </th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
                   IVA
                 </th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
                   Total
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                   Estado
                 </th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
                   Acciones
                 </th>
               </tr>
@@ -423,7 +411,7 @@ export function FacturasSection({ onFacturarPendiente }: FacturasSectionProps = 
 
       {/* Pagination */}
       {totalPages > 1 && pageState !== 'error' && (
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-lg border border-gray-200 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-xl border border-gray-200 px-4 py-3">
           <p className="text-sm text-gray-500">
             Mostrando {(page - 1) * limit + 1} - {Math.min(page * limit, total)} de {total}
           </p>

@@ -4,6 +4,7 @@
  * quien todavía no autoriza. Los textos de cada fila los decide la API.
  */
 
+import { formatDate } from '@/lib/constants'
 import type { FiltroLista, IFilaEspera, IFilaListaResultado, IQueHacer } from '@/types/listaResultado'
 
 /**
@@ -111,12 +112,8 @@ export function rutaQueHacer(fila: Pick<IFilaListaResultado, 'expediente_id' | '
 
 /** «15 ene 2027», hora de Colombia (como en el diseño de la adenda). null sin fecha. */
 export function fechaCorta(iso: string | null | undefined): string | null {
-  if (!iso) return null
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return null
-  const partes = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', year: 'numeric' }).formatToParts(d)
-  const de = (t: string) => partes.find((p) => p.type === t)?.value ?? ''
-  return `${de('day')} ${de('month').replace('.', '')} ${de('year')}`
+  if (!iso || Number.isNaN(new Date(iso).getTime())) return null
+  return formatDate(iso)
 }
 
 /** «hace 2 horas», «ayer», «hace 3 días». null sin fecha. */

@@ -32,7 +32,7 @@ export function ErrorLectura({ texto, onReintentar, className }: ErrorLecturaPro
         type="button"
         onClick={() => void reintentar()}
         disabled={reintentando}
-        className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:cursor-not-allowed disabled:opacity-60"
       >
         <IconRefresh size={16} className={reintentando ? 'animate-spin' : undefined} />
         {reintentando ? 'Cargando…' : 'Reintentar'}

@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp, IconEdit, IconEye, IconPower } from '@/components/icons'
 import { formatDateTime } from '@/lib/constants'
+import { titulosApilables } from '@/lib/tablaApilable'
 import type { IPlantillaContrato, IPlantillaContratoMeta } from '@/types/plantilla-contrato'
 
 interface PlantillasTableProps {
@@ -50,11 +51,12 @@ export function PlantillasTable({
     <div>
       {/* Tabla */}
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200">
+        <table className="tabla-apilable min-w-full divide-y divide-gray-200" style={titulosApilables(['Nombre', 'Versión', 'Variables', 'Estado', 'Fecha', ''])}>
           <thead className="bg-gray-50">
             <tr>
               <th
-                className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                data-orden
+                className="px-4 py-3 text-left cursor-pointer hover:bg-gray-100 text-xs font-semibold uppercase tracking-wide text-gray-600"
                 onClick={() => onSort('nombre')}
               >
                 <span className="flex items-center">
@@ -62,28 +64,30 @@ export function PlantillasTable({
                 </span>
               </th>
               <th
-                className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                data-orden
+                className="px-4 py-3 text-left cursor-pointer hover:bg-gray-100 text-xs font-semibold uppercase tracking-wide text-gray-600"
                 onClick={() => onSort('version')}
               >
                 <span className="flex items-center">
                   Versión <SortIcon field="version" sortBy={sortBy} sortDir={sortDir} />
                 </span>
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Variables
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Estado
               </th>
               <th
-                className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                data-orden
+                className="px-4 py-3 text-left cursor-pointer hover:bg-gray-100 text-xs font-semibold uppercase tracking-wide text-gray-600"
                 onClick={() => onSort('created_at')}
               >
                 <span className="flex items-center">
                   Fecha <SortIcon field="created_at" sortBy={sortBy} sortDir={sortDir} />
                 </span>
               </th>
-              <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Acciones
               </th>
             </tr>

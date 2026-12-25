@@ -146,7 +146,7 @@ export function ImageUploader({
                 type="button"
                 onClick={handleClick}
                 disabled={isUploading}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 transition-colors min-h-10"
               >
                 <IconUpload size={14} />
                 Cambiar
@@ -155,7 +155,7 @@ export function ImageUploader({
                 type="button"
                 onClick={handleRemove}
                 disabled={isUploading}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-red-700 bg-white border border-red-200 rounded-lg hover:bg-red-50 disabled:opacity-50 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-red-700 bg-white border border-red-200 rounded-lg hover:bg-red-50 disabled:opacity-50 transition-colors min-h-10"
               >
                 <IconX size={14} />
                 Quitar

@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { formatDate } from '@/lib/constants'
 import { IconChevronLeft, IconChevronRight } from '@/components/icons'
 import { SkeletonTable } from '@/components/ui/Skeleton'
 import { hayFiltros } from '@/lib/bitacora'
@@ -19,10 +20,10 @@ interface BitacoraTableProps {
 }
 
 const EN_COLOMBIA = { timeZone: 'America/Bogota' } as const
-const dia = (iso: string) => new Date(iso).toLocaleDateString('es-CO', { ...EN_COLOMBIA, day: 'numeric', month: 'short', year: 'numeric' })
+const dia = (iso: string) => formatDate(iso)
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-CO', { ...EN_COLOMBIA, hour: 'numeric', minute: '2-digit' })
 
-const TH = 'px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500'
+const TH = 'px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600'
 const BOTON_PAGINA =
   'flex h-10 w-10 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50'
 
@@ -44,7 +45,7 @@ function Accion({ log, onVer }: { log: IAuditLog; onVer: () => void }) {
   )
 }
 
-/** De qué registro es («Estudio N.° 2026-0001» y, debajo, de quién), con el enlace a su pantalla si la tiene. */
+/** De qué registro es («Estudio N.º 2026-0001» y, debajo, de quién), con el enlace a su pantalla si la tiene. */
 function SobreQue({ log }: { log: IAuditLog }) {
   if (!log.registro) return <span className="text-gray-500">{log.entidad_texto}</span>
   const { texto, ruta } = log.registro
@@ -80,7 +81,7 @@ export function BitacoraTable({ logs, meta, filters, onFilterChange, onViewDetai
 
   if (logs.length === 0) {
     return (
-      <div className="rounded-lg border border-gray-200 bg-white p-8 text-center shadow-sm">
+      <div className="rounded-xl border border-gray-200 bg-white p-8 text-center">
         <p className="text-gray-500">{hayFiltros(filters) ? 'No hay registros con esos filtros.' : 'Todavía no hay registros.'}</p>
       </div>
     )
@@ -88,7 +89,7 @@ export function BitacoraTable({ logs, meta, filters, onFilterChange, onViewDetai
 
   return (
     <div
-      className={cn('relative overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition-opacity', isLoading && 'pointer-events-none opacity-60')}
+      className={cn('relative overflow-hidden rounded-xl border border-gray-200 bg-white transition-opacity', isLoading && 'pointer-events-none opacity-60')}
       aria-busy={isLoading}
     >
       {/* Escritorio */}

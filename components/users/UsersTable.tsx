@@ -6,6 +6,7 @@
  */
 
 import Link from 'next/link'
+import { formatDate } from '@/lib/constants'
 import { IconEdit, IconEye, IconUserCheck, IconUserX, IconChevronLeft, IconChevronRight, IconTrash, IconLock } from '@/components/icons'
 import { RoleBadge, StatusBadge } from './UserBadges'
 import { cn } from '@/lib/utils'
@@ -48,7 +49,7 @@ export function UsersTable({
   // Estado vacío
   if (!isLoading && users.length === 0) {
     return (
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-8 text-center">
+      <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
         <p className="text-gray-500">{USER_MESSAGES.NO_RESULTS}</p>
       </div>
     )
@@ -56,7 +57,7 @@ export function UsersTable({
 
   return (
     <div
-      className={cn('bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden transition-opacity', isLoading && 'pointer-events-none opacity-60')}
+      className={cn('bg-white rounded-xl border border-gray-200 overflow-hidden transition-opacity', isLoading && 'pointer-events-none opacity-60')}
       aria-busy={isLoading}
     >
 
@@ -65,19 +66,19 @@ export function UsersTable({
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Usuario
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Rol
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Estado
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Fecha Registro
               </th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
                 Acciones
               </th>
             </tr>
@@ -108,11 +109,7 @@ export function UsersTable({
                   <StatusBadge activo={user.estado === 'activo'} />
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {new Date(user.created_at).toLocaleDateString('es-CO', {
-                    year: 'numeric',
-                    month: 'short',
-                    day: 'numeric',
-                  })}
+                  {formatDate(user.created_at)}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right">
                   <div className="flex items-center justify-end gap-2">
@@ -189,11 +186,7 @@ export function UsersTable({
             </div>
             <div className="text-xs text-gray-500">
               Registrado:{' '}
-              {new Date(user.created_at).toLocaleDateString('es-CO', {
-                year: 'numeric',
-                month: 'short',
-                day: 'numeric',
-              })}
+              {formatDate(user.created_at)}
             </div>
             {/* En su propia fila: al lado, cinco íconos partían el nombre y el correo en varios renglones. */}
             <div className="-mx-2 flex items-center justify-between border-t border-gray-100 pt-2">
@@ -272,7 +265,7 @@ export function UsersTable({
                 <select
                   value={filters.limit}
                   onChange={(e) => handleLimitChange(Number(e.target.value))}
-                  className="px-2 py-1 text-sm border border-gray-300 rounded focus:outline-hidden focus:ring-2 focus:ring-primary-500"
+                  className="px-2 py-1 text-sm border border-gray-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                 >
                   {ITEMS_PER_PAGE_OPTIONS.map((option) => (
                     <option key={option} value={option}>

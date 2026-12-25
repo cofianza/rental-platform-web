@@ -123,7 +123,7 @@ export function IngresoVerificadoSection({
   }
 
   return (
-    <div className="mt-3 rounded-lg border border-gray-200 bg-white p-3 text-sm">
+    <div className="mt-3 rounded-xl border border-gray-200 bg-white p-3 text-sm">
       <div className="flex items-start gap-2">
         <IconFileCheck size={16} className="mt-0.5 shrink-0 text-primary-700" />
         <div className="min-w-0 flex-1">
@@ -217,7 +217,7 @@ export function IngresoVerificadoSection({
                   type="button"
                   onClick={() => guardar()}
                   disabled={!listo || guardando}
-                  className="inline-flex items-center rounded-lg bg-primary-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-800 disabled:opacity-50"
+                  className="inline-flex items-center rounded-lg bg-primary-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-800 disabled:opacity-50 min-h-10 sm:min-h-8"
                 >
                   {guardando ? 'Guardando…' : 'Guardar'}
                 </button>

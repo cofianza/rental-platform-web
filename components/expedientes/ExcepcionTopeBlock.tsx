@@ -87,7 +87,7 @@ export function ExcepcionTopeBlock({
           <button
             type="button"
             onClick={() => setAbierto(true)}
-            className="mt-2 rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-900 hover:bg-amber-100"
+            className="mt-2 rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100 min-h-10 sm:min-h-8"
           >
             Autorizar excepción de tope
           </button>

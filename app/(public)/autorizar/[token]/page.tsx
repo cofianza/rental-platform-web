@@ -749,7 +749,7 @@ export default function AutorizarPage() {
             <button
               type="button"
               onClick={cargar}
-              className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-800"
+              className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-800"
             >
               <IconRefresh size={16} /> Reintentar
             </button>

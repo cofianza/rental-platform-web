@@ -434,7 +434,7 @@ export default function ContratoDetallePage() {
         <p className="text-sm text-gray-500 mb-4">El contrato solicitado no existe o fue eliminado</p>
         <Link
           href="/contratos"
-          className="inline-block px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800"
+          className="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 min-h-10"
         >
           Volver a Contratos
         </Link>
@@ -451,7 +451,7 @@ export default function ContratoDetallePage() {
         <p className="text-sm text-gray-500 mb-4">{error}</p>
         <button
           onClick={() => fetchContrato()}
-          className="px-4 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800"
+          className="px-4 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 min-h-10"
         >
           Reintentar
         </button>
@@ -469,7 +469,7 @@ export default function ContratoDetallePage() {
     !esMigrado && contrato.nombre_archivo
       ? contrato.nombre_archivo
       : contrato.numero
-        ? `Contrato N° ${contrato.numero}`
+        ? `Contrato N.º ${contrato.numero}`
         : 'Contrato'
 
   return (
@@ -525,7 +525,7 @@ export default function ContratoDetallePage() {
               onClick={handleDownload}
               disabled={downloadLoading || !contrato.storage_key}
               title={!contrato.storage_key ? 'El PDF del contrato aún no se ha generado' : undefined}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 min-h-10"
             >
               {downloadLoading ? <IconLoader size={16} className="animate-spin" /> : <IconDownload size={16} />}
               Descargar PDF
@@ -545,7 +545,7 @@ export default function ContratoDetallePage() {
               onClick={handleEnviarAFirma}
               disabled={enviandoFirma || !contrato.storage_key}
               title={!contrato.storage_key ? 'Genere el PDF antes de enviar a firma' : 'Llevar a firma y notificar al arrendatario por WhatsApp'}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-ink-900 bg-coral-500 rounded-lg hover:bg-coral-400 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-500/40"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 min-h-10"
             >
               {enviandoFirma ? <IconLoader size={16} className="animate-spin" /> : <IconMail size={16} />}
               {enviandoFirma ? 'Preparando…' : 'Enviar a firma'}
@@ -559,9 +559,10 @@ export default function ContratoDetallePage() {
               key={t.estado}
               onClick={() => handleAbrirTransicion(t.estado)}
               className={
-                TERMINAL_STATES.includes(t.estado)
-                  ? 'inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40'
-                  : 'inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40'
+                // Con «Enviar a firma» a la vista, esa es la principal y los demás pasos van con borde.
+                TERMINAL_STATES.includes(t.estado) || (canRegenerate && !esMigrado && ESTADOS_PRE_FIRMA.includes(contrato.estado) && !contrato.firma_notaria)
+                  ? 'inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 min-h-10'
+                  : 'inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-white bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 min-h-10'
               }
             >
               {!TERMINAL_STATES.includes(t.estado) && <IconArrowRight size={16} />}
@@ -1071,7 +1072,7 @@ function PanelMigrado({ contratoId, m, verLote }: { contratoId: string; m: ICont
         <button
           onClick={verActa}
           disabled={!!abriendo}
-          className="mt-4 inline-flex w-full items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+          className="mt-4 inline-flex w-full items-center justify-center gap-1.5 px-3 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 min-h-10"
         >
           {abriendo === 'migracion' ? <IconLoader size={16} className="animate-spin" /> : <IconEye size={16} />}
           Ver acta firmada
@@ -1096,7 +1097,7 @@ function PanelMigrado({ contratoId, m, verLote }: { contratoId: string; m: ICont
                 <button
                   onClick={() => abrirActa(async () => (await contratoService.actaCorreccion(contratoId, c.id)).url, c.id)}
                   disabled={!!abriendo}
-                  className="mt-2 inline-flex w-full items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+                  className="mt-2 inline-flex w-full items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 min-h-10 sm:min-h-8"
                 >
                   {abriendo === c.id ? <IconLoader size={14} className="animate-spin" /> : <IconEye size={14} />}
                   Ver acta de corrección firmada

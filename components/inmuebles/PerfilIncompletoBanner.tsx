@@ -67,7 +67,7 @@ export function PerfilIncompletoBanner({ completitud, compact = false }: Props) 
         )}
         <Link
           href={`${RUTA_DATOS_INMOBILIARIA}${returnTo}`}
-          className="inline-flex items-center gap-1.5 mt-3 px-3 py-1.5 bg-amber-600 text-white text-xs font-medium rounded hover:bg-amber-700 transition-colors"
+          className="inline-flex items-center gap-1.5 mt-3 px-3 py-1.5 min-h-10 bg-primary-700 text-white text-xs font-semibold rounded-lg hover:bg-primary-800 transition-colors"
         >
           Completar ahora
           <IconArrowRight size={14} />

@@ -13,6 +13,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
+import { ChipFiltro } from '@/components/ui/ChipFiltro'
 import { buttonClasses } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -77,7 +78,7 @@ function ListaResultados({ l, lista }: { l: ReturnType<typeof useListaResultados
       {/* Encabezado (diseño de la adenda): qué es la lista, los cupos y «Nuevo estudio». */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-display text-3xl font-bold tracking-tight text-gray-900">Estudios</h1>
+          <h1 className="text-2xl font-bold text-gray-900 md:text-3xl">Estudios</h1>
           <p className="mt-1 text-sm text-gray-600">{puedeEditar ? 'Lo que necesita de usted, primero.' : 'Lo que necesita el equipo, primero.'}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -97,7 +98,7 @@ function ListaResultados({ l, lista }: { l: ReturnType<typeof useListaResultados
             </Link>
           )}
           {puedeEditar && (
-            <Link href="/expedientes/nuevo" className={buttonClasses('accent', 'md', 'min-h-10')}>
+            <Link href="/expedientes/nuevo" className={buttonClasses()}>
               <IconPlus size={16} />
               Nuevo estudio
             </Link>
@@ -107,29 +108,16 @@ function ListaResultados({ l, lista }: { l: ReturnType<typeof useListaResultados
 
       {/* §7.1: los filtros con su conteo y la búsqueda. En el celular los filtros se deslizan y la búsqueda va debajo. */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none]">
+        <div className="-mx-4 -my-1 overflow-x-auto px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none]">
           <div role="group" aria-label="Filtrar estudios" className="flex min-w-max gap-2 pr-6 sm:pr-0">
             {FILTROS.map((f) => {
               const activo = l.filtro === f.id
               const n = lista.conteos[f.id]
               return (
-                <button
-                  key={f.id}
-                  type="button"
-                  aria-pressed={activo}
-                  onClick={() => l.setFiltro(f.id)}
-                  className={cn(
-                    'inline-flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600',
-                    activo ? 'border-ink-900 bg-ink-900 text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300 hover:text-gray-900',
-                  )}
-                >
+                // Con la lista recortada (más de 500 estudios) el número es «al menos».
+                <ChipFiltro key={f.id} activo={activo} conteo={lista.recortada ? `${n}+` : n} onClick={() => l.setFiltro(f.id)}>
                   {nombreFiltro(f)}
-                  <span className={cn('tabular-nums', activo ? 'text-white/80' : 'text-gray-500')}>
-                    · {n}
-                    {/* Con la lista recortada (más de 500 estudios) el número es «al menos». */}
-                    {lista.recortada && '+'}
-                  </span>
-                </button>
+                </ChipFiltro>
               )
             })}
           </div>
@@ -144,14 +132,14 @@ function ListaResultados({ l, lista }: { l: ReturnType<typeof useListaResultados
             placeholder="Buscar por nombre, cédula, dirección o número"
             value={l.busqueda}
             onChange={(e) => l.setBusqueda(e.target.value)}
-            className="h-10 w-full rounded-full border border-gray-200 bg-white pl-10 pr-10 text-sm text-gray-900 placeholder:text-gray-500 hover:border-gray-300 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary-500 [&::-webkit-search-cancel-button]:appearance-none"
+            className="h-10 w-full rounded-lg border border-gray-300 bg-white pl-10 pr-10 text-sm text-gray-900 placeholder:text-gray-500 hover:border-gray-300 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary-500 [&::-webkit-search-cancel-button]:appearance-none"
           />
           {l.busqueda && (
             <button
               type="button"
               aria-label="Borrar la búsqueda"
               onClick={() => l.setBusqueda('')}
-              className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-full text-gray-500 hover:text-gray-700"
+              className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-lg text-gray-500 hover:text-gray-700"
             >
               <IconX size={14} />
             </button>
@@ -180,7 +168,7 @@ function ListaResultados({ l, lista }: { l: ReturnType<typeof useListaResultados
         )}
 
         {lista.filas.length > 0 ? (
-          <section aria-label="Estudios" className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+          <section aria-label="Estudios" className="overflow-hidden rounded-xl border border-gray-200 bg-white">
             <TablaResultados filas={lista.filas} puedeEditar={puedeEditar} />
             <TarjetasResultados filas={lista.filas} puedeEditar={puedeEditar} />
             {lista.pagination.totalPages > 1 && (
@@ -191,7 +179,7 @@ function ListaResultados({ l, lista }: { l: ReturnType<typeof useListaResultados
           </section>
         ) : (
           lista.esperando.length === 0 && (
-            <div className="rounded-2xl border border-gray-200 bg-white px-6 py-10 text-center">
+            <div className="rounded-xl border border-gray-200 bg-white px-6 py-10 text-center">
               <p className="text-sm text-gray-700">
                 {/* Mientras llega lo pedido (o si falló) los conteos son de la búsqueda anterior: no se dice que hay ni que no. */}
                 {l.desfasada ? (l.actualizando ? 'Cargando…' : 'No se pudo cargar esta parte de la lista.') : vacio}
@@ -212,7 +200,7 @@ function ListaResultados({ l, lista }: { l: ReturnType<typeof useListaResultados
                   </button>
                 ) : (
                   puedeEditar && (
-                    <Link href="/expedientes/nuevo" className={buttonClasses('accent', 'md', 'min-h-10')}>
+                    <Link href="/expedientes/nuevo" className={buttonClasses()}>
                       <IconPlus size={16} />
                       Nuevo estudio
                     </Link>
@@ -230,12 +218,12 @@ function ListaResultados({ l, lista }: { l: ReturnType<typeof useListaResultados
         {/* §7.4: los que esperan la autorización, aparte. */}
         {lista.esperando.length > 0 && (
           <section aria-labelledby="titulo-esperando" className="space-y-3">
-            <h2 id="titulo-esperando" className="font-display text-lg font-semibold text-gray-900">
+            <h2 id="titulo-esperando" className="text-lg font-semibold text-gray-900">
               Esperando autorización
             </h2>
             <ul className="space-y-3">
               {lista.esperando.map((f) => (
-                <li key={f.expediente_id} className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                <li key={f.expediente_id} className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                   <div className="min-w-0">
                     <p className="text-sm">
                       <Link href={`/expedientes/${f.expediente_id}`} className="font-semibold text-gray-900 hover:underline">
@@ -320,7 +308,7 @@ function TablaResultados({ filas, puedeEditar }: { filas: IFilaListaResultado[];
     // Desde lg; si aun así no cabe (el propietario tiene barra lateral), se desplaza en vez de cortarse.
     <div className="hidden overflow-x-auto lg:block">
     <table className="w-full text-left">
-      <thead className="border-b border-gray-200 bg-gray-50/60 text-xs font-semibold uppercase tracking-wide text-gray-600">
+      <thead className="border-b border-gray-200 bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-600">
         <tr>
           <th scope="col" className="px-4 py-3">Arrendatario</th>
           <th scope="col" className="px-4 py-3">Inmueble y canon</th>
@@ -409,7 +397,7 @@ function EstudiosCargando() {
 
 function ListaSkeleton() {
   return (
-    <div aria-hidden="true" className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+    <div aria-hidden="true" className="overflow-hidden rounded-xl border border-gray-200 bg-white">
       {Array.from({ length: 5 }).map((_, i) => (
         <div key={i} className="flex flex-col gap-2 border-b border-gray-100 p-4 last:border-b-0 lg:flex-row lg:items-center lg:gap-6 lg:px-5">
           <Skeleton className="h-4 w-40" />
