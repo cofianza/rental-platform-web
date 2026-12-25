@@ -423,8 +423,9 @@ export function Step1InmuebleSelection({
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <p className="text-sm font-medium text-gray-900 truncate">{i.codigo} · {i.direccion}</p>
+                          {/* Las etiquetas van en su propio renglón: al lado, en el celular, no quedaba código ni dirección. */}
+                          <p className="text-sm font-medium text-gray-900 truncate">{i.codigo} · {i.direccion}</p>
+                          <div className="my-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                             <span className={cn('shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide', badge.cls)}>
                               {badge.label}
                             </span>
@@ -567,23 +568,21 @@ export function Step1InmuebleSelection({
                         </div>
                         {/* Info */}
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <p className="text-sm font-medium text-gray-900 truncate">
-                              {inmueble.codigo} - {inmueble.direccion}
-                            </p>
+                          <p className="text-sm font-medium text-gray-900 truncate">
+                            {inmueble.codigo} - {inmueble.direccion}
+                          </p>
+                          <div className="my-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                             <span className={cn('shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide', badge.cls)}>
                               {badge.label}
                             </span>
+                            <EstudiosActivosBadge count={inmueble.expedientes_activos ?? inmueble.estudios_activos} reservado={inmueble.reservado} arrendado={inmueble.arrendado} />
                           </div>
                           <p className="text-xs text-gray-500">
                             {etiquetaMunicipio(inmueble.ciudad, inmueble.departamento)}
                           </p>
-                          <div className="mt-1 flex items-center gap-2">
-                            <p className="text-sm font-semibold text-primary-600">
-                              {formatCurrency(inmueble.valor_arriendo)}/mes
-                            </p>
-                            <EstudiosActivosBadge count={inmueble.expedientes_activos ?? inmueble.estudios_activos} reservado={inmueble.reservado} arrendado={inmueble.arrendado} />
-                          </div>
+                          <p className="mt-1 text-sm font-semibold text-primary-600">
+                            {formatCurrency(inmueble.valor_arriendo)}/mes
+                          </p>
                           {!seleccionable && (
                             <p className="mt-1 text-xs text-gray-500">{motivoNoSeleccionable(inmueble)}</p>
                           )}
@@ -711,20 +710,22 @@ export function Step1InmuebleSelection({
 
             {/* Info */}
             <div className="p-4 space-y-3">
-              {/* Codigo + estado + tipo */}
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 min-w-0">
-                  <span className="text-sm font-medium text-gray-500 truncate">
+              {/* Codigo + tipo; el estado, en su propio renglón */}
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 text-sm font-medium text-gray-500 truncate">
                     {data.inmueble.codigo}
                   </span>
+                  <span className="px-2 py-1 text-xs font-medium bg-gray-100 text-gray-700 rounded-full shrink-0">
+                    {TIPO_LABELS[data.inmueble.tipo as keyof typeof TIPO_LABELS] || data.inmueble.tipo}
+                  </span>
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className={cn('shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide', estadoBadge(data.inmueble).cls)}>
                     {estadoBadge(data.inmueble).label}
                   </span>
                   <EstudiosActivosBadge count={data.inmueble.expedientes_activos ?? data.inmueble.estudios_activos} reservado={data.inmueble.reservado} arrendado={data.inmueble.arrendado} />
-                </span>
-                <span className="px-2 py-1 text-xs font-medium bg-gray-100 text-gray-700 rounded-full shrink-0">
-                  {TIPO_LABELS[data.inmueble.tipo as keyof typeof TIPO_LABELS] || data.inmueble.tipo}
-                </span>
+                </div>
               </div>
 
               {/* Direccion */}

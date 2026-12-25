@@ -252,7 +252,7 @@ function PreIniciar({ estado, expedienteId, editable, esTitular, inmuebleAccesib
           if (await v3.iniciar()) toast.success('Contrato iniciado')
         }}
         title="¿Iniciar el contrato?"
-        message="Se asignará el número de contrato, el inmueble quedará reservado para este estudio y saldrá de la vitrina, y los demás candidatos con estudios en curso sobre este inmueble recibirán un aviso. Si cancela el borrador, el número queda anulado y el inmueble se libera."
+        message="Se asignará el número de contrato, el inmueble quedará reservado para este estudio y saldrá de la vitrina. Los demás candidatos con estudios en curso sobre este inmueble recibirán un aviso, y las visitas que otras personas tengan pendientes se cancelarán y se les avisará. Si cancela el borrador, el número queda anulado y el inmueble se libera."
         confirmLabel="Iniciar contrato"
         isLoading={iniciando}
       />

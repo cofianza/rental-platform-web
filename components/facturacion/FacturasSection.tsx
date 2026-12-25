@@ -11,6 +11,7 @@ import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth.store'
 import { facturacionService } from '@/services/facturacionService'
 import { formatCurrency, formatDate } from '@/lib/constants'
+import { archivosDescargables } from '@/lib/archivosFactura'
 import { ESTADO_FACTURA_CONFIG, nombreConceptoFactura } from '@/types/facturacion'
 import type { IFactura, EstadoFactura } from '@/types/facturacion'
 import {
@@ -325,6 +326,7 @@ export function FacturasSection({ onFacturarPendiente }: FacturasSectionProps = 
             <tbody className="bg-white divide-y divide-gray-200">
               {facturas.map((factura) => {
                 const estadoConfig = ESTADO_FACTURA_CONFIG[factura.estado]
+                const archivos = archivosDescargables(factura)
 
                 return (
                   <tr key={factura.id} className="hover:bg-gray-50">
@@ -360,7 +362,7 @@ export function FacturasSection({ onFacturarPendiente }: FacturasSectionProps = 
                         {/* Ver detalle */}
                         <Link
                           href={`/facturacion/${factura.id}`}
-                          className="p-2 text-gray-500 hover:text-primary-600 hover:bg-primary-50 rounded transition-colors"
+                          className="inline-flex min-h-10 min-w-10 items-center justify-center text-gray-500 hover:text-primary-600 hover:bg-primary-50 rounded transition-colors"
                           title="Ver detalle"
                           aria-label={`Ver detalle de la factura ${factura.numero}`}
                         >
@@ -368,10 +370,10 @@ export function FacturasSection({ onFacturarPendiente }: FacturasSectionProps = 
                         </Link>
 
                         {/* Download PDF */}
-                        {factura.pdf_url && (
+                        {archivos.pdf && (
                           <button
                             onClick={() => handleDownload(factura, 'pdf')}
-                            className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
+                            className="inline-flex min-h-10 min-w-10 items-center justify-center text-gray-500 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
                             title="Descargar PDF"
                             aria-label={`Descargar PDF de la factura ${factura.numero}`}
                           >
@@ -380,10 +382,10 @@ export function FacturasSection({ onFacturarPendiente }: FacturasSectionProps = 
                         )}
 
                         {/* Download XML */}
-                        {factura.xml_url && (
+                        {archivos.xml && (
                           <button
                             onClick={() => handleDownload(factura, 'xml')}
-                            className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors"
+                            className="inline-flex min-h-10 min-w-10 items-center justify-center text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors"
                             title="Descargar XML"
                             aria-label={`Descargar XML de la factura ${factura.numero}`}
                           >

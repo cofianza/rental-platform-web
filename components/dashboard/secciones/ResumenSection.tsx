@@ -21,6 +21,7 @@ import { expedienteService } from '@/services/expedienteService'
 import { facturacionService } from '@/services/facturacionService'
 import { migracionService } from '@/services/migracionService'
 import type { IExpedientesStats } from '@/types/expediente'
+import { conteoDeBandeja, revisionCofianzaDisponible } from '@/lib/bandejaCofianza'
 import { desgloseDeCifras, fraseDesgloseAprobacion, tasaLegible } from '@/lib/conteosEstudios'
 import { enPalabras } from '@/lib/bitacora'
 import { buttonClasses, PageHeader } from '@/components/ui'
@@ -405,8 +406,17 @@ export function ResumenSection() {
     alertasGlobales.length + zonaRiesgoAlerts.length + moraCriticaAlerts.length + porVencerAlerts.length
 
   // ── Pendientes de Cofianza (se ocultan los que están en 0) ──
+  // Los que esperan la decisión de Cofianza: la misma pestaña, el mismo número y el mismo nombre que en la lista.
+  const conRevision = revisionCofianzaDisponible(extras?.stats)
   const pendientes = [
-    { key: 'revision', n: extras?.stats?.por_estado.en_revision, label: 'Estudios en revisión', href: '/expedientes?estado=en_revision', Icon: IconFolderOpen },
+    {
+      key: 'decision',
+      n: extras?.stats ? conteoDeBandeja({ estado: 'condicionado', clase: 'revision_cofianza' }, extras.stats) : null,
+      label: conRevision ? 'Estudios en revisión de Cofianza' : 'Estudios condicionados',
+      href: `/expedientes?estado=condicionado${conRevision ? '&estudio_filtro=revision_cofianza' : ''}`,
+      Icon: IconFolderOpen,
+    },
+    { key: 'revision', n: extras?.stats?.por_estado.en_revision, label: 'Estudios reabiertos y devueltos', href: '/expedientes?estado=en_revision', Icon: IconRefresh },
     {
       key: 'incompletos',
       n: extras?.stats?.por_estado.informacion_incompleta,

@@ -38,7 +38,7 @@ import { ADVERTENCIA_INGRESO_ADICIONAL, esRolInterno, fechaCondicion, mensajeCon
  * va en el correo y el WhatsApp a un tercero. Validarlo aquí evita el error, y
  * desde el enlace del prospecto, gastar uno de sus intentos del día.
  */
-const CON_ENLACE = /[<>]|h(?:tt|xx)ps?:|[\p{L}\d-][.．。｡]\p{L}{2,}/iu
+const CON_ENLACE = /[<>]|h(?:tt|xx)ps?:|[\p{L}\p{M}\d-][.．。｡]\p{L}{2,}/iu
 export const esNombreValido = (v: string) => /^\p{L}[\p{L}\p{M}'’´ .-]*$/u.test(v) && !CON_ENLACE.test(v)
 
 export const TIPO_DOC_OPTIONS: Array<{ value: IInvitarCoarrendatarioInput['tipo_documento']; label: string }> = [

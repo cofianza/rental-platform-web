@@ -25,7 +25,7 @@ Viven en `.claude/rules/`. Claude Code carga sola la que corresponde al abrir co
 |---|---|---|
 | `app/(dashboard)/expedientes/**`, `app/(dashboard)/estudios/**`, `components/expedientes/resultado/**`… | [resultado-y-lista-de-estudios](.claude/rules/resultado-y-lista-de-estudios.md) | Qué lista o detalle se muestra, de dónde salen los textos y a dónde lleva «Qué hacer» |
 | `lib/verPanel.ts`, `lib/api.ts`, `services/authService.ts`… | [ver-panel](.claude/rules/ver-panel.md) | La sesión sigue siendo del administrador; toda escritura se corta |
-| `app/(auth)/**`, `services/authService.ts` | [enlace-magico](.claude/rules/enlace-magico.md) | La sesión se adopta solo cuando la persona confirma la cuenta |
+| `app/(auth)/**`, `services/authService.ts`, `app/(public)/invitacion/**` | [enlace-magico](.claude/rules/enlace-magico.md) | La sesión se adopta solo cuando la persona confirma la cuenta |
 | `components/layout/NotificationBell.tsx`, `components/notificaciones/**`, `lib/notificaciones*.ts`… | [notificaciones](.claude/rules/notificaciones.md) | Agrupación, íconos por tipo y contador |
 | `components/expedientes/MarcaPrueba.tsx`, `lib/marcaPrueba.ts`, `lib/filtrosExpedientes.ts` | [estudios-de-prueba](.claude/rules/estudios-de-prueba.md) | Quién los marca, quién los ve y qué cifras los excluyen |
 | `components/ui/**`, `app/globals.css` o el aspecto de cualquier pantalla | [apariencia](.claude/rules/apariencia.md) | Qué pieza se usa para botones, títulos, filtros, cifras, tablas y fechas |

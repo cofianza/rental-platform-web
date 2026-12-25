@@ -102,10 +102,11 @@ function RegistroSolicitanteContent() {
     if (!nombre.trim()) e.nombre = 'Requerido'
     if (!apellido.trim()) e.apellido = 'Requerido'
     if (!isValidEmail(email)) e.email = 'Email inválido'
-    const celular = problemaCelular(telefono)
-    if (celular) e.telefono = celular
-    // Sin contraseña (enlace mágico, H44) no hay nada que validar en ella.
+    // Con el enlace a su correo (H44) no se piden ni la contraseña ni el celular:
+    // la API no guarda el de un pedido sin sesión; lo escribe al aceptar la invitación.
     if (!modoEnlace) {
+      const celular = problemaCelular(telefono)
+      if (celular) e.telefono = celular
       if (password.length < 8) e.password = 'Mínimo 8 caracteres'
       else if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(password)) e.password = 'Debe tener al menos una mayúscula, una minúscula y un número'
     }
@@ -125,7 +126,7 @@ function RegistroSolicitanteContent() {
     if (modoEnlace) {
       try {
         await authService.solicitarEnlaceMagico(email.trim(), {
-          nombre, apellido, telefono,
+          nombre, apellido,
           accept_terms: true, accept_data_treatment: true,
         })
         setEnlaceEnviado(true)
@@ -345,12 +346,14 @@ function RegistroSolicitanteContent() {
           </div>
 
           <FormField label="Email" type="email" autoComplete="email" inputMode="email" value={email} onChange={setEmail} error={errors.email} />
-          <PhoneInput
-            label="Celular"
-            value={telefono}
-            onChange={setTelefono}
-            error={errors.telefono}
-          />
+          {!modoEnlace && (
+            <PhoneInput
+              label="Celular"
+              value={telefono}
+              onChange={setTelefono}
+              error={errors.telefono}
+            />
+          )}
 
           {vieneDeInvitacion && (
             <label className="flex items-start gap-2 cursor-pointer bg-primary-50 border border-primary-200 rounded-lg p-3">
