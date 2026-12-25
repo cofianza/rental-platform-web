@@ -72,7 +72,7 @@ export function EstadoChip({ estado, isSelected, onClick, count }: EstadoChipPro
       <span
         className={cn(
           'w-2 h-2 rounded-full',
-          isSelected ? config.textColor.replace('text-', 'bg-') : 'bg-gray-400'
+          isSelected ? 'bg-current' : 'bg-gray-400'
         )}
       />
       {config.label}

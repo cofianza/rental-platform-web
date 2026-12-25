@@ -172,72 +172,16 @@ export function UsersTable({
       <div className="md:hidden divide-y divide-gray-200">
         {users.map((user) => (
           <div key={user.id} className="p-4 space-y-3">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <Link
-                  href={`/usuarios/${user.id}`}
-                  className="text-sm font-medium text-gray-900 hover:text-primary-700 hover:underline"
-                >
-                  {user.nombre && user.apellido
-                    ? `${user.nombre} ${user.apellido}`
-                    : user.nombre || user.apellido || 'Sin nombre'}
-                </Link>
-                <div className="text-sm text-gray-500 break-all">{user.email}</div>
-              </div>
-              <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
-                <Link
-                  href={`/usuarios/${user.id}`}
-                  title="Ver perfil"
-                  aria-label="Ver perfil"
-                  className="inline-flex min-h-10 min-w-10 items-center justify-center p-1.5 text-gray-500 hover:text-primary-600 hover:bg-primary-50 rounded transition-colors"
-                >
-                  <IconEye size={18} />
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => onEdit(user)}
-                  aria-label="Editar usuario"
-                  title="Editar usuario"
-                  className="inline-flex min-h-10 min-w-10 items-center justify-center p-1.5 text-gray-500 hover:text-primary-600 hover:bg-primary-50 rounded transition-colors"
-                >
-                  <IconEdit size={18} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onToggleStatus(user)}
-                  aria-label={user.estado === 'activo' ? 'Desactivar usuario' : 'Activar usuario'}
-                  title={user.estado === 'activo' ? 'Desactivar usuario' : 'Activar usuario'}
-                  className={`inline-flex min-h-10 min-w-10 items-center justify-center p-1.5 rounded transition-colors ${
-                    user.estado === 'activo'
-                      ? 'text-gray-500 hover:text-red-600 hover:bg-red-50'
-                      : 'text-gray-500 hover:text-green-600 hover:bg-green-50'
-                  }`}
-                >
-                  {user.estado === 'activo' ? <IconUserX size={18} /> : <IconUserCheck size={18} />}
-                </button>
-                {onResetPassword && (
-                  <button
-                    type="button"
-                    onClick={() => onResetPassword(user)}
-                    className="inline-flex min-h-10 min-w-10 items-center justify-center p-1.5 text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded transition-colors"
-                    title="Restablecer contraseña"
-                    aria-label="Restablecer contraseña"
-                  >
-                    <IconLock size={18} />
-                  </button>
-                )}
-                {onDelete && (
-                  <button
-                    type="button"
-                    onClick={() => onDelete(user)}
-                    className="inline-flex min-h-10 min-w-10 items-center justify-center p-1.5 text-gray-500 hover:text-red-700 hover:bg-red-50 rounded transition-colors"
-                    title="Eliminar usuario"
-                    aria-label="Eliminar usuario"
-                  >
-                    <IconTrash size={18} />
-                  </button>
-                )}
-              </div>
+            <div className="min-w-0">
+              <Link
+                href={`/usuarios/${user.id}`}
+                className="text-sm font-medium text-gray-900 hover:text-primary-700 hover:underline"
+              >
+                {user.nombre && user.apellido
+                  ? `${user.nombre} ${user.apellido}`
+                  : user.nombre || user.apellido || 'Sin nombre'}
+              </Link>
+              <div className="text-sm text-gray-500 break-all">{user.email}</div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <RoleBadge role={user.rol} />
@@ -250,6 +194,61 @@ export function UsersTable({
                 month: 'short',
                 day: 'numeric',
               })}
+            </div>
+            {/* En su propia fila: al lado, cinco íconos partían el nombre y el correo en varios renglones. */}
+            <div className="-mx-2 flex items-center justify-between border-t border-gray-100 pt-2">
+              <Link
+                href={`/usuarios/${user.id}`}
+                title="Ver perfil"
+                aria-label="Ver perfil"
+                className="inline-flex min-h-10 min-w-10 items-center justify-center p-1.5 text-gray-500 hover:text-primary-600 hover:bg-primary-50 rounded transition-colors"
+              >
+                <IconEye size={18} />
+              </Link>
+              <button
+                type="button"
+                onClick={() => onEdit(user)}
+                aria-label="Editar usuario"
+                title="Editar usuario"
+                className="inline-flex min-h-10 min-w-10 items-center justify-center p-1.5 text-gray-500 hover:text-primary-600 hover:bg-primary-50 rounded transition-colors"
+              >
+                <IconEdit size={18} />
+              </button>
+              <button
+                type="button"
+                onClick={() => onToggleStatus(user)}
+                aria-label={user.estado === 'activo' ? 'Desactivar usuario' : 'Activar usuario'}
+                title={user.estado === 'activo' ? 'Desactivar usuario' : 'Activar usuario'}
+                className={`inline-flex min-h-10 min-w-10 items-center justify-center p-1.5 rounded transition-colors ${
+                  user.estado === 'activo'
+                    ? 'text-gray-500 hover:text-red-600 hover:bg-red-50'
+                    : 'text-gray-500 hover:text-green-600 hover:bg-green-50'
+                }`}
+              >
+                {user.estado === 'activo' ? <IconUserX size={18} /> : <IconUserCheck size={18} />}
+              </button>
+              {onResetPassword && (
+                <button
+                  type="button"
+                  onClick={() => onResetPassword(user)}
+                  className="inline-flex min-h-10 min-w-10 items-center justify-center p-1.5 text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded transition-colors"
+                  title="Restablecer contraseña"
+                  aria-label="Restablecer contraseña"
+                >
+                  <IconLock size={18} />
+                </button>
+              )}
+              {onDelete && (
+                <button
+                  type="button"
+                  onClick={() => onDelete(user)}
+                  className="inline-flex min-h-10 min-w-10 items-center justify-center p-1.5 text-gray-500 hover:text-red-700 hover:bg-red-50 rounded transition-colors"
+                  title="Eliminar usuario"
+                  aria-label="Eliminar usuario"
+                >
+                  <IconTrash size={18} />
+                </button>
+              )}
             </div>
           </div>
         ))}

@@ -28,12 +28,12 @@ type ColumnaKey = EstadoCita | 'sin_estudio'
 const COLUMNAS: ColumnaKey[] = ['solicitada', 'confirmada', 'realizada', 'sin_estudio', 'cancelada', 'no_asistio']
 
 const COLUMNA_LABELS: Record<ColumnaKey, { label: string; color: string; bgColor: string }> = {
-  solicitada: { label: 'Solicitada', color: 'text-blue-700', bgColor: 'bg-blue-50' },
-  confirmada: { label: 'Confirmada', color: 'text-amber-700', bgColor: 'bg-amber-50' },
-  realizada: { label: 'Realizada', color: 'text-green-700', bgColor: 'bg-green-50' },
-  sin_estudio: { label: 'Sin evaluación', color: 'text-gray-700', bgColor: 'bg-gray-100' },
-  cancelada: { label: 'Cancelada', color: 'text-red-700', bgColor: 'bg-red-50' },
-  no_asistio: { label: 'No asistió', color: 'text-gray-700', bgColor: 'bg-gray-50' },
+  solicitada: { label: 'Solicitada', color: 'text-blue-700', bgColor: 'bg-blue-50 border-blue-200' },
+  confirmada: { label: 'Confirmada', color: 'text-amber-700', bgColor: 'bg-amber-50 border-amber-200' },
+  realizada: { label: 'Realizada', color: 'text-green-700', bgColor: 'bg-green-50 border-green-200' },
+  sin_estudio: { label: 'Sin evaluación', color: 'text-gray-700', bgColor: 'bg-gray-100 border-gray-200' },
+  cancelada: { label: 'Cancelada', color: 'text-red-700', bgColor: 'bg-red-50 border-red-200' },
+  no_asistio: { label: 'No asistió', color: 'text-gray-700', bgColor: 'bg-gray-50 border-gray-200' },
 }
 const ALLOWED_ROLES = ['administrador', 'operador_analista', 'propietario', 'inmobiliaria', 'gerencia_consulta'] as const
 
@@ -327,7 +327,7 @@ export default function CitasPage() {
                   <div className={`mb-3 rounded-lg border px-3 py-2 ${config.bgColor}`}>
                     <h2 className={`flex items-center gap-2 text-sm font-semibold @[100rem]:justify-between ${config.color}`}>
                       {config.label}
-                      <span className={`text-xs font-medium px-2 py-0.5 rounded-full bg-white border ${config.color}`}>
+                      <span className={`text-xs font-medium px-2 py-0.5 rounded-full bg-white border border-current/25 ${config.color}`}>
                         {items.length}
                         <span className="sr-only"> {items.length === 1 ? 'cita' : 'citas'}</span>
                       </span>

@@ -99,8 +99,10 @@ function Etapa({ datos }: { datos: DatosEstadoFila }) {
 }
 
 /** De quién es el turno y qué hay que hacer; lo propio resalta, lo ajeno queda en segundo plano. */
-function QueSigue({ fila, vista }: { fila: Fila; vista: VistaTurno }) {
+function QueSigue({ fila, vista, apilada = false }: { fila: Fila; vista: VistaTurno; apilada?: boolean }) {
   const { datos, propio } = fila
+  // Sin el encabezado «Qué sigue» encima, un guion suelto no dice nada.
+  if (apilada && !datos.turno && !TERMINADAS.includes(datos.etapa) && !datos.demora && !datos.prioridadBaja) return null
   return (
     <div className="flex flex-col items-start gap-1">
       {datos.turno ? (
@@ -203,7 +205,8 @@ export function ExpedientesTablaCofianza({
     )
   }
 
-  const responsable = ({ expediente }: Fila) => {
+  // `apilada`: sin el encabezado «Analista» encima, un guion solo no dice nada.
+  const responsable = ({ expediente }: Fila, apilada = false) => {
     const nombre = expediente.analista?.nombre ?? null
     if (nombre) {
       return (
@@ -213,7 +216,7 @@ export function ExpedientesTablaCofianza({
         </span>
       )
     }
-    if (!onTomar) {
+    if (!onTomar || (apilada && !tomarDisponible(expediente))) {
       // La columna es la del analista de Cofianza (la ayuda del «responsable» del equipo no aplicaba aquí).
       return <span className="text-sm text-gray-500">Sin analista</span>
     }
@@ -252,16 +255,16 @@ export function ExpedientesTablaCofianza({
       {/* Según el ancho real de la lista (no de la ventana): con el menú lateral
           abierto una pantalla de 1280 px no da para siete datos por fila. */}
       <div className="@container">
-        <div className="hidden @5xl:block">
+        <div className="hidden @4xl:block">
           <table className="w-full table-fixed">
             {/* Fijas las columnas de lectura corta; el solicitante y el inmueble se reparten el resto. */}
             <colgroup>
               <col />
               <col />
-              <col className="w-[12rem]" />
-              <col className="w-[13rem]" />
+              <col className="w-[10.5rem] @5xl:w-[12rem]" />
+              <col className="w-[10.5rem] @5xl:w-[13rem]" />
               <col className="w-[8.5rem]" />
-              <col className="w-[7.5rem]" />
+              <col className="w-[7rem] @5xl:w-[7.5rem]" />
             </colgroup>
             <thead>
               <tr className="border-b border-gray-200">
@@ -341,7 +344,7 @@ export function ExpedientesTablaCofianza({
 
         {/* Angosta y media: filas apiladas, con «Qué sigue» antes que el inmueble. Sin
             borde propio: ya están dentro de la superficie de la lista (tarjeta en tarjeta). */}
-        <ul className="-my-1 divide-y divide-gray-100 @5xl:hidden">
+        <ul className="-my-1 divide-y divide-gray-100 @4xl:hidden">
           {filas.map((fila) => {
             const { expediente } = fila
             return (
@@ -358,14 +361,14 @@ export function ExpedientesTablaCofianza({
                       {enlace(expediente, 'break-words text-sm font-semibold text-gray-900')}
                       {identificacion(expediente)}
                     </div>
-                    <QueSigue fila={fila} vista={vista} />
+                    <QueSigue fila={fila} vista={vista} apilada />
                     <Etapa datos={fila.datos} />
                   </div>
 
                   <div className="flex min-w-0 flex-col gap-2.5">
                     <Inmueble expediente={expediente} />
                     <div className="mt-auto flex min-h-10 items-center justify-between gap-3">
-                      {responsable(fila)}
+                      {responsable(fila, true)}
                       <div className="text-right">
                         <Actividad expediente={expediente} />
                       </div>
@@ -399,7 +402,7 @@ export function ExpedientesTablaCofianzaSkeleton({ count = 5 }: { count?: number
   const barra = (c: string) => <div className={cn('animate-pulse rounded bg-gray-200', c)} />
   return (
     <div aria-hidden="true" className="@container">
-      <div className="hidden divide-y divide-gray-100 @5xl:block">
+      <div className="hidden divide-y divide-gray-100 @4xl:block">
         <div className="flex gap-6 px-3 py-3">
           {barra('h-3 w-16')}
           {barra('h-3 w-24')}
@@ -408,7 +411,7 @@ export function ExpedientesTablaCofianzaSkeleton({ count = 5 }: { count?: number
           {barra('h-3 w-20')}
         </div>
         {Array.from({ length: count }).map((_, i) => (
-          <div key={i} className="grid grid-cols-[1fr_1fr_12rem_13rem_8.5rem_7.5rem] gap-0 py-3.5">
+          <div key={i} className="grid grid-cols-[1fr_1fr_10.5rem_10.5rem_8.5rem_7rem] @5xl:grid-cols-[1fr_1fr_12rem_13rem_8.5rem_7.5rem] gap-0 py-3.5">
             <div className="space-y-1.5 px-3">{barra('h-4 w-28')}{barra('h-3 w-32')}</div>
             <div className="space-y-1.5 px-3">{barra('h-4 w-40')}{barra('h-3 w-24')}</div>
             <div className="px-3">{barra('h-5 w-28 rounded-full')}</div>
@@ -418,7 +421,7 @@ export function ExpedientesTablaCofianzaSkeleton({ count = 5 }: { count?: number
           </div>
         ))}
       </div>
-      <div className="divide-y divide-gray-100 @5xl:hidden">
+      <div className="divide-y divide-gray-100 @4xl:hidden">
         {Array.from({ length: Math.min(count, 6) }).map((_, i) => (
           <div key={i} className="space-y-3 py-4">
             <div className="flex justify-between">{barra('h-4 w-32')}{barra('h-3 w-16')}</div>

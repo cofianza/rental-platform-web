@@ -88,7 +88,7 @@ function IngresosBarChart({ data }: { data: IngresosPeriodo[] }) {
                 y={y}
                 width={barWidth}
                 height={h}
-                fill="#14b8a6"
+                fill="#059669"
                 rx={2}
               />
               <text
@@ -96,7 +96,7 @@ function IngresosBarChart({ data }: { data: IngresosPeriodo[] }) {
                 y={y - 4}
                 textAnchor="middle"
                 fontSize="8"
-                fill="#0d9488"
+                fill="#047857"
                 fontWeight="600"
               >
                 {formatCurrency(d.total)}
@@ -431,7 +431,7 @@ export default function IngresosReportePage() {
                   <td className="px-4 py-3 text-right text-gray-900 font-medium">
                     {p.cantidad_pagos}
                   </td>
-                  <td className="px-4 py-3 text-right text-teal-600 font-medium">
+                  <td className="px-4 py-3 text-right text-primary-700 font-medium">
                     {formatCurrency(p.monto_total)}
                   </td>
                 </tr>
@@ -444,7 +444,7 @@ export default function IngresosReportePage() {
                 <td className="px-4 py-3 text-right font-bold text-gray-900">
                   {tableTotals.cantidad_pagos}
                 </td>
-                <td className="px-4 py-3 text-right font-bold text-teal-600">
+                <td className="px-4 py-3 text-right font-bold text-primary-700">
                   {formatCurrency(tableTotals.monto_total)}
                 </td>
               </tr>

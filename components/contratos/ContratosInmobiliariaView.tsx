@@ -758,9 +758,9 @@ function VerLink({ c, enTarjeta = false }: { c: Parameters<typeof rutaContrato>[
 
 // ── Lista adaptable: tabla con ancho, filas-tarjeta sin él ───
 
-// Sin partirse desde 64rem; más angosto, «Revisar y enviar a firma» puede ir en dos líneas en vez de correr la tabla.
+// Nunca en dos líneas: la columna del inmueble cede el ancho.
 const BTN_CORAL =
-  'inline-flex items-center gap-1 @5xl:whitespace-nowrap rounded-md border-[1.5px] border-coral-500 px-3 py-1 text-xs font-bold text-coral-700 transition-colors hover:bg-coral-50'
+  'inline-flex items-center gap-1 whitespace-nowrap rounded-md border-[1.5px] border-coral-500 px-3 py-1 text-xs font-bold text-coral-700 transition-colors hover:bg-coral-50'
 /** En la tarjeta la acción ocupa todo el ancho y mide 40 px (dedo). */
 const BTN_TARJETA = 'w-full min-h-10 justify-center'
 
@@ -827,7 +827,7 @@ function ListaAdaptable<T extends { id: string }>({
             {filas.map((f) => (
               <tr key={f.id} className="border-b border-gray-100 last:border-0 hover:bg-gray-50/60">
                 <td className={cn('px-4 py-3', borde)}>{principal(f)}</td>
-                <td className="min-w-[12rem] px-4 py-3">{inmueble(f)}</td>
+                <td className="min-w-[10rem] px-4 py-3">{inmueble(f)}</td>
                 {datos.map((d) => (
                   <td key={d.titulo} className="px-4 py-3">
                     {d.valor(f)}

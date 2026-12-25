@@ -60,7 +60,7 @@ function BarChart({ data }: { data: VolumenPeriodo[] }) {
                 y={chartHeight - hCreados}
                 width={barWidth}
                 height={hCreados}
-                fill="#0d9488"
+                fill="#059669"
                 rx={2}
               />
               <rect
@@ -68,7 +68,7 @@ function BarChart({ data }: { data: VolumenPeriodo[] }) {
                 y={chartHeight - hCerrados}
                 width={barWidth}
                 height={hCerrados}
-                fill="#22c55e"
+                fill="#ea580c"
                 rx={2}
               />
               <text
@@ -86,7 +86,7 @@ function BarChart({ data }: { data: VolumenPeriodo[] }) {
                   y={chartHeight - hCreados - 4}
                   textAnchor="middle"
                   fontSize="9"
-                  fill="#0d9488"
+                  fill="#059669"
                 >
                   {d.creados}
                 </text>
@@ -97,7 +97,7 @@ function BarChart({ data }: { data: VolumenPeriodo[] }) {
                   y={chartHeight - hCerrados - 4}
                   textAnchor="middle"
                   fontSize="9"
-                  fill="#22c55e"
+                  fill="#ea580c"
                 >
                   {d.cerrados}
                 </text>
@@ -323,11 +323,11 @@ export default function VolumenExpedientesPage() {
       {/* Legend */}
       <div className="flex gap-4">
         <span className="flex items-center gap-1.5 text-xs text-gray-600">
-          <span className="w-3 h-3 rounded bg-teal-600" />
+          <span className="w-3 h-3 rounded bg-primary-600" />
           Creados
         </span>
         <span className="flex items-center gap-1.5 text-xs text-gray-600">
-          <span className="w-3 h-3 rounded bg-green-500" />
+          <span className="w-3 h-3 rounded bg-coral-600" />
           Cerrados
         </span>
       </div>
@@ -368,8 +368,8 @@ export default function VolumenExpedientesPage() {
                   className={`border-b border-gray-100 ${i % 2 === 1 ? 'bg-gray-50/50' : ''}`}
                 >
                   <td className="px-4 py-3 text-gray-900">{p.periodo}</td>
-                  <td className="px-4 py-3 text-right text-teal-600 font-medium">{p.creados}</td>
-                  <td className="px-4 py-3 text-right text-green-600 font-medium">{p.cerrados}</td>
+                  <td className="px-4 py-3 text-right text-primary-700 font-medium">{p.creados}</td>
+                  <td className="px-4 py-3 text-right text-coral-700 font-medium">{p.cerrados}</td>
                   <td className="px-4 py-3 text-right font-medium">
                     <span className={p.neto >= 0 ? 'text-blue-600' : 'text-red-600'}>
                       {p.neto >= 0 ? '+' : ''}
@@ -382,10 +382,10 @@ export default function VolumenExpedientesPage() {
             <tfoot>
               <tr className="bg-gray-50 border-t-2 border-gray-200">
                 <td className="px-4 py-3 font-bold text-gray-900">Totales</td>
-                <td className="px-4 py-3 text-right font-bold text-teal-600">
+                <td className="px-4 py-3 text-right font-bold text-primary-700">
                   {data.totales.total_creados}
                 </td>
-                <td className="px-4 py-3 text-right font-bold text-green-600">
+                <td className="px-4 py-3 text-right font-bold text-coral-700">
                   {data.totales.total_cerrados}
                 </td>
                 <td className="px-4 py-3 text-right font-bold">

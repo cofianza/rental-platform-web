@@ -97,7 +97,7 @@ export function InmuebleDetailSkeleton() {
                 <div className="h-4 w-24 bg-gray-200 rounded" />
                 <div className="h-4 w-20 bg-gray-200 rounded" />
               </div>
-              <div className="border-t pt-2 flex justify-between">
+              <div className="border-t border-gray-200 pt-2 flex justify-between">
                 <div className="h-5 w-16 bg-gray-200 rounded" />
                 <div className="h-5 w-28 bg-gray-200 rounded" />
               </div>
@@ -120,7 +120,7 @@ export function InmuebleDetailSkeleton() {
 
       {/* Tabs skeleton */}
       <div className="bg-white rounded-lg border border-gray-200 p-4">
-        <div className="flex gap-4 border-b pb-3 mb-4">
+        <div className="flex gap-4 border-b border-gray-200 pb-3 mb-4">
           <div className="h-8 w-24 bg-gray-200 rounded" />
           <div className="h-8 w-20 bg-gray-200 rounded" />
           <div className="h-8 w-28 bg-gray-200 rounded" />

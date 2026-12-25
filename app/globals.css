@@ -152,6 +152,13 @@ body {
   outline-offset: 2px;
 }
 
+/* Un título o el contenido que recibe el foco por código (para que el lector de
+   pantalla lo lea) no es un control: sin anillo. Va aquí porque la regla de
+   arriba no está en una capa y le gana a `focus:outline-none`. */
+:is(h1, h2, h3, main)[tabindex='-1']:focus-visible {
+  outline: none;
+}
+
 /* Safari de iPhone amplía la página al enfocar un campo con letra de menos de
    16 px, y el zoom no se deshace solo (los modales fixed quedan cortados). En
    pantallas táctiles los campos text-xs/text-sm suben a 16 px. Va SIN capa a

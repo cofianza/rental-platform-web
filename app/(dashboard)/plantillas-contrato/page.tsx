@@ -156,8 +156,7 @@ export default function PlantillasContratoPage() {
   }
 
   return (
-    <div className="sm:p-6">
-
+    <div>
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div className="min-w-0">

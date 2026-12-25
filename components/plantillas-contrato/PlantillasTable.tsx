@@ -54,7 +54,7 @@ export function PlantillasTable({
           <thead className="bg-gray-50">
             <tr>
               <th
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
                 onClick={() => onSort('nombre')}
               >
                 <span className="flex items-center">
@@ -62,28 +62,28 @@ export function PlantillasTable({
                 </span>
               </th>
               <th
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
                 onClick={() => onSort('version')}
               >
                 <span className="flex items-center">
                   Versión <SortIcon field="version" sortBy={sortBy} sortDir={sortDir} />
                 </span>
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Variables
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Estado
               </th>
               <th
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
                 onClick={() => onSort('created_at')}
               >
                 <span className="flex items-center">
                   Fecha <SortIcon field="created_at" sortBy={sortBy} sortDir={sortDir} />
                 </span>
               </th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Acciones
               </th>
             </tr>
@@ -91,7 +91,7 @@ export function PlantillasTable({
           <tbody className="bg-white divide-y divide-gray-200">
             {plantillas.map((p) => (
               <tr key={p.id} className="hover:bg-gray-50">
-                <td className="px-6 py-4">
+                <td className="px-4 py-4">
                   <div>
                     <Link
                       href={`/plantillas-contrato/${p.id}`}
@@ -106,17 +106,17 @@ export function PlantillasTable({
                     )}
                   </div>
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-4 py-4">
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                     v{p.version}
                   </span>
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-4 py-4">
                   <span className="text-sm text-gray-600">
                     {p.variables?.length || 0}
                   </span>
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-4 py-4">
                   <span
                     className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                       p.activa
@@ -127,10 +127,10 @@ export function PlantillasTable({
                     {p.activa ? 'Activa' : 'Inactiva'}
                   </span>
                 </td>
-                <td className="px-6 py-4 text-sm text-gray-500">
+                <td className="whitespace-nowrap px-4 py-4 text-sm text-gray-500">
                   {formatDateTime(p.created_at)}
                 </td>
-                <td className="px-6 py-4 text-right">
+                <td className="px-4 py-4 text-right">
                   <div className="flex items-center justify-end gap-2">
                     <Link
                       href={`/plantillas-contrato/${p.id}`}

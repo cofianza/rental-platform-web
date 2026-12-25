@@ -618,7 +618,7 @@ export default function InmuebleDetailPage() {
                       key={tab.id}
                       onClick={() => abrirTab(tab.id)}
                       className={cn(
-                        'flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 transition-colors',
+                        'flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-3 text-sm font-medium border-b-2 transition-colors 2xl:gap-2 2xl:px-4',
                         tabMostrada === tab.id
                           ? 'border-primary-600 text-primary-600'
                           : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
@@ -879,7 +879,7 @@ export default function InmuebleDetailPage() {
                   </dd>
                 </div>
               )}
-              <div className="border-t pt-3 flex justify-between">
+              <div className="border-t border-gray-200 pt-3 flex justify-between">
                 <dt className="text-gray-900 font-medium">Total mensual</dt>
                 <dd className="text-primary-600 font-bold text-lg">
                   {formatCurrency(totalMensual)}
