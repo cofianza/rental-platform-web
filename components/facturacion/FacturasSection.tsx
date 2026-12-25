@@ -186,9 +186,9 @@ export function FacturasSection({ onFacturarPendiente }: FacturasSectionProps = 
     <div className="space-y-4">
       {/* Filters */}
       <div className="bg-white rounded-xl border border-gray-200 p-4">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-4">
           {/* Search */}
-          <div className="relative flex-1">
+          <div className="relative flex-1 sm:min-w-72">
             <IconSearch size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
             <input
               type="text"
