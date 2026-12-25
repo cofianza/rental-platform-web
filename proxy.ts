@@ -15,7 +15,7 @@ import { esRutaProtegida, esRutaAuth } from '@/lib/rutasProtegidas'
 const SESSION_COOKIE_NAME = 'hp-session'
 
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl
+  const { pathname, search } = request.nextUrl
 
   // Verificar si hay cookie de sesión (establecida por authService.login)
   const hasSession = request.cookies.has(SESSION_COOKIE_NAME)
@@ -25,8 +25,8 @@ export function proxy(request: NextRequest) {
 
   if (isProtectedRoute && !hasSession) {
     const loginUrl = new URL('/login', request.url)
-    // Guardar la ruta original para redirigir después del login
-    loginUrl.searchParams.set('redirect', pathname)
+    // La ruta original, con su consulta: un correo enlaza a una pestaña (?tab=…)
+    loginUrl.searchParams.set('redirect', pathname + search)
     return NextResponse.redirect(loginUrl)
   }
 

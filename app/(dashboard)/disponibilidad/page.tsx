@@ -19,6 +19,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/ui'
+import { ErrorLectura } from '@/components/ui/ErrorLectura'
 import { IconLoader, IconPlus, IconTrash, IconAlertTriangle } from '@/components/icons'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useAuthStore } from '@/stores/auth.store'
@@ -157,6 +158,7 @@ export default function DisponibilidadPage() {
   const [isSaving, setIsSaving] = useState(false)
   const [initial, setInitial] = useState<string>('')
   const [loadError, setLoadError] = useState(false)
+  const [intento, setIntento] = useState(0)
   // P37: una sola agenda por inmobiliaria (la del titular); los miembros la ven
   // y solo los titulares la cambian.
   const [puedeEditar, setPuedeEditar] = useState(true)
@@ -178,6 +180,7 @@ export default function DisponibilidadPage() {
 
     let cancelled = false
     setIsLoading(true)
+    setLoadError(false)
     disponibilidadService
       .getMiDisponibilidad()
       .then((data) => {
@@ -211,23 +214,10 @@ export default function DisponibilidadPage() {
           }),
         )
       })
+      // Sin leer lo guardado no se muestra el formulario: guardar reemplaza los
+      // horarios y borra las fechas bloqueadas que no se pudieron leer.
       .catch(() => {
-        if (cancelled) return
-        toast.error('No se pudieron cargar sus horarios.')
-        // Sembrar `initial` con el estado por defecto que se está mostrando:
-        // sin esto `initial` queda '' y isDirty sería siempre true, mostrando la
-        // barra de "cambios sin guardar" con Guardar habilitado — y guardar
-        // sobrescribiría (DELETE+INSERT) la config real que NO pudimos leer.
-        setLoadError(true)
-        setInitial(
-          JSON.stringify({
-            horarios: makeDefaultHorarios(),
-            duracion: 60,
-            antelacion: 24,
-            maxCitas: 0,
-            bloqueadas: [],
-          }),
-        )
+        if (!cancelled) setLoadError(true)
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false)
@@ -236,10 +226,11 @@ export default function DisponibilidadPage() {
     return () => {
       cancelled = true
     }
-  }, [isInitialized, isAuthenticated])
+  }, [isInitialized, isAuthenticated, intento])
 
+  // `initial` vacío = todavía no se ha leído nada: no hay cambios que guardar.
   const isDirty = useMemo(
-    () => JSON.stringify({ horarios, duracion, antelacion, maxCitas, bloqueadas }) !== initial,
+    () => initial !== '' && JSON.stringify({ horarios, duracion, antelacion, maxCitas, bloqueadas }) !== initial,
     [horarios, duracion, antelacion, maxCitas, bloqueadas, initial],
   )
 
@@ -390,6 +381,22 @@ export default function DisponibilidadPage() {
     )
   }
 
+  if (loadError) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Horarios de visita"
+          subtitle="Configure cuándo puede recibir visitas de arrendatarios interesados"
+        />
+        <ErrorLectura
+          texto="No pudimos cargar sus horarios de visita. Lo que tiene guardado no ha cambiado."
+          onReintentar={() => setIntento((n) => n + 1)}
+          className="max-w-3xl"
+        />
+      </div>
+    )
+  }
+
   const timeInputBase =
     'px-3 py-1.5 border rounded text-sm focus:outline-none focus:ring-2 focus:ring-primary-500'
 
@@ -409,19 +416,6 @@ export default function DisponibilidadPage() {
         )}
         {/* Sin permiso de edición todo queda deshabilitado de forma nativa. */}
         <fieldset disabled={!puedeEditar} className="min-w-0">
-        {/* Aviso si la carga falló: mostramos valores por defecto, no la config
-            real. Evita que el usuario crea que estos son sus horarios guardados
-            (y solo guardaría si edita algo a propósito). */}
-        {loadError && (
-          <div className="mb-6 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
-            <IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />
-            <p className="text-sm text-amber-800">
-              No pudimos cargar su configuración guardada; se muestran los valores por defecto.
-              Recargue la página para reintentar antes de guardar.
-            </p>
-          </div>
-        )}
-
         {/* Selector de duración */}
         <div className="mb-6">
           <p id="disponibilidad-duracion-de-cada-visita" className="block text-sm font-medium text-gray-700 mb-2">

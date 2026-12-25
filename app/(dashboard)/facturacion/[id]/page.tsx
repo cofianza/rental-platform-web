@@ -13,6 +13,7 @@ import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth.store'
 import { facturacionService } from '@/services/facturacionService'
 import { formatCurrency } from '@/lib/constants'
+import { archivosDescargables } from '@/lib/archivosFactura'
 import { SkeletonDetail } from '@/components/ui/Skeleton'
 import { ESTADO_FACTURA_CONFIG, nombreConceptoFactura } from '@/types/facturacion'
 import type { IFactura } from '@/types/facturacion'
@@ -159,12 +160,7 @@ export default function FacturaDetallePage() {
 
   const estadoConfig = ESTADO_FACTURA_CONFIG[factura.estado]
   const isCancelada = factura.estado === 'cancelada'
-  // Cuando la factura esta emitida y Factus le asigno numero, los archivos
-  // PDF/XML se pueden descargar bajo demanda contra Factus aun si pdf_url y
-  // xml_url estan null en BD (Factus V2 no devuelve URLs persistentes).
-  const factusDisponible = factura.estado === 'emitida' && !!factura.factus_number
-  const pdfDescargable = factusDisponible || !!factura.pdf_url
-  const xmlDescargable = factusDisponible || !!factura.xml_url
+  const { pdf: pdfDescargable, xml: xmlDescargable } = archivosDescargables(factura)
 
   return (
     <div className="space-y-6">
