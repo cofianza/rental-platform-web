@@ -38,7 +38,11 @@ export function DashboardShell({ children }: Props) {
   // reutilizaba ese desvío guardado, volvía aquí y el loader no terminaba nunca
   // (pasaba tras cambiar la contraseña, que cierra todas las sesiones).
   useEffect(() => {
-    if (isInitialized && !isAuthenticated) window.location.replace(`/login?redirect=${encodeURIComponent(pathname)}`)
+    if (isInitialized && !isAuthenticated) {
+      // Con la consulta y el ancla: la pestaña o el filtro que tenía abiertos (?tab=…).
+      const { search, hash } = window.location
+      window.location.replace(`/login?redirect=${encodeURIComponent(pathname + search + hash)}`)
+    }
   }, [isInitialized, isAuthenticated, pathname])
 
   // Otra pestaña cerró la sesión (o cambió la contraseña) y borró el refresh

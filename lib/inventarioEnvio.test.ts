@@ -213,6 +213,12 @@ test('la caché para abrir sin señal suelta páginas sin copia y archivos que n
   const o = 'https://ejemplo.test'
   const html = `<script src="/_next/static/chunks/a.js?dpl=x"></script>self.__next_f.push("static/chunks/b.js")`
   assert.deepEqual([...estaticosNombrados(html, o)].sort(), [`${o}/_next/static/chunks/a.js?dpl=x`, `${o}/_next/static/chunks/b.js`])
+  // El código de la propia página vive en «app/(captura)/…»: el paréntesis es parte del nombre; el que cierra un «url(…)», no.
+  const deLaPagina = '/_next/static/chunks/app/(captura)/captura-inventario/%5Bid%5D/page-1.js'
+  assert.deepEqual(
+    [...estaticosNombrados(`<script src="${deLaPagina}"></script><style>a{src:url(/_next/static/media/f.woff2)}</style>["static/chunks/app/(captura)/layout-2.js"]`, o)].sort(),
+    [`${o}/_next/static/chunks/app/(captura)/captura-inventario/%5Bid%5D/page-1.js`, `${o}/_next/static/chunks/app/(captura)/layout-2.js`, `${o}/_next/static/media/f.woff2`],
+  )
   const claves = [
     `${o}/captura-inventario/abierto`,
     `${o}/captura-inventario/guardado`,

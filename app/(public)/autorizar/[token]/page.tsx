@@ -283,6 +283,8 @@ export default function AutorizarPage() {
   const [hashDocumento, setHashDocumento] = useState<string | null>(null)
   // §6.3: tras firmar, en la opción C todavía falta el pago. Lo dice el backend.
   const [pagoRequerido, setPagoRequerido] = useState(false)
+  // No se pudo leer si le falta pagar: se vuelve a preguntar, y mientras tanto no se le dice que ya se consulta.
+  const [pagoSinLeer, setPagoSinLeer] = useState(false)
 
   // Al reabrir un enlace ya firmado no sabemos si le falta pagar: lo pregunta.
   const sincronizarPago = useCallback(async (t: string) => {
@@ -290,9 +292,10 @@ export default function AutorizarPage() {
       const p = await autorizacionPublicService.getPago(t)
       setPago(p)
       setPagoRequerido(p.estado !== 'no_aplica' && p.estado !== 'completado')
-    } catch {
-      // Sin respuesta dejamos la pantalla de exito tal cual: es el respaldo
-      // por correo/WhatsApp, no una pantalla de error.
+    } catch (err) {
+      // Sin respuesta queda la pantalla de exito, no una de error: el efecto de
+      // abajo vuelve a preguntar.
+      if (esErrorTransitorio(err)) setPagoSinLeer(true)
     }
   }, [])
   // Tras firmar, el enlace de pago lo crea el orquestador fire-and-forget: la
@@ -691,7 +694,7 @@ export default function AutorizarPage() {
   }
 
   useEffect(() => {
-    if (pageState !== 'signed' || !pagoRequerido) return
+    if (pageState !== 'signed' || (!pagoRequerido && !pagoSinLeer)) return
     let intentos = 0
     let vivo = true
     const consultar = async () => {
@@ -699,6 +702,10 @@ export default function AutorizarPage() {
         const p = await autorizacionPublicService.getPago(token)
         if (!vivo) return
         setPago(p)
+        if (pagoSinLeer) {
+          setPagoRequerido(p.estado !== 'no_aplica' && p.estado !== 'completado')
+          setPagoSinLeer(false)
+        }
         // Todo menos 'preparando' es definitivo para esta pantalla.
         if (p.payment_link_url || p.estado !== 'preparando') return true
       } catch {
@@ -720,7 +727,7 @@ export default function AutorizarPage() {
       vivo = false
       clearInterval(id)
     }
-  }, [pageState, pagoRequerido, token])
+  }, [pageState, pagoRequerido, pagoSinLeer, token])
 
   // ── Pantallas de estado ────────────────────────────────────
   if (pageState === 'loading') {
@@ -910,7 +917,7 @@ export default function AutorizarPage() {
             <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-gray-600">
               {pagoRequerido && pago?.payment_link_url && <li>Pague el estudio con el botón de arriba.</li>}
               <li>
-                {pagoRequerido && pago?.estado !== 'completado'
+                {pagoSinLeer || (pagoRequerido && pago?.estado !== 'completado')
                   ? 'Apenas el estudio esté pagado, consultamos su información en las centrales de riesgo. Suele tardar unos minutos.'
                   : 'Ahora consultamos su información en las centrales de riesgo. Suele tardar unos minutos.'}
               </li>

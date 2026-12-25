@@ -6,7 +6,7 @@
 
 'use client'
 
-import { Suspense, useState, useEffect } from 'react'
+import { Suspense, useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
@@ -71,12 +71,14 @@ function LoginForm() {
    * handleLogin (caso "acaba de loguearse") usan este mismo destino — antes
    * habia divergencia y `useAuth.login()` hacia hard redirect a /dashboard
    * antes de que el useEffect pudiera correr.
+   *
+   * Solo lee: la invitación se olvida cuando la persona ya entró (efecto de abajo). Si se borrara aquí, con una
+   * contraseña mal escrita el segundo intento ya no volvería a ella.
    */
   const computePostLoginRedirect = (): string => {
     if (typeof window !== 'undefined') {
       const invitacionToken = sessionStorage.getItem('invitacion_token')
       if (invitacionToken) {
-        sessionStorage.removeItem('invitacion_token')
         return `/invitacion/${invitacionToken}`
       }
       // Invitación de miembro a inmobiliaria (multi-tenant Fase 2): el invitado
@@ -84,7 +86,6 @@ function LoginForm() {
       // aceptar (el botón "Aceptar invitación" aparece cuando el email coincide).
       const miembroToken = sessionStorage.getItem('invitacion_miembro_token')
       if (miembroToken) {
-        sessionStorage.removeItem('invitacion_miembro_token')
         return `/invitacion-miembro/${miembroToken}`
       }
     }
@@ -99,10 +100,16 @@ function LoginForm() {
     return rutaInterna(searchParams.get('redirect')) ?? AUTH_ROUTES.DASHBOARD
   }
 
+  // El destino del último intento: el efecto lleva al mismo sitio que handleLogin.
+  const destinoRef = useRef<string | null>(null)
+
   // Redirigir si ya está autenticado (ej: navega a /login estando logueado)
   useEffect(() => {
     if (isAuthenticated) {
-      router.replace(rutaInterna(computePostLoginRedirect()) ?? AUTH_ROUTES.DASHBOARD)
+      const destino = (destinoRef.current ??= computePostLoginRedirect())
+      if (destino.startsWith('/invitacion/')) sessionStorage.removeItem('invitacion_token')
+      if (destino.startsWith('/invitacion-miembro/')) sessionStorage.removeItem('invitacion_miembro_token')
+      router.replace(rutaInterna(destino) ?? AUTH_ROUTES.DASHBOARD)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, router, searchParams])
@@ -137,7 +144,8 @@ function LoginForm() {
       return
     }
 
-    await login({ email, password }, computePostLoginRedirect())
+    destinoRef.current = computePostLoginRedirect()
+    await login({ email, password }, destinoRef.current)
   }
 
   // Si veniamos del flujo "Me interesa" (vitrina), preservamos query params

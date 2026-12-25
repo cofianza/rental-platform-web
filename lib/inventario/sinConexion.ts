@@ -9,9 +9,12 @@ import { idsInventariosGuardados } from './almacen'
 const CACHE = 'inventario-captura-v1'
 const ZONA = '/captura-inventario'
 const SW = '/sw-inventario.js'
-const ESTATICO = /\/_next\/static\/[^"'\s\\)]+/g
+// Un paréntesis con su pareja es parte del nombre (los de «app/(captura)/…», el código de la propia página); uno suelto
+// cierra un «url(…)» del CSS.
+const NOMBRE = String.raw`(?:[^"'\s\\()]|\([^"'\s\\()]*\))+`
+const ESTATICO = new RegExp(String.raw`/_next/static/${NOMBRE}`, 'g')
 // En los datos de React que trae la página, los archivos van sin «/_next/» delante.
-const ESTATICO_RSC = /(?<![\w/])static\/(?:chunks|css|media)\/[^"'\s\\)]+/g
+const ESTATICO_RSC = new RegExp(String.raw`(?<![\w/])static/(?:chunks|css|media)/${NOMBRE}`, 'g')
 
 const claveDe = (ruta: string) => `${location.origin}${ruta}`
 
