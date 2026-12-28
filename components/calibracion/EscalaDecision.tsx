@@ -54,9 +54,9 @@ function tramosPuntaje(v: Valores): Tramo[] {
   const auto = v.UMBRAL_APROBACION_AUTOMATICA
   const piso = v.ADENDA4 === 1 ? v.PUNTAJE_PISO_COARRENDATARIO : null
   const t: Tramo[] = []
-  // Adenda 4: el canon solo, sin ingreso comprobado, no rechaza (decide un analista).
+  // Adenda 4: el canon solo, sin ingreso verificado, no rechaza (decide un analista).
   const rojoPuntaje =
-    v.ADENDA4 === 1 ? 'No alcanza el mínimo (salvo que solo lo baje el canon sin ingreso comprobado: decide un analista).' : 'No alcanza el mínimo.'
+    v.ADENDA4 === 1 ? 'No alcanza el mínimo (salvo que solo lo baje el canon sin ingreso verificado: decide un analista).' : 'No alcanza el mínimo.'
   if (piso !== null && piso < gris) {
     // En 0, todo el que quede bajo la zona gris solo por el endeudamiento puede presentar coarrendatario.
     if (piso > 0) t.push({ desde: 0, hasta: piso, titulo: 'Se rechaza', detalle: rojoPuntaje, tono: 'rojo' })
@@ -66,7 +66,7 @@ function tramosPuntaje(v: Valores): Tramo[] {
       clave: 'PUNTAJE_PISO_COARRENDATARIO',
       titulo: 'Se rechaza, salvo dos casos',
       detalle:
-        'Si solo lo baja el canon sin ingreso comprobado, decide un analista (pide soporte de ingreso); con inmobiliaria, si solo lo baja el endeudamiento, o el endeudamiento y el canon, sin ingreso comprobado, se le exige un coarrendatario y decide un analista.',
+        'Si solo lo baja el canon sin ingreso verificado, decide un analista (pide soporte de ingreso); con inmobiliaria, si solo lo baja el endeudamiento, o el endeudamiento y el canon, sin ingreso verificado, se le exige un coarrendatario y decide un analista.',
       tono: 'naranja',
     })
   } else {
@@ -114,7 +114,7 @@ function tramosCentrales(v: Valores): Tramo[] {
       hasta: v.UMBRAL_CASCADA_RECHAZO,
       titulo: 'Basta una central',
       detalle:
-        'Se rechaza sin consultar la segunda, salvo que la central dé un puntaje de la franja del analista o, con la Adenda 4, que solo lo baje el canon frente a un ingreso no comprobado.',
+        'Se rechaza sin consultar la segunda, salvo que la central dé un puntaje de la franja del analista o, con la Adenda 4, que solo lo baje el canon frente a un ingreso no verificado.',
       tono: 'rojo',
     },
     {
@@ -196,7 +196,7 @@ function tramosA5dPuntaje(v: Valores): Tramo[] {
     hasta: umbral,
     clave: 'PISO_SEGUNDO_FIRMANTE',
     titulo: 'Aprobado con segundo firmante',
-    detalle: `Se aprueba cuando se presente un segundo firmante válido y el puntaje más su bono llegue a ${umbral}.`,
+    detalle: `Se aprueba cuando los puntos que suma el segundo firmante lleven su puntaje a ${umbral}.`,
     tono: 'ambar',
   })
   t.push({
@@ -204,7 +204,7 @@ function tramosA5dPuntaje(v: Valores): Tramo[] {
     hasta: 101,
     clave: 'UMBRAL_APROBADO',
     titulo: 'Aprobado',
-    detalle: `Sin segundo firmante, si además el puntaje de la central llega a ${v.SCORE_MINIMO_SOLO}, tiene historial financiero y ninguna mora en banda; si le falta algo, aprobado con segundo firmante.`,
+    detalle: 'Sin segundo firmante, si además cumple las demás condiciones; si le falta alguna, aprobado con segundo firmante.',
     tono: 'verde',
   })
   return t
@@ -264,28 +264,28 @@ function tramosA5dScore(v: Valores): Tramo[] {
 const CLAVES_A5D_PUNTAJE = ['UMBRAL_APROBADO', 'PISO_SEGUNDO_FIRMANTE']
 const CLAVES_A5D_SCORE = ['SCORE_MINIMO_SOLO', 'VIA_RAPIDA_SCORE']
 
-/** La escala de la Adenda 5, con sus valores (vigentes o los que aplicarán al encenderla). */
-export function EscalaA5D({ valores, onAbrir, params }: { valores: Valores; onAbrir: (clave: string) => void; params?: IParametroCalibracion[] }) {
+interface EscalaProps {
+  valores: Valores
+  onAbrir: (clave: string) => void
+  params?: IParametroCalibracion[]
+}
+
+/** El puntaje de la persona con la Adenda 5: se rechaza, con segundo firmante o aprobado. */
+export function EscalaPersona({ valores, onAbrir, params, titulo = 'Puntaje de la persona (de 0 a 100)' }: EscalaProps & { titulo?: string }) {
+  return <Barra titulo={titulo} tramos={tramosA5dPuntaje(valores)} min={0} max={100} onAbrir={onAbrir} params={params} decimales />
+}
+
+/** El puntaje que reporta la central, con la Adenda 5. */
+export function EscalaCentral({ valores, onAbrir, params }: EscalaProps) {
   return (
-    <div className="space-y-8">
-      <div>
-        <Barra titulo="1. Puntaje de la persona (0 a 100)" tramos={tramosA5dPuntaje(valores)} min={0} max={100} onAbrir={onAbrir} params={params} decimales />
-        <p className="mt-3 max-w-prose text-xs text-gray-600">
-          Antes que este puntaje mandan las reglas de rechazo (por ejemplo, una mora financiera vigente o una mora no financiera por encima de
-          la banda). Con dos personas que aprueban solas, el titular es la que cubre el canon pedido; si lo cubren las dos, la de mayor
-          puntaje, y si ninguna, la de mayor canon máximo (se aprueba hasta ese canon); en empate, el solicitante. Si solo una aprueba
-          sola, ella es el titular; si ninguna, la de mayor puntaje entre las no rechazadas.
-        </p>
-      </div>
-      <Barra
-        titulo="2. Puntaje de la central (el mayor, si se consultan las dos)"
-        tramos={tramosA5dScore(valores)}
-        min={SCORE_MIN}
-        max={SCORE_MAX}
-        onAbrir={onAbrir}
-        params={params}
-      />
-    </div>
+    <Barra
+      titulo="Puntaje de la central (de 0 a 999; el mayor, si se consultan las dos)"
+      tramos={tramosA5dScore(valores)}
+      min={SCORE_MIN}
+      max={SCORE_MAX}
+      onAbrir={onAbrir}
+      params={params}
+    />
   )
 }
 
@@ -317,6 +317,7 @@ function useAncho<T extends HTMLElement>() {
 }
 
 function Barra({ titulo, tramos, min, max, resaltar, onAbrir, params, decimales }: BarraProps) {
+  const valores: Valores = Object.fromEntries((params ?? []).map((p) => [p.clave, p.valor]))
   const [ref, anchoPx] = useAncho<HTMLDivElement>()
   const total = max + 1 - min
   const ancho = (t: Tramo) => `${(Math.max(0, Math.min(t.hasta, max + 1) - Math.max(t.desde, min)) / total) * 100}%`
@@ -350,7 +351,7 @@ function Barra({ titulo, tramos, min, max, resaltar, onAbrir, params, decimales 
       {/* Los umbrales, debajo de cada corte. */}
       <div className={cn('relative', tocables ? (filas.includes(1) ? 'h-[5.5rem]' : 'h-11') : filas.includes(1) ? 'h-14' : 'h-8')}>
         {cortes.map((t, i) => {
-          const meta = metaDe(t.clave!)
+          const meta = metaDe(t.clave!, valores)
           const numero = t.marca ?? t.desde
           return (
             <span
@@ -392,7 +393,7 @@ function Barra({ titulo, tramos, min, max, resaltar, onAbrir, params, decimales 
         {tramos.map((t, i) => (
           <li key={i} className="grid grid-cols-[0.625rem_minmax(0,1fr)] gap-x-2.5 text-sm sm:grid-cols-[0.625rem_7rem_minmax(0,1fr)]">
             <span className={cn('mt-1.5 h-2.5 w-2.5 rounded-full', COLOR[t.tono].punto)} />
-            <span className="font-semibold tabular-nums text-gray-900">{texto(t)}:</span>
+            <span className="font-semibold tabular-nums text-gray-900">{texto(t)}</span>
             <span className="col-start-2 sm:col-start-3">
               <span className="font-semibold text-gray-900">{t.titulo}.</span> <span className="text-gray-600">{t.detalle}</span>
             </span>
@@ -407,9 +408,9 @@ function Barra({ titulo, tramos, min, max, resaltar, onAbrir, params, decimales 
 export function EscalaPuntaje({ valores, resaltar }: { valores: Valores; resaltar: string }) {
   const a5d = valores.ADENDA5_DEF === 1
   if (CLAVES_A5D_PUNTAJE.includes(resaltar))
-    return <Barra titulo="Puntaje de la persona (Adenda 5)" tramos={tramosA5dPuntaje(valores)} min={0} max={100} resaltar={resaltar} decimales />
+    return <Barra titulo="Puntaje de la persona" tramos={tramosA5dPuntaje(valores)} min={0} max={100} resaltar={resaltar} decimales />
   if (CLAVES_A5D_SCORE.includes(resaltar) || (a5d && resaltar === 'UMBRAL_SCORE_RECHAZO'))
-    return <Barra titulo="Puntaje de la central (Adenda 5)" tramos={tramosA5dScore(valores)} min={SCORE_MIN} max={SCORE_MAX} resaltar={resaltar} />
+    return <Barra titulo="Puntaje de la central" tramos={tramosA5dScore(valores)} min={SCORE_MIN} max={SCORE_MAX} resaltar={resaltar} />
   if (resaltar.startsWith('UMBRAL_CASCADA_'))
     return <Barra titulo="Consulta a la segunda central" tramos={tramosCentrales(valores)} min={0} max={100} resaltar={resaltar} decimales />
   if (resaltar.startsWith('UMBRAL_SCORE_'))

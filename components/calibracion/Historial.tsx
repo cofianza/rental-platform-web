@@ -9,12 +9,14 @@ import { conUnidad, nombreDe } from './parametros'
 /** Un cambio dicho como frase: quién, qué, de cuánto a cuánto y por qué. */
 export function CambioItem({ h, params, conNombre = true }: { h: IHistorialCalibracion; params: IParametroCalibracion[]; conNombre?: boolean }) {
   const def = params.find((p) => p.clave === h.clave) ?? { clave: h.clave, entero: false }
+  // Con el nombre que el valor tiene hoy en la pantalla.
+  const valores = Object.fromEntries(params.map((p) => [p.clave, p.valor]))
   return (
     <li className="px-4 py-3 text-sm sm:px-5">
       <p className="text-xs text-gray-600">
         {formatDateTime(h.created_at)} · {h.usuario_nombre ?? 'Usuario sin nombre'}
       </p>
-      {conNombre && <p className="font-semibold text-gray-900">{nombreDe(h.clave)}</p>}
+      {conNombre && <p className="font-semibold text-gray-900">{nombreDe(h.clave, valores)}</p>}
       <p className="mt-1 flex flex-wrap items-center gap-1.5 tabular-nums">
         <span className="text-gray-600">{h.valor_anterior === null ? 'Sin valor' : conUnidad(h.valor_anterior, def)}</span>
         <IconArrowRight size={12} aria-hidden className="text-gray-500" />

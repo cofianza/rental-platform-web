@@ -1,226 +1,222 @@
 'use client'
 
 /**
- * Lo primero que ve la Gerencia: cómo se decide un estudio (la escala), qué
- * paquetes de reglas están encendidos, lo que se cobra y los plazos clave.
- * Cada número abre su diálogo de cambio. La fórmula del puntaje es material
- * de consulta: va al final y plegada.
+ * Lo primero que ve la Gerencia: el recorrido con el que se decide un estudio,
+ * paso a paso y con los números de hoy (cada uno abre su diálogo), y después lo
+ * que se cobra y los plazos que más se consultan.
  */
 
-import type { IHistorialCalibracion, IParametroCalibracion, ITablasPuntaje } from '@/services/calibracionService'
-import { IconArrowRight, IconChevronDown, IconInfo, IconLock, IconPencil } from '@/components/icons'
-import { EscalaA5D, EscalaDecision } from './EscalaDecision'
-import { ComoSeCalcula, ComoSeCalculaA5D } from './ComoSeCalcula'
-import { ParametroFila } from './ParametroFila'
-import { a5dEncendida, conUnidad, metaDe, NOTA_PRIMA_HOY, rigeHoy, type SeccionId, type Valores } from './parametros'
+import type { ReactNode } from 'react'
+import type { IParametroCalibracion } from '@/services/calibracionService'
+import { IconArrowRight, IconInfo } from '@/components/icons'
+import { cn } from '@/lib/utils'
+import { EscalaDecision, EscalaPersona } from './EscalaDecision'
+import { ListaParametros } from './ParametroFila'
+import { a5dEncendida, a7Encendida, conUnidad, metaDe, NOTA_PRIMA_HOY, rigeHoy, verboParametro, type SeccionId, type Valores } from './parametros'
 
 interface Props {
   params: IParametroCalibracion[]
   valores: Valores
-  tablas: ITablasPuntaje | null
-  ultimo: Map<string, IHistorialCalibracion>
   onAbrir: (clave: string) => void
   onIr: (v: SeccionId) => void
-  /** Vuelve a pedir las tablas de puntos si no cargaron. */
-  onReintentarTablas?: () => Promise<void>
 }
 
-const REGLAS = ['ADENDA3_V2', 'ADENDA4', 'ADENDA5_DEF', 'ADENDA7']
-const COBROS = ['PRECIO_ESTUDIO_INDIVIDUAL', 'TARIFA_IVA', 'TARIFA_VIA_AUTOMATICA', 'TARIFA_VIA_NO_AUTOMATICA']
+const COBROS = ['PRECIO_ESTUDIO_INDIVIDUAL', 'TARIFA_VIA_AUTOMATICA', 'TARIFA_VIA_NO_AUTOMATICA', 'TARIFA_IVA']
 // Adenda 5: una prima y una tarifa únicas en lugar de las dos tarifas.
-const COBROS_A5D = ['PRECIO_ESTUDIO_INDIVIDUAL', 'TARIFA_IVA', 'PRIMA_VINCULACION', 'TARIFA_MENSUAL']
-const CLAVE = ['CANON_MAX_TRANSITORIO', 'DIAS_EXPIRACION_ESTUDIO', 'DIAS_CADUCIDAD_ESTUDIO', 'DIAS_VIGENCIA_RESULTADO', 'DIAS_EXPIRACION_FIRMA']
+const COBROS_A5D = ['PRECIO_ESTUDIO_INDIVIDUAL', 'PRIMA_VINCULACION', 'TARIFA_MENSUAL', 'TARIFA_IVA']
+const PLAZOS = ['CANON_MAX_TRANSITORIO', 'DIAS_EXPIRACION_ESTUDIO', 'DIAS_CADUCIDAD_ESTUDIO', 'DIAS_VIGENCIA_RESULTADO', 'DIAS_EXPIRACION_FIRMA']
 
-function Tarjeta({
-  titulo,
-  ayuda,
-  accion,
-  plegable = false,
-  children,
-}: {
-  titulo: string
-  ayuda?: string
-  accion?: React.ReactNode
-  /** Material de consulta: arranca plegado para que el resumen se lea de un vistazo. */
-  plegable?: boolean
-  children: React.ReactNode
-}) {
-  const cabecera = (
-    <div className="min-w-0">
-      <h2 className="text-base font-bold text-gray-900 text-balance">{titulo}</h2>
-      {ayuda && <p className="mt-0.5 max-w-prose text-sm text-gray-600">{ayuda}</p>}
-    </div>
-  )
-  if (plegable) {
-    // El título queda fuera del <summary>: dentro, el lector lo anunciaba como botón y no como encabezado.
-    return (
-      <section className="rounded-xl border border-gray-200 bg-white">
-        <div className="px-4 pt-3 sm:px-5">{cabecera}</div>
-        <details className="group">
-          <summary className="mx-2 mb-2 mt-1 flex min-h-10 cursor-pointer list-none items-center gap-1 rounded-lg px-2 text-sm font-medium text-primary-700 hover:bg-gray-50 sm:mx-3 [&::-webkit-details-marker]:hidden">
-            <span className="group-open:hidden">Ver la fórmula y los factores</span>
-            <span className="hidden group-open:inline">Ocultar la fórmula y los factores</span>
-            <IconChevronDown size={16} className="transition-transform group-open:rotate-180 motion-reduce:transition-none" />
-          </summary>
-          <div className="border-t border-gray-100">{children}</div>
-        </details>
-      </section>
-    )
-  }
-  return (
-    <section className="rounded-xl border border-gray-200 bg-white">
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 border-b border-gray-100 px-4 py-3 sm:px-5">
-        {cabecera}
-        {accion}
-      </div>
-      {children}
-    </section>
-  )
+/** «las Adendas 3, 4, 5 y 7 encendidas», según los interruptores. */
+function adendasEncendidas(v: Valores): string {
+  const n = [
+    ['3', v.ADENDA3_V2],
+    ['4', v.ADENDA4],
+    ['5', v.ADENDA5_DEF],
+    ['7', a7Encendida(v) ? 1 : 0],
+  ].flatMap(([adenda, valor]) => (valor === 1 ? [adenda as string] : []))
+  if (n.length === 0) return 'Con todas las Adendas apagadas'
+  if (n.length === 1) return `Con la Adenda ${n[0]} encendida`
+  return `Con las Adendas ${n.slice(0, -1).join(', ')} y ${n[n.length - 1]} encendidas`
 }
 
 /** La prima de hoy no se calibra aquí: se dice para que nadie la busque en el panel. */
-export function NotaPrima({ className = '' }: { className?: string }) {
+export function NotaPrima() {
   return (
-    <p className={`flex items-start gap-2 rounded-lg bg-gray-50 p-3 text-sm text-gray-700 ${className}`}>
+    <p className="flex items-start gap-2 rounded-lg bg-gray-50 p-3 text-sm text-gray-700">
       <IconInfo size={16} className="mt-0.5 shrink-0 text-gray-500" />
       <span>{NOTA_PRIMA_HOY}</span>
     </p>
   )
 }
 
-export function Resumen({ params, valores, tablas, ultimo, onAbrir, onIr, onReintentarTablas }: Props) {
-  const a5d = a5dEncendida(valores)
-  // La Adenda 5 solo si el API la trae: con uno anterior, el resumen queda como estaba.
-  const hayA5d = params.some((p) => p.clave === 'ADENDA5_DEF')
-  const de = (claves: string[]) => claves.map((c) => params.find((p) => p.clave === c)).filter((p): p is IParametroCalibracion => !!p)
-
-  const cifra = (p: IParametroCalibracion) => {
-    const meta = metaDe(p.clave)
-    const ejemplo = meta.ejemplo?.(valores)
-    const soloVer = p.min === p.max || p.editable === false
-    return (
-      <li key={p.clave}>
-        <button
-          type="button"
-          onClick={() => onAbrir(p.clave)}
-          className="group flex h-full min-h-24 w-full flex-col rounded-lg border border-gray-200 p-3 text-left transition-colors hover:border-primary-300 hover:bg-primary-50/40 motion-reduce:transition-none"
-        >
-          <span className="flex items-start justify-between gap-2">
-            <span className="text-xs font-semibold text-gray-600">
-              <span className="sr-only">{soloVer ? 'Ver: ' : 'Cambiar: '}</span>
-              {meta.nombre}
-            </span>
-            {soloVer ? (
-              <IconLock size={14} className="mt-0.5 shrink-0 text-gray-400" />
-            ) : (
-              <IconPencil size={14} className="mt-0.5 shrink-0 text-gray-400 group-hover:text-primary-700" />
-            )}
-          </span>
-          <span className="mt-1 text-xl font-bold tabular-nums text-gray-900">{conUnidad(p.valor, p)}</span>
-          {ejemplo && <span className="mt-0.5 text-xs text-gray-600">{ejemplo}</span>}
-        </button>
-      </li>
-    )
-  }
-
-  const verTodo = (id: SeccionId, texto: string) => (
+function Ir({ a, onIr, children }: { a: SeccionId; onIr: (v: SeccionId) => void; children: ReactNode }) {
+  return (
     <button
       type="button"
-      onClick={() => onIr(id)}
-      className="-mx-1 inline-flex min-h-10 items-center gap-1 rounded-md px-1 text-sm font-medium text-primary-700 hover:text-primary-800 hover:underline"
+      onClick={() => onIr(a)}
+      className="-mx-1 inline-flex min-h-10 items-center gap-1 rounded-md px-1 text-left text-sm font-medium text-primary-700 hover:text-primary-800 hover:underline"
     >
-      {texto}
-      <IconArrowRight size={14} />
+      {children}
+      <IconArrowRight size={14} className="shrink-0" />
     </button>
   )
+}
+
+function Paso({ n, titulo, ir, children }: { n: number; titulo: string; ir?: ReactNode; children: ReactNode }) {
+  return (
+    <li className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 px-4 py-5 sm:px-5">
+      <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-50 text-sm font-semibold tabular-nums text-primary-800">
+        {n}
+      </span>
+      <div className="min-w-0">
+        <h3 className="pt-0.5 text-base font-semibold text-gray-900 text-balance">{titulo}</h3>
+        <div className="mt-2 text-sm leading-8 text-gray-700 sm:leading-7">{children}</div>
+        {ir && <div className="mt-1">{ir}</div>}
+      </div>
+    </li>
+  )
+}
+
+/** Con la Adenda 5: el recorrido completo, con los números de hoy dentro de cada frase. */
+function Recorrido({ params, valores, onAbrir, onIr }: Props) {
+  const num = (clave: string) => {
+    const p = params.find((x) => x.clave === clave)
+    if (!p) return null
+    const texto = conUnidad(p.valor, p)
+    return (
+      <button
+        type="button"
+        onClick={() => onAbrir(clave)}
+        aria-label={`${verboParametro(p)}: ${metaDe(clave, valores).nombre}, ${texto}`}
+        // El área que se toca es más alta que la ficha, sin separar los renglones.
+        className="relative mx-0.5 inline-block whitespace-nowrap rounded-md border border-gray-300 bg-white px-1.5 leading-6 font-semibold tabular-nums text-gray-900 before:absolute before:-inset-x-1 before:-inset-y-2 hover:border-primary-600 hover:bg-primary-50 hover:text-primary-800"
+      >
+        {texto}
+      </button>
+    )
+  }
+  const lista = 'max-w-prose list-disc space-y-1.5 pl-5 marker:text-gray-400'
+  const a7 = a7Encendida(valores)
 
   return (
-    <div className="space-y-5">
-      <section aria-labelledby="antes-de-cambiar" className="rounded-xl border border-gray-200 bg-white px-4 py-3 sm:px-5">
-        <h2 id="antes-de-cambiar" tabIndex={-1} className="text-sm font-semibold text-gray-900 focus:outline-none">
-          Antes de cambiar un valor
-        </h2>
-        <ul className="mt-2 grid gap-x-6 gap-y-2 text-sm text-gray-700 xl:grid-cols-2">
-          <li className="flex items-start gap-2">
-            <IconPencil size={16} className="mt-0.5 shrink-0 text-primary-700" />
-            <span>Toque un valor para ver qué hace y cambiarlo. El cambio aplica de inmediato a lo que se procese después.</span>
+    <ol className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
+      <Paso n={1} titulo="Primero, lo que rechaza siempre" ir={<Ir a="moras" onIr={onIr}>Ver las reglas de moras</Ir>}>
+        <p className="mb-1.5">Basta una de estas causas para rechazar a la persona:</p>
+        <ul className={lista}>
+          <li>
+            Una coincidencia confirmada en listas restrictivas. Si hay otra persona en el estudio, queda bloqueado hasta que se retire a quien la tiene.
           </li>
-          <li className="flex items-start gap-2">
-            <IconLock size={16} className="mt-0.5 shrink-0 text-gray-500" />
-            <span>
-              Los valores que afectan el riesgo (puntajes, precios, tarifas, topes y vigencias) solo los cambia la Gerencia General; al tocar un
-              valor se indica si usted puede cambiarlo.
-            </span>
+          <li>Un proceso de restitución de inmueble registrado por Cofianza.</li>
+          <li>Un puntaje de la central menor que {num('UMBRAL_SCORE_RECHAZO')}.</li>
+          <li>Una mora vigente con un banco o una financiera, por cualquier monto.</li>
+          <li>
+            Una mora de {num('DIAS_MORA_RECIENTE_RECHAZO')} o más con un banco o una financiera, hace {num('MESES_VENTANA_MORA_FINANCIERA')} o menos,
+            aunque ya esté pagada.
           </li>
+          <li>Una deuda castigada, en cobro jurídico o de dudoso recaudo.</li>
+          <li>
+            Una mora de telefonía, comercio o servicios públicos que pesa mucho frente al canon, cuyo saldo no informa ninguna central, o sin{' '}
+            {num('MIN_OBLIGACIONES_FINANCIERAS_AL_DIA')} al día con un banco o una financiera que la respalde.
+          </li>
+          <li>Cuotas por más del {num('DTI_MAXIMO')} de un ingreso verificado.</li>
         </ul>
-      </section>
+      </Paso>
 
-      {a5d ? (
-        <Tarjeta
-          titulo="Cómo se decide un estudio"
-          ayuda="Con la Adenda 5: con el puntaje de la persona (de 0 a 100) y el puntaje que reporta la central (de 0 a 999). Toque un número para cambiarlo."
-          accion={verTodo('a5d_motor', 'Ver el motor de la Adenda 5')}
-        >
-          <div className="px-4 py-4 sm:px-5">
-            <EscalaA5D valores={valores} onAbrir={onAbrir} params={params} />
-          </div>
-        </Tarjeta>
-      ) : (
-        <Tarjeta
-          titulo="Cómo se decide un estudio"
-          ayuda="Con el puntaje del solicitante (de 0 a 100) y el puntaje que reporta la central de riesgo. Toque un número para cambiarlo."
-          accion={verTodo('aprobacion', 'Ver todos los puntajes')}
-        >
-          <div className="px-4 py-4 sm:px-5">
+      <Paso n={2} titulo="Después, el puntaje de la persona" ir={<Ir a="puntaje" onIr={onIr}>Ver cómo se calcula el puntaje</Ir>}>
+        <div className="leading-normal">
+          <EscalaPersona valores={valores} onAbrir={onAbrir} params={params} titulo="Va de 0 a 100" />
+        </div>
+      </Paso>
+
+      <Paso n={3} titulo="Para aprobarse sin segundo firmante, también necesita" ir={<Ir a="aprobacion" onIr={onIr}>Ver quién se aprueba</Ir>}>
+        <ul className={lista}>
+          <li>Un puntaje de la central de {num('SCORE_MINIMO_SOLO')} o más.</li>
+          <li>Al menos {num('HISTORIAL_FINANCIERO_MINIMO_SOLO')} con un banco o una financiera en su historial.</li>
+          <li>Ninguna mora de telefonía, comercio o servicios públicos que pida segundo firmante.</li>
+        </ul>
+      </Paso>
+
+      <Paso n={4} titulo="Si le falta algo, un segundo firmante" ir={<Ir a="segundo" onIr={onIr}>Ver las reglas del segundo firmante</Ir>}>
+        <p className="max-w-prose">
+          Hay {num('VIGENCIA_CONDICION_COARRENDATARIO_DIAS')} para presentarlo. Cuenta si llega a {num('PUNTAJE_MINIMO_COARRENDATARIO')} y no tiene
+          causas de rechazo. Según su puntaje, le suma al titular {num('BONO_COARRENDATARIO_70_79')}, {num('BONO_COARRENDATARIO_80_89')} o{' '}
+          {num('BONO_COARRENDATARIO_90_100')}. El estudio se aprueba si la suma llega a {num('UMBRAL_APROBADO')}; si vence el plazo, se rechaza.
+        </p>
+      </Paso>
+
+      <Paso n={5} titulo="Al final, hasta qué canon se aprueba" ir={<Ir a="ingreso" onIr={onIr}>Ver el ingreso y el canon máximo</Ir>}>
+        <ul className={lista}>
+          <li>
+            El canon máximo es el {num('CANON_INGRESO_MAXIMO')} del ingreso del titular: el que estima la central, ya ajustado, o el verificado con
+            documentos.
+            {a7 && <> Con segundo firmante aprobado, se suman los dos ingresos. Se redondea hacia arriba al múltiplo de {num('REDONDEO_CANON_MAXIMO')}.</>}
+          </li>
+          <li>Si el canon pedido es mayor, se aprueba «hasta canon de» ese máximo.</li>
+          {a7 && valores.TOLERANCIA_TARIFA_ALTA > 0 && (
+            <li>
+              Si va sin segundo firmante y se pasa del máximo en {num('TOLERANCIA_TARIFA_ALTA')} o menos, la inmobiliaria puede elegir la tarifa mensual
+              alta: se aprueba por el canon pedido.
+            </li>
+          )}
+          <li>Si no se pudo estimar el ingreso, no hay canon máximo: se aprueba por el canon pedido.</li>
+          <li>Por encima de {num('CANON_MAX_TRANSITORIO')} decide la Gerencia General.</li>
+        </ul>
+      </Paso>
+    </ol>
+  )
+}
+
+function Bloque({ titulo, ayuda, primero, ir, children }: { titulo: string; ayuda?: string; primero?: boolean; ir?: ReactNode; children: ReactNode }) {
+  return (
+    <section>
+      <div className={cn('flex flex-wrap items-center justify-between gap-x-4', ayuda ? 'mb-3' : 'mb-1.5')}>
+        <div className="min-w-0">
+          <h2 tabIndex={primero ? -1 : undefined} className="text-lg font-bold text-gray-900 text-balance focus:outline-none">
+            {titulo}
+          </h2>
+          {ayuda && <p className="mt-0.5 max-w-prose text-sm text-gray-600">{ayuda}</p>}
+        </div>
+        {ir}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+export function Resumen({ params, valores, onAbrir, onIr }: Props) {
+  const a5d = a5dEncendida(valores)
+  const de = (claves: string[]) =>
+    claves.map((c) => params.find((p) => p.clave === c)).filter((p): p is IParametroCalibracion => !!p && rigeHoy(metaDe(p.clave), valores))
+
+  return (
+    <div className="space-y-8">
+      <Bloque
+        primero
+        titulo="Cómo se decide un estudio"
+        ayuda={`${adendasEncendidas(valores)}. Toque un número para abrirlo.`}
+        ir={<Ir a="reglas" onIr={onIr}>Ver las reglas encendidas</Ir>}
+      >
+        {a5d ? (
+          <Recorrido params={params} valores={valores} onAbrir={onAbrir} onIr={onIr} />
+        ) : (
+          <div className="rounded-xl border border-gray-200 bg-white px-4 py-4 sm:px-5">
             <EscalaDecision valores={valores} onAbrir={onAbrir} params={params} />
           </div>
-        </Tarjeta>
-      )}
+        )}
+      </Bloque>
 
-      <Tarjeta
-        titulo="Paquetes de reglas"
-        ayuda="Paquetes de reglas que se encienden o apagan completos."
-        accion={hayA5d ? verTodo('a5d_motor', 'Ver la Adenda 5') : undefined}
-      >
-        <div className="divide-y divide-gray-100">
-          {de(REGLAS).map((p) => (
-            <ParametroFila key={p.clave} p={p} valores={valores} ultimo={ultimo.get(p.clave)} onAbrir={onAbrir} />
-          ))}
-        </div>
-      </Tarjeta>
-
-      <Tarjeta titulo="Lo que se cobra" accion={verTodo('precios', 'Ver precios y cobros')}>
-        <ul className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-4">{de(a5d ? COBROS_A5D : COBROS).map(cifra)}</ul>
-        {!a5d && <NotaPrima className="mx-4 mb-4 sm:mx-5 sm:mb-5" />}
-      </Tarjeta>
-
-      <Tarjeta
-        titulo="Topes y plazos clave"
-        accion={
-          <div className="flex flex-wrap gap-x-4">
-            {verTodo('plazos', 'Ver autorización y plazos')}
-            {verTodo('contratos', 'Ver canon y contratos')}
+      <Bloque titulo="Lo que se cobra" ir={<Ir a={a5d ? 'fianza' : 'estudio'} onIr={onIr}>{a5d ? 'Ver el precio de la fianza' : 'Ver el precio del estudio'}</Ir>}>
+        <ListaParametros items={de(a5d ? COBROS_A5D : COBROS)} valores={valores} onAbrir={onAbrir} />
+        {!a5d && (
+          <div className="mt-3">
+            <NotaPrima />
           </div>
-        }
-      >
-        <ul className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">{de(CLAVE).filter((p) => rigeHoy(metaDe(p.clave), valores)).map(cifra)}</ul>
-      </Tarjeta>
+        )}
+      </Bloque>
 
-      <Tarjeta
-        titulo="Cómo se calcula el puntaje del solicitante"
-        ayuda={
-          a5d
-            ? 'La fórmula de la Adenda 5: nueve factores que suman puntos y se llevan a una escala de 0 a 100.'
-            : 'La fórmula de hoy: nueve factores que suman puntos y se llevan a una escala de 0 a 100.'
-        }
-        plegable
-      >
-        <div className="px-4 py-4 sm:px-5">{a5d ? (
-            <ComoSeCalculaA5D valores={valores} tablas={tablas} onReintentar={onReintentarTablas} />
-          ) : (
-            <ComoSeCalcula valores={valores} tablas={tablas} onReintentar={onReintentarTablas} />
-          )}</div>
-      </Tarjeta>
+      <Bloque titulo="Tope de canon y plazos principales" ir={<Ir a="plazos" onIr={onIr}>Ver autorización y vigencias</Ir>}>
+        <ListaParametros items={de(PLAZOS)} valores={valores} onAbrir={onAbrir} />
+      </Bloque>
     </div>
   )
 }

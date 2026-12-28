@@ -6,7 +6,27 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { adendaPendiente, coherenciaA5d, conUnidad, excepcionesDe, humanizar, interruptorSinCompletar, metaDe, rigeHoy, verboParametro } from '../components/calibracion/parametros'
+import {
+  aCampo,
+  adendaPendiente,
+  alEncender,
+  coincide,
+  coherenciaA5d,
+  conUnidad,
+  deCampo,
+  esClaveAncla,
+  excepcionesDe,
+  humanizar,
+  interruptorSinCompletar,
+  META,
+  metaDe,
+  nombreDe,
+  rigeHoy,
+  seccionDe,
+  SECCIONES,
+  textoBuscable,
+  verboParametro,
+} from '../components/calibracion/parametros'
 
 // Valores vigentes en producción (los que importan a estas reglas).
 const HOY = {
@@ -102,7 +122,7 @@ test('Adenda 7: los ejemplos de la tarifa alta y sus avisos en otras tarjetas', 
   assert.equal(tolerancia.ejemplo?.(v), 'Con 20 %: si el canon máximo es $1.300.000, se ofrece para un canon pedido de hasta $1.560.000.')
   assert.equal(tolerancia.ejemplo?.({ ...v, TOLERANCIA_TARIFA_ALTA: 0 }), 'Con 0 %: la opción no se ofrece.')
   assert.equal(metaDe('TARIFA_MENSUAL_ALTA').ejemplo?.(v), 'Con canon de $2.000.000: $160.000 más IVA ($190.400) al mes.')
-  assert.match(metaDe('TARIFA_MENSUAL').conA7 ?? '', /tarifa mensual alta/)
+  assert.match(metaDe('TARIFA_MENSUAL', v).queHace, /tarifa mensual alta/)
   assert.equal(excepcionesDe(metaDe('ADENDA7'), v).length, 4)
   assert.equal(excepcionesDe(metaDe('ADENDA7'), { ...v, TOLERANCIA_TARIFA_ALTA: 0 }).length, 3)
   // Con un API anterior a la tarifa alta, la tarjeta del interruptor sigue pintándose.
@@ -163,4 +183,102 @@ test('Adenda 6 §7: vigencia del resultado ≥ 4 y plazo del coarrendatario ≤ 
   assert.equal(coherenciaA5d('DIAS_VIGENCIA_RESULTADO', 19, v), null)
   // Otra clave no la mira.
   assert.equal(coherenciaA5d('VIGENCIA_CRC_DIAS', 60, { ...v, DIAS_VIGENCIA_RESULTADO: 3 }), null)
+})
+
+// ── La pantalla: orden por tema, línea corta y textos de las reglas encendidas ──
+
+const CON_TODO = { ...HOY, ADENDA5_DEF: 1, ADENDA7: 1 }
+
+test('cada valor está en una sola sección, y toda clave de las secciones tiene sus textos', () => {
+  const claves = SECCIONES.flatMap((s) => s.subtemas.flatMap((t) => t.claves))
+  assert.equal(new Set(claves).size, claves.length, 'hay una clave repetida')
+  for (const clave of claves) if (!esClaveAncla(clave)) assert.ok(META[clave], `${clave} no tiene textos`)
+  for (const clave of Object.keys(META)) assert.notEqual(seccionDe(clave), 'otros', `${clave} no está en ninguna sección`)
+  // Lo que el API mande y la pantalla no conozca no se pierde.
+  assert.equal(seccionDe('VALOR_NUEVO_DEL_API'), 'otros')
+})
+
+test('la línea de la lista existe, cabe y es una sola frase, con cualquiera de las reglas', () => {
+  for (const v of [HOY, { ...HOY, ADENDA5_DEF: 1 }, CON_TODO])
+    for (const clave of Object.keys(META)) {
+      const { corto, nombre } = metaDe(clave, v)
+      assert.ok(corto.length > 0 && corto.length <= 100, `${clave}: ${corto.length} caracteres`)
+      assert.ok(nombre.length > 0 && nombre.length <= 60, `${clave}: nombre de ${nombre.length}`)
+      assert.match(corto, /[.?»]$/, clave)
+    }
+})
+
+test('con la Adenda 5 encendida, lo que aplica hoy no habla de las reglas que reemplazó', () => {
+  for (const clave of Object.keys(META)) {
+    const m = metaDe(clave, CON_TODO)
+    // Los interruptores explican también lo que pasa apagados; un contrato migrado sí puede traer coarrendatarios.
+    if (!rigeHoy(m, CON_TODO) || seccionDe(clave) === 'reglas' || seccionDe(clave) === 'migracion') continue
+    assert.doesNotMatch(`${m.nombre} ${m.corto} ${m.queHace}`, /zona gris|decide un analista|«Está cerca»|coarrendatario/i, clave)
+  }
+})
+
+test('un valor que cambia con la Adenda 5 dice lo de hoy, avisa lo que hará y se encuentra por sus dos nombres', () => {
+  assert.notEqual(nombreDe('PUNTAJE_MINIMO_COARRENDATARIO', HOY), nombreDe('PUNTAJE_MINIMO_COARRENDATARIO', CON_TODO))
+  assert.equal(alEncender('PUNTAJE_MINIMO_COARRENDATARIO', { ...HOY })?.adenda, 'Adenda 5')
+  assert.equal(alEncender('PUNTAJE_MINIMO_COARRENDATARIO', CON_TODO), null)
+  const buscable = textoBuscable({ clave: 'PUNTAJE_MINIMO_COARRENDATARIO', descripcion: '' }, CON_TODO)
+  assert.match(buscable, /coarrendatario/)
+  assert.match(buscable, /segundo firmante/)
+})
+
+test('las fracciones se leen y se escriben en porcentaje, sin perder decimales al volver', () => {
+  for (const n of [0, 0.05, 0.07, 0.2, 0.29, 0.57, 1, 1.1]) assert.equal(deCampo(aCampo(n, 'fraccion'), 'fraccion'), n)
+  assert.equal(aCampo(0.07, 'fraccion_saldo'), 7)
+  // La base guarda cuatro decimales de la fracción: la pantalla confirma lo mismo que queda guardado.
+  assert.equal(deCampo(12.345, 'fraccion'), 0.1235)
+  assert.equal(deCampo(2.50001, 'pct'), 2.5)
+  assert.equal(deCampo(3500000, 'cop'), 3500000)
+  assert.equal(aCampo(0.07, 'pct'), 0.07)
+  assert.equal(conUnidad(0.2, { clave: 'BANDA_TELCO_TOLERADA', entero: false }), '20 % del canon')
+  assert.equal(conUnidad(1, { clave: 'ADENDA7', entero: true }), 'Encendida')
+  assert.equal(conUnidad(0, { clave: 'USAR_PISOS_FACTUALES', entero: true }), 'Apagado')
+})
+
+test('Adenda 5: un segundo firmante no cuenta con menos puntaje que el que rechaza', () => {
+  const v = { ...CON_TODO, PISO_SEGUNDO_FIRMANTE: 60, UMBRAL_APROBADO: 70, PUNTAJE_MINIMO_COARRENDATARIO: 70 }
+  assert.match(coherenciaA5d('PUNTAJE_MINIMO_COARRENDATARIO', 59, v) ?? '', /no puede quedar por debajo de/)
+  assert.equal(coherenciaA5d('PUNTAJE_MINIMO_COARRENDATARIO', 60, v), null)
+  assert.equal(coherenciaA5d('PUNTAJE_MINIMO_COARRENDATARIO', 59, { ...v, ADENDA5_DEF: 0, ADENDA7: 0 }), null)
+})
+
+test('humanizar usa las palabras de la pantalla: «fila» y «Adenda 3»', () => {
+  assert.equal(humanizar('Los puntos deben crecer de un anclaje al siguiente. Solo rige con la Adenda 5 encendida.'), 'Los puntos deben crecer de una fila a la siguiente.')
+  assert.equal(
+    humanizar('Los anclajes deben crecer. Para correr la tabla hacia arriba, mueva primero los anclajes altos; hacia abajo, primero los bajos.'),
+    'Las filas deben crecer. Para correr la tabla hacia arriba, mueva primero las filas altas; hacia abajo, primero las bajas.',
+  )
+  const adenda3 = 'Debe ser mayor que cero. Solo rige con las reglas nuevas de coarrendatarios e ingreso encendidas.'
+  assert.equal(humanizar(adenda3), 'Debe ser mayor que cero. Solo rige con la Adenda 3 encendida.')
+  // Si ya está encendida, no se repite.
+  assert.equal(humanizar(adenda3, { ADENDA3_V2: 1 }), 'Debe ser mayor que cero.')
+})
+
+test('la búsqueda no exige tildes, mayúsculas ni el orden de las palabras', () => {
+  const p = { clave: 'DIAS_CADUCIDAD_ESTUDIO', descripcion: 'Días sin autorización' }
+  assert.ok(coincide(p, 'dias autorizacion', CON_TODO))
+  assert.ok(coincide(p, 'AUTORIZACIÓN  días', CON_TODO))
+  assert.ok(!coincide(p, 'dias zzz', CON_TODO))
+})
+
+test('con la Adenda 5 apagada, el diálogo avisa lo que dejará de aplicar al encenderla', () => {
+  assert.match(alEncender('UMBRAL_ZONA_GRIS', HOY)?.texto ?? '', /^deja de aplicar: .*[^.]\.$/)
+  assert.equal(alEncender('UMBRAL_ZONA_GRIS', CON_TODO), null)
+})
+
+test('los ejemplos no se salen de la escala en los bordes del rango', () => {
+  const v = { ...CON_TODO, UMBRAL_APROBADO: 70, UMBRAL_SCORE_RECHAZO: 400, SCORE_MINIMO_SOLO: 999, PISO_SEGUNDO_FIRMANTE: 0 }
+  assert.doesNotMatch(metaDe('SCORE_MINIMO_SOLO', v).ejemplo?.(v) ?? '', /1\.?00\d/)
+  assert.doesNotMatch(metaDe('UMBRAL_APROBADO', v).ejemplo?.(v) ?? '', /1\.?0[01]\d/)
+  // Quien queda por debajo del que rechaza no se aprueba.
+  const cruzado = { ...v, UMBRAL_SCORE_RECHAZO: 700, SCORE_MINIMO_SOLO: 680 }
+  assert.match(metaDe('SCORE_MINIMO_SOLO', cruzado).ejemplo?.(cruzado) ?? '', /central de 700, con lo demás/)
+  // Con el mínimo igual al que rechaza no hay franja intermedia que mostrar.
+  const igual = { ...v, SCORE_MINIMO_SOLO: 400 }
+  assert.doesNotMatch(metaDe('SCORE_MINIMO_SOLO', igual).ejemplo?.(igual) ?? '', /segundo firmante; uno/)
+  assert.doesNotMatch(metaDe('PISO_SEGUNDO_FIRMANTE', v).ejemplo?.(v) ?? '', /-1/)
 })
