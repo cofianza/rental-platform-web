@@ -1,6 +1,6 @@
 /**
- * Lista de «Avisos internos por WhatsApp» de Configuración → Empresa: quienes reciben el WhatsApp
- * cuando un estudio necesita revisión o aprobación y cuando se registra una inmobiliaria o un propietario.
+ * Lista de «Avisos internos por WhatsApp» de Configuración → Empresa: quienes reciben por WhatsApp
+ * los avisos que llegan a la campana de los administradores y los analistas de Cofianza.
  * La API valida lo mismo (empresa.schema.ts); aquí es para marcar cada fila antes de enviar.
  */
 
