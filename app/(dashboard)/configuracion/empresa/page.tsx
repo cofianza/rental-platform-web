@@ -2,7 +2,7 @@
  * Datos de la empresa (Cofianza) — edición por el administrador.
  * Nombre, NIT, dirección, teléfono, email y web, el firmante del acta de migración,
  * la cuenta para pagar la tarifa mensual por transferencia y quienes reciben los avisos internos por
- * WhatsApp (estudio por revisar, registro nuevo). La vigencia del resultado NO se
+ * WhatsApp (los de la campana de Cofianza). La vigencia del resultado NO se
  * edita aquí: es DIAS_VIGENCIA_RESULTADO (VIGENCIA_CRC_DIAS, la de los resultados anteriores) en /admin/calibracion.
  * Estos datos alimentan los certificados de estudio y la firma de Cofianza.
  */
@@ -418,10 +418,12 @@ export default function EmpresaPage() {
               <div>
                 <h2 className="text-sm font-semibold text-primary-700">Avisos internos por WhatsApp</h2>
                 <p className="text-xs text-gray-500 mt-1">
-                  Personas de Cofianza que reciben un WhatsApp cuando un estudio necesita revisión o aprobación y cuando se
-                  registra una inmobiliaria o un propietario. El mensaje las saluda por el nombre que escriba aquí; el botón del
-                  aviso de registro abre Usuarios, que solo ven los administradores. Si agrega personas, los avisos les llegan solo
-                  a ellas. Si deja la lista vacía, salen a los números configurados en el servidor, si los hay.
+                  Personas de Cofianza que reciben por WhatsApp los avisos que llegan a la campana de los administradores y los
+                  analistas: estudios por revisar, cuentas nuevas, pagos, facturas, firmas y los demás. Algunos mensajes solo dicen
+                  de qué se trata: el detalle se lee en la plataforma. El mensaje las saluda por el nombre que escriba aquí y su
+                  botón abre el aviso en Cofianza; algunas pantallas solo las ven los administradores. Si agrega personas, los
+                  avisos les llegan solo a ellas. Si deja la lista vacía, salen a los números configurados en el servidor, si los
+                  hay.
                 </p>
               </div>
               {avisos.length === 0 ? (
