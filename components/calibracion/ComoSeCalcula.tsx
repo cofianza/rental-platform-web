@@ -78,7 +78,7 @@ function factores(v: Valores, t: ITablasPuntaje): Factor[] {
     {
       nombre: 'Comportamiento de pago',
       max: m.V6,
-      como: `Sin moras en ${t.v6.ventana_meses} meses: ${conSigno(t.v6.sin_mora)} · sin historial: ${conSigno(t.v6.sin_historial)} · mora de más de 30 días en 12 meses: ${conSigno(t.v6.mora_mayor_30d)}. Una mora vigente o reciente rechaza (ver «Moras que rechazan»).`,
+      como: `Sin moras en ${t.v6.ventana_meses} meses: ${conSigno(t.v6.sin_mora)} · sin historial: ${conSigno(t.v6.sin_historial)} · mora de más de 30 días en 12 meses: ${conSigno(t.v6.mora_mayor_30d)}. Una mora vigente o reciente rechaza (ver «Moras»).`,
     },
     { nombre: 'Estabilidad laboral', max: m.V7, como: 'En el estudio automático no se cuenta; en revisión manual lo puntúa el analista.' },
     { nombre: 'Antigüedad del historial', max: m.V8, como: `${textoAntiguedad(t.v8)}.` },
@@ -135,9 +135,9 @@ function ListaFactores({ factores }: { factores: Factor[] }) {
 }
 
 /**
- * Adenda 5 §6: divisor fijo; el score por la tabla de anclajes del
+ * Adenda 5 §6: divisor fijo; el puntaje de la central por la tabla del
  * panel; canon siempre completo; seguridad social, estabilidad y arriendos
- * acreditados (si el interruptor lo dice); comportamiento por las bandas de
+ * acreditados (si el interruptor lo dice); comportamiento por las franjas de
  * mora. Las demás tablas, como hoy (Adenda 4).
  */
 function factoresA5d(v: Valores, tb: ITablasPuntaje): Factor[] {
@@ -150,20 +150,20 @@ function factoresA5d(v: Valores, tb: ITablasPuntaje): Factor[] {
   const dti = typeof v.DTI_MAXIMO === 'number' ? v.DTI_MAXIMO : tb.v2_maximo
   // La regla de rechazo usa los días de «Mora de los últimos 6 meses que rechaza» (30 = la del §5).
   const dias = v.DIAS_MORA_RECIENTE_RECHAZO
-  const moraQueRechaza = typeof dias === 'number' && dias !== 30 ? `de ${dias} días o más` : 'de más de 30 días'
+  const moraQueRechaza = `de ${dias ?? 30} días o más`
   const mx = tb.maximos
   return [
     {
       nombre: 'Puntaje de la central',
       max: mx.V1,
       como: t
-        ? `Por la tabla de anclajes: ${t.map((a) => `${a.score} → ${fmt(a.puntos)}`).join(' · ')}; entre dos anclajes, en línea recta. Con dos centrales cuenta el puntaje mayor.`
-        : 'Por la tabla de anclajes, en línea recta entre dos anclajes. Con dos centrales cuenta el puntaje mayor.',
+        ? `Según la tabla de abajo: de ${fmt(t[0].puntos)} puntos (${t[0].score} o menos) a ${fmt(t[t.length - 1].puntos)} (${t[t.length - 1].score} o más). Con dos centrales cuenta el puntaje mayor.`
+        : 'Según una tabla. Con dos centrales cuenta el puntaje mayor.',
     },
     {
       nombre: 'Deudas frente al ingreso',
       max: mx.V2,
-      como: `${textoPorcentajes(tb.v2, dti)}. Más de ${fmt(dti)} %: con ingreso verificado se rechaza; sin él no rechaza y se puntúa por cómo paga la persona (0, o los puntos por comportamiento si paga al día), como con la Adenda 4.`,
+      como: `${textoPorcentajes(tb.v2, dti)}. Más de ${fmt(dti)} %: con ingreso verificado se rechaza; sin él no rechaza y se puntúa por cómo paga la persona (0, o los puntos por comportamiento si paga al día).`,
     },
     { nombre: 'Canon frente al ingreso', max: mx.V3, como: 'Siempre completo: un canon alto no resta puntos, se resuelve con el canon máximo («hasta canon de»).' },
     { nombre: 'Seguridad social', max: mx.V4, como: nv },
@@ -175,9 +175,7 @@ function factoresA5d(v: Valores, tb: ITablasPuntaje): Factor[] {
     {
       nombre: 'Comportamiento de pago',
       max: mx.V6,
-      como: `Sin mora, o sin historial: ${fmt(mx.V6)} · mora de telefonía tolerada: 0 · mora de comercio tolerada: ${fmt(v.PENAL_REAL_TOLERADA, true)} · mora en banda: ${conSigno(tb.a5d.mora_en_banda)}${
-        m < ventana ? ` · mora financiera de más de 30 días entre el mes ${m + 1} y el ${ventana}: 0` : ''
-      }. Una mora financiera ${moraQueRechaza} dentro de ${m === 1 ? 'el último mes' : `los últimos ${m} meses`} rechaza, esté pagada o no.`,
+      como: `Sin mora, o sin historial: ${fmt(mx.V6)} · mora de telefonía tolerada: 0 · mora de comercio tolerada: ${fmt(v.PENAL_REAL_TOLERADA, true)} · mora que pide segundo firmante: ${conSigno(tb.a5d.mora_en_banda)} · otra mora de los últimos ${ventana} meses, aunque ya esté pagada: 0. Una mora financiera ${moraQueRechaza} dentro de ${m === 1 ? 'el último mes' : `los últimos ${m} meses`} rechaza, esté pagada o no.`,
     },
     { nombre: 'Estabilidad laboral', max: mx.V7, como: nv },
     { nombre: 'Antigüedad del historial', max: mx.V8, como: `${textoAntiguedad(tb.v8)}.` },
@@ -202,7 +200,7 @@ export function ComoSeCalculaA5D({ valores, tablas, onReintentar }: { valores: V
     SCORE_EJEMPLO < valores.UMBRAL_SCORE_RECHAZO
       ? 'se rechaza por el puntaje de la central'
       : puntaje < valores.PISO_SEGUNDO_FIRMANTE
-        ? 'se rechaza: queda por debajo del piso'
+        ? 'se rechaza: queda por debajo del puntaje mínimo'
         : puntaje >= valores.UMBRAL_APROBADO && SCORE_EJEMPLO >= valores.SCORE_MINIMO_SOLO
           ? 'se aprueba sin segundo firmante'
           : puntaje >= valores.UMBRAL_APROBADO
@@ -218,7 +216,7 @@ export function ComoSeCalculaA5D({ valores, tablas, onReintentar }: { valores: V
         </p>
       </div>
       <ListaFactores factores={factoresA5d(valores, tablas)} />
-      <div className="rounded-lg border border-gray-200 p-3">
+      <div className="border-t border-gray-200 pt-4">
         <p className="font-semibold text-gray-900">Ejemplo</p>
         <p className="mt-1 max-w-prose text-gray-600">
           Puntaje de la central de {SCORE_EJEMPLO} ({fmt(Math.round(v1 * 10) / 10)} puntos) y lo demás completo, sin mora: {fmt(Math.round(brutos * 10) / 10)}{' '}
@@ -253,7 +251,7 @@ export function ComoSeCalcula({ valores, tablas, onReintentar }: { valores: Valo
       {/* Una lista y no una tabla: en el celular la tabla de 520 px se cortaba y obligaba a desplazar de lado. */}
       <ListaFactores factores={factores(valores, tablas)} />
 
-      <div className="rounded-lg border border-gray-200 p-3">
+      <div className="border-t border-gray-200 pt-4">
         <p className="font-semibold text-gray-900">Ejemplo</p>
         <p className="mt-1 max-w-prose text-gray-600">
           {`720 en la central (${ej.p.central}), deudas del 40 % (${ej.p.deudas}), canon del 28 % (${ej.p.canon}), créditos con bancos (${ej.p.creditos}), sin moras en ${tablas.v6.ventana_meses} meses (${ej.p.pagos}) y 6 años de historial (${ej.p.historial}): ${ej.total} puntos de ${ej.max} posibles = `}

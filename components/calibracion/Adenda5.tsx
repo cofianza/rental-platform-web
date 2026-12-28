@@ -1,57 +1,14 @@
 'use client'
 
 /**
- * Piezas del panel para la Adenda 5: el aviso de que sus valores
- * aplican al encenderla, la tabla de anclajes del score (7 filas, cada número
- * abre su diálogo), el resumen de las bandas de mora y la lista corta de
- * valores de otras secciones que también usa.
+ * Lo que se entiende mejor dibujado que como lista de valores (reglas de la
+ * Adenda 5): la tabla que convierte el puntaje de la central en puntos, cómo se
+ * trata cada mora no financiera y quién queda de titular si hay dos personas.
  */
 
 import type { IParametroCalibracion } from '@/services/calibracionService'
-import { IconAlertTriangle, IconArrowRight, IconInfo, IconLock } from '@/components/icons'
 import { cn } from '@/lib/utils'
-import {
-  a5dEncendida,
-  a7Disponible,
-  anclajes,
-  claveAncla,
-  conUnidad,
-  fmt,
-  metaDe,
-  N_ANCLAJES,
-  puntosDeScore,
-  verboParametro,
-  type SeccionId,
-  type Valores,
-} from './parametros'
-
-/** Arriba de cada sección de la Adenda 5 mientras esté apagada. */
-export function AvisoA5d({ onIr }: { onIr?: (v: SeccionId) => void }) {
-  return (
-    <div className="flex items-start gap-2.5 rounded-xl border border-primary-200 bg-primary-50 px-4 py-3 text-sm text-primary-900">
-      <IconInfo size={18} className="mt-0.5 shrink-0 text-primary-700" />
-      <div className="min-w-0">
-        <p>
-          <span className="font-semibold">Aplican al encender la Adenda 5.</span> Hoy no cambian ningún resultado: se pueden revisar y
-          dejar listos.
-        </p>
-        {onIr && (
-          <button
-            type="button"
-            onClick={() => onIr('a5d_motor')}
-            className="-mx-1 mt-1 inline-flex min-h-10 items-center gap-1 rounded-md px-1 font-medium text-primary-800 hover:underline"
-          >
-            Ver el interruptor
-            <IconArrowRight size={14} />
-          </button>
-        )}
-      </div>
-    </div>
-  )
-}
-
-/** Para el número tocable: «Ver» si este usuario no puede cambiarlo. */
-const verbo = verboParametro
+import { anclajes, claveAncla, fmt, metaDe, N_ANCLAJES, puntosDeScore, verboParametro, type Valores } from './parametros'
 
 /**
  * La tabla que convierte el score en puntos. Con `onAbrir`, cada número abre
@@ -71,8 +28,7 @@ export function TablaAnclajes({
   const t = anclajes(valores)
   if (!t) return null
   const de = (clave: string) => params.find((p) => p.clave === clave)
-  const soloGerencia = params.some((p) => p.clave === claveAncla(1, 'SCORE') && p.nivel === 'riesgo')
-  // Ejemplo: el punto medio entre los anclajes 3 y 4 (si la tabla está en orden).
+  // Ejemplo: el punto medio entre las filas 3 y 4 (si la tabla está en orden).
   const [a, b] = [t[2], t[3]]
   const ejemplo = b.score > a.score ? Math.round((a.score + b.score) / 2) : null
 
@@ -97,7 +53,7 @@ export function TablaAnclajes({
         <button
           type="button"
           onClick={() => onAbrir(clave)}
-          aria-label={`${verbo(p)}: ${metaDe(clave).nombre} (${texto})`}
+          aria-label={`${verboParametro(p)}: ${metaDe(clave).nombre} (${texto})`}
           className="inline-flex min-h-10 min-w-12 items-center justify-center rounded-lg border border-gray-300 bg-white px-2.5 font-semibold tabular-nums text-gray-900 hover:border-primary-500 hover:bg-primary-50 hover:text-primary-800"
         >
           {texto}
@@ -109,18 +65,12 @@ export function TablaAnclajes({
 
   return (
     <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
-      {onAbrir && soloGerencia && (
-        <p className="flex items-center gap-1.5 border-b border-gray-100 px-4 py-2.5 text-xs text-gray-600 sm:px-5">
-          <IconLock size={12} className="shrink-0" />
-          Toque un número para verlo o cambiarlo. Solo la Gerencia General los cambia.
-        </p>
-      )}
       <table className="w-full text-sm">
         <caption className="sr-only">Tabla que convierte el puntaje de la central en puntos</caption>
         <thead>
           <tr className="border-b border-gray-200 text-left text-xs font-semibold text-gray-600">
             <th scope="col" className="w-16 px-4 py-2 font-semibold sm:px-5">
-              Anclaje
+              Fila
             </th>
             <th scope="col" className="px-2 py-2 font-semibold">
               Puntaje de la central
@@ -149,21 +99,14 @@ export function TablaAnclajes({
         </tbody>
       </table>
       {onAbrir && (
-        <div className="space-y-1.5 border-t border-gray-100 px-4 py-3 text-xs text-gray-600 sm:px-5">
+        <div className="space-y-1.5 border-t border-gray-100 px-4 py-3 text-sm text-gray-600 sm:px-5">
+          <p>Entre dos filas, los puntos se reparten en línea recta.</p>
           {ejemplo !== null && (
-            <p>
-              <span className="font-semibold text-gray-700">Ejemplo:</span> un puntaje de la central de {ejemplo} recibe{' '}
-              {fmt(Math.round(puntosDeScore(t, ejemplo) * 10) / 10)} puntos de 50: queda entre el anclaje 3 ({a.score} → {fmt(a.puntos)}) y el 4 (
-              {b.score} → {fmt(b.puntos)}), y los puntos se reparten en línea recta.
+            <p className="max-w-prose">
+              <span className="font-semibold text-gray-700">Ejemplo:</span> un puntaje de la central de {ejemplo} queda entre la fila 3 y la 4, y
+              recibe {fmt(Math.round(puntosDeScore(t, ejemplo) * 10) / 10)} puntos de 50.
             </p>
           )}
-          <p className="flex items-start gap-1.5 text-amber-800">
-            <IconAlertTriangle size={13} className="mt-0.5 shrink-0" />
-            <span>
-              Los anclajes deben crecer, en puntaje de la central y en puntos. Para correr la tabla hacia arriba, mueva primero los anclajes altos; hacia abajo,
-              primero los bajos.
-            </span>
-          </p>
         </div>
       )}
     </div>
@@ -172,8 +115,11 @@ export function TablaAnclajes({
 
 const pct = (f: number) => `${fmt(f * 100)} %`
 
-/** Arriba de «Mora no financiera»: cómo queda cada caso con los valores vigentes. */
-export function BandasMora({ valores }: { valores: Valores }) {
+/** Los puntos que deja una mora en el factor «comportamiento de pago»: «da 0 puntos», «resta 5 puntos». */
+const enComportamiento = (n: number) => `${n < 0 ? 'resta' : 'da'} ${fmt(Math.abs(n), true)} ${Math.abs(n) === 1 ? 'punto' : 'puntos'} en comportamiento de pago`
+
+/** Arriba de «Moras»: cómo queda cada caso con los valores vigentes. `puntosEnBanda` llega con las tablas del motor. */
+export function BandasMora({ valores, puntosEnBanda }: { valores: Valores; puntosEnBanda?: number }) {
   const v = valores
   if ([v.BANDA_TELCO_TOLERADA, v.BANDA_TELCO_RECHAZO, v.BANDA_REAL_TOLERADA, v.BANDA_REAL_RECHAZO].some((x) => typeof x !== 'number')) return null
   const grupos = [
@@ -181,24 +127,23 @@ export function BandasMora({ valores }: { valores: Valores }) {
       titulo: 'Solo telefonía, televisión o internet',
       tol: v.BANDA_TELCO_TOLERADA,
       rech: v.BANDA_TELCO_RECHAZO,
-      comportamiento: 'comportamiento en 0 puntos',
+      tolerada: 0,
     },
     {
       titulo: 'Con comercio, servicios públicos u otro sector',
       tol: v.BANDA_REAL_TOLERADA,
       rech: v.BANDA_REAL_RECHAZO,
-      comportamiento: `comportamiento en ${fmt(v.PENAL_REAL_TOLERADA, true)} puntos`,
+      tolerada: v.PENAL_REAL_TOLERADA,
     },
   ]
   const n = v.MIN_OBLIGACIONES_FINANCIERAS_AL_DIA
   return (
     <section aria-labelledby="bandas-mora" className="rounded-xl border border-gray-200 bg-white px-4 py-4 sm:px-5">
-      <h3 id="bandas-mora" className="text-sm font-bold text-gray-900">
-        Cómo se trata la mora con estos valores
+      <h3 id="bandas-mora" className="text-base font-semibold text-gray-900">
+        Qué pasa con cada mora vigente
       </h3>
-      <p className="mt-0.5 max-w-prose text-sm text-gray-600">
-        Razón de mora = suma de las moras vigentes no financieras ÷ canon mensual. Si al menos una es de comercio u otro sector, todas se miden
-        con las bandas de comercio.
+      <p className="mt-1 max-w-prose text-sm text-gray-600">
+        Con un banco o una financiera, siempre se rechaza. Las demás se suman y se comparan con el canon pedido o, si es menor, con el canon máximo de la persona:
       </p>
       <div className="mt-3 grid gap-4 sm:grid-cols-2">
         {grupos.map((g) => (
@@ -209,7 +154,7 @@ export function BandasMora({ valores }: { valores: Valores }) {
                 <span className="mt-1.5 h-2.5 w-2.5 rounded-full bg-primary-600" />
                 <span>
                   <span className="font-semibold tabular-nums text-gray-900">Menos de {pct(g.tol)}:</span>{' '}
-                  <span className="text-gray-600">se tolera, con {g.comportamiento}.</span>
+                  <span className="text-gray-600">se tolera; {enComportamiento(g.tolerada)}.</span>
                 </span>
               </li>
               <li className="grid grid-cols-[0.625rem_minmax(0,1fr)] gap-x-2">
@@ -218,7 +163,7 @@ export function BandasMora({ valores }: { valores: Valores }) {
                   <span className="font-semibold tabular-nums text-gray-900">
                     De {pct(g.tol)} a {pct(g.rech)}:
                   </span>{' '}
-                  <span className="text-gray-600">en banda, comportamiento en −15 puntos y pide segundo firmante.</span>
+                  <span className="text-gray-600">pide segundo firmante{puntosEnBanda !== undefined && `; ${enComportamiento(puntosEnBanda)}`}.</span>
                 </span>
               </li>
               <li className="grid grid-cols-[0.625rem_minmax(0,1fr)] gap-x-2">
@@ -232,61 +177,42 @@ export function BandasMora({ valores }: { valores: Valores }) {
           </div>
         ))}
       </div>
-      <p className="mt-3 max-w-prose text-xs text-gray-600">
-        Siempre rechaza cualquier mora financiera vigente. También rechaza una mora no financiera de quien tenga menos de {n}{' '}
-        {n === 1 ? 'obligación financiera vigente y al día' : 'obligaciones financieras vigentes y al día'}, salvo en la vía rápida cuando toda la mora
-        es de telefonía, televisión o internet. En la vía rápida (puntaje de la central desde {v.VIA_RAPIDA_SCORE} y {v.VIA_RAPIDA_MIN_OBLIG_FIN}{' '}
-        {v.VIA_RAPIDA_MIN_OBLIG_FIN === 1 ? 'obligación financiera' : 'obligaciones financieras'} al día) las moras de telefonía, televisión e internet
-        no cuentan.
+      <p className="mt-4 max-w-prose text-sm text-gray-600">
+        Si al menos una es de comercio, servicios públicos u otro sector, todas se miden con esos topes. También se rechaza si ninguna central informa cuánto debe, y a quien
+        tenga una de estas moras y menos de {n} {n === 1 ? 'obligación financiera vigente' : 'obligaciones financieras vigentes'} y al día.
+      </p>
+      <p className="mt-2 max-w-prose text-sm text-gray-600">
+        <span className="font-semibold text-gray-700">Vía rápida:</span> con puntaje de la central desde {v.VIA_RAPIDA_SCORE} y{' '}
+        {v.VIA_RAPIDA_MIN_OBLIG_FIN} {v.VIA_RAPIDA_MIN_OBLIG_FIN === 1 ? 'obligación financiera' : 'obligaciones financieras'} al día, las moras de
+        telefonía, televisión e internet no cuentan ni piden ese respaldo.
       </p>
     </section>
   )
 }
 
-/** Valores de otras secciones que esta también usa: en corto, cada uno abre su diálogo. */
-export function Relacionados({
-  titulo,
-  claves,
-  params,
-  valores,
-  onAbrir,
-}: {
-  titulo: string
-  claves: string[]
-  params: IParametroCalibracion[]
-  valores: Valores
-  onAbrir: (clave: string) => void
-}) {
-  const items = claves.map((c) => params.find((p) => p.clave === c)).filter((p): p is IParametroCalibracion => !!p)
-  if (items.length === 0) return null
+/** En «Segundo firmante»: quién firma como titular si el estudio tiene dos personas (Adenda 6 §3). */
+export function QuienEsTitular() {
   return (
-    <section className="rounded-xl border border-dashed border-gray-300 bg-gray-50">
-      <h3 className="px-4 pb-1 pt-3 text-sm font-semibold text-gray-700 sm:px-5">{titulo}</h3>
-      <ul className="divide-y divide-gray-200">
-        {items.map((p) => {
-          const m = metaDe(p.clave)
-          return (
-            <li key={p.clave}>
-              <button
-                type="button"
-                onClick={() => onAbrir(p.clave)}
-                aria-label={`${verbo(p)}: ${m.nombre} (${conUnidad(p.valor, p)})`}
-                className="flex min-h-12 w-full items-start justify-between gap-3 px-4 py-3 text-left hover:bg-gray-100 sm:px-5"
-              >
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium text-gray-900">{m.nombre}</span>
-                  {m.conA5d && <span className="mt-0.5 block text-xs text-gray-600">Con la Adenda 5: {m.conA5d}.</span>}
-                  {m.conA7 && a7Disponible(valores) && <span className="mt-0.5 block text-xs text-gray-600">Con la Adenda 7: {m.conA7}.</span>}
-                </span>
-                <span className="shrink-0 text-sm font-bold tabular-nums text-gray-900">{conUnidad(p.valor, p)}</span>
-              </button>
-            </li>
-          )
-        })}
+    <section aria-labelledby="quien-es-titular" className="rounded-xl border border-gray-200 bg-white px-4 py-4 sm:px-5">
+      <h3 id="quien-es-titular" className="text-base font-semibold text-gray-900">
+        Quién queda de titular si hay dos personas
+      </h3>
+      <p className="mt-1 max-w-prose text-sm text-gray-600">
+        Si alguna tiene una coincidencia en listas restrictivas, el estudio queda bloqueado hasta que se retire a esa persona. Si no:
+      </p>
+      <ul className="mt-2 max-w-prose list-disc space-y-1.5 pl-5 text-sm text-gray-600 marker:text-gray-400">
+        <li>
+          <span className="font-medium text-gray-900">Las dos se aprueban por su cuenta:</span> la que cubre el canon pedido. Si lo cubren las dos,
+          la de mayor puntaje; si ninguna, la de mayor canon máximo. En empate, el solicitante.
+        </li>
+        <li>
+          <span className="font-medium text-gray-900">Solo una se aprueba por su cuenta:</span> esa persona.
+        </li>
+        <li>
+          <span className="font-medium text-gray-900">Ninguna:</span> la de mayor puntaje entre las no rechazadas. Si con ella el estudio no se
+          aprueba y con la otra sí, la otra.
+        </li>
       </ul>
     </section>
   )
 }
-
-/** ¿La sección es de la Adenda 5 y está apagada? Entonces se muestra entera, sin plegar. */
-export const previaA5d = (grupo: string | undefined, v: Valores) => grupo === 'a5d' && !a5dEncendida(v)

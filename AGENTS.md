@@ -28,6 +28,7 @@ Viven en `.claude/rules/`. Claude Code carga sola la que corresponde al abrir co
 | `app/(auth)/**`, `services/authService.ts`, `app/(public)/invitacion/**` | [enlace-magico](.claude/rules/enlace-magico.md) | La sesión se adopta solo cuando la persona confirma la cuenta |
 | `components/layout/NotificationBell.tsx`, `components/notificaciones/**`, `lib/notificaciones*.ts`… | [notificaciones](.claude/rules/notificaciones.md) | Agrupación, íconos por tipo y contador |
 | `components/expedientes/MarcaPrueba.tsx`, `lib/marcaPrueba.ts`, `lib/filtrosExpedientes.ts` | [estudios-de-prueba](.claude/rules/estudios-de-prueba.md) | Quién los marca, quién los ve y qué cifras los excluyen |
+| `app/(dashboard)/admin/calibracion/page.tsx`, `components/calibracion/**` | [calibracion](.claude/rules/calibracion.md) | Orden por tema, textos de las reglas encendidas y qué va en la lista o en el diálogo |
 | `components/ui/**`, `app/globals.css` o el aspecto de cualquier pantalla | [apariencia](.claude/rules/apariencia.md) | Qué pieza se usa para botones, títulos, filtros, cifras, tablas y fechas |
 
 **Dónde se escribe una regla nueva:** en el archivo de su tema (o en uno nuevo con su `paths:` y su fila aquí). Escriba la regla vigente, no su historia: esa va en el PR. Aquí solo va lo que aplica a cualquier cambio de la web.
