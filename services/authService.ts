@@ -10,6 +10,8 @@ import { olvidarAccesoDeLaCuenta } from '@/lib/inventario/acceso'
 import { encenderPanel, guardarPanel, idRealDeLaSesion, leerPanelGuardado, olvidarPanel, panelActivo, type IDatosPanel } from '@/lib/verPanel'
 import { useAuthStore } from '@/stores/auth.store'
 import { AUTH_MESSAGES, API_BASE_URL } from '@/lib/constants'
+import { esErrorTransitorio } from '@/lib/errorMessages'
+import { haySesionEnEsteNavegador } from '@/lib/sesionMarcador'
 import { ULTIMA_VISTA } from '@/lib/listaResultado'
 import type { ILoginCredentials, ILoginResponse, IUser, IAuthError, IMeResponse, IRefreshResponse, IMyProfile, IUpdateMyProfilePayload, IEnlaceMagicoCanje } from '@/types/auth'
 import type { PermissionsResponse } from '@/types/permissions'
@@ -19,6 +21,12 @@ const SESSION_COOKIE_NAME = 'hp-session'
 
 // Clave de localStorage para el refresh token
 const REFRESH_TOKEN_KEY = 'hp-rt'
+
+/**
+ * Si la API no responde al abrir la página, se reintenta a los 1, 3 y 7 s; pasado este tiempo no se empieza otro
+ * intento. Menos de los 15 s que la captura del inventario espera a que se revise la sesión (sincronizar.ts).
+ */
+const LIMITE_AL_ABRIR_MS = 10_000
 
 /**
  * Lo que una cuenta deja en sessionStorage y no debe heredar la siguiente que
@@ -75,6 +83,8 @@ class AuthService {
   private refreshPromise: Promise<string | null> | null = null
   /** La pestaña se está recargando porque hp-rt pasó a ser de otra cuenta (doRefreshToken). */
   private recargando = false
+  /** La última renovación falló por el camino (sin red, un 429 o un 5xx), no porque la API la rechazara. */
+  private renovacionSinRespuesta = false
 
   /**
    * Inicia sesión con email y contraseña
@@ -160,7 +170,8 @@ class AuthService {
 
   /**
    * Verifica la sesión actual (al cargar la app): el refresh trae el token,
-   * el perfil y los permisos en una sola ida al API.
+   * el perfil y los permisos en una sola ida al API. Si la API no responde
+   * (sin red, un 429 o un 5xx) se reintenta antes de mandar al ingreso.
    */
   async checkSession(): Promise<IUser | null> {
     const store = useAuthStore.getState()
@@ -169,11 +180,11 @@ class AuthService {
     // Usuario previo: si ya había uno (Mi cuenta tras guardar el perfil), el
     // refresh no lo toca y hay que releer /auth/me para ver el perfil al día.
     const antes = store.user
+    const limite = Date.now() + LIMITE_AL_ABRIR_MS
 
     try {
       // Primero refrescar el token para tener accessToken en memoria
-      // Pasamos false para que no haga logout automático si falla
-      const token = await this.refreshToken(false)
+      const token = await this.reintentarHasta(limite, () => this.renovarAlAbrir())
       // Se está recargando (hp-rt es de otra cuenta): sin cerrar la sesión ni
       // borrar la cookie, o la recarga caería en el ingreso.
       if (!token && this.recargando) return null
@@ -190,8 +201,19 @@ class AuthService {
       // que traiga.
       let user = useAuthStore.getState().user
       if (!user || user === antes) {
-        const permisos = this.fetchPermissions()
-        const response = await apiClient.get<IMeResponse>('/auth/me').finally(() => permisos)
+        const response = await this.reintentarHasta(limite, () => {
+          const permisos = this.fetchPermissions()
+          return apiClient
+            .get<IMeResponse>('/auth/me')
+            .finally(() => permisos)
+            .catch((error) => {
+              // fetchPermissions los deja en null si falla: con la página abierta,
+              // vuelven los de antes (`store` es la foto del comienzo) para que el
+              // menú no se vacíe mientras se reintenta.
+              if (antes) store.setPermissions(store.permissions)
+              throw error
+            })
+        })
         user = perfilAUsuario(response.data)
         store.setUser(user)
       }
@@ -204,14 +226,54 @@ class AuthService {
       if (user.rol === 'administrador') user = (await this.restaurarPanel(user)) ?? user
 
       return user
-    } catch {
-      // Sesión inválida o expirada
+    } catch (error) {
+      // La página ya tenía la sesión abierta (Mi cuenta, Equipo) y solo faltó
+      // releer el perfil: sigue como estaba, con su cookie (otra pestaña que no
+      // logró abrir pudo borrarla). Salvo que otra pestaña haya cerrado la sesión.
+      if (antes && esErrorTransitorio(error) && this.tieneTokenDeRenovacion()) {
+        setSessionCookie()
+        return antes
+      }
+      // Sesión inválida o expirada; o la API sigue sin responder. En ese caso
+      // hp-rt se conserva: el ingreso vuelve a intentarlo al cargar y, si la API
+      // ya responde, regresa a donde estaba sin pedir la contraseña.
       store.logout()
       clearSessionCookie()
       return null
     } finally {
       store.setLoading(false)
       store.setInitialized(true)
+    }
+  }
+
+  /**
+   * refreshToken sin cerrar la sesión si falla. null si la API la rechazó (o no
+   * había); si la API no respondió, lanza un error transitorio.
+   */
+  private async renovarAlAbrir(): Promise<string | null> {
+    const token = await this.refreshToken(false)
+    if (!token && this.renovacionSinRespuesta) {
+      throw new ApiClientError(AUTH_MESSAGES.NETWORK_ERROR, 0, 'NETWORK_ERROR')
+    }
+    return token
+  }
+
+  /**
+   * Repite una petición que falló por el camino, con esperas de 1, 2, 4… s hasta
+   * `limite`. No se reintenta sin señal (la captura del inventario abre con lo
+   * guardado, sin esperar) ni sin la cookie de sesión: quien ya está en el
+   * ingreso no espera para escribir su contraseña.
+   */
+  private async reintentarHasta<T>(limite: number, pedir: () => Promise<T>): Promise<T> {
+    for (let espera = 1000; ; espera *= 2) {
+      try {
+        return await pedir()
+      } catch (error) {
+        const seguir =
+          esErrorTransitorio(error) && navigator.onLine && haySesionEnEsteNavegador() && Date.now() + espera < limite
+        if (!seguir) throw error
+      }
+      await new Promise((r) => setTimeout(r, espera))
     }
   }
 
@@ -280,6 +342,7 @@ class AuthService {
   }
 
   private async doRefreshToken(logoutOnFail: boolean): Promise<string | null> {
+    this.renovacionSinRespuesta = false
     try {
       const refresh_token = localStorage.getItem(REFRESH_TOKEN_KEY)
       if (!refresh_token) {
@@ -332,6 +395,7 @@ class AuthService {
     } catch (error) {
       // Solo un refresh token rechazado (400/401) cierra la sesión. Sin red, un
       // 5xx durante un deploy o un 429 lo conservan: el siguiente 401 reintenta.
+      this.renovacionSinRespuesta = esErrorTransitorio(error)
       const invalido = error instanceof ApiClientError && (error.statusCode === 400 || error.statusCode === 401)
       if (invalido) {
         localStorage.removeItem(REFRESH_TOKEN_KEY)
