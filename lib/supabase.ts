@@ -5,6 +5,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js'
+import { useAuthStore } from '@/stores/auth.store'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
@@ -16,12 +17,9 @@ if (!supabaseUrl || !supabaseAnonKey) {
   )
 }
 
+// El JWT lo da siempre el auth.store. Sin esta función, el SDK lo cambia por la
+// llave pública en cada latido (aunque se le ponga con realtime.setAuth) y, al
+// reconectarse, el canal entra sin usuario y la base lo rechaza.
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    // Sin OAuth no hay sesión que persistir ni que leer de la URL.
-    persistSession: false,
-    // No auto-refrescar: nosotros manejamos tokens via nuestro backend
-    autoRefreshToken: false,
-    detectSessionInUrl: false,
-  },
+  accessToken: async () => useAuthStore.getState().accessToken,
 })
